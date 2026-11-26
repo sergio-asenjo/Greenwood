@@ -2,47 +2,61 @@
 #define RHUNKMASKOBSTACLETABLE_H
 
 #include "RHFastFindPointerArray.h"
+#include "RHFastFindSlotArray.h"
 #include <vector>
 
-class RHFastFindRecordStorage : public RHFastFindPointerArray
-{
-public:
-    ~RHFastFindRecordStorage();
-};
+class RHFastFindLine;
+class RHMask;
+class RHPatch;
+class RHUnk005209d0;
+class RHUnk005a3450;
+class RHSector;
 
-class RHFastFindClearedPointerRecord : public RHFastFindRecordStorage
+class RHFastFindLayerPaths : public std::vector<RHPatch *>
 {
 public:
-    ~RHFastFindClearedPointerRecord();
-};
-
-class RHFastFindLayerLines : public std::vector<int>
-{
-public:
-    ~RHFastFindLayerLines()
+    RHFastFindLayerPaths() : m_changed(true) {}
+    RHFastFindLayerPaths(const RHFastFindLayerPaths &other)
     {
-        typedef std::vector<int> Values;
-        int *(Values::*eraseRange)(int *, int *) = &Values::erase;
+        typedef std::vector<RHPatch *> Storage;
+        void (Storage::*assign)(RHPatch *const *, RHPatch *const *) = &Storage::assign;
+        (this->*assign)(other.begin(), other.end());
+        m_changed = true;
+    }
+    void InsertLast(RHPatch *const &value)
+    {
+        SBVectorAppend(*this, value);
+        m_changed = true;
+    }
+    void EraseAll()
+    {
+        typedef std::vector<RHPatch *> Storage;
+        RHPatch **(Storage::*eraseRange)(RHPatch **, RHPatch **) = &Storage::erase;
         (this->*eraseRange)(begin(), end());
     }
-    char m_10[0x10];
+    RHPatch **m_search;
+    bool m_changed;
+    bool m_searching;
+    int m_index;
+    RHPatch *m_value;
 };
 
 class RHUnk004fd7f0
 {
 public:
+    RHUnk004fd7f0();
     ~RHUnk004fd7f0();
     RHUnk004fd7f0 &operator=(const RHUnk004fd7f0 &other);
-    void InsertObstacle(void *const &area)
+    void InsertObstacle(const RHFastFindPointerValue<RHUnk005a3450> &area)
     {
-        m_obstacles.InsertSingleLast(area);
+        m_obstacles.InsertSingleLast(area.Value());
     }
-    RHFastFindClearedPointerRecord m_points;
-    RHFastFindLayerLines m_lines;
-    RHFastFindClearedPointerRecord m_sectors;
-    RHFastFindClearedPointerRecord m_obstacles;
-    RHFastFindClearedPointerRecord m_masks;
-    RHFastFindClearedPointerRecord m_paths;
+    SBArray<unsigned long> m_points;
+    SBArray<RHFastFindLine *> m_lines;
+    SBArray<RHSector *> m_sectors;
+    RHFastFindSlotArray<RHUnk005a3450> m_obstacles;
+    SBArray<RHMask *> m_masks;
+    RHFastFindLayerPaths m_paths;
 };
 
 #endif

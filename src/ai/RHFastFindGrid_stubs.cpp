@@ -7,31 +7,12 @@
 
 typedef std::vector<void *> RHFastFindPointerVector;
 
-bool RHFastFindGrid::IsReachableImpact(const RHUnk00613e90 &, const RHUnk00613e90 &, RHUnk00613e90 &, void *&, int)
-{
-    return false;
-}
-
-// FUNCTION: GAME 0x0051e630
-void *RHUnk0051e5e0::FUN_0051e630(unsigned flags)
-{
-    this->RHUnk0051e5e0::~RHUnk0051e5e0();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x0051e630
+// ??_GRHUnk0051e5e0@@UAEPAXI@Z
 
 // FUNCTION: GAME 0x0051e650
 RHUnk0051e5e0::~RHUnk0051e5e0()
 {
-    *(unsigned long *)this = 0x006790c8;
-    RHFastFindPointerVector *second = (RHFastFindPointerVector *)((char *)this + 0x78);
-    second->clear();
-    second->~RHFastFindPointerVector();
-    RHFastFindPointerVector *lines = (RHFastFindPointerVector *)&m_lines;
-    lines->clear();
-    lines->~RHFastFindPointerVector();
-    ((RHSector *)this)->RHSector::~RHSector();
 }
 
 
@@ -58,7 +39,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_repulsiveLayers) == 0x41c4)
 // FUNCTION: GAME 0x0060ad50
 bool SBGeoSegment2D::FUN_0060ad50(const SBGeoBoundingBox2D &box) const
 {
-    return box.FUN_00608650(Line());
+    return box.FUN_00608650(*this);
 }
 
 
@@ -82,14 +63,23 @@ RHUnk0051b6e0::~RHUnk0051b6e0() {}
 // GLOBAL: GAME 0x006c1064
 unsigned long g_unk0x006c1064;
 
-DECOMP_SIZE_ASSERT(RHFastFindSightList<RHFastFindSightVertex>, 0x30)
-DECOMP_SIZE_ASSERT(RHFastFindSightList<void *>, 0x24)
-DECOMP_SIZE_ASSERT(RHFastFindSightList<RHFastFindSightVertex>::Node, 0x18)
+DECOMP_SIZE_ASSERT(RHFastFindSightList, 0x30)
+
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?begin@?$list@URHFastFindSightVertex@@V?$allocator@URHFastFindSightVertex@@@std@@@std@@QAE?AViterator@12@XZ
+
+// TEMPLATE: GAME 0x0044e8b0 FOLDED
+// ?erase@?$list@URHFastFindSightVertex@@V?$allocator@URHFastFindSightVertex@@@std@@@std@@QAE?AViterator@12@V312@0@Z
+
+// TEMPLATE: GAME 0x005c9010 FOLDED
+// ?_Advance@std@@YAXAAViterator@?$list@URHFastFindSightVertex@@V?$allocator@URHFastFindSightVertex@@@std@@@1@HUbidirectional_iterator_tag@1@@Z
+DECOMP_SIZE_ASSERT(SBList<RHUnk0057ee40 *>, 0x24)
+DECOMP_SIZE_ASSERT(RHFastFindSightVertex, 0x10)
 DECOMP_SIZE_ASSERT(RHUnk0057d3a0, 0x5c)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0057d3a0, m_58) == 0x58)
-DECOMP_STATIC_ASSERT(offsetof(RHFastFindSightList<RHFastFindSightVertex>, m_current) == 0x0c)
-DECOMP_STATIC_ASSERT(offsetof(RHFastFindSightList<RHFastFindSightVertex>, m_dirty) == 0x10)
-DECOMP_STATIC_ASSERT(offsetof(RHFastFindSightList<RHFastFindSightVertex>, m_index) == 0x14)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindSightList, m_current) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindSightList, m_dirty) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindSightList, m_index) == 0x14)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindSightVertex, upper) == 0x08)
 DECOMP_SIZE_ASSERT(RHUnk005a3450, 0x1a8)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk005a3450, m_box) == 0x0c)
@@ -136,15 +126,15 @@ void *RHUnk005a3450::Unk005a5780()
     RHUnk0057d3a0 *sector = new RHUnk0057d3a0;
     sector->m_58 = this;
     ((RHMobileUnk00607da0 *)&sector->m_3c)->FUN_00607da0((const RHMobileUnk00607da0 &)m_otherBounds);
-    unsigned count = m_vertices.m_count;
+    unsigned count = m_vertices.size();
     for (unsigned short index = 0; index < (unsigned short)count; ++index)
     {
-        RHFastFindSightVertex vertex = m_vertices.At(index);
+        RHFastFindSightVertex vertex = m_vertices.GetForTraversal(index);
         point.m_x = vertex.x;
         point.m_y = vertex.y - vertex.upper;
-        ((RHUnkSectorPoints *)((char *)sector + 4))->FUN_0060ceb0(point);
+        sector->FUN_0060ceb0(point);
     }
-    ((RHUnkSectorPoints *)((char *)sector + 4))->FUN_0060c2e0();
+    sector->FUN_0060c2e0();
     return sector;
 }
 // FUNCTION: GAME 0x005223f0
@@ -172,10 +162,16 @@ void FUN_00418390(RHUnk005223f0 *hole)
     point->m_3a = (unsigned short)g_unk0x006c06f0.size();
     g_unk0x006c06f0.InsertLast(point);
 }
+// FUNCTION: GAME 0x005209b0
+RHUnk005209d0::RHUnk005209d0()
+{
+    m_0c = 0;
+    m_10 = 1;
+}
+
 // FUNCTION: GAME 0x005209d0
 RHUnk005209d0::RHUnk005209d0(int type)
 {
-    *(unsigned *)this = 0x678b58;
     m_0c = type;
     m_10 = 1;
 }
@@ -183,7 +179,6 @@ RHUnk005209d0::RHUnk005209d0(int type)
 // FUNCTION: GAME 0x00520a00
 RHUnk005209d0::RHUnk005209d0(SBGeoPoint2D point, int type) : SBGeoPoint2D(point)
 {
-    *(unsigned *)this = 0x678b58;
     m_0c = type;
     m_10 = 1;
 }
@@ -191,7 +186,6 @@ RHUnk005209d0::RHUnk005209d0(SBGeoPoint2D point, int type) : SBGeoPoint2D(point)
 // FUNCTION: GAME 0x00520a70
 RHUnk005209d0::~RHUnk005209d0()
 {
-    *(unsigned *)this = 0x678b58;
 }
 // FUNCTION: GAME 0x0051a5e0
 RHUnk0051a5e0::RHUnk0051a5e0()
@@ -206,17 +200,13 @@ bool RHUnk0051a5e0::FUN_0051abe0(bool, RHElementActor *, bool, bool, bool) { ret
 // ?Serialize@RHUnk0051a5e0@@UAE_NAAVSBFile@@@Z
 bool RHUnk0051a5e0::Serialize(SBFile &) { return true; }
 
-class RHScriptBatchCalls
-{
-public:
-    bool Unk0049d560(int action);
-};
+#include "RHElementActorPC.h"
 
 // FUNCTION: GAME 0x0051b870
 bool RHUnk0051b6e0::FUN_0051abe0(bool first, RHElementActor *actor, bool second, bool third, bool)
 {
     if ((*(unsigned *)((char *)actor + 0x4) & 0xf) != 0xc ||
-        !((RHScriptBatchCalls *)actor)->Unk0049d560(0x16))
+        !static_cast<RHElementActorPC *>(actor)->HasContextualAction(0x16))
         return false;
     if (first)
     {

@@ -5,9 +5,14 @@
 #include "RHPlaneCalls.h"
 #include "RHUnkSectorPoints.h"
 #include "RHFastFindSightStorage.h"
+#include "SBList.h"
+#ifndef SBGEO_BOUNDINGBOX2D_VIEW
+#include "SBGeoBoundingBox2DCore.h"
+#endif
 
-class RHFastFindPointerArray;
+struct RHFastFindPointerArray;
 class SBDrawManager;
+class RHUnk0057ee40;
 
 class RHUnk005a3450
 {
@@ -20,6 +25,8 @@ public:
                       float scale, unsigned short color);
     void *Unk005a5780();
     unsigned short ProjectionFlag() { return m_flags >> 2; }
+    unsigned short Flags() const { return (unsigned short)(m_flags >> 2); }
+    bool Inside(const SBGeoPoint2D &point) const { return m_otherBounds.FUN_00608400(point); }
     RHUnk005df860 &FirstPlane() { return m_firstPlane; }
     RHUnk005df860 &SecondPlane() { return m_secondPlane; }
     SBGeoBoundingBox2D &Bounds() { return m_bounds; }
@@ -33,7 +40,7 @@ public:
     RHUnk005dfd00 m_box;
     SBGeoBoundingBox2D m_bounds;
     SBGeoBoundingBox2D m_otherBounds;
-    RHFastFindSightList<RHFastFindSightVertex> m_vertices;
+    RHFastFindSightList m_vertices;
     RHUnkSectorPoints m_polygon;
     RHUnk005df860 m_firstPlane;
     RHUnk005df860 m_secondPlane;
@@ -43,8 +50,9 @@ public:
     char m_15e[2];
     float m_160;
     float m_164;
-    char m_168[8];
-    RHFastFindSightList<void *> m_materials;
+    int m_defaultMaterial;
+    char m_16c[4];
+    SBList<RHUnk0057ee40 *> m_materials;
     void *m_motionArea;
     char m_198[0xe];
     bool m_active;

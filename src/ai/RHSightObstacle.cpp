@@ -7,6 +7,7 @@
 #include "RHScriptListCore.h"
 #include "RHUnk005fc3b0.h"
 #include "RHFastFindGrid.h"
+#include "RHSectorMaterial.h"
 #include "SBFilePosition.h"
 #include "SBGeoSegment2D.h"
 #include "SBGeoIntersection2D.h"
@@ -42,16 +43,16 @@ void RHUnk005a3450::FUN_005a5060(SBDrawManager *draw, unsigned long surface, con
     RHUnk0060fbf0 clipped;
     offset = box.Min();
 
-    unsigned remaining = (unsigned short)m_vertices.m_count;
+    unsigned remaining = (unsigned short)m_vertices.size();
     if (remaining)
     {
-        const RHFastFindSightVertex last = m_vertices.m_head->previous->value;
+        const RHFastFindSightVertex last = m_vertices.back();
         previousUpper.Set(last.x, last.y - last.upper);
         previousLower.Set(last.x, last.y - last.lower);
         unsigned index = 0;
         do
         {
-            const RHFastFindSightVertex vertex = m_vertices.At(index);
+            const RHFastFindSightVertex vertex = m_vertices.GetForTraversal(index);
             upper.Set(vertex.x, vertex.y - vertex.upper);
             lower.Set(vertex.x, vertex.y - vertex.lower);
 
@@ -434,13 +435,6 @@ void RHSightObstacle::Emit(SBFile &file)
     m_7c.FUN_0060ceb0(point);
 }
 
-inline void RHFastInsertSightVertex(RHFastFindSightList<RHFastFindSightVertex> &list, const RHFastFindSightVertex &value)
-{
-    RHUnk0046eb30 &storage = (RHUnk0046eb30 &)list;
-    storage.Unk0057c950(RHScriptIter(storage.head), (const RHUnk00571160Position &)value);
-    list.m_dirty = true;
-}
-
 // STUB: GAME 0x005a3810
 int RHUnk005a3450::Unk005a3810(SBFile &file, RHFastFindPointerArray &materials)
 {
@@ -474,7 +468,7 @@ int RHUnk005a3450::Unk005a3810(SBFile &file, RHFastFindPointerArray &materials)
             minimum = height;
         if (height > maximum)
             maximum = height;
-        RHFastInsertSightVertex(m_vertices, vertex);
+        m_vertices.InsertLast(vertex);
         m_polygon.FUN_0060ceb0(SBGeoPoint2D(vertex.x, vertex.y));
         if (vertex.lower != 0.0f)
             m_158[0] = 0;
@@ -554,7 +548,7 @@ int RHUnk005a3450::Unk005a3810(SBFile &file, RHFastFindPointerArray &materials)
     }
     int materialByte;
     file.Access(&materialByte, 1);
-    *(int *)m_168 = materialByte & 0xff;
+    m_defaultMaterial = materialByte & 0xff;
     RHFastFindGrid *grid = g_unk0x6c0a9c;
     unsigned short materialCount;
     file.Access(&materialCount, 2);
@@ -566,7 +560,7 @@ int RHUnk005a3450::Unk005a3810(SBFile &file, RHFastFindPointerArray &materials)
             SBAssert(1, "P:\\Robin Hood\\RHsightobstacle.cpp", 0x1c3,
                 // STRING: GAME 0x006b786c
                 "HALT ! STEHENBLEIBEN ! : Trying to associate non-existing material with sight obstacle !");
-        void *material = materials.m_first[materialIndex];
+        RHUnk0057ee40 *material = static_cast<RHUnk0057ee40 *>(materials.First()[materialIndex]);
         m_materials.InsertLast(material);
         grid->FUN_004e8bd0(material, m_layer, true);
         grid->FUN_004e99e0(material, m_layer, true);

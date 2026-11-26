@@ -4,6 +4,7 @@
 #include "RHFastFindGrid.h"
 #include "SBResourceManager.h"
 #include "RHUnkMaskObstacleTable.h"
+#include "RHFastFindCellRecords.h"
 
 // SIZE 0xc0
 class RHFastFindAssignmentC0
@@ -35,70 +36,16 @@ public:
     SBResourceSurfaceArray m_a0;
 };
 
-inline RHFastFindRecordStorage::~RHFastFindRecordStorage()
-{
-    ((RHScriptFXArray *)this)->Unk005008e0(m_first, m_last);
-    delete[] m_first;
-    m_first = 0;
-    m_last = 0;
-    m_end = 0;
-}
-
-inline RHFastFindClearedPointerRecord::~RHFastFindClearedPointerRecord()
-{
-    typedef std::vector<int> Values;
-    int *(Values::*erase)(int *, int *) = &Values::erase;
-    (((Values *)this)->*erase)((int *)m_first, (int *)m_last);
-}
-
 inline RHUnk004fd7f0 &RHUnk004fd7f0::operator=(const RHUnk004fd7f0 &other)
 {
     ((RHFastFindAssignmentC0 *)this)->FUN_004fec70((const RHFastFindAssignmentC0 &)other);
     return *this;
 }
 
-class RHUnk004fda20
+inline RHUnk004fda20 &RHUnk004fda20::operator=(const RHUnk004fda20 &other)
 {
-public:
-    RHUnk004fda20();
-    RHFastFindRangeArray m_00;
-    RHFastFindRangeArray m_20;
-    RHFastFindRangeArray m_40;
-    RHFastFindRangeArray m_60;
-    SBResourceSurfaceArray m_80;
-    ~RHUnk004fda20();
-    RHUnk004fda20 &operator=(const RHUnk004fda20 &other)
-    {
-        ((RHFastFindAssignmentA0 *)this)->FUN_004fedb0((const RHFastFindAssignmentA0 &)other);
-        return *this;
-    }
-};
-
-class RHUnk004fe200
-{
-public:
-    int FUN_004fe220();
-    void FUN_004fe250(RHUnk004fd7f0 *first, RHUnk004fd7f0 *last);
-    void FUN_004feec0();
-    int m_0;
-    RHUnk004fd7f0 *m_4;
-    RHUnk004fd7f0 *m_8;
-    RHUnk004fd7f0 *m_c;
-};
-
-class RHUnk004fe260
-{
-public:
-    int FUN_004fe280();
-    void FUN_004fe2b0(RHUnk004fda20 *first, RHUnk004fda20 *last);
-    void Resize(unsigned count, const RHUnk004fda20 &value);
-    void Insert(RHUnk004fda20 *position, unsigned count, const RHUnk004fda20 &value);
-    void FUN_004fefb0();
-    unsigned Size() const { return m_4 == 0 ? 0 : m_8 - m_4; }
-    int m_0;
-    RHUnk004fda20 *m_4;
-    RHUnk004fda20 *m_8;
-    RHUnk004fda20 *m_c;
-};
+    ((RHFastFindAssignmentA0 *)this)->FUN_004fedb0((const RHFastFindAssignmentA0 &)other);
+    return *this;
+}
 
 #endif
