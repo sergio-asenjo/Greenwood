@@ -2,12 +2,12 @@
 #define RHELEMENTPURSE_H
 
 #include "SB.h"
-#include "RHProjectileLifetime.h"
+#include "RHElementProjectile.h"
 #include <list>
 
 class RHElementCoin;
 
-class __declspec(novtable) RHElementPurse : public RHProjectileLifetime
+class __declspec(novtable) RHElementPurse : public RHElementProjectile
 {
 public:
     RHElementPurse(void *victim);
@@ -15,7 +15,7 @@ public:
     void *FUN_004b9180(unsigned flags);
     int FUN_004b9200();
     int FUN_004b9210();
-    bool FUN_004b97c0();
+    char FUN_004b97c0();
     unsigned short FUN_004b98a0();
     void AddChild(RHElementCoin *coin);
     void FUN_004b9990();

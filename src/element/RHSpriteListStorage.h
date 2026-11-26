@@ -46,6 +46,7 @@ public:
         : RHSpriteListRoot(allocator), dirty(true) {}
     RHUnk00564020(const char &allocator) : RHSpriteListRoot(allocator), dirty(true) {}
     ~RHUnk00564020();
+    void ClearNodes();
     RHSpriteListIterator current;
     bool dirty;
     int index;

@@ -12,25 +12,33 @@
 // shared with src/RHElementPurse_stubs.cpp (and RHElementWaspNest.h uses the
 // same opaque size) and is not redefined here.
 
+#ifndef RHELEMENTARROW_H
+#define RHELEMENTARROW_H
+
 #include "SB.h"
 #include "RHBow.h"
 #include "RHElementProjectile.h"
 
+// VTABLE: GAME 0x00678288
 class RHElementArrow : public RHElementProjectile
 {
 public:
+    RHElementArrow();
+    RHElementArrow(void *victim, RHBow *bow);
     virtual bool Serialize(SBFile &file);
-    char FUN_004a6640();
+    virtual char IsFalling();
     void GetOrientations(unsigned char &heading, short &pitch);
     bool HitHuman(class RHElementActorHuman *target);
-    void FUN_004a6a70(void *target);
-    bool FUN_004a6aa0(void *target);
+    virtual void HitShield(void *target);
+    virtual bool HitTarget(void *target);
     void *InteractionTarget() const { return *(void *const *)((const char *)this + 0x12c); }
     void FUN_004a6b80(void *target, bool flag);
     void *Refresh(unsigned long surface, float value, const SBGeoBoundingBox2D &box, unsigned long flags);
-    int FUN_004a6ff0();
+    virtual int FUN_004b8da0() const;
 
     void Emit(SBFile &file);
+    bool UsesPreviewTrajectory() const { return m_160 != 0; }
+    void SetPreviewTrajectory(bool enabled) { m_160 = enabled; }
 
 private:
     RHBow *m_bow; // [0x15c]
@@ -47,3 +55,5 @@ private:
 // include/RHElementPurse.h and include/RHElementActorSoldier.h; no TU includes
 // more than one of those headers.
 void RHSerializeName(SBFile &file, const char *name);
+
+#endif

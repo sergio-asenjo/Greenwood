@@ -3,22 +3,21 @@
 #include "RHElementWaspNest.h"
 #include "RHEngineSerializationCalls.h"
 #include "RHEngine.h"
-#include "RHProjectileLifetime.h"
 #include "RHTreeDec.h"
 #include "RHUnk00641782.h"
 
-DECOMP_SIZE_ASSERT(RHUnk004bc4d0, 0x178)
+DECOMP_SIZE_ASSERT(RHElementWasp, 0x178)
+DECOMP_STATIC_ASSERT(offsetof(RHElementWasp, m_15c) == 0x15c)
+DECOMP_STATIC_ASSERT(offsetof(RHElementWasp, m_16c) == 0x16c)
 
 // FUNCTION: GAME 0x004bc4d0
-RHUnk004bc4d0::RHUnk004bc4d0() : RHProjectileLifetime(0, 0), m_15c(0), m_160(0), m_164(0), m_168(0)
+RHElementWasp::RHElementWasp() : RHElementProjectile(0, 0), m_15c(0), m_160(0), m_164(0), m_168(0)
 {
-    *(unsigned long *)this = 0x00678a0c;
 }
 
 // FUNCTION: GAME 0x004bc540
-RHUnk004bc4d0::RHUnk004bc4d0(const RHElementWaspNest *nest) : RHProjectileLifetime(0, 0), m_15c(nest), m_160(0), m_164(0), m_168(0)
+RHElementWasp::RHElementWasp(const RHElementWaspNest *nest) : RHElementProjectile(0, 0), m_15c(const_cast<RHElementWaspNest *>(nest)), m_160(0), m_164(0), m_168(0)
 {
-    *(unsigned long *)this = 0x00678a0c;
 }
 
 #include <utility>
@@ -301,7 +300,7 @@ inline void RHWaspSetPosition(RHBonusInfoBase &info, const RHBonusTriple &positi
 }
 
 // FUNCTION: GAME 0x004bcec0
-bool RHElementWasp::Hourglass()
+char RHElementWasp::FUN_004b9f40()
 {
     if (!RHWaspField<char>(this, 0x12))
         return false;
@@ -313,7 +312,7 @@ bool RHElementWasp::Hourglass()
         }
         else {
             if (!((RHMalignityActorCalls *)m_160)->V48() && !RHWaspField<char>(m_160, 0x1ce) && !RHWaspField<int>(m_160, 0x268)) {
-                ((RHUnk0046bcb0 *)m_160)->Unk(5);
+                static_cast<RHElementActor *>(m_160)->FUN_0046bcb0(5);
                 RHUnk00584d60 *action = new RHUnk00584d60(1, 0x89, m_160);
                 RHSequenceManager::Instance()->Unk0058a940("", 0, action);
             }
@@ -341,10 +340,10 @@ bool RHElementWasp::Hourglass()
 }
 
 // FUNCTION: GAME 0x004bd0f0
-void RHElementWasp::FUN_004bd0f0(void *)
+void RHElementWasp::Kill(RHElement *)
 {
     g_pEngine->RemoveElement((RHElement *)this, false, true);
-    ((RHElementWaspNest *)m_15c)->WaspKilled();
+    m_15c->WaspKilled();
 }
 
 // FUNCTION: GAME 0x004bd120
@@ -354,7 +353,7 @@ bool RHElementWasp::Serialize(SBFile &file)
     RHSerializeName(file,
                     // STRING: GAME 0x006aef4c
                     "RHElementWasp");
-    engine->FUN_004c42d0(file, m_15c);
+    engine->FUN_004c42d0(file, reinterpret_cast<void *&>(m_15c));
     engine->FUN_004c3d90(file, m_160);
     if (file.Access(&m_168, 1) < 0)
     {
@@ -698,12 +697,10 @@ void EmitRHWaspVictimTree(const RHElementWasp::VictimCandidature &value)
 
 void RHElementWasp::Emit(SBFile &file)
 {
-    RHUnk004bc4d0 *storage = (RHUnk004bc4d0 *)this;
-    storage->RHUnk004bc4d0::RHUnk004bc4d0();
-    storage->RHUnk004bc4d0::RHUnk004bc4d0((const RHElementWaspNest *)this);
-    FUN_004bd0f0(0);
+    RHElementWasp initialized;
+    Kill(0);
     ChangeVictim();
-    Hourglass();
+    FUN_004b9f40();
     Serialize(file);
     VictimCandidatureOrdering ordering;
     VictimCandidature first(0, this);

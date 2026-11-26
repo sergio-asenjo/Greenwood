@@ -3,15 +3,18 @@
 
 #include "RHElementProjectile.h"
 
+// VTABLE: GAME 0x00678aa0
 class RHElementWaspNest : public RHElementProjectile
 {
 public:
+    RHElementWaspNest();
     virtual bool Serialize(SBFile &file);
 
     void Emit(SBFile &file);
     void WaspKilled();
-    void FUN_004be0e0();
-    bool FUN_004be1a0();
+    virtual bool FUN_004b23c0(const void *, void *, int) { return false; }
+    virtual void FUN_004b8230();
+    virtual char FUN_004b9f40();
 
 private:
     unsigned int m_unk15c; // [0x15c]

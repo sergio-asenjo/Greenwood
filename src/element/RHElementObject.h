@@ -40,8 +40,6 @@ public:
     bool Create(bool flag, const RHElementObject &source);
     void Emit(SBFile &file);
     void FUN_004b2390(int value);
-    bool FUN_004a7840(void *point, void *actor, int focus);
-    bool FUN_004a78c0(void *actor);
     bool FUN_004b24d0(const SBGeoPoint2D &point) const;
     virtual void GetRepulsiveObjects(RHRepulsivePointList &points, RHRepulsiveLineList &lines, RHElementActor *actor);
     virtual void SetQuantity(unsigned short value);

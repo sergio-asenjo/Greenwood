@@ -24,24 +24,16 @@ DECOMP_SIZE_ASSERT(RHBonusInfo, 0xe4)
 RHElementBonus::RHElementBonus(int action, bool flag, unsigned short quantity)
     : RHElementObject(3, flag, action)
 {
-    *(unsigned *)this = 0x00678328;
     Initialize(FUN_004a7460(action), quantity);
 }
 
-// FUNCTION: GAME 0x004a7130
-void *RHElementBonus::FUN_004a7130(unsigned flags)
-{
-    this->RHElementBonus::~RHElementBonus();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x004a7130
+// ??_GRHElementBonus@@UAEPAXI@Z
 
 // FUNCTION: GAME 0x004a7150
 RHElementBonus::RHElementBonus(BonusType type, bool flag, unsigned short quantity)
     : RHElementObject(3, flag, FUN_004a7240(type))
 {
-    *(unsigned *)this = 0x00678328;
     Initialize(FUN_004a7380(type), quantity);
 }
 
@@ -49,7 +41,6 @@ RHElementBonus::RHElementBonus(BonusType type, bool flag, unsigned short quantit
 RHElementBonus::RHElementBonus(unsigned long type, bool flag, unsigned short quantity)
     : RHElementObject(3, flag, FUN_004a72e0(type))
 {
-    *(unsigned *)this = 0x00678328;
     Initialize(type, quantity);
 }
 
@@ -199,7 +190,7 @@ inline void RHElementBonus::ApplyProjection(RHBonusProjection *projection)
                      Info()->X(), Info()->Y());
         }
     }
-    Info()->m_4.FUN_0055fa20(projection);
+    m_50->SetProjection(projection);
 }
 
 // Parked: the null-projection branch and its edi initialization are scheduled later.
@@ -323,14 +314,11 @@ void RHElementBonus::SetQuantity(unsigned short quantity)
     RHElementObject::SetQuantity(amount);
 }
 
-// FUNCTION: GAME 0x004b2f10
-RHElementBonus::~RHElementBonus()
-{
-}
+// SYNTHETIC: GAME 0x004b2f10
+// ??1RHElementBonus@@UAE@XZ
 
 void EmitBonusConstructors(void *storage)
 {
     ((RHElementBonus *)storage)->RHElementBonus::RHElementBonus(0, false, 1);
     ((RHElementBonus *)storage)->RHElementBonus::RHElementBonus(0UL, false, 1);
-    ((RHElementBonus *)storage)->FUN_004a7130(0);
 }

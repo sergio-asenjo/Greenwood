@@ -3,7 +3,7 @@
 
 #include "SB.h"
 #include "RHEngine.h"
-#include "RHProjectileLifetime.h"
+#include "RHElementProjectile.h"
 #include "RHFastFindGeometry.h"
 #include "RHRepulsivePoint.h"
 #include <memory>
@@ -41,18 +41,20 @@ struct RHNetListStorage
     RHScriptIter FUN_00424410(RHScriptIter position, void *const &value);
 };
 
-class __declspec(novtable) RHElementNet : public RHProjectileLifetime
+class __declspec(novtable) RHElementNet : public RHElementProjectile
 {
 public:
     RHElementNet(void *victim);
     ~RHElementNet();
     void *FUN_004b0860(unsigned flags);
     void FUN_004b1270();
-    void FUN_004b1380(RHNetListStorage &points, RHNetListStorage &lines, void *actor);
+    virtual void GetRepulsiveObjects(RHRepulsivePointList &points, RHRepulsiveLineList &lines, RHElementActor *actor);
     void FUN_004b1730();
+    bool IsObstructed() const { return m_1c4 != 0; }
     bool FUN_004b19d0();
     bool FUN_004b14a0(void *point, void *pc, int focus) const;
     virtual bool Serialize(SBFile &file);
+    virtual bool FUN_004b26a0(const SBGeoPoint2D *first, unsigned short flags, RHElementActorPC *actor);
     void Emit(SBFile &file);
 
     RHUnk00520ae0 m_15c;

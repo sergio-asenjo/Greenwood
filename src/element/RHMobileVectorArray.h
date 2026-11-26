@@ -14,6 +14,18 @@ public:
     // FUNCTION: GAME 0x004afac0
     ~RHMobileVectorArray() { Destroy(); }
     void Destroy() { clear(); }
+    void RemoveAll()
+    {
+        iterator (std::vector<SBGeoVector2D>::*eraseRange)(iterator, iterator) = &std::vector<SBGeoVector2D>::erase;
+        (this->*eraseRange)(begin(), end());
+        m_14 = true;
+    }
+    void InsertLast(const SBGeoVector2D &value)
+    {
+        void (std::vector<SBGeoVector2D>::*insertCount)(iterator, size_type, const SBGeoVector2D &) = &std::vector<SBGeoVector2D>::insert;
+        (this->*insertCount)(end(), 1, value);
+        m_14 = true;
+    }
     unsigned m_10;
     bool m_14;
     unsigned m_18;

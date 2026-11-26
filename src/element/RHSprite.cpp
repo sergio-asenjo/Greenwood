@@ -8,7 +8,6 @@
 #include "RHMask.h"
 #include "RHFastFindUniqueList.h"
 #include "RHFrameHolder.h"
-#include "RHFrameHolderArray.h"
 #include "RHMobileUnk00607da0.h"
 #include "RHFastFindGridCore.h"
 #include "RHUnk004a96a0.h"
@@ -58,7 +57,7 @@ DECOMP_STATIC_ASSERT(offsetof(SBDrawViewport, m_depth) == 0x0c)
 DECOMP_STATIC_ASSERT(offsetof(SBDrawViewport, m_colorKey) == 0x0e)
 DECOMP_STATIC_ASSERT(offsetof(SBDrawViewport, m_pixels) == 0x10)
 DECOMP_STATIC_ASSERT(offsetof(SBDrawViewport, m_locked) == 0x14)
-DECOMP_SIZE_ASSERT(RHMask, 0x88)
+DECOMP_SIZE_ASSERT(RHMask, 0x90)
 DECOMP_SIZE_ASSERT(RHFastFindUniqueRoot, 0x0c)
 DECOMP_SIZE_ASSERT(RHFastFindUniqueList, 0x24)
 DECOMP_SIZE_ASSERT(RHspriteRenderingInfo, 0x1c)
@@ -66,7 +65,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHFastFindUniqueList, m_current) == 0x0c)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindUniqueList, m_changed) == 0x10)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindUniqueList, m_index) == 0x14)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_layerCount) == 0x3e9c)
-DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_3ea4) == 0x3ea4)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_layerRecords) == 0x3ea0)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_layers) == 0x4038)
 DECOMP_STATIC_ASSERT(offsetof(RHMask, m_box) == 0x08)
 DECOMP_STATIC_ASSERT(offsetof(RHMask, m_data) == 0x24)
@@ -465,7 +464,7 @@ void RHSprite::LoadPositionInfoFromFile(SBFile &file, int kind)
                         // STRING: GAME 0x006b8844
                         "VERBOTEN : Character not lying on view area (%f,%f) !",
                         RHSpriteField<SBGeoPoint2D>(this, 0x24).m_x, RHSpriteField<SBGeoPoint2D>(this, 0x24).m_y);
-                ((RHBonusInfoBase *)position)->FUN_0055fa20((RHBonusProjection *)view);
+                position->SetProjection(static_cast<RHUnk005a3450 *>(view));
                 if (!RHSpriteField<SBGeoBoundingBox2D>(view, 0x38).FUN_00608400(
                     RHSpriteField<SBGeoPoint2D>(this, 0x1c).Unk005fc190(RHSpriteField<SBGeoPoint2D>(this, 0x84))))
                     SBAssert(1, g_spriteFile, 0x1c1,
@@ -474,7 +473,7 @@ void RHSprite::LoadPositionInfoFromFile(SBFile &file, int kind)
                         RHSpriteField<SBGeoPoint2D>(this, 0x24).m_x, RHSpriteField<SBGeoPoint2D>(this, 0x24).m_y);
             }
             else
-                ((RHBonusInfoBase *)position)->FUN_0055fa20(0);
+                position->SetProjection(0);
             file.Access(&byte, 1);
             RHSpriteField<int>(this, 0xfc) = byte;
             ((RHBonusInfoBase *)position)->FUN_0055f290();
@@ -523,7 +522,7 @@ void RHSprite::LoadPositionInfoFromFile(SBFile &file, int kind)
                             // STRING: GAME 0x006b87d8
                             "VERBOTEN : Object not lying on view area (%f,%f) !",
                             RHSpriteField<SBGeoPoint2D>(this, 0x24).m_x, RHSpriteField<SBGeoPoint2D>(this, 0x24).m_y);
-                    ((RHBonusInfoBase *)position)->FUN_0055fa20((RHBonusProjection *)view);
+                    position->SetProjection(static_cast<RHUnk005a3450 *>(view));
                     ((RHBonusInfoBase *)position)->FUN_0055f290();
                     if (!RHSpriteField<SBGeoBoundingBox2D>(view, 0x38).FUN_00608400(
                         RHSpriteField<SBGeoPoint2D>(this, 0x1c).Unk005fc190(RHSpriteField<SBGeoPoint2D>(this, 0x84))))
@@ -1246,10 +1245,113 @@ int RHSprite::PerformMotion(RHOrder *order, RHOrder *following, int animation, i
 #undef S
 }
 
-// Parked: large movement/init routine (5 args, EH frame, path/geometry lists); not reconstructed within budget.
+#include "RHUnk00571160Position.h"
+#include "RHSectorBuilding.h"
+#include "RHBonusProjection.h"
+
+extern float g_actorStepScale;
+
+DECOMP_STATIC_ASSERT(offsetof(RHBonusProjection, m_firstPlane) == 0xa8)
+
 // STUB: GAME 0x005b94d0
-void RHSprite::FUN_005b94d0(unsigned short, void *, void *, void *, int)
+void RHSprite::ReadyForTakeOff(int animation, const RHUnk00571160Position &destination,
+                               const SBGeoVector2D *displacement, const SBGeoBoundingBox2D &bounds, int style)
 {
+    SBGeoPoint2D start;
+    SBGeoPoint2D accepted;
+    SBGeoPoint2D probe;
+    SBGeoPoint2D longer;
+    RHUnk00613e90 landing;
+    SBGeoPoint2D map;
+    RHUnk00613e90 origin;
+    RHUnk00564020 route;
+    RHUnk00571160Position position;
+    GetPosition(position);
+    map.m_x = position.x;
+    map.m_y = position.y;
+    origin = m_c;
+    start.m_x = destination.x;
+    start.m_y = destination.y;
+    unsigned short frame = (*(m_194 ? m_160 : m_15c))[animation];
+    RHUnk00571160Position target = destination;
+    RHUnk0057d490 *area = static_cast<RHUnk0057d490 *>(destination.area);
+    if (displacement)
+    {
+        probe = start.Unk005fc190(*displacement);
+        RHFastFindGrid *grid = g_unk0x6c0a9c;
+        if (grid->Unk004f9170(start, probe, destination.layer, &bounds))
+        {
+            accepted = probe;
+        }
+        else
+        {
+            probe = start.Unk005fc190(0.5f * *displacement);
+            if (grid->Unk004f9170(start, probe, destination.layer, &bounds))
+            {
+                longer = start.Unk005fc190(0.75f * *displacement);
+                if (grid->Unk004f9170(start, longer, destination.layer, &bounds))
+                    accepted = longer;
+                else
+                    accepted = probe;
+            }
+            else
+            {
+                probe = start.Unk005fc190(0.25f * *displacement);
+                if (grid->Unk004f9170(start, probe, destination.layer, &bounds))
+                    accepted = probe;
+                else
+                    accepted = start;
+            }
+        }
+        if (area->FUN_0060c660(accepted))
+        {
+            target.x = accepted.m_x;
+            target.y = accepted.m_y;
+        }
+    }
+    RHBonusProjection *projection = area->FUN_0057d800(SBGeoPoint2D(target.x, target.y));
+    landing.x = target.x;
+    if (projection)
+    {
+        const RHUnk005df860 &plane = projection->FirstPlane();
+        landing.z = (target.x * plane.m_4c + target.y * plane.m_50 + plane.m_54) /
+                    (1.0f - plane.m_50);
+        landing.y = target.y + landing.z;
+    }
+    else
+    {
+        landing.y = target.y;
+        landing.z = 0.0f;
+    }
+    SetProjection(projection);
+    unsigned short duration;
+    switch (style)
+    {
+    case 0:
+    {
+        duration = 1;
+        for (unsigned i = 0, frames = FUN_005bdcf0(frame) - 1; i < frames; ++i)
+            duration += FUN_005bdbf0(frame, i) + 1;
+        break;
+    }
+    case 1:
+        duration = (unsigned short)(int)((origin.z - landing.z) * g_actorStepScale);
+        m_190 = duration;
+        break;
+    default:
+        duration = frame;
+        break;
+    }
+    if (!duration)
+        duration = 1;
+    const RHUnk00613e90 &delta = landing.FUN_005df550(origin);
+    float step = 1.0f / duration;
+    m_8 = 2;
+    m_60 = RHPositionInterface::Scaled(step, delta);
+    m_54 = landing;
+    m_8 = 0;
+    m_e0 = target.layer;
+    m_e4 = target.area;
 }
 
 #include "RHUnk00608f10.h"
@@ -1456,19 +1558,6 @@ static __forceinline void RHSpriteResizeDefault(std::vector<T> &values, unsigned
     T *(std::vector<T>::*erase)(T *, T *) = &std::vector<T>::erase;
     if ((values.*size)() < count)
         (values.*insert)(values.end(), count - (values.*size)(), value);
-    else if (count < (values.*size)())
-        (values.*erase)(values.begin() + count, values.end());
-}
-
-class RHSaveGame;
-
-static __forceinline void RHSpriteResizeDefault(std::vector<int> &values, unsigned short count)
-{
-    int value = 0;
-    unsigned (std::vector<int>::*size)() const = &std::vector<int>::size;
-    int *(std::vector<int>::*erase)(int *, int *) = &std::vector<int>::erase;
-    if ((values.*size)() < count)
-        ((SBArray<RHSaveGame *> *)&values)->Insert((RHSaveGame **)values.end(), count - (values.*size)(), (RHSaveGame *const &)value);
     else if (count < (values.*size)())
         (values.*erase)(values.begin() + count, values.end());
 }
@@ -2539,7 +2628,6 @@ void RHSprite::Emit(SBFile &file)
     ((RHSpriteEngineCalls *)g_pEngine)->FUN_004d9090();
     ((RHSpritePositionCalls *)this)->FUN_00563e90();
     ((RHSpritePositionCalls *)this)->FUN_00563ea0();
-    FUN_005b94d0(0, 0, 0, 0, 0);
     FUN_005b9b60(m_1a0, 0.0f);
     FUN_005b9ce0();
     FUN_005b9e30(0, 0, false);

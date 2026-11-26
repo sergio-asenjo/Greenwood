@@ -1,5 +1,6 @@
 #include "RHElementFX.h"
 #include "RHElementTarget.h"
+#include "RHElementActorPC.h"
 #include "RHElementScroll.h"
 #include "SBSimpleVirtualMachine.h"
 #include "RHTargetResourceCalls.h"
@@ -251,7 +252,7 @@ void RHElementTarget::InitializeFromMissionStream(SBFile &file)
         projection = Global()->m_4144[projectionIndex];
     else
         projection = 0;
-    Info()->m_4.FUN_0055fa20(projection);
+    m_50->SetProjection(projection);
     if (projection)
     {
         if (!(projection->Flags() & 1))
@@ -323,9 +324,9 @@ void RHElementTarget::FUN_004bae60(RHTargetSequenceCalls *sequence, int (RHUnkTa
 // FUNCTION: GAME 0x004baf50
 int RHElementTarget::FUN_004baf50(void *actor)
 {
-    if ((RHElementTarget_m_168 & 0x100) && ((RHScriptBatchCalls *)actor)->Unk0049d560(23))
+    if ((RHElementTarget_m_168 & 0x100) && ((RHElementActorPC *)actor)->HasContextualAction(23))
         return 0x55;
-    if ((RHElementTarget_m_168 & 0x10) && ((RHScriptBatchCalls *)actor)->Unk0049d560(9))
+    if ((RHElementTarget_m_168 & 0x10) && ((RHElementActorPC *)actor)->HasContextualAction(9))
         return 0x6e;
     if (RHElementTarget_m_168 & 2)
         return 0x70;
@@ -341,9 +342,9 @@ int RHElementTarget::FUN_004baf50(void *actor)
 // FUNCTION: GAME 0x004baff0
 int RHElementTarget::FUN_004baff0(void *actor)
 {
-    if ((RHElementTarget_m_168 & 0x100) && ((RHScriptBatchCalls *)actor)->Unk0049d560(23))
+    if ((RHElementTarget_m_168 & 0x100) && ((RHElementActorPC *)actor)->HasContextualAction(23))
         return 0x70;
-    if ((RHElementTarget_m_168 & 0x10) && ((RHScriptBatchCalls *)actor)->Unk0049d560(9))
+    if ((RHElementTarget_m_168 & 0x10) && ((RHElementActorPC *)actor)->HasContextualAction(9))
         return ((RHMalignityActorCalls *)actor)->Vf8() ? 0xb6 : 0x112;
     if (RHElementTarget_m_168 & 2)
         return 0xc5;
@@ -359,7 +360,7 @@ int RHElementTarget::FUN_004baff0(void *actor)
 // FUNCTION: GAME 0x004bb0a0
 int RHElementTarget::FUN_004bb0a0(void *actor)
 {
-    if ((RHElementTarget_m_168 & 0x100) && ((RHScriptBatchCalls *)actor)->Unk0049d560(23))
+    if ((RHElementTarget_m_168 & 0x100) && ((RHElementActorPC *)actor)->HasContextualAction(23))
         return 0x33;
     if (RHElementTarget_m_168 & 2)
         return 0x30;

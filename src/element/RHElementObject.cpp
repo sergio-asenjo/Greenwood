@@ -307,7 +307,7 @@ bool RHElementObject::FUN_004b26a0(const SBGeoPoint2D *, unsigned short flags, R
     else
         animation = actor->m_50->m_88 == 10 ? 16 : 6;
     SBGeoBoundingBox2D box(actor->m_50->Box().FUN_006090d0(m_50->m_20));
-    if (static_cast<RHPathObstacleGrid *>(m_64)->FUN_004f5890(box, m_50->Layer()))
+    if (m_64->FUN_004f5890(box, m_50->Layer()))
     {
         sequence = new RHSequence;
         RHUnk00588530 *movement = new RHUnk00588530(1, 21, actor, animation, this, (float)(V68() + 15), 0);
@@ -338,7 +338,7 @@ bool RHElementObject::FUN_004b26a0(const SBGeoPoint2D *, unsigned short flags, R
 #include "RHActorSequenceStorage.h"
 
 // GLOBAL: GAME 0x006c09a4
-// ?$S14@?1??FUN_004b29c0@RHElementObject@@UAEPAXPAX@Z@4EA
+// ?$S15@?1??FUN_004b29c0@RHElementObject@@UAEPAXPAX@Z@4EA
 
 // FUNCTION: GAME 0x004b29c0
 void *RHElementObject::FUN_004b29c0(void *actor)
@@ -388,7 +388,7 @@ void *RHElementObject::FUN_004b29c0(void *actor)
 }
 
 // LIBRARY: GAME 0x004b2b50
-// $E15
+// $E16
 
 void EmitRHObjectFocus(RHElementObject *object, void *actor)
 {
@@ -491,10 +491,10 @@ struct RHObjectMasterMap
 };
 
 // SYNTHETIC: GAME 0x004b2e50
-// $E17
+// $E18
 
 // SYNTHETIC: GAME 0x004b2e80
-// $E18
+// $E19
 
 // FUNCTION: GAME 0x004b2ea0
 RHObjectMasterTree::~RHObjectMasterTree()

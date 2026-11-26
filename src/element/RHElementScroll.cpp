@@ -2,6 +2,7 @@
 #include "VMCore.h"
 #include "RHElementScrollStaticStorage.h"
 #include "RHElementStone.h"
+#include "RHEngineWidenedCalls.h"
 #include "RHElementActorNPC.h"
 #include "RHSword.h"
 #include "RHHtHWeaponProfile.h"
@@ -190,7 +191,7 @@ void RHElementScroll::InitializeFromMissionStream(SBFile &file)
                       "DA F\xc4LLT MIR NICHTS MEHR EIN ! Civilian (%d,%d) map position not lying in projection area screen box !",
                      Info()->X(), Info()->Y());
     }
-    Info()->m_4.FUN_0055fa20(projection);
+    m_50->SetProjection(projection);
     Info()->m_4.FUN_0055f290();
     Info()->FUN_005bd560(0, true);
     Info()->m_4.m_28 = Info()->m_4.m_c;
@@ -362,10 +363,23 @@ void RHUnk004ba7a0::FUN_004ba7e0()
 // ??_ERHElementScroll@@WBFM@AEPAXI@Z
 
 // FUNCTION: GAME 0x004ba8d0
-RHElementStone::RHElementStone(void *victim) : RHProjectileLifetime(5, victim)
+RHElementStone::RHElementStone(void *victim) : RHElementProjectile(5, victim)
 {
-    *(unsigned *)this = 0x67890c;
     m_b0 = 6;
+}
+
+void RHElementStone::FUN_004b8230()
+{
+    m_50->FUN_005b76e0(0xc5, 0);
+    RHElementProjectile::FUN_004b8230();
+}
+
+char RHElementStone::FUN_004b9f40()
+{
+    char result = RHElementProjectile::FUN_004b9f40();
+    if (!m_132)
+        m_12 = reinterpret_cast<RHEngineWidenedCalls *>(m_50)->FUN_005b7f60(0) != 3;
+    return result;
 }
 
 void EmitRHUnk004ba8d0(void *storage, void *victim)
@@ -406,7 +420,7 @@ bool RHElementStone::HitHuman(RHElementActorHuman *actor)
         if (actor->m_elementType == 4)
         {
             RHElementActorNPC *npc = static_cast<RHElementActorNPC *>(actor);
-            npc->Intelligence(npc->m_aiBaseOffsets[1])->DispatchPositionEvent(impactPosition, 0x1c);
+            npc->Intelligence(npc->AIBaseOffsetsRef()[1])->DispatchPositionEvent(impactPosition, 0x1c);
         }
     }
     return true;

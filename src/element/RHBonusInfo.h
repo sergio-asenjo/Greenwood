@@ -11,17 +11,6 @@
 #include "SBGeoBoundingBox2DCore.h"
 #endif
 
-#ifndef RHMOBILEUNK00607DA0_VIEW
-#define RHMOBILEUNK00607DA0_VIEW
-class RHMobileUnk00607da0
-{
-public:
-    void FUN_00607990(const RHMobileUnk00607da0 &other);
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &other);
-    unsigned char m_00[0x14];
-};
-#endif
-
 #include "RHPositionInterfaceCore.h"
 
 #include "RHBonusProjection.h"
@@ -37,7 +26,12 @@ class RHBonusInfoBase
 {
 public:
     void FUN_0055f290();
-    void FUN_0055fa20(RHBonusProjection *projection);
+    void SetHeight(float value)
+    {
+        m_4 = 1;
+        m_c.m_8 = value;
+    }
+    float Height() const { return m_c.m_8; }
     SBGeoBoundingBox2D &Box()
     {
         return *(SBGeoBoundingBox2D *)((RHPositionInterface *)this)->Unk0055fa10(m_88);

@@ -2,26 +2,15 @@
 #define RHELEMENTWASP_H
 
 #include "RHElementProjectile.h"
-#include "RHProjectileLifetime.h"
 
 class RHElementWaspNest;
 
-class __declspec(novtable) RHUnk004bc4d0 : public RHProjectileLifetime
+// VTABLE: GAME 0x00678a0c
+class RHElementWasp : public RHElementProjectile
 {
 public:
-    RHUnk004bc4d0();
-    RHUnk004bc4d0(const RHElementWaspNest *nest);
-    const RHElementWaspNest *m_15c;
-    void *m_160;
-    int m_164;
-    unsigned char m_168;
-    unsigned char m_169[3];
-    RHProjectilePointLifetime m_16c;
-};
-
-class RHElementWasp : public RHElementObject
-{
-public:
+    RHElementWasp();
+    RHElementWasp(const RHElementWaspNest *nest);
     struct VictimCandidature
     {
         VictimCandidature(unsigned distance, void *actor) : m_00(distance), m_04(actor) {}
@@ -36,12 +25,12 @@ public:
     void ChangeDirection();
     void ChangeVictim();
     void *ChooseVictim() const;
-    bool Hourglass();
-    void FUN_004bd0f0(void *element);
+    virtual bool FUN_004b23c0(const void *, void *, int) { return false; }
+    virtual char FUN_004b9f40();
+    virtual void Kill(RHElement *element);
     void Emit(SBFile &file);
 
-    char m_100[0x5c];
-    void *m_15c;
+    RHElementWaspNest *m_15c;
     void *m_160;
     int m_164;
     char m_168;

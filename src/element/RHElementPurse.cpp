@@ -35,7 +35,7 @@
 #include "RHSpriteCore.h"
 #include "RHEngineSerializationCalls.h"
 #include "RHEngine.h"
-#include "RHProjectileSoundCalls.h"
+#include "RHSoundCore.h"
 #include <list>
 #include <algorithm>
 
@@ -52,7 +52,7 @@ RHElementPurse::~RHElementPurse()
 }
 
 // FUNCTION: GAME 0x004b90f0
-RHElementPurse::RHElementPurse(void *victim) : RHProjectileLifetime(4, victim), m_unk168(0)
+RHElementPurse::RHElementPurse(void *victim) : RHElementProjectile(4, victim), m_unk168(0)
 {
     *(unsigned long *)this = 0x00678800;
     *(unsigned long *)((char *)this + 0xb0) = 7;
@@ -80,10 +80,10 @@ int RHElementPurse::FUN_004b9210()
 }
 
 // FUNCTION: GAME 0x004b97c0
-bool RHElementPurse::FUN_004b97c0()
+char RHElementPurse::FUN_004b97c0()
 {
     if (*((char *)this + 0x132)) {
-        bool result = ((RHProjectileRefreshCalls *)this)->FUN_004b82e0();
+        char result = RHElementProjectile::FUN_004b9f40();
         (*(RHEngineWidenedCalls **)((char *)this + 0x50))->FUN_005b7f60(3);
         return result;
     }

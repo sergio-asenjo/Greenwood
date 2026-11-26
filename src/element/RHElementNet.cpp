@@ -3,12 +3,8 @@
 #include "RHElementActorPC.h"
 #include "RHArtificialIntelligenceCore.h"
 #include <new>
-
-class RHSprite
-{
-public:
-    bool FUN_005b9e30(void *first, void *second, bool third);
-};
+#include "RHSpriteCore.h"
+#include "RHRepulsivePointList.h"
 
 class RHNetVictimCalls
 {
@@ -62,17 +58,18 @@ inline void RHNetCopyPosition(float *destination, const char *sprite)
     destination[1] = y;
 }
 
-inline void RHNetPushRepulsivePoint(RHNetListStorage &list, void *point)
+inline void RHNetPushRepulsivePoint(RHRepulsivePointList &list, void *point)
 {
-    RHScriptNode *next = list.m_04;
-    RHScriptNode *previous = next->prev;
-    RHScriptNode *node = (RHScriptNode *)operator new(sizeof(RHScriptNode));
-    node->next = next ? next : node;
-    node->prev = previous ? previous : node;
-    next->prev = node;
-    node->prev->next = node;
-    new (&node->data) void *(point);
-    ++list.m_08;
+    RHRepulsivePointList::NodePtr next = list._Head;
+    RHRepulsivePointList::NodePtr previous = next->_Prev;
+    RHRepulsivePointList::NodePtr node = static_cast<RHRepulsivePointList::NodePtr>(
+        operator new(sizeof(RHRepulsivePointList::Node)));
+    node->_Next = next ? next : node;
+    node->_Prev = previous ? previous : node;
+    next->_Prev = node;
+    node->_Prev->_Next = node;
+    new (&node->_Value) void *(point);
+    ++list._Size;
     list.m_10 = true;
 }
 
@@ -141,7 +138,7 @@ DECOMP_SIZE_ASSERT(RHUnk005209d0, 0x14)
 DECOMP_SIZE_ASSERT(RHUnk00520ae0, 0x40)
 
 // FUNCTION: GAME 0x004b07c0
-RHElementNet::RHElementNet(void *victim) : RHProjectileLifetime(0x11, victim)
+RHElementNet::RHElementNet(void *victim) : RHElementProjectile(0x11, victim)
 {
     *(unsigned long *)this = 0x006785dc;
     *(unsigned long *)((char *)this + 0xb0) = 9;
@@ -185,7 +182,7 @@ void RHElementNet::FUN_004b1270()
         {
             if (*(int *)(*(char **)(victim + 0x50) + 0x8c) == 0x11)
                 ((RHNetVictimCalls *)victim)->V44(3);
-            ((RHUnk0046bcb0 *)victim)->Unk(5);
+            ((RHElementActor *)victim)->FUN_0046bcb0(5);
             ((RHScriptBatchCalls *)victim)->Unk00464630();
             (*(RHBonusInfo **)(victim + 0x50))->FUN_005bd560(0, true);
             if ((*(unsigned *)(victim + 4) & 0xf) == 4)
@@ -211,7 +208,7 @@ void RHElementNet::FUN_004b1270()
 }
 
 // FUNCTION: GAME 0x004b1380
-void RHElementNet::FUN_004b1380(RHNetListStorage &points, RHNetListStorage &, void *)
+void RHElementNet::GetRepulsiveObjects(RHRepulsivePointList &points, RHRepulsiveLineList &, RHElementActor *)
 {
     if (!*((char *)this + 0x132) && !m_1c4 && m_19c.m_08)
     {
@@ -240,7 +237,7 @@ bool RHElementNet::FUN_004b14a0(void *point, void *pc, int focus) const
 // FUNCTION: GAME 0x004b1520
 bool RHElementNet::Serialize(SBFile &file)
 {
-    ((RHElementProjectile *)this)->RHElementProjectile::Serialize(file);
+    RHElementProjectile::Serialize(file);
     unsigned int count;
     void *value;
     if (file.m_bLoading)
@@ -321,12 +318,67 @@ bool RHElementNet::FUN_004b19d0()
     return false;
 }
 
+#include "RHPathObstacleGrid.h"
+#include "RHSequenceConstructionCalls.h"
+#include "RHSequenceInteractionAction.h"
+#include "RHSequenceMovementConstruction.h"
+#include "RHSequenceManager.h"
+#include "RHActorMessage.h"
+#include "RHMessenger.h"
+#include "RHTitbitsCore.h"
+
+extern RHMessenger *RHUnk00546050();
+extern RHTitbits *g_unk0x6c10e8;
+
+// FUNCTION: GAME 0x004b1b10
+bool RHElementNet::FUN_004b26a0(const SBGeoPoint2D *, unsigned short flags, RHElementActorPC *actor)
+{
+    RHSequence *sequence;
+    int animation;
+    if (flags & 8)
+    {
+        if (!RHUnk00546050()->Flag20())
+        {
+            actor->FUN_0046bb80();
+            return true;
+        }
+        animation = 10;
+    }
+    else
+        animation = actor->m_50->m_88 == 10 ? 16 : 6;
+    SBGeoBoundingBox2D box(actor->m_50->Box().FUN_006090d0(m_50->m_20));
+    if (m_64->FUN_004f5890(box, m_50->Layer()))
+    {
+        sequence = new RHSequence;
+        RHUnk00588530 *movement = new RHUnk00588530(1, 21, actor, animation, this, (float)(V68() + 15), 0x10000);
+        movement->AppendToSequence(sequence);
+        RHSequence *postSequence = new RHSequence;
+        RHUnk00585ea0 *action = new RHUnk00585ea0(1, 0x54, actor, this);
+        action->AppendToSequence(postSequence);
+        movement->m_68 = postSequence;
+        if (RHUnk00546050()->Flag20())
+        {
+            {
+                unsigned short focus = RHUnk00546050()->Value26();
+                unsigned short layer = m_50->m_da;
+                RHUnk00613e90 position;
+                actor->SetQuickActionSequence(sequence, 0, focus,
+                    g_unk0x6c10e8->AddTitbit(position, layer, (RHtitbitKind)3, this, 0x27, actor, animation == 10, 0xffffffff));
+            }
+            RHUnk00546050()->RHUnk005460c0(RHUnk00549250(6, 0));
+        }
+        else
+            static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, sequence);
+        return true;
+    }
+    return false;
+}
+
 void RHElementNet::Emit(SBFile &file)
 {
     FUN_004b0860(0);
     FUN_004b1270();
     FUN_004b19d0();
-    FUN_004b1380(m_19c, m_19c, 0);
     FUN_004b14a0(0, 0, 0);
     RHElementNet::Serialize(file);
 }

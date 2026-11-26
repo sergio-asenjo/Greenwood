@@ -63,14 +63,14 @@ RHMobileUnk0060a820 &RHMobileUnk0060a820::FUN_006158f0(const RHMobileUnk006100e0
     return *this;
 }
 // FUNCTION: GAME 0x00607990
-void RHMobileUnk00607da0::FUN_00607990(const RHMobileUnk00607da0 &other)
+void SBGeoBoundingBox2D::FUN_00607990(const SBGeoBoundingBox2D &other)
 {
-    bool value = *(const bool *)((const char *)&other + 0x10);
-    *(bool *)((char *)this + 0x10) = value;
+    bool value = other.m_flag;
+    m_flag = value;
     if (value)
     {
-        *(SBGeoPoint2D *)this = *(const SBGeoPoint2D *)&other;
-        *(SBGeoPoint2D *)((char *)this + 8) = *(const SBGeoPoint2D *)((const char *)&other + 8);
+        m_p0 = other.m_p0;
+        m_p1 = other.m_p1;
     }
 }
 void RHMobileUnk006100e0::FUN_00578c50() throw() {}
@@ -131,7 +131,7 @@ bool RHUnk0042fde0::FUN_0060b640(const SBGeoPoint2D &point) const
     return offset.FUN_005fc660(direction) <= 0.0f;
 }
 
-#include "RHUnk005fc400.h"
+#include "SBGeoVector2D.h"
 #include "SBGeoSegment2D.h"
 
 // TEMPLATE: GAME 0x004e6a10
@@ -148,7 +148,7 @@ float RHUnk0042fde0::FUN_0060b7a0(const SBGeoPoint2D &point) const
 {
     if (FUN_0060b640(point))
     {
-        RHUnk005fc400 offset(m_0, point);
+        SBGeoVector2D offset(m_0, point);
         SBGeoVector2D normal = ((RHUnk005fc3b0 *)&FUN_0042fde0())->FUN_005fc8f0(true, 1.0f);
         ((RHUnk005fc3b0 *)&normal)->FUN_005fc7c0(1.0f);
         float distance = (float)fabs(((SBGeoVector2D *)&offset)->FUN_005fc660(normal));

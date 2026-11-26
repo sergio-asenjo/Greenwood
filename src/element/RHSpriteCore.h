@@ -319,7 +319,8 @@ public:
     unsigned short FUN_005bddb0(unsigned index);
     unsigned short FUN_005bddf0();
     unsigned short FUN_005bde70();
-    void FUN_005b94d0(unsigned short, void *, void *, void *, int);
+    void ReadyForTakeOff(int animation, const RHUnk00571160Position &destination,
+                         const SBGeoVector2D *displacement, const SBGeoBoundingBox2D &bounds, int style);
     unsigned char FUN_005b9b60(const SBGeoBoundingBox2D &, float);
     void FUN_005b9ce0();
     bool FUN_005b9e30(void *, void *, bool);

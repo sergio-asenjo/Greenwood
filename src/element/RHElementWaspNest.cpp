@@ -32,8 +32,7 @@
 
 #include "SBNullstr.h"
 #include "RHElementWaspNest.h"
-#include "RHProjectileSoundCalls.h"
-#include "RHProjectileLifetime.h"
+#include "RHSoundCore.h"
 #include "RHElementWasp.h"
 #include "RHSpriteCore.h"
 #include "RHSpriteCore.h"
@@ -45,20 +44,10 @@ DECOMP_SIZE_ASSERT(RHElementWaspNest, 0x160)
 class RHArtificialIntelligenceSoundCalls;
 extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
 
-class __declspec(novtable) RHUnk004be050 : public RHProjectileLifetime
-{
-public:
-    RHUnk004be050();
-    unsigned int m_15c;
-};
-
-DECOMP_SIZE_ASSERT(RHUnk004be050, 0x160)
-
 // FUNCTION: GAME 0x004be050
-RHUnk004be050::RHUnk004be050() : RHProjectileLifetime(0, 0), m_15c(0)
+RHElementWaspNest::RHElementWaspNest() : RHElementProjectile(0, 0), m_unk15c(0)
 {
-    *(unsigned long *)this = 0x00678aa0;
-    *(unsigned long *)((char *)this + 0xb0) = 11;
+    m_b0 = 11;
 }
 
 inline void RHSetWaspNestAnimation(RHElementWaspNest *nest, unsigned row)
@@ -74,15 +63,15 @@ inline void RHSetWaspNestAnimation(RHElementWaspNest *nest, unsigned row)
 }
 
 // FUNCTION: GAME 0x004be0e0
-void RHElementWaspNest::FUN_004be0e0()
+void RHElementWaspNest::FUN_004b8230()
 {
     RHEngine *engine = g_pEngine;
-    FUN_004b8230();
+    RHElementProjectile::FUN_004b8230();
     RHSetWaspNestAnimation(this, 0xc5);
     int count = 20;
     do
     {
-        RHUnk004bc4d0 *wasp = new RHUnk004bc4d0(this);
+        RHElementWasp *wasp = new RHElementWasp(this);
         ((RHUnk004bc5b0 *)wasp)->FUN_004bc5b0(1);
         ((RHEngine *)engine)->AddElement((RHElement *)wasp, false, true);
         --count;
@@ -91,9 +80,9 @@ void RHElementWaspNest::FUN_004be0e0()
 }
 
 // FUNCTION: GAME 0x004be1a0
-bool RHElementWaspNest::FUN_004be1a0()
+char RHElementWaspNest::FUN_004b9f40()
 {
-    if (((RHProjectileRefreshCalls *)this)->FUN_004b82e0())
+    if (RHElementProjectile::FUN_004b9f40())
     {
         if (m_unk15c > 0)
         {
@@ -163,8 +152,8 @@ void RHElementWaspNest::WaspKilled()
 // build.
 void RHElementWaspNest::Emit(SBFile &file)
 {
-    RHUnk004be050 initialized;
-    FUN_004be0e0();
+    RHElementWaspNest initialized;
+    FUN_004b8230();
     Serialize(file);
     WaspKilled();
 }

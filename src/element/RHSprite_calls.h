@@ -138,9 +138,7 @@ public:
 class RHScriptBatchCalls
 {
 public:
-    bool Unk0049d560(int action);
     void Unk00418bc0();
-    void Unk0046bcf0(int state, int value);
 };
 
 #include "RHTitbitsCore.h"

@@ -658,7 +658,7 @@ void RHElementMobile::InitializeFromMissionStream(SBFile &file)
                 "DA F\304LLT MIR NICHTS MEHR EIN ! Element mobile (%d,%d) map position not lying in projection area screen box !", (int)(short)((RHUnkTargetSprite *)m_50)->m_24.m_y, (int)(short)((RHUnkTargetSprite *)m_50)->m_24.m_x);
     }
     RHMobilePosition *position = (RHMobilePosition *)((char *)m_50 + 4);
-    ((RHBonusInfoBase *)position)->FUN_0055fa20((RHBonusProjection *)projection);
+    m_50->SetProjection(static_cast<RHBonusProjection *>(projection));
     translation.m_x = waypoint->m_64;
     translation.m_y = waypoint->m_66;
     ((RHActorPositionCalls *)this)->FUN_00464530(translation);
@@ -682,7 +682,7 @@ void RHElementMobile::InitializeFromMissionStream(SBFile &file)
         RHMobileField<RHMobileUnk00607da0>(sprite, 0xc0).FUN_00607da0(*(RHMobileUnk00607da0 *)&shifted);
         RHMobileField<unsigned>(sprite, 8) = 2;
         RHMobilePosition *partPosition = (RHMobilePosition *)((char *)sprite + 4);
-        ((RHBonusInfoBase *)partPosition)->FUN_0055fa20((RHBonusProjection *)((RHUnkTargetSprite *)m_50)->m_ec);
+        sprite->SetProjection(static_cast<RHBonusProjection *>(m_50->m_e8));
         ((RHBonusInfoBase *)partPosition)->FUN_0055f290();
         ((RHBonusInfo *)sprite)->FUN_005bd560(0, true);
         sprite->m_da = RHMobileField<unsigned short>(waypoint, 0x6c);
@@ -928,7 +928,7 @@ void RHElementMobile::FUN_004af170(void *value)
 {
     unsigned short count = Size();
     for (unsigned short i = 0; i < count; ++i)
-        ((RHBonusInfoBase *)((char *)m_children[i]->m_50 + 4))->FUN_0055fa20((RHBonusProjection *)value);
+        m_children[i]->m_50->SetProjection(static_cast<RHBonusProjection *>(value));
 }
 
 // FUNCTION: GAME 0x004af1d0
@@ -1301,7 +1301,6 @@ void RHMobileGrid::FUN_004ea7b0(RHMobilePointerList &output, RHMobilePolygon &po
 // FUNCTION: GAME 0x0051fc10
 RHUnk0051fc10::RHUnk0051fc10()
 {
-    *(unsigned *)this = 0x6790f0;
     m_20 = 0;
     m_28 = 0;
     m_30 = 0;
@@ -1309,19 +1308,12 @@ RHUnk0051fc10::RHUnk0051fc10()
     m_24 = 1;
 }
 
-// FUNCTION: GAME 0x0051fc40
-void *RHUnk0051fc10::FUN_0051fc40(unsigned flags)
-{
-    this->RHUnk0051fc10::~RHUnk0051fc10();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x0051fc40
+// ??_GRHUnk0051fc10@@UAEPAXI@Z
 
 // FUNCTION: GAME 0x0051fc60
 RHUnk0051fc10::~RHUnk0051fc10()
 {
-    *(unsigned *)this = 0x6790f0;
     if (m_20)
         operator delete((void *)m_28);
 }
@@ -1387,7 +1379,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHMobileUnk0051fd10, m_34) == 0x34)
 DECOMP_STATIC_ASSERT(offsetof(RHMobileUnk0051fd10, m_3c) == 0x3c)
 
 // FUNCTION: GAME 0x00520480
-void RHMobileUnk0051fd10::FUN_00520480(SBDrawManager *draw, SBGeoBoundingBox2D box, float scale, unsigned short color)
+void RHMobileUnk0051fd10::Display(SBDrawManager *draw, SBGeoBoundingBox2D box, float scale, unsigned short color)
 {
     SBGeoVector2D offset;
     SBGeoPoint2D first;
@@ -1538,7 +1530,6 @@ void EmitRHUnk0051fc10(void *storage)
     ((RHUnk00521500 *)storage)->RHUnk00521500::RHUnk00521500();
     ((RHUnk005214b0 *)storage)->RHUnk005214b0::~RHUnk005214b0();
     ((RHUnk00521500 *)storage)->RHUnk00521500::~RHUnk00521500();
-    ((RHUnk0051fc10 *)storage)->FUN_0051fc40(0);
     ((RHUnk00521550 *)storage)->RHUnk00521550::RHUnk00521550();
 }
 
@@ -1644,11 +1635,11 @@ SBGeoPoint2D &SBGeoPoint2D::FUN_005fc1e0(const SBGeoPoint2D &other)
 }
 
 // FUNCTION: GAME 0x00607da0
-RHMobileUnk00607da0 &RHMobileUnk00607da0::FUN_00607da0(const RHMobileUnk00607da0 &other)
+SBGeoBoundingBox2D &SBGeoBoundingBox2D::FUN_00607da0(const SBGeoBoundingBox2D &other)
 {
     if (this != &other)
     {
-        ((SBGeoPoint2D *)this)->~SBGeoPoint2D();
+        m_p0.~SBGeoPoint2D();
         FUN_00607990(other);
     }
     return *this;
@@ -1717,7 +1708,7 @@ void RHMobileUnk00611360::FUN_00611360(const SBGeoPoint2D &value)
 {
     unsigned short count = Size();
     for (unsigned short i = 0; i < count; ++i)
-        begin()[i].FUN_005fc1e0(value);
+        m_points[i].FUN_005fc1e0(value);
 }
 
 void RHElementMobile::Emit(SBFile &file)

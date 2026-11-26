@@ -36,7 +36,7 @@
 #include "RHElementArrow.h"
 
 // FUNCTION: GAME 0x004a6640
-char RHElementArrow::FUN_004a6640()
+char RHElementArrow::IsFalling()
 {
     return m_161;
 }
@@ -244,7 +244,7 @@ bool RHElementArrow::HitHuman(RHElementActorHuman *target)
 }
 
 // FUNCTION: GAME 0x004a6a70
-void RHElementArrow::FUN_004a6a70(void *target)
+void RHElementArrow::HitShield(void *target)
 {
     if (!m_161)
         FUN_004a6b80(target, true);
@@ -253,7 +253,7 @@ void RHElementArrow::FUN_004a6a70(void *target)
 
 // Parked: VC6 merges the early false return and reorders flag stores across return setup.
 // STUB: GAME 0x004a6aa0
-bool RHElementArrow::FUN_004a6aa0(void *target)
+bool RHElementArrow::HitTarget(void *target)
 {
     if (!m_161)
     {
@@ -471,7 +471,7 @@ bool RHElementArrow::Serialize(SBFile &file)
 // Force emission: a virtual is only emitted if its vtable is needed; this
 // non-inlinable out-of-line call keeps RHElementArrow::Serialize in the build.
 // FUNCTION: GAME 0x004a6ff0
-int RHElementArrow::FUN_004a6ff0()
+int RHElementArrow::FUN_004b8da0() const
 {
     if (m_166 == 1 && !m_161)
         return 0x1fe;

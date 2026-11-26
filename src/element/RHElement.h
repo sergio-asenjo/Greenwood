@@ -14,13 +14,13 @@
 #endif
 
 class RHUnkSectorPoints;
+class RHUnk005a3450;
 
 // SIZE 0xfc
 class RHBonusInfoBase
 {
 public:
     void FUN_0055f290();
-    void FUN_0055fa70(void *area);
     undefined m_00[4]; // 0x00
     undefined4 m_04; // 0x04
     undefined4 m_08; // 0x08
@@ -32,7 +32,7 @@ public:
     void *m_e8; // 0xe8
     void *m_ec; // 0xec
     undefined m_f0[8]; // 0xf0
-    void *m_f8; // 0xf8
+    int m_f8; // 0xf8
 };
 
 #include "RHUnkSectorPoints.h"
@@ -44,7 +44,7 @@ class RHElementArea
 public:
     undefined m_00[4]; // 0x00
     RHElementAreaShape m_04; // 0x04
-    undefined m_2a[0x12]; // 0x2a
+    undefined m_30[0xc]; // 0x30
     SBGeoBoundingBox2D m_3c; // 0x3c
     undefined m_50[8]; // 0x50
     char *m_58; // 0x58
@@ -64,8 +64,8 @@ public:
     undefined m_14[0xc]; // 0x14
     short m_20; // 0x20
     unsigned short m_22; // 0x22
-    void *m_24; // 0x24
-    void *m_28; // 0x28
+    RHUnk005a3450 *m_24; // 0x24
+    RHUnk005a3450 *m_28; // 0x28
 };
 
 // SIZE 0x0c

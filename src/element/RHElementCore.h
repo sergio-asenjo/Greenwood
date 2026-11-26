@@ -9,6 +9,7 @@
 #endif
 
 class RHElevationLine;
+class RHFastFindGrid;
 class SBGeoVector2D;
 class SBGeoBoundingBox2D;
 class RHElementActor;
@@ -21,6 +22,7 @@ class RHRepulsiveLineList;
 #include "RHActorSequenceStorage.h"
 
 class RHSprite;
+class RHSector;
 class RHBonusInfo;
 class RHUnk005069a0;
 class RHSequenceElementCalls;
@@ -54,15 +56,17 @@ public:
     virtual char Instruct(RHSequenceElementCalls *element);
     virtual void v21(unsigned value) {}
     virtual char v22(void *value) { return 0; }
-    virtual void v23(unsigned value) {}
+    virtual void Kill(RHElement *) {}
     virtual char v24() const { return 0; }
-    virtual void GetRepulsiveObjects(RHRepulsivePointList &points, RHRepulsiveLineList &lines, RHElementActor *actor) {}
+    virtual void GetRepulsiveObjects(RHRepulsivePointList &points, RHRepulsiveLineList &lines, RHElementActor *actor);
+    SBGeoVector2D FUN_004135b0() const;
     void *FUN_004622d0() const;
     void CopyPositionMapEtc(const RHElement *source, bool value);
     SBGeoPoint2D FUN_00462920() const;
     int FUN_004671b0() const;
     RHUnk005069a0 *FUN_004a1af0();
     SBGeoPoint2D FUN_004237d0() const;
+    inline RHSector *GetSector() const;
     void CrossElevationLine(RHElevationLine *line);
     void Emit(SBFile &file);
 
@@ -88,7 +92,7 @@ public:
     int m_58;
     void *m_5c;
     void *m_60;
-    void *m_64;
+    RHFastFindGrid *m_64;
     void *m_68;
     undefined m_6c[4];
     char m_70;

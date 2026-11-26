@@ -429,13 +429,13 @@ class RHBonusInfo
 public:
     void FUN_005bd560(void *value, bool second);
 };
-struct RHBonusProjection;
+class RHUnk005a3450;
+typedef RHUnk005a3450 RHBonusProjection;
 
 class RHBonusInfoBase
 {
 public:
     void FUN_0055f290();
-    void FUN_0055fa20(RHBonusProjection *projection);
 };
 class RHMobileEvent
 {

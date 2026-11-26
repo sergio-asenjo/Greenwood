@@ -7,6 +7,8 @@
 #include "RHElementCore.h"
 #include "sbgeo_00610600.h"
 
+class RHPatch;
+
 // VTABLE: GAME 0x006784a0
 // SIZE 0xfc
 class RHElementFX : public RHElement
@@ -31,7 +33,7 @@ public:
     int FUN_004aa930();
     void Emit(SBFile &file);
     int m_a8;
-    void *m_ac;
+    RHPatch *m_ac;
     int m_b0;
     SBGeoBoundingBox2D m_b4;
     char m_c8;
