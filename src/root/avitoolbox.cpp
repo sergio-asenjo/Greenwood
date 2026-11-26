@@ -32,7 +32,7 @@ bool FUN_00401130(const char *name)
     bool cancelled;
     redraw = false;
     SBDrawViewport viewport;
-    ToolboxMouseState mouse;
+    SBInputMouseState mouse;
     memset(&mouse, 0, sizeof(mouse));
     unsigned char keys[256];
     memset(keys, 0, sizeof(keys));
@@ -59,7 +59,7 @@ bool FUN_00401130(const char *name)
             while (FUN_005f0ce0() > 0)
             {
                 FUN_005f1150(mouse, keys);
-                if ((unsigned char)mouse.m_buttons == 1 || keys[1])
+                if (mouse.m_left == 1 || keys[1])
                     cancelled = true;
             }
             FUN_005e17a0(keys);

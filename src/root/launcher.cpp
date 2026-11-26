@@ -3,12 +3,12 @@
 #include "SBInput.h"
 #include "SBDrawManager.h"
 #include "RHGameInputTranslator.h"
-#include "RHGameActionCalls.h"
 #include "RHSoundCore.h"
 #include "RHUnk005ef320WindowView.h"
 #include "Decomp.h"
 
 DECOMP_SIZE_ASSERT(RHUnk00408f50, 0x100)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk00408f50, m_captureInterval) == 0x06)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00408f50, m_versionMode) == 0x0a)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00408f50, m_versionText) == 0x0c)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00408f50, m_60) == 0x60)
@@ -312,6 +312,10 @@ bool g_unk0x006c0696;
 bool g_unk0x006c0697;
 // GLOBAL: GAME 0x006c0698
 bool g_unk0x006c0698;
+// GLOBAL: GAME 0x006c0692
+bool g_unk0x006c0692;
+// GLOBAL: GAME 0x006c0699
+bool g_unk0x006c0699;
 // GLOBAL: GAME 0x006c069a
 bool g_unk0x006c069a;
 // GLOBAL: GAME 0x006c069e

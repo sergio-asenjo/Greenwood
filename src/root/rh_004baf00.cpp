@@ -3,14 +3,15 @@
 // Case bodies and the jump-table order are exact from Game.exe.
 
 #include "RHElementActorHuman.h"
+#include "RHElementActorPC.h"
 
 // FUNCTION: GAME 0x004baeb0
 unsigned FUN_004baeb0(void *actor)
 {
     unsigned flags = 0x406;
-    if (((RHScriptBatchCalls *)actor)->Unk0049d560(0x17))
+    if (static_cast<RHElementActorPC *>(actor)->HasContextualAction(0x17))
         flags = 0x506;
-    if (((RHScriptBatchCalls *)actor)->Unk0049d560(9))
+    if (static_cast<RHElementActorPC *>(actor)->HasContextualAction(9))
         flags |= 0x10;
     if (((RHHumanVirtualCalls *)actor)->V0f8())
         flags |= 8;

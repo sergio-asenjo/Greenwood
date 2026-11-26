@@ -139,12 +139,6 @@ extern RHFastFindGrid *g_unk0x6c0a9c;
 extern RHTitbits *g_unk0x6c10e8;
 extern RHEngine *g_pEngine;
 
-class RHPathActorInfo
-{
-public:
-    const SBGeoBoundingBox2D &FUN_00560450();
-};
-
 class RHUnk0049b3xx
 {
 public:
@@ -293,7 +287,7 @@ void RHUnk0049b390::FUN_0049b410()
 // FUNCTION: GAME 0x0049b420
 void RHUnk0049b390::FUN_0049b420()
 {
-    ((RHPathActorInfo *)(AT(char *, 0x50) + 4))->FUN_00560450();
+    AT(RHSprite *, 0x50)->GetMoveBoxMap();
 }
 
 // FUNCTION: GAME 0x0049b430

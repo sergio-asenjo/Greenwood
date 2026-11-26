@@ -4,33 +4,7 @@
 #include <windows.h>
 #include <string>
 
-class RHUnk00408f50
-{
-public:
-    RHUnk00408f50();
-    ~RHUnk00408f50();
-    unsigned short m_00;
-    unsigned short m_02;
-    unsigned short m_04;
-    char m_06[4];
-    unsigned short m_versionMode;
-    std::string m_versionText;
-    std::string m_1c;
-    std::string m_2c;
-    std::string m_3c;
-    std::string m_4c;
-    char m_5c[4];
-    std::string m_60;
-    std::string m_70;
-    std::string m_80;
-    std::string m_90;
-    std::string m_a0;
-    std::string m_b0;
-    std::string m_c0;
-    std::string m_d0;
-    std::string m_e0;
-    std::string m_f0;
-};
+#include "RHUnk00408f50.h"
 
 #define RH_LAUNCHER_CALL(address, result, arguments) \
     class RHUnk##address { public: result FUN_##address arguments; }
@@ -91,13 +65,17 @@ RH_LAUNCHER_CALL(00451ff0, void *, (unsigned value));
 RH_LAUNCHER_CALL(00457330, void, (void *value));
 RH_LAUNCHER_CALL(0050b640, void, (void *first, void *second, void *third));
 RH_LAUNCHER_CALL(005185b0, void, ());
-RH_LAUNCHER_CALL(0050f710, int, ());
 RH_LAUNCHER_CALL(00456e40, void, (int value));
 RH_LAUNCHER_CALL(005cb6f0, char *, ());
 RH_LAUNCHER_CALL(00455810, void, ());
 RH_LAUNCHER_CALL(004539f0, void *, ());
 
 #undef RH_LAUNCHER_CALL
+
+extern unsigned char g_launcherQuitRequested;
+extern bool g_unk0x006c0692;
+extern bool g_unk0x006c0699;
+extern bool g_unk0x006c069a;
 
 class RHUnkLauncherVirtual0
 {
@@ -121,7 +99,6 @@ unsigned FUN_005e1440();
 bool FUN_005f6400(const std::string &name);
 bool FUN_005f5d30(const std::string &name);
 void FUN_005f1580(int value);
-void FUN_005f4930(bool flag);
 void FUN_005f1490(const void *first, const void *second);
 void FUN_005f14c0(int first, bool second);
 bool FUN_005f6490(bool (*callback)(const std::string &));

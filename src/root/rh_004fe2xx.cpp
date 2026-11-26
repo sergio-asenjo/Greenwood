@@ -36,7 +36,7 @@ RHUnk004fe1f0::RHUnk004fe1f0(const char *value)
 // FUNCTION: GAME 0x004fe220
 int RHUnk004fe200::FUN_004fe220()
 {
-    return m_4 == 0 ? 0 : m_8 - m_4;
+    return _First == 0 ? 0 : _Last - _First;
 }
 
 // FUNCTION: GAME 0x004fe250
@@ -49,7 +49,7 @@ void RHUnk004fe200::FUN_004fe250(RHUnk004fd7f0 *first, RHUnk004fd7f0 *last)
 // FUNCTION: GAME 0x004fe280
 int RHUnk004fe260::FUN_004fe280()
 {
-    return m_4 == 0 ? 0 : m_8 - m_4;
+    return _First == 0 ? 0 : _Last - _First;
 }
 
 // FUNCTION: GAME 0x004fe2b0
