@@ -12,6 +12,7 @@
 #include "RHUnk005df510.h"
 #include "RHScriptListCore.h"
 #include "RHSeqList.h"
+#include "RHMalignityPosition.h"
 
 class RHProjectileSerializedStep
 {
@@ -30,6 +31,17 @@ public:
 
 struct RHProjectileList
 {
+    explicit RHProjectileList(const unsigned char &allocator)
+    {
+        *(unsigned char *)&m_00 = allocator;
+        RHScriptNode *head = static_cast<RHScriptNode *>(operator new(sizeof(RHScriptNode)));
+        head->next = head;
+        head->prev = head;
+        m_head = head;
+        m_count = 0;
+        m_valid = true;
+    }
+
     int m_00;
     RHScriptNode *m_head;
     int m_count;
@@ -37,6 +49,10 @@ struct RHProjectileList
     char m_valid;
     char m_11[3];
     int m_index;
+
+    void ClearNodes();
+    void DeleteSteps();
+    void Append(RHProjectileSerializedStep *value);
 
     RHScriptIter begin() { return ((RHUnk0046eb30 *)this)->begin(); }
     void Advance(int distance)
@@ -129,28 +145,51 @@ struct RHProjectileVector;
 
 class SBGeoBoundingBox2D;
 
-class RHElementProjectile : public RHElementObject
+class __declspec(novtable) RHElementProjectile : public RHElementObject
 {
 public:
+    RHElementProjectile(int action, void *victim);
+    virtual ~RHElementProjectile();
+    void *FUN_004b40f0(unsigned flags);
+    virtual char FUN_004b9f40();
+    virtual unsigned V68() { return 0; }
     virtual bool Serialize(SBFile &file);
     void *Refresh(unsigned long surface, float value, const SBGeoBoundingBox2D &box, unsigned long flags);
     void Emit(SBFile &file);
-    void FUN_004b8230();
+    void *FUN_004b7b30();
     void *FUN_004b8000() const;
     void CopyTrajectory(RHElementProjectile *other);
     void AddTrajectoryFallIntoHole(void *material);
+    int DetermineMaterial(RHUnk0057ee40 *&sector, RHUnk005a3450 *obstacle, const SBGeoPoint2D &point);
+    int DetermineWaterHole(RHUnk0057ee40 *&sector, RHUnk005a3450 *obstacle, const SBGeoPoint2D &point);
     void ComputeTrajectoryJump(const RHProjectileVector &from, const RHProjectileVector &to);
+    RHProjectileVector ComputeInitialThrowVelocity(const RHProjectileVector &direction, float distance, float gravity,
+                                                   unsigned short frames, const void *actor);
     unsigned ComputeNumberOfFramesLeft() const;
+    RHElementActorHuman *GetHitShieldHolder();
     bool WillHit(void *target);
-    int FUN_004b8d70(const void *first, void *second, int third);
-    int FUN_004b8da0() const;
+    virtual bool FUN_004b23c0(const void *first, void *second, int third);
+    virtual int FUN_004b8da0() const;
+    virtual bool HitHuman(RHElementActorHuman *actor);
+    virtual bool HitTarget(void *target);
+    virtual void FUN_004b8230();
+    virtual void HitShield(void *actor);
+    virtual void ComputeTrajectory(const RHUnk00613e90 &from, const RHUnk00613e90 &velocity);
+    virtual char IsFalling();
     void PlayImpactSound(const void *position, bool special) const;
 
     RHUnk005df510 m_100; // [0x100]
     RHUnk005df510 m_10c; // [0x10c]
-    char m_118[8]; // [0x118,0x120)
-    void *m_120; // [0x120]
-    char m_124[4];
+    union
+    {
+        struct
+        {
+            char m_118[8];
+            void *m_120;
+            char m_124[4];
+        };
+        RHMalignityPosition impactPosition;
+    };
     short m_128; // [0x128]
     char m_12a[2];
     void *m_12c; // [0x12c]
