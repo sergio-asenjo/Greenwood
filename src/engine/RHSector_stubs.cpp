@@ -1,5 +1,6 @@
 #include "SBNullstr.h"
 #include "RHSector.h"
+#include "RHPathSectorStateList.h"
 
 // FUNCTION: GAME 0x0057d490
 RHUnk0057d490::RHUnk0057d490()
@@ -164,10 +165,63 @@ void SBListCursorStorage<Storage>::Seek(int wanted)
 // TEMPLATE: GAME 0x005c8e40 FOLDED
 // ?Seek@?$SBListCursorStorage@V?$list@KV?$allocator@K@std@@@std@@@@QAEXH@Z
 template class SBListCursorStorage<std::list<unsigned long> >;
+template class SBListCursorStorage<RHPathSectorStateStorage>;
+
+RHPathSectorStateStorage::iterator RHPathSectorStateStorage::iterator::operator++(int)
+{
+    iterator previous = *this;
+    ++*this;
+    return previous;
+}
+
+RHPathSectorStateStorage::Node *RHPathSectorStateStorage::AllocateNode(Node *next, Node *previous)
+{
+    Node *node = (Node *)operator new(sizeof(Node));
+    node->next = next ? next : node;
+    node->previous = previous ? previous : node;
+    return node;
+}
+
+RHPathSectorStateStorage::iterator RHPathSectorStateStorage::erase(iterator position)
+{
+    Node *removed = position.NodeValue();
+    Node *next = removed->next;
+    removed->previous->next = next;
+    next->previous = removed->previous;
+    operator delete(removed);
+    --m_size;
+    return iterator(next);
+}
+
+RHPathSectorStateStorage::iterator RHPathSectorStateStorage::erase(iterator first, iterator last)
+{
+    while (first != last)
+    {
+        Node *removed = first.NodeValue();
+        ++first;
+        removed->previous->next = removed->next;
+        removed->next->previous = removed->previous;
+        operator delete(removed);
+        --m_size;
+    }
+    return first;
+}
 
 // TEMPLATE: GAME 0x005c8e40 FOLDED
 // ?Seek@?$SBListCursorStorage@V?$list@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@V?$allocator@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@@2@@std@@@@QAEXH@Z
 template class SBListCursorStorage<std::list<std::wstring> >;
+
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@?$SBList@PAVRHElement@@@@QAEXH@Z
+
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@RHSequenceOrderList@@QAEXH@Z
+
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@RHShadowProjection@@QAEXH@Z
+
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@RHShadowProjectionList@@QAEXH@Z
 
 // TEMPLATE: GAME 0x005c8e40 FOLDED
 // ?GoTo@RHProfileListCursor@@QAEXH@Z

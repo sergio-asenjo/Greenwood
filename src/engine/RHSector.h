@@ -13,22 +13,7 @@ class SBGeoBoundingBox2D;
 class SBGeoVector2D;
 
 #ifndef SBGEO_POINT2D_VIEW
-#define SBGEO_POINT2D_VIEW
-class SBGeoPoint2D
-{
-public:
-    float m_x;
-    float m_y;
-    SBGeoPoint2D();
-    SBGeoPoint2D(float x, float y);
-    ~SBGeoPoint2D();
-    SBGeoPoint2D(const SBGeoPoint2D &other);
-    SBGeoPoint2D &operator=(const SBGeoPoint2D &other);
-    SBGeoPoint2D FUN_005fc200(const SBGeoPoint2D &other) const;
-    SBGeoVector2D Unk005fc110(const SBGeoPoint2D &other) const;
-    SBGeoPoint2D &FUN_005fc1e0(const SBGeoPoint2D &other);
-    bool Serialize(SBFile &file);
-};
+#include "SBGeoPoint2D.h"
 #endif
 
 #include "RHSectorCore.h"
@@ -47,34 +32,7 @@ public:
 
 extern char g_unk0x6c0691;
 
-struct RHUnkSectorPosition
-{
-    char m_pad0[0x24];
-    float m_24; // [0x24]
-    float m_28; // [0x28]
-};
-
-enum RHUnkSectorActorType
-{
-    RHUnkSectorType0,
-    RHUnkSectorType12 = 12
-};
-
-class RHElementActor
-{
-public:
-    unsigned short FUN_004626e0() const;
-    char m_pad0[4];
-    unsigned int m_4; // [0x04]
-    char m_pad8[0x48];
-    RHUnkSectorPosition *m_50; // [0x50]
-    char m_pad54[0x578];
-    RHElementActor *m_5cc; // [0x5cc]
-    char m_pad5d0[0x20];
-    int m_5f0; // [0x5f0]
-
-    RHUnkSectorActorType UnkType() const { return (RHUnkSectorActorType)(m_4 & 0xf); }
-};
+class RHElementActor;
 
 #include "RHSectorBuilding.h"
 #include "RHSectorActorList.h"

@@ -10,7 +10,8 @@ class RHElementActor;
 class SBFile;
 class SBGeoBoundingBox2D;
 class RHUnkSectorLiftGrid;
-struct RHBonusProjection;
+class RHUnk005a3450;
+typedef RHUnk005a3450 RHBonusProjection;
 
 // VTABLE: GAME 0x00679c34
 class RHUnk0057d490 : public RHSector
@@ -22,7 +23,8 @@ public:
     RHBonusProjection *FUN_0057d800(const SBGeoPoint2D &point);
     virtual void FUN_0057d390(void *draw, unsigned long surface, const SBGeoBoundingBox2D &box, float scale, unsigned short layer);
     void Emit(void *gate, bool side);
-    char m_58[4];
+    unsigned short m_pathSector;
+    char m_5a[2];
     RHMotionAreaList<void *> m_gates;
     RHMotionAreaList<bool> m_sides;
     RHMotionAreaList<void *> m_areas;

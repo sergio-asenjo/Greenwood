@@ -2,7 +2,7 @@
 #define RHSECTORCORE_H
 
 #include "Decomp.h"
-#include "RHUnkSectorPoints.h"
+#include "RHElementAreaShape.h"
 #ifndef SBGEO_BOUNDINGBOX2D_VIEW
 #include "SBGeoBoundingBox2DCore.h"
 #endif
@@ -34,7 +34,8 @@ public:
     unsigned short m_36;
     unsigned short m_38;
     SBGeoBoundingBox2D m_3c;
-    undefined m_50[8];
+    undefined m_50[4];
+    unsigned long m_54;
 };
 
 #endif

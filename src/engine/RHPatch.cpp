@@ -1,6 +1,7 @@
 #include "SBGeoPoint2D.h"
 #include "SBNullstr.h"
 #include "RHPatch.h"
+#include "RHElementActorPC.h"
 
 DECOMP_SIZE_ASSERT(RHPatch, 0x1a0)
 DECOMP_STATIC_ASSERT(offsetof(RHPatch, m_3) == 0x03)
@@ -35,6 +36,33 @@ DECOMP_SIZE_ASSERT(SBResourceSurfaceArray, 0x20)
 DECOMP_SIZE_ASSERT(RHPatchActorList, 0x24)
 DECOMP_STATIC_ASSERT(offsetof(RHPatchActorList, list) == 0)
 DECOMP_STATIC_ASSERT(offsetof(RHPatchActorList, valid) == 0x10)
+
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?begin@?$list@PAVRHMask@@V?$allocator@PAVRHMask@@@std@@@std@@QAE?AViterator@12@XZ
+
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?begin@?$list@PAVRHUnk005a3450@@V?$allocator@PAVRHUnk005a3450@@@std@@@std@@QAE?AViterator@12@XZ
+
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?begin@?$list@PAVRHUnk0057d3f0@@V?$allocator@PAVRHUnk0057d3f0@@@std@@@std@@QAE?AViterator@12@XZ
+
+// TEMPLATE: GAME 0x0044e8b0 FOLDED
+// ?erase@?$list@PAVRHMask@@V?$allocator@PAVRHMask@@@std@@@std@@QAE?AViterator@12@V312@0@Z
+
+// TEMPLATE: GAME 0x0044e8b0 FOLDED
+// ?erase@?$list@PAVRHUnk005a3450@@V?$allocator@PAVRHUnk005a3450@@@std@@@std@@QAE?AViterator@12@V312@0@Z
+
+// TEMPLATE: GAME 0x0044e8b0 FOLDED
+// ?erase@?$list@PAVRHUnk0057d3f0@@V?$allocator@PAVRHUnk0057d3f0@@@std@@@std@@QAE?AViterator@12@V312@0@Z
+
+// TEMPLATE: GAME 0x004e52a0 FOLDED
+// ??1?$list@PAVRHMask@@V?$allocator@PAVRHMask@@@std@@@std@@QAE@XZ
+
+// TEMPLATE: GAME 0x004e52a0 FOLDED
+// ??1?$list@PAVRHUnk005a3450@@V?$allocator@PAVRHUnk005a3450@@@std@@@std@@QAE@XZ
+
+// TEMPLATE: GAME 0x004e52a0 FOLDED
+// ??1?$list@PAVRHUnk0057d3f0@@V?$allocator@PAVRHUnk0057d3f0@@@std@@@std@@QAE@XZ
 
 // STUB: GAME 0x0054ec40
 RHPatch::~RHPatch()
@@ -390,8 +418,8 @@ void RHPatch::Enter(RHElementActor *actor)
         ++actors.m_count;
         actors.m_valid = 1;
     }
-    if (actor->UnkType() == RHUnkSectorType12 && actor->m_5cc != 0)
-        Enter(actor->m_5cc);
+    if ((actor->RHElement::m_04 & 0xf) == 12 && static_cast<RHElementActorPC *>(actor)->m_5cc)
+        Enter(static_cast<RHElementActorPC *>(actor)->m_5cc);
 }
 
 // FUNCTION: GAME 0x00550360
@@ -412,8 +440,8 @@ void RHPatch::Leave(RHElementActor *actor)
         (((RHUnk0046eb30 *)&actors)->*(Erase)&RHUnk0046eb30::erase)(actors.current);
         actors.valid = 1;
     }
-    if (actor->UnkType() == RHUnkSectorType12 && actor->m_5cc != 0)
-        Leave(actor->m_5cc);
+    if ((actor->RHElement::m_04 & 0xf) == 12 && static_cast<RHElementActorPC *>(actor)->m_5cc)
+        Leave(static_cast<RHElementActorPC *>(actor)->m_5cc);
 }
 
 void RHPatch::Emit(SBFile &file, RHElementActor *actor)
@@ -422,3 +450,6 @@ void RHPatch::Emit(SBFile &file, RHElementActor *actor)
     Enter(actor);
     Leave(actor);
 }
+// TEMPLATE: GAME 0x0040f060 FOLDED
+// ??0RHPatchActorList@@QAE@XZ
+RHPatchActorList::RHPatchActorList() : valid(true) {}

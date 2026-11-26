@@ -18,14 +18,8 @@ extern RHEngine *g_pEngine;
 class RHFastFindGrid;
 extern RHFastFindGrid *g_unk0x6c0a9c;
 
-class RHFastFindGrid
-{
-public:
-    void EmptyAllScriptSectors();
-    void FUN_004fc660();
-};
-
-struct RHBonusProjection;
+class RHUnk005a3450;
+typedef RHUnk005a3450 RHBonusProjection;
 
 #include "RHSectorBuilding.h"
 
@@ -46,8 +40,6 @@ class RHBonusInfoBase
 {
 public:
     void FUN_0055f290();
-    void FUN_0055fa20(RHBonusProjection *projection);
-    void FUN_0055fa70(void *area);
 };
 
 class RHBonusInfo
@@ -59,6 +51,7 @@ public:
 #include "RHActorPositionCalls.h"
 
 #include "RHElementActorPC.h"
+#include "RHSpriteCore.h"
 
 class RHUnk00452030;
 extern RHUnk00452030 *g_unk0x6c07fc;
@@ -567,12 +560,12 @@ void RHSectorProduction::FUN_00580b70()
         ((RHSectorProductionInfo *)bonus->Info())->SetLayer(point.m_8);
         ((RHElementActor *)bonus)->FUN_00462700(point.m_a);
         if (point.m_c == 0xffff)
-            ((RHBonusInfoBase *)((char *)bonus->Info() + 4))->FUN_0055fa20(0);
+            bonus->m_50->SetProjection(0);
         else
         {
             RHBonusProjection **table = (RHBonusProjection **)((RHSectorProductionGlobal *)g_unk0x6c0a9c)->m_4140.m_first;
             RHBonusProjection *projection = table[point.m_c];
-            ((RHBonusInfoBase *)((char *)bonus->Info() + 4))->FUN_0055fa20(projection);
+            bonus->m_50->SetProjection(projection);
         }
         ((RHBonusInfoBase *)((char *)bonus->Info() + 4))->FUN_0055f290();
         bonus->Info()->FUN_005bd560(0, true);
@@ -620,13 +613,14 @@ void RHSectorProduction::FUN_00580dc0()
     RHEngine *engine = g_pEngine;
     for (Occupant *it = m_occupants.begin(); it != m_occupants.end(); ++it)
     {
-        RHSectorProductionActor *pc = (RHSectorProductionActor *)engine->GetPC((RHPCDescription *)it->m_0);
-        if (pc)
+        RHElementActorPC *actor = engine->GetPC((RHPCDescription *)it->m_0);
+        if (actor)
         {
+            RHSectorProductionActor *pc = (RHSectorProductionActor *)actor;
             if (it->m_c == 0xffff)
-                ((RHBonusInfoBase *)(pc->m_50 + 4))->FUN_0055fa70(0);
+                actor->m_50->SetObstacleAndMaterial(0);
             else
-                ((RHBonusInfoBase *)(pc->m_50 + 4))->FUN_0055fa70((*(void ***)((char *)g_unk0x6c0a9c + 0x4144))[it->m_c]);
+                actor->m_50->SetObstacleAndMaterial(static_cast<RHUnk005a3450 *>(g_unk0x6c0a9c->m_4140[it->m_c]));
             *(unsigned short *)(pc->m_50 + 0xde) = ((RHSectorProductionScript *)m_8)->m_36;
             ((RHElementActor *)pc)->FUN_00462700(((RHSectorProductionScript *)m_8)->m_c8);
             ((RHActorPositionCalls *)(pc->m_50 + 4))->FUN_00464530(it->m_point);
@@ -651,12 +645,12 @@ void RHSectorProduction::FUN_00580e80()
         ((RHSectorProductionInfo *)bonus->Info())->SetLayer(point.m_8);
         ((RHElementActor *)bonus)->FUN_00462700(point.m_a);
         if (point.m_c == 0xffff)
-            ((RHBonusInfoBase *)((char *)bonus->Info() + 4))->FUN_0055fa20(0);
+            bonus->m_50->SetProjection(0);
         else
         {
             RHBonusProjection **table = (RHBonusProjection **)((RHSectorProductionGlobal *)g_unk0x6c0a9c)->m_4140.m_first;
             RHBonusProjection *projection = table[point.m_c];
-            ((RHBonusInfoBase *)((char *)bonus->Info() + 4))->FUN_0055fa20(projection);
+            bonus->m_50->SetProjection(projection);
         }
         ((RHBonusInfoBase *)((char *)bonus->Info() + 4))->FUN_0055f290();
         bonus->Info()->FUN_005bd560(0, true);
@@ -851,7 +845,6 @@ public:
     virtual ~RHUnk00581c40Linked();
 };
 
-#include "RHSpriteCore.h"
 
 class SBDrawManager;
 extern SBDrawManager *g_unk0x6c11d0;

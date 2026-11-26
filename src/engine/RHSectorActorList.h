@@ -3,6 +3,7 @@
 
 #include "RHSectorActorIterator.h"
 #include "SBListCursor.h"
+#include "RHScriptListCore.h"
 
 class RHElementActor;
 
@@ -92,6 +93,83 @@ public:
     }
     RHSectorActorIter insert(RHSectorActorIter pos, RHElementActor *const &actor);
     RHSectorActorIter erase(RHSectorActorIter pos);
+    RHSectorActorNode *&SetCurrent(RHSectorActorIter position)
+    {
+        m_cur.m_p = position.m_p;
+        return m_cur.m_p;
+    }
+    RHSectorActorIter InlineBegin()
+    {
+        RHSectorActorNode *first = m_head->m_next;
+        return RHSectorActorIter(first);
+    }
+    RHSectorActorIter InlineEnd()
+    {
+        return RHSectorActorIter(m_head);
+    }
+    RHElementActor *&Get(int wanted)
+    {
+        bool dirty = m_valid;
+        int size = m_count;
+        if (dirty)
+        {
+            if (wanted <= (size + 1) / 2)
+            {
+                SetCurrent(InlineBegin());
+                std::bidirectional_iterator_tag category;
+                RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_cur, wanted, category);
+            }
+            else
+            {
+                SetCurrent(InlineEnd());
+                std::bidirectional_iterator_tag category;
+                RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_cur, wanted - size, category);
+            }
+            m_valid = false;
+            m_index = wanted;
+        }
+        else
+        {
+            int previous = m_index;
+            if (wanted != previous)
+            {
+                if (wanted < previous)
+                {
+                    if (wanted < (previous + 1) / 2)
+                    {
+                        typedef RHScriptIter (RHUnk0046eb30::*SharedBegin)();
+                        typedef RHSectorActorIter (RHSectorActorList::*Begin)();
+                        SharedBegin sharedBegin = &RHUnk0046eb30::FUN_0046eb80;
+                        RHSectorActorIter &current = m_cur;
+                        current = (this->*(Begin)sharedBegin)();
+                        std::bidirectional_iterator_tag category;
+                        RHAdvanceProfileCursor((RHProfilePointerList::iterator &)current, wanted, category);
+                    }
+                    else
+                    {
+                        std::bidirectional_iterator_tag category;
+                        RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_cur, wanted - previous, category);
+                    }
+                }
+                else
+                {
+                    if (wanted < (previous + size) / 2)
+                    {
+                        std::bidirectional_iterator_tag category;
+                        RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_cur, wanted - previous, category);
+                    }
+                    else
+                    {
+                        SetCurrent(InlineEnd());
+                        std::bidirectional_iterator_tag category;
+                        RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_cur, wanted - size, category);
+                    }
+                }
+                m_index = wanted;
+            }
+        }
+        return m_cur.m_p->m_data;
+    }
     __forceinline void Unk005c8e40(int index)
     {
         ((RHProfileListCursor *)this)->GoTo(index);

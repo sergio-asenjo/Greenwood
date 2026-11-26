@@ -3,6 +3,7 @@
 
 #include <list>
 #include "RHMotionAreaList.h"
+#include "SBList.h"
 #ifndef SBGEO_POINT2D_VIEW
 #include "SBGeoPoint2D.h"
 #endif
@@ -12,10 +13,26 @@ class SBFile;
 class RHElementActor;
 class RHPatchVirtualCalls;
 class RHUnk0057d3f0;
+class RHMask;
+class RHUnk005a3450;
+
+#define RH_PATCH_LIST_CTOR(Type) \
+template<> __forceinline std::list<Type *>::list(const std::allocator<Type *> &alloc) : allocator(alloc) \
+{ \
+    _Nodeptr (_Myt::*buy)(_Nodeptr, _Nodeptr) = &_Myt::_Buynode; \
+    _Head = (this->*buy)(0, 0); \
+    _Size = 0; \
+} \
+template<> __forceinline SBList<Type *>::SBList() : std::list<Type *>(), m_dirty(true) {}
+RH_PATCH_LIST_CTOR(RHMask)
+RH_PATCH_LIST_CTOR(RHUnk005a3450)
+RH_PATCH_LIST_CTOR(RHUnk0057d3f0)
+#undef RH_PATCH_LIST_CTOR
 
 class RHPatchActorList
 {
 public:
+    RHPatchActorList();
     ~RHPatchActorList()
     {
         typedef std::list<RHElementActor *> Actors;
@@ -68,7 +85,9 @@ public:
 class RHPatch
 {
 public:
+    RHPatch();
     ~RHPatch();
+    int FUN_0054eea0(SBFile &file, void *grid);
     bool Serialize(SBFile &file) { return ((RHUnk0054f870 *)this)->Unk0054f870(file); }
     void Enter(RHElementActor *actor);
     void Leave(RHElementActor *actor);
@@ -99,12 +118,12 @@ public:
     unsigned short m_14;
     unsigned short m_16;
     RHPatchVirtualCalls *m_18;
-    RHMotionAreaList<void *> m_1c;
-    RHMotionAreaList<void *> m_40;
-    RHMotionAreaList<void *> m_64;
-    RHMotionAreaList<void *> m_88;
-    RHMotionAreaList<void *> m_ac;
-    RHMotionAreaList<void *> m_d0;
+    SBList<RHMask *> m_1c;
+    SBList<RHMask *> m_40;
+    SBList<RHUnk005a3450 *> m_64;
+    SBList<RHUnk005a3450 *> m_88;
+    SBList<RHUnk0057d3f0 *> m_ac;
+    SBList<RHUnk0057d3f0 *> m_d0;
     RHMotionAreaList<void *> m_f4;
     RHMotionAreaList<void *> m_118;
     unsigned short m_13c;

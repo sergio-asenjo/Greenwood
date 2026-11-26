@@ -17,6 +17,7 @@ class RHMotionAreaList : public RHMotionAreaListStorage<T>
 {
 public:
     RHMotionAreaList() : RHMotionAreaListStorage<T>(std::allocator<T>()), m_dirty(true) {}
+    RHMotionAreaList(const std::allocator<T> &allocator) : RHMotionAreaListStorage<T>(allocator), m_dirty(true) {}
     void *m_cursor;
     bool m_dirty;
     char m_11[3];

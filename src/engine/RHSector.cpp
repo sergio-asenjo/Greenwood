@@ -1,4 +1,6 @@
 #include "RHSector.h"
+#include "RHElementActorPC.h"
+#include "RHSpriteCore.h"
 #include "RHFastFindArcheryArray.h"
 #include "RHFastFindGridCore.h"
 
@@ -62,7 +64,7 @@ inline void *RHUnkSectorLookup(unsigned short sector)
 {
     if (sector == 0xffff)
         return g_unk0x6c0a9c->m_4184;
-    return g_unk0x6c0a9c->m_sectors.m_first[sector];
+    return g_unk0x6c0a9c->m_sectors[sector];
 }
 
 // TEMPLATE: GAME 0x0044e8b0 FOLDED
@@ -357,9 +359,9 @@ void RHUnk0057d490::FUN_0057d760(void *gate, bool side)
 #include "RHBonusProjection.h"
 #include "RHElementAreaShape.h"
 
-DECOMP_STATIC_ASSERT(offsetof(RHBonusProjection, m_20) == 0x20)
-DECOMP_STATIC_ASSERT(offsetof(RHBonusProjection, m_38) == 0x38)
-DECOMP_STATIC_ASSERT(offsetof(RHBonusProjection, m_194) == 0x194)
+DECOMP_STATIC_ASSERT(offsetof(RHBonusProjection, m_box) + offsetof(RHUnk005dfd00, m_14) == 0x20)
+DECOMP_STATIC_ASSERT(offsetof(RHBonusProjection, m_otherBounds) == 0x38)
+DECOMP_STATIC_ASSERT(offsetof(RHBonusProjection, m_motionArea) == 0x194)
 
 // STUB: GAME 0x0057d800
 RHBonusProjection *RHUnk0057d490::FUN_0057d800(const SBGeoPoint2D &point)
@@ -373,7 +375,7 @@ RHBonusProjection *RHUnk0057d490::FUN_0057d800(const SBGeoPoint2D &point)
         List::iterator (List::*begin)() = &List::begin;
         projection = (RHBonusProjection *)*(m_areas.*begin)();
         if (projection->Inside(point) &&
-            (projection->m_194 ? (RHElementAreaShape *)((char *)projection->m_194 + 4) : 0)->FUN_0060c660(point))
+            (projection->m_motionArea ? (RHElementAreaShape *)((char *)projection->m_motionArea + 4) : 0)->FUN_0060c660(point))
             return projection;
         return 0;
     }
@@ -397,7 +399,7 @@ RHBonusProjection *RHUnk0057d490::FUN_0057d800(const SBGeoPoint2D &point)
     {
         projection = *candidates.begin();
         if (projection->Inside(point) &&
-            (projection->m_194 ? (RHElementAreaShape *)((char *)projection->m_194 + 4) : 0)->FUN_0060c660(point))
+            (projection->m_motionArea ? (RHElementAreaShape *)((char *)projection->m_motionArea + 4) : 0)->FUN_0060c660(point))
             return projection;
         return 0;
     }
@@ -406,7 +408,7 @@ RHBonusProjection *RHUnk0057d490::FUN_0057d800(const SBGeoPoint2D &point)
     {
         candidates.GoTo(index);
         projection = candidates.Current();
-        if (!(projection->m_194 ? (RHElementAreaShape *)((char *)projection->m_194 + 4) : 0)->FUN_0060c660(point))
+        if (!(projection->m_motionArea ? (RHElementAreaShape *)((char *)projection->m_motionArea + 4) : 0)->FUN_0060c660(point))
         {
             candidates.GoTo(index);
             candidates.erase(candidates.Cursor());
@@ -433,7 +435,7 @@ RHBonusProjection *RHUnk0057d490::FUN_0057d800(const SBGeoPoint2D &point)
             {
                 candidates.GoTo(index);
                 projection = candidates.Current();
-                float height = projection->m_20;
+                float height = projection->m_box.m_14;
                 if (height > maximum)
                 {
                     best = projection;
@@ -460,7 +462,7 @@ void RHUnk0057d490::FUN_0057d390(void *, unsigned long, const SBGeoBoundingBox2D
         {
             gates.Unk005c8e40(index);
             RHElementActor *gate = gates.CurrentValue();
-            if (gate->m_4 == 1)
+            if (gate->RHElement::m_04 == 1)
             {
                 RHSector *sector = *(RHSector **)((char *)gate + 0xac);
                 if (sector && *((char *)*(void **)((char *)sector + 0x58) + 8))
@@ -547,10 +549,10 @@ void RHSectorBuilding::Enter(RHElementActor *actor)
     occupants.insert(RHSectorActorIter(occupants.m_head), actor);
     occupants.m_valid = 1;
     *((char *)actor + 0x12) = 0;
-    if ((actor->m_4 & 0xf) == 0xc)
+    if ((actor->RHElement::m_04 & 0xf) == 0xc)
     {
-        if (actor->m_5cc)
-            Enter(actor->m_5cc);
+        if (static_cast<RHElementActorPC *>(actor)->m_5cc)
+            Enter(static_cast<RHElementActorPC *>(actor)->m_5cc);
         int count = *(int *)((char *)this + 0xfc);
         if ((unsigned short)count > 0)
         {
@@ -560,7 +562,7 @@ void RHSectorBuilding::Enter(RHElementActor *actor)
             {
                 occupants.Unk005c8e40(index);
                 RHElementActor *occupant = occupants.CurrentValue();
-                if ((occupant->m_4 & 7) == 4 &&
+                if ((occupant->RHElement::m_04 & 7) == 4 &&
                     (((RHSectorOccupantVisibility *)occupant)->V48() || *((char *)occupant + 0x1ce)) &&
                     *(int *)((char *)occupant + 0x254) == 0)
                     *((char *)occupant + 0x12) = 1;
@@ -589,16 +591,16 @@ void RHSectorBuilding::Leave(RHElementActor *actor)
         }
     }
     *((char *)actor + 0x12) = 1;
-    if ((actor->m_4 & 0xf) == 0xc)
+    if ((actor->RHElement::m_04 & 0xf) == 0xc)
     {
-        if (actor->m_5cc)
-            Leave(actor->m_5cc);
+        if (static_cast<RHElementActorPC *>(actor)->m_5cc)
+            Leave(static_cast<RHElementActorPC *>(actor)->m_5cc);
         int insideCount = *(int *)((char *)this + 0xfc);
         for (unsigned short index = 0; index < (unsigned short)insideCount; ++index)
         {
             RHSectorActorList &occupants = *(RHSectorActorList *)&m_occupants;
             occupants.Unk005c8e40(index);
-            if ((occupants.CurrentValue()->m_4 & 0xf) == 0xc)
+            if ((occupants.CurrentValue()->RHElement::m_04 & 0xf) == 0xc)
                 return;
         }
         if ((unsigned short)insideCount > 0)
@@ -682,7 +684,7 @@ bool RHSectorLift::FUN_0057de30(RHElementActor *actor)
     switch (m_f0)
     {
     case 1:
-        if ((actor->m_4 & 7) == 0)
+        if ((actor->RHElement::m_04 & 7) == 0)
         {
             int remaining = *(int *)((char *)actor + 0x1d0);
             if (--remaining != 0)
@@ -691,13 +693,13 @@ bool RHSectorLift::FUN_0057de30(RHElementActor *actor)
         break;
     case 2:
     {
-        unsigned int flags = actor->m_4;
+        unsigned int flags = actor->RHElement::m_04;
         unsigned int mask = 7;
         return (flags & mask) == 4 && (flags & 0x1f) != (flags & mask);
     }
     case 3:
-        return (unsigned int)(actor->UnkType() == RHUnkSectorType12 &&
-            ((RHScriptBatchCalls *)actor)->Unk0049d560(21));
+        return (unsigned int)((actor->RHElement::m_04 & 0xf) == 12 &&
+            static_cast<RHElementActorPC *>(actor)->HasContextualAction(21));
     }
     return true;
 }
@@ -745,7 +747,7 @@ void RHActorAreaCalls::FUN_0057df20(RHElementActor *actor, bool mode)
     if (mode)
     {
         ++lift.m_f4;
-        if (actor->UnkType() == RHUnkSectorType12)
+        if ((actor->RHElement::m_04 & 0xf) == 12)
             ++lift.m_f6;
         lift.m_f9 = 1;
         lift.m_fc = 100;
@@ -753,7 +755,7 @@ void RHActorAreaCalls::FUN_0057df20(RHElementActor *actor, bool mode)
     else
     {
         short count = --lift.m_f4;
-        if (actor->UnkType() == RHUnkSectorType12)
+        if ((actor->RHElement::m_04 & 0xf) == 12)
         {
             --lift.m_f6;
             if (lift.m_f6 < 0)
@@ -776,7 +778,7 @@ void RHActorAreaCalls::FUN_0057dfc0(RHElementActor *actor, bool mode)
     if (mode)
     {
         ++lift.m_f4;
-        if (actor->UnkType() == RHUnkSectorType12)
+        if ((actor->RHElement::m_04 & 0xf) == 12)
             ++lift.m_f6;
         lift.m_f8 = 1;
         lift.m_fc = 80;
@@ -784,7 +786,7 @@ void RHActorAreaCalls::FUN_0057dfc0(RHElementActor *actor, bool mode)
     else
     {
         short count = --lift.m_f4;
-        if (actor->UnkType() == RHUnkSectorType12)
+        if ((actor->RHElement::m_04 & 0xf) == 12)
         {
             --lift.m_f6;
             if (lift.m_f6 < 0)
@@ -1024,57 +1026,63 @@ RHUnk0057ee90::~RHUnk0057ee90()
 
 #include "RHElementGrid.h"
 #include "RHUnk005fc3b0.h"
+#include "RHSectorObstacle.h"
+#include "RHUnk005a3450.h"
 
 // STUB: GAME 0x0057ef70
 void RHUnk0057ee90::FUN_0057ef70()
 {
-    char allocator;
-    RHUnkSectorPoints &points = *(RHUnkSectorPoints *)((char *)this + 4);
-    unsigned short count = (unsigned short)points.Unk0060ce80();
-    RHFastFindUniqueList areas(allocator);
-    RHElementGrid *grid = (RHElementGrid *)g_unk0x6c0a9c;
-    m_5c.m_x = 0.0f;
-    m_5c.m_y = 0.0f;
+    unsigned short count = (unsigned short)Unk0060ce80();
+    SBListUnique<RHSector *> areas((std::allocator<RHSector *>()));
+    RHFastFindGrid *grid = g_unk0x6c0a9c;
+    m_5c.Set(0.0f, 0.0f);
     for (unsigned short pointIndex = 0; pointIndex < count; ++pointIndex)
     {
-        SBGeoVector2D point(points.Unk0060cef0(pointIndex));
-        m_5c.FUN_005fc1e0(point);
+        m_5c.FUN_005fc1e0(SBGeoVector2D(Unk0060cef0(pointIndex)));
     }
     float inverse = 1.0f / (float)count;
-    m_5c.m_x *= inverse;
-    m_5c.m_y *= inverse;
-    int cell = (grid->m_3e9a * m_36 + ((short)m_5c.m_y >> 6)) * grid->m_3e98 + ((short)m_5c.m_x >> 6);
-    grid->FUN_004e89d0(&areas, cell, 0x20);
-    bool found = false;
-    unsigned short areaCount = (unsigned short)areas.count;
-    for (unsigned short areaIndex = 0; areaIndex < areaCount; ++areaIndex)
+    volatile float &storedX = m_5c.m_x;
+    volatile float &storedY = m_5c.m_y;
+    storedX = m_5c.m_x * inverse;
+    storedY = m_5c.m_y * inverse;
+    unsigned long layerRow = (unsigned long)grid->m_height * m_36;
+    short cellY = (short)m_5c.m_y;
+    cellY >>= 6;
+    unsigned long row = (layerRow + cellY) * grid->m_width;
+    short cellX = (short)m_5c.m_x;
+    cellX >>= 6;
+    grid->FUN_004e89d0(areas, row + cellX, 0x20);
+    unsigned short areaCount = (unsigned short)areas.size();
+    if (!areaCount)
     {
-        ((RHSectorActorList *)&areas)->Unk005c8e40(areaIndex);
-        void *value = areas.m_current.node->value;
-        if ((value ? (RHElementAreaShape *)((char *)value + 4) : 0)->FUN_0060c660(m_5c))
-        {
-            if (value)
-            {
-                RHBonusProjection *projection = *(RHBonusProjection **)((char *)value + 0x58);
-                m_64.x = m_5c.m_x;
-                m_64.z = (m_5c.m_x * projection->m_f4 + m_5c.m_y * projection->m_f8 + projection->m_fc) /
-                    (1.0f - projection->m_f8) + 0.1f;
-                m_64.y = m_64.z + m_5c.m_y;
-                found = true;
-            }
-            break;
-        }
+        m_64.Set(m_5c.m_x, m_5c.m_y, 0.0f);
     }
-    if (!found)
+    else
     {
-        m_64.z = 0.0f;
-        m_64.y = m_5c.m_y;
-        m_64.x = m_5c.m_x;
+        RHUnk0057d3a0 *found = 0;
+        for (unsigned short areaIndex = 0; areaIndex < areaCount; ++areaIndex)
+        {
+            RHUnk0057d3a0 *value = static_cast<RHUnk0057d3a0 *>(areas.At(areaIndex));
+            if (static_cast<RHUnkSectorPoints *>(value)->FUN_0060c660(m_5c))
+            {
+                found = value;
+                break;
+            }
+        }
+        if (found)
+        {
+            const RHUnk005df860 &plane = found->m_58->FirstPlane();
+            float z = (plane.m_4c * m_5c.m_x + m_5c.m_y * plane.m_50 + plane.m_54) /
+                (1.0f - plane.m_50) + 0.1f;
+            m_64.Set(m_5c.m_x, z + m_5c.m_y, z);
+        }
+        else
+            m_64.Set(m_5c.m_x, m_5c.m_y, 0.0f);
     }
     m_58 = 0.0f;
     for (unsigned short lengthIndex = 0; lengthIndex < count; ++lengthIndex)
     {
-        m_58 += ((RHUnk005fc3b0 &)points.Unk0060cef0(lengthIndex).Unk005fc110(m_5c)).Unk005fc6a0(1.0f);
+        m_58 += Unk0060cef0(lengthIndex).Unk005fc110(m_5c).Unk005fc6a0(1.0f);
     }
     m_58 *= inverse;
 }
@@ -1262,7 +1270,7 @@ void RHSectorScript::Enter(RHElementActor *actor)
         SBAssert(0, "P:\\Robin Hood\\RHsector.cpp", 0x9c5,
                  // STRING: GAME 0x6b7398
                  "VERBOTEN : Actor entering a script sector twice (%3.2f,%3.2f) !",
-                 actor->m_50->m_24, actor->m_50->m_28);
+                 actor->m_50->m_20.m_x, actor->m_50->m_20.m_y);
     }
     else
     {
@@ -1276,10 +1284,10 @@ void RHSectorScript::Enter(RHElementActor *actor)
         Unk004089f0(actor);
         g_unk0x6c100c = saved;
     }
-    if (actor->UnkType() == RHUnkSectorType12 && actor->m_5cc)
-        Enter(actor->m_5cc);
-    if (actor->UnkType() == RHUnkSectorType12 && m_f4 != 0xe)
-        actor->m_5f0 = m_f4;
+    if ((actor->RHElement::m_04 & 0xf) == 12 && static_cast<RHElementActorPC *>(actor)->m_5cc)
+        Enter(static_cast<RHElementActorPC *>(actor)->m_5cc);
+    if ((actor->RHElement::m_04 & 0xf) == 12 && m_f4 != 0xe)
+        static_cast<RHElementActorPC *>(actor)->m_5f0 = m_f4;
 }
 
 // Recursive ILT call plus unresolved inlined-list register allocation.
@@ -1293,7 +1301,7 @@ void RHSectorScript::Leave(RHElementActor *actor)
         SBAssert(0, "P:\\Robin Hood\\RHsector.cpp", 0x9fe,
                  // STRING: GAME 0x6b73d8
                  "VERBOTEN : Actor leaving a script sector he hadn't entered (%3.2f,%3.2f) !",
-                 actor->m_50->m_24, actor->m_50->m_28);
+                 actor->m_50->m_20.m_x, actor->m_50->m_20.m_y);
     }
     else
     {
@@ -1308,10 +1316,10 @@ void RHSectorScript::Leave(RHElementActor *actor)
         Unk00408af0(actor);
         g_unk0x6c100c = saved;
     }
-    if (actor->UnkType() == RHUnkSectorType12 && actor->m_5cc)
-        Leave(actor->m_5cc);
-    if (actor->UnkType() == RHUnkSectorType12 && m_f4 != 0xe)
-        actor->m_5f0 = 0xc;
+    if ((actor->RHElement::m_04 & 0xf) == 12 && static_cast<RHElementActorPC *>(actor)->m_5cc)
+        Leave(static_cast<RHElementActorPC *>(actor)->m_5cc);
+    if ((actor->RHElement::m_04 & 0xf) == 12 && m_f4 != 0xe)
+        static_cast<RHElementActorPC *>(actor)->m_5f0 = 0xc;
 }
 
 void RHSectorScript::Emit(RHElementActor *actor)
