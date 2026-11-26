@@ -18,6 +18,9 @@ class RHUnk00564020;
 extern bool g_inputAlternate;
 extern bool g_instantRefresh;
 extern bool g_mouseEnabled;
+extern unsigned short g_unk0x006c11e2;
+extern unsigned short g_unk0x006c11ec;
+extern CRITICAL_SECTION g_screenCriticalSection[1];
 
 enum SBButton
 {
@@ -34,7 +37,8 @@ public:
     SBThreadedInput();
     virtual ~SBThreadedInput(); // vtable+0x00
     void FUN_005f1700();
-    unsigned FUN_005104b0();
+    const SBGeoVector2D &FUN_005104b0();
+    void FUN_005f4900(char);
     static void AccumulateColor16(unsigned short &red, unsigned short &green, unsigned short &blue, unsigned short color, unsigned short weight);
     static void AccumulateColor15(unsigned short &red, unsigned short &green, unsigned short &blue, unsigned short color, unsigned short weight);
     static bool BlitBlur(unsigned long source, const SBGeoBoundingBox2D &sourceBox, unsigned long destination, const SBGeoBoundingBox2D &destinationBox, unsigned long flags, unsigned short *weights);
@@ -91,5 +95,7 @@ private:
 #define g_hotSpot SBThreadedInput::mvectorHotSpot
 
 unsigned long FUN_005f0ce0();
+bool FUN_005f1150(SBInputMouseState &mouse, unsigned char *keyboard);
+const SBGeoPoint2D &FUN_005104c0();
 
 #endif

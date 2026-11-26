@@ -57,58 +57,7 @@ void EmitSBUIFrameStorage(RHUnk00628480 *cursor)
     cursor->FUN_00628480();
 }
 
-class SBUIMouseFrameArray : public std::vector<RHUnk00627cc0>
-{
-public:
-    SBUIMouseFrameArray() : m_dirty(true) {}
-    ~SBUIMouseFrameArray() { clear(); }
-    RHUnk00627cc0 *m_cursor;
-    bool m_dirty;
-    bool m_cursorValid;
-    int m_index;
-    RHUnk00627cc0 m_current;
-};
-
-class __declspec(novtable) SBUIMouseStorage
-{
-public:
-    SBUIMouseStorage() {}
-    ~SBUIMouseStorage() {}
-    virtual void *FUN_00627ae0(unsigned flags) = 0;
-    unsigned short m_04;
-    unsigned short m_06;
-    unsigned short m_08;
-    unsigned short m_0a;
-    SBUIMouseFrameArray m_frames;
-};
-
-// VTABLE: GAME 0x0067ae78
-class RHUnk006279d0 : public SBUIMouseStorage
-{
-public:
-    RHUnk006279d0();
-    ~RHUnk006279d0();
-    virtual void *FUN_00627ae0(unsigned flags);
-    bool FUN_00627ee0(unsigned long surface);
-    bool FUN_00627c90(const SBGeoPoint2D &first, const SBGeoVector2D &second);
-    bool FUN_00627fb0();
-    bool InputLoop(const SBInputMouseState &state);
-    void FUN_00628500();
-    SBGeoPoint2D m_position;
-    SBGeoVector2D m_delta;
-    SBGeoBoundingBox2D m_bounds;
-    unsigned short m_events;
-    unsigned short m_a6;
-    SBDrawManager *m_draw;
-    unsigned long m_display;
-    SBInputMouseState m_state;
-    unsigned short m_ba;
-    unsigned short m_bc;
-    unsigned short m_be;
-    unsigned short m_c0;
-    unsigned short m_c2;
-    unsigned short m_c4;
-};
+#include "RHUIMouse.h"
 
 DECOMP_SIZE_ASSERT(RHUnk006279d0, 0xc8)
 DECOMP_SIZE_ASSERT(SBInputMouseState, 0x0a)
@@ -131,67 +80,30 @@ public:
     void *m_current;
 };
 
-class SBUILifetime
-{
-public:
-    SBUILifetime();
-    ~SBUILifetime();
-    unsigned m_vptr;
-    SBUIArrayLifetime<SBUIWindowView *> m_windows;
-    SBUIArrayLifetime<char> m_flags;
-    SBUIUnk0060e1b0 m_input;
-    bool m_1754;
-    bool m_1755;
-    RHUnk006279d0 *m_tooltip;
-    unsigned short m_175c;
-    unsigned short m_175e;
-    unsigned short m_1760;
-    unsigned short m_1762;
-    SBDrawManager *m_draw;
-    unsigned long m_display;
-    SBGeoPoint2D m_176c;
-    SBFontUnk0061e840 *m_font;
-    SBFontUnk0061e840 *m_alternate;
-    unsigned long m_177c;
-    unsigned long m_1780;
-    unsigned long m_1784;
-    bool m_1788;
-    std::wstring m_178c;
-    SBGeoBoundingBox2D m_179c[2];
-    bool m_17c4;
-    bool m_17c5;
-    unsigned long m_17c8;
-    SBUIUnkSurface m_17cc;
-    unsigned long m_surface;
-    unsigned long m_17f0;
-    unsigned long m_17f4;
-};
-
-DECOMP_SIZE_ASSERT(SBUILifetime, 0x17f8)
-DECOMP_STATIC_ASSERT(offsetof(SBUILifetime, m_1755) == 0x1755)
+DECOMP_STATIC_ASSERT(offsetof(SBUI, m_1755) == 0x1755)
 
 // FUNCTION: GAME 0x00618580
-SBUILifetime::SBUILifetime()
+SBUI::SBUI()
     : m_input(0x1f4), m_1754(true), m_tooltip(0), m_175c(0), m_175e(0), m_1760(0), m_1762(0),
       m_font(0), m_alternate(0), m_177c(0), m_1780(0), m_1784(0x4b), m_1788(false),
-      m_17c8(0), m_17cc(0), m_surface(0), m_17f0(0), m_17f4(0)
+      m_17c8(0), m_renderer(0), m_surface(0), m_17f0(0), m_17f4(0)
 {
     m_vptr = 0x0067ad98;
-    m_17c4 = false;
-    m_17c5 = false;
+    m_17c4[0] = false;
+    m_17c4[1] = false;
 }
 
 // FUNCTION: GAME 0x006186d0
 void *SBUI::FUN_006186d0(unsigned flags)
 {
-    ((SBUILifetime *)this)->~SBUILifetime();
+    this->~SBUI();
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 // STUB: GAME 0x006186f0
-SBUILifetime::~SBUILifetime()
+SBUI::~SBUI()
 {
     *(volatile unsigned *)&m_vptr = 0x0067ad98;
     if (m_tooltip != 0)
@@ -454,12 +366,8 @@ RHPortraitWidgetEvent *SBUI::InputLoop(SBInputMouseState &mouse, SBInputKeyboard
     return events;
 }
 
-template <class T>
-class SBArray
-{
-public:
-    void Insert(T *position, unsigned count, const T &value);
-};
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHPortraitRootLifetime@@V?$allocator@PAVRHPortraitRootLifetime@@@std@@@std@@QAEXPAPAVRHPortraitRootLifetime@@IABQAV3@@Z
 
 template<> void SBUIFrameArray<int>::Append(const SBUIFrameArray<int> &other);
 
@@ -510,8 +418,9 @@ bool SBUI::FUN_00619800(SBUIWindowView *window)
     SBUIWindowArray &windows = m_windows;
     windows.index = windows.Find(window);
     if (windows.index == -1) {
-        ((SBArray<RHSaveGame *> *)&windows)->Insert(
-            (RHSaveGame **)windows._Last, 1, (RHSaveGame *const &)window);
+        typedef std::vector<SBUIWindowView *> Windows;
+        void (Windows::*insert)(SBUIWindowView **, unsigned, SBUIWindowView *const &) = &Windows::insert;
+        (windows.*insert)(windows.end(), 1, window);
         windows.dirty = true;
         char flag = 1;
         SBUIFlagArray &flags = m_flags;
@@ -562,7 +471,7 @@ inline void SBUIFlagArray::Clear()
 }
 
 // FUNCTION: GAME 0x00619ad0
-bool RHMapWindowPart::FUN_00619ad0(void *item)
+bool SBUI::FUN_00619ad0(void *item)
 {
     SBUIWindowView *window = (SBUIWindowView *)item;
     if (window == 0) {
@@ -607,7 +516,7 @@ void SBUI::FUN_00619c80(SBFontUnk0061e840 *font, SBFontUnk0061e840 *alternate)
 }
 
 // FUNCTION: GAME 0x00619cc0
-void RHGameActionCalls::FUN_00619cc0()
+void SBUI::FUN_00619cc0()
 {
     m_input.FUN_0060e460();
     if (m_tooltip != 0)
@@ -649,34 +558,19 @@ DECOMP_STATIC_ASSERT(offsetof(SBUIUnkTreeNode, m_10) == 0x10)
 
 // FUNCTION: GAME 0x0061af30
 SBUIUnkSurface::SBUIUnkSurface(unsigned long surface)
-    : m_draw(g_unk0x6c11d0), m_surface(surface), m_tree(SBUIUnkLess(), false, SBUIUnkAlloc())
+    : m_draw(g_unk0x6c11d0), m_surface(surface), m_tree(SBUIUnkLess(), false, SBUIUnkAlloc()), m_serial(0)
 {
-    m_serial = 0;
-    *(unsigned *)this = 0x0067adec;
 }
 
-// FUNCTION: GAME 0x0061b020
-void *SBUIUnkSurface::FUN_0061b020(unsigned flags)
-{
-    this->SBUIUnkSurface::~SBUIUnkSurface();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x0061b020
+// SBUIUnkSurface::`scalar deleting destructor'
 
-// FUNCTION: GAME 0x0061b040
-void *SBUIUnkSurfaceBase::FUN_0061b040(unsigned flags)
-{
-    this->SBUIUnkSurfaceBase::~SBUIUnkSurfaceBase();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x0061b040
+// SBUIUnkSurfaceBase::`scalar deleting destructor'
 
 // FUNCTION: GAME 0x0061b060
 SBUIUnkSurface::~SBUIUnkSurface()
 {
-    *(unsigned *)this = 0x0067adec;
     SBUIUnkTreeIterator position = m_tree.begin();
     for (; position.node != m_tree.m_head; ++position) {
         SBUIUnkSurfacePair &surfaces = *(SBUIUnkSurfacePair *)position.node->m_10;
@@ -1172,8 +1066,6 @@ void EmitSBUI(SBUI *ui, SBUIWindowView *window, SBFontUnk0061e840 *font,
     SBUIUnkSurface *context, RHUnk006114c0 *image)
 {
     ui->FUN_006186d0(0);
-    ((SBUIUnkSurface *)ui)->FUN_0061b020(0);
-    ((SBUIUnkSurfaceBase *)ui)->FUN_0061b040(0);
     ((SBUIUnkSurface *)ui)->FUN_0061b200(0, *(SBGeoBoundingBox2D *)window, *(SBGeoBoundingBox2D *)window);
     ui->FUN_00618910(0);
     ui->InputLoop(*(SBInputMouseState *)window, *(SBInputKeyboardState *)window, false);
@@ -1181,8 +1073,8 @@ void EmitSBUI(SBUI *ui, SBUIWindowView *window, SBFontUnk0061e840 *font,
     ui->FUN_00619a00(window);
     ui->FUN_00619c20(0);
     ((RHMapWindowPart *)ui)->FUN_00618850(0);
-    ((RHGameActionCalls *)ui)->FUN_00619cc0();
-    ((RHMapWindowPart *)ui)->FUN_00619ad0(window);
+    ui->FUN_00619cc0();
+    ui->FUN_00619ad0(window);
     ui->FUN_00619c80(font, font);
     ((SBUIFlagArray *)((char *)ui + 0x24))->FUN_00619d00();
     ((SBUIUnkTree *)ui)->~SBUIUnkTree();

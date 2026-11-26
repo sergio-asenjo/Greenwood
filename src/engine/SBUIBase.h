@@ -6,6 +6,9 @@
 #include <string>
 #include "SBUIUnkSurface.h"
 #include "SBUIKeyboardCalls.h"
+#ifndef SBGEO_POINT2D_VIEW
+#include "SBGeoPoint2D.h"
+#endif
 #ifndef SBGEO_BOUNDINGBOX2D_VIEW
 #include "SBGeoBoundingBox2DCore.h"
 #endif
@@ -16,6 +19,7 @@ struct RHPortraitWidgetEvent;
 class SBFrameWidgetView;
 struct SBInputMouseState;
 struct SBFrameEvent;
+class SBGeoVector2D;
 
 class RHPortraitRootLifetime;
 typedef RHPortraitRootLifetime SBUIWindowView;
@@ -43,6 +47,8 @@ struct SBUIWindowArray : public std::vector<SBUIWindowView *>
 {
     friend class SBUI;
     friend class RHMapWindowPart;
+    SBUIWindowArray() : dirty(true) {}
+    ~SBUIWindowArray() { this->erase(this->begin(), this->end()); }
     SBUIWindowView **cursor;
     bool dirty;
     bool cursorValid;
@@ -76,6 +82,8 @@ class SBUIFlagArray : public std::vector<char>
 {
 public:
     friend class SBUI;
+    SBUIFlagArray() : dirty(true) {}
+    ~SBUIFlagArray() { this->erase(this->begin(), this->end()); }
     char *cursor;
     bool dirty;
     bool cursorValid;
@@ -95,6 +103,7 @@ public:
 class SBUI
 {
 public:
+    SBUI();
     ~SBUI();
     void *FUN_006186d0(unsigned flags);
     void FUN_00618910(unsigned long surface);
@@ -102,8 +111,12 @@ public:
     RHPortraitWidgetEvent *InputLoop(SBInputMouseState &mouse, SBInputKeyboardState &keyboard, bool skip);
     bool FUN_00619800(SBUIWindowView *window);
     void FUN_00619a00(SBUIWindowView *window);
+    bool FUN_00619ad0(void *window);
     bool FUN_00619c20(unsigned long display);
     void FUN_00619c80(SBFontUnk0061e840 *font, SBFontUnk0061e840 *alternate);
+    void FUN_00619cc0();
+    bool FUN_005104d0(SBGeoPoint2D point);
+    bool FUN_00510550(SBGeoVector2D point);
 
     unsigned m_vptr;
     SBUIWindowArray m_windows;
@@ -119,7 +132,7 @@ public:
     unsigned short m_1762;
     SBDrawManager *m_draw;
     unsigned long m_display;
-    undefined m_176c[8];
+    SBGeoPoint2D m_176c;
     SBFontUnk0061e840 *m_font;
     SBFontUnk0061e840 *m_alternate;
     void *m_177c;

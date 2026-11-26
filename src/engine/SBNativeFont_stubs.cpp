@@ -1,21 +1,12 @@
 #include "SBNativeFont.h"
 
-class SBGeoBoundingBox2D
-{
-public:
-    bool FUN_006090a0() const;
-    float m_00;
-    float m_04;
-    float m_08;
-    float m_0c;
-    bool m_10;
-};
+#include "SBGeoBoundingBox2DCore.h"
 
 // FUNCTION: GAME 0x006090a0
 bool SBGeoBoundingBox2D::FUN_006090a0() const
 {
-    if (m_10)
-        return m_00 <= m_08 && m_04 <= m_0c;
+    if (m_flag)
+        return m_p0.m_x <= m_p1.m_x && m_p0.m_y <= m_p1.m_y;
     return true;
 }
 
@@ -24,4 +15,3 @@ SBResourceUnkKeyIterator SBNativeFontCharacterTree::FUN_00617e20(const unsigned 
 {
     return SBResourceUnkKeyIterator(FUN_00618280(character));
 }
-

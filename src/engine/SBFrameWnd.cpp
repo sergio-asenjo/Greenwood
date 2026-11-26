@@ -199,14 +199,8 @@ SBFrameEvent *RHPortraitRootLifetime::FUN_0061a610(const void *input)
 #include <vector>
 #include <list>
 
-class RHSaveGame;
-
-template <class T>
-class SBArray
-{
-public:
-    void Insert(T *position, unsigned count, const T &value);
-};
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVSBFrameWidgetView@@V?$allocator@PAVSBFrameWidgetView@@@std@@@std@@QAEXPAPAVSBFrameWidgetView@@IABQAV3@@Z
 
 inline unsigned SBFrameWidgetArray::CountOf() const
 {
@@ -220,8 +214,9 @@ inline void SBFrameWidgetArray::Grow(unsigned size)
     SBFrameWidgetView *value = 0;
     if (CountOf() < size) {
         SBFrameWidgetView **position = end();
-        ((SBArray<RHSaveGame *> *)this)->Insert(
-            (RHSaveGame **)position, size - CountOf(), (RHSaveGame *const &)value);
+        typedef std::vector<SBFrameWidgetView *> Widgets;
+        void (Widgets::*insert)(SBFrameWidgetView **, unsigned, SBFrameWidgetView *const &) = &Widgets::insert;
+        (this->*insert)(position, size - CountOf(), value);
     } else if (size < CountOf()) {
         typedef std::vector<int> Values;
         int *(Values::*erase)(int *, int *) = &Values::erase;
@@ -294,11 +289,13 @@ bool RHPortraitRootLifetime::FUN_0061a920(void *item)
                 SBFrameWidgetView *value = 0;
                 m_widgets.begin()[index] = final;
                 unsigned size = count - 1;
-                if (widgets.Size() < size)
-                    ((SBArray<RHSaveGame *> *)&widgets)->Insert(
-                        (RHSaveGame **)widgets.end(), size - widgets.Size(), (RHSaveGame *const &)value);
+                if (widgets.Size() < size) {
+                    typedef std::vector<SBFrameWidgetView *> Widgets;
+                    void (Widgets::*insert)(SBFrameWidgetView **, unsigned, SBFrameWidgetView *const &) = &Widgets::insert;
+                    (widgets.*insert)(widgets.end(), size - widgets.Size(), value);
+                }
                 else if (size < widgets.Size()) {
-                    std::vector<SBFrameWidgetView *> &all = *(std::vector<SBFrameWidgetView *> *)&widgets;
+                    std::vector<SBFrameWidgetView *> &all = widgets;
                     all.erase(all.begin() + size, all.end());
                 }
                 widgets.dirty = true;
@@ -307,7 +304,7 @@ bool RHPortraitRootLifetime::FUN_0061a920(void *item)
         }
         return false;
     }
-    std::vector<SBFrameWidgetView *> &all = *(std::vector<SBFrameWidgetView *> *)&m_widgets;
+    std::vector<SBFrameWidgetView *> &all = m_widgets;
     all.erase(all.begin(), all.end());
     m_widgets.dirty = true;
     return true;

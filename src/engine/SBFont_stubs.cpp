@@ -45,11 +45,6 @@ SBFontNode0061fcb0 *SBFontTree0061fcb0::FUN_00620d60(SBFontNode0061fcb0 *source,
     return result;
 }
 
-void SBFontConstructValue(SBFontValue0061f120 *destination, const SBFontValue0061f120 &source)
-{
-    new (destination) SBFontValue0061f120(source);
-}
-
 // FUNCTION: GAME 0x006211e0
 SBFontNode0061fcb0 *SBFontTree0061fcb0::Maximum(SBFontNode0061fcb0 *node)
 {

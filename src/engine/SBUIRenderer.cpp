@@ -35,29 +35,11 @@ public:
 #include "RHUnk005fc3b0.h"
 
 #ifndef SBGEO_BOUNDINGBOX2D_VIEW
-#define SBGEO_BOUNDINGBOX2D_VIEW
-// SIZE 0x14
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D();
-    SBGeoBoundingBox2D &operator=(const SBGeoBoundingBox2D &);
-    SBGeoBoundingBox2D &Translate(const SBGeoPoint2D &offset);
-    bool Unk00608f30() const;
-    void SetEnd(const SBGeoPoint2D &point) { m_flag = true; m_p1 = point; }
-    SBGeoPoint2D m_p0; // 0x00
-    SBGeoPoint2D m_p1; // 0x08
-    bool m_flag; // 0x10
-};
+#include "SBGeoBoundingBox2DCore.h"
 #endif
 
 
-class RHMobileUnk00607da0
-{
-public:
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &other);
-};
-
+#include "RHMobileUnk00607da0.h"
 class SBResourceManager
 {
 public:
@@ -158,7 +140,7 @@ bool RHPortraitRenderer0060d470::FUN_0060d550(long resourceId)
         }
         if (((volatile SBGeoBoundingBox2D &)position).m_p1.m_x - ((volatile SBGeoBoundingBox2D &)position).m_p0.m_x == 0.0f
             || position.m_p1.m_x - position.m_p0.m_x != size.m_x)
-            position.SetEnd(position.m_p0.Unk005fc190(size));
+            position.SetMax(position.m_p0.Unk005fc190(size));
     }
     return true;
 }
@@ -210,7 +192,7 @@ void RHPortraitRenderer0060d470::FUN_0060d780(const SBGeoPoint2D &point)
         }
         else
         {
-            position.SetEnd((*(SBGeoPoint2D *)(m_bytes + 0x10)).Unk005fc190(size));
+            position.SetMax((*(SBGeoPoint2D *)(m_bytes + 0x10)).Unk005fc190(size));
         }
     }
 }

@@ -7,7 +7,6 @@
 
 class SBGeoVector2D;
 class RHUnk00613e90;
-class RHMobileUnk00607da0;
 
 class SBDrawUnk005e8450
 {

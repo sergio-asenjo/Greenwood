@@ -14,12 +14,6 @@
 
 DECOMP_SIZE_ASSERT(SBThreadedInput, 0x64)
 
-class RHMobileUnk00607da0
-{
-public:
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &other);
-};
-
 // GLOBAL: GAME 0x006c1230
 static CRITICAL_SECTION g_inputCriticalSection[1];
 
@@ -191,13 +185,13 @@ static bool g_unk0x006c1228;
 static unsigned short g_unk0x006c121c;
 
 // GLOBAL: GAME 0x006c11e2
-static unsigned short g_unk0x006c11e2;
+unsigned short g_unk0x006c11e2;
 
 // GLOBAL: GAME 0x006c1314
 static unsigned short g_unk0x006c1314;
 
 // GLOBAL: GAME 0x006c11ec
-static unsigned short g_unk0x006c11ec;
+unsigned short g_unk0x006c11ec;
 
 // GLOBAL: GAME 0x006c12a0
 static unsigned long g_unk0x006c12a0;
@@ -209,7 +203,7 @@ static bool g_unk0x006c12ad;
 static SBInputUnk005fb730 *g_unk0x006c1320;
 
 // GLOBAL: GAME 0x006c12c8
-static CRITICAL_SECTION g_screenCriticalSection[1];
+CRITICAL_SECTION g_screenCriticalSection[1];
 
 class SBInputListStorage : public std::list<SBThreadedInputElement>
 {
@@ -417,8 +411,6 @@ bool SBThreadedInput::CleanUpInputs()
     return true;
 }
 
-#include "ToolboxMouseState.h"
-
 int FUN_005fb030(unsigned scanCode, unsigned short *output, int capacity, int mode);
 
 // FUNCTION: GAME 0x005f1000
@@ -466,7 +458,7 @@ noNavigationCharacter:
 }
 
 // STUB: GAME 0x005f1150
-bool FUN_005f1150(ToolboxMouseState &mouse, unsigned char *keyboard)
+bool FUN_005f1150(SBInputMouseState &mouse, unsigned char *keyboard)
 {
     EnterCriticalSection(g_inputCriticalSection);
     if (g_inputCount == 0)
@@ -521,16 +513,16 @@ bool FUN_005f1150(ToolboxMouseState &mouse, unsigned char *keyboard)
         return true;
     case 8:
         if (!g_inputAlternate)
-            mouse.m_flags = (unsigned short)element.m_data;
+            mouse.m_wheel = (short)element.m_data;
         return true;
     case 12:
-        ((unsigned char *)&mouse.m_buttons)[0] = (element.m_data >> 7) & 1;
+        mouse.m_left = (element.m_data >> 7) & 1;
         return true;
     case 13:
-        ((unsigned char *)&mouse.m_buttons)[1] = (element.m_data >> 7) & 1;
+        mouse.m_right = (element.m_data >> 7) & 1;
         return true;
     case 14:
-        ((unsigned char *)&mouse.m_extra)[0] = (element.m_data >> 7) & 1;
+        mouse.m_middle = (element.m_data >> 7) & 1;
     }
     return true;
 }

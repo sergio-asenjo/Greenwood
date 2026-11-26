@@ -395,18 +395,16 @@ public:
     }
 };
 
+// VTABLE: GAME 0x0067a8f8
 class SBUIInputFieldSplitUnk
 {
 public:
     SBUIInputFieldSplitUnk(const std::wstring &text, const std::wstring &separators)
     {
-        m_vptr = 0x0067a8f8;
         FUN_00614e60(text, separators);
     }
-    ~SBUIInputFieldSplitUnk();
-    void *FUN_00614e40(unsigned flags);
+    virtual ~SBUIInputFieldSplitUnk();
     void FUN_00614e60(const std::wstring &text, const std::wstring &separators);
-    unsigned m_vptr;
     std::vector<std::wstring> m_tokens;
     std::vector<std::wstring> m_separators;
 };
@@ -416,20 +414,13 @@ DECOMP_STATIC_ASSERT(offsetof(SBUIInputFieldSplitUnk, m_tokens) == 4)
 DECOMP_STATIC_ASSERT(offsetof(SBUIInputFieldSplitUnk, m_separators) == 0x14)
 
 // TEMPLATE: GAME 0x00614d80
-// ??1SBUIInputFieldSplitUnk@@QAE@XZ
+// ??1SBUIInputFieldSplitUnk@@UAE@XZ
 inline SBUIInputFieldSplitUnk::~SBUIInputFieldSplitUnk()
 {
-    m_vptr = 0x0067a8f8;
 }
 
-// FUNCTION: GAME 0x00614e40
-void *SBUIInputFieldSplitUnk::FUN_00614e40(unsigned flags)
-{
-    this->~SBUIInputFieldSplitUnk();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x00614e40
+// ??_GSBUIInputFieldSplitUnk@@UAEPAXI@Z
 
 // Parked: iterator storage, append npos load and temporary assign inline depth differ.
 // STUB: GAME 0x00614e60
@@ -553,7 +544,6 @@ unsigned short SBUIInputFieldDrawUnk::FUN_00614230(SBFontUnk0061e840 *font, cons
 
 void EmitSBUIInputFieldSplit(SBUIInputFieldSplitUnk *split, const std::wstring &text)
 {
-    split->FUN_00614e40(0);
     split->FUN_00614e60(text, text);
 }
 
@@ -843,13 +833,13 @@ bool SBUIInputFieldUnk00621440::FUN_00621470(unsigned int id)
     return true;
 }
 
-#include "RHUnk005fc400.h"
+#include "SBGeoVector2D.h"
 
 
 // FUNCTION: GAME 0x00621b80
 void RHPortraitRenderer006212d0::FUN_0060d6a0(const SBGeoBoundingBox2D &box)
 {
-    RHUnk005fc400 displacement(*(SBGeoPoint2D *)((SBUIUnk0060d530 *)this)->FUN_0060d690(), m_bounds.m_p0);
+    SBGeoVector2D displacement(*(SBGeoPoint2D *)((SBUIUnk0060d530 *)this)->FUN_0060d690(), m_bounds.m_p0);
     RHPortraitRenderer0060d470::FUN_0060d6a0(box);
     {
         const SBGeoVector2D &origin = SBGeoVector2D(*(SBGeoVector2D *)&m_bounds.m_p0);

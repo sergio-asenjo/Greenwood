@@ -22,14 +22,8 @@ unsigned g_unk0x006c18c4 = 0;
 // GLOBAL: GAME 0x006c18c8
 SBResourceUnkKeyNode *g_unk0x006c18c8 = 0;
 
-// FUNCTION: GAME 0x00616c70
-void *SBNativeFont::FUN_00616c70(unsigned flags)
-{
-    this->SBNativeFont::~SBNativeFont();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x00616c70
+// ??_GSBNativeFont@@UAEPAXI@Z
 
 // FUNCTION: GAME 0x00616c90
 void SBNativeFontCharacterTree::FUN_00616c90()
@@ -49,16 +43,12 @@ void SBNativeFontCharacterTree::FUN_00616c90()
     }
 }
 
-// FUNCTION: GAME 0x00616d00
-SBNativeFont::~SBNativeFont()
-{
-}
+// SYNTHETIC: GAME 0x00616d00
+// ??1SBNativeFont@@UAE@XZ
 
 // FUNCTION: GAME 0x00616dc0
-SBNativeFont::SBNativeFont(const std::string &name)
+SBNativeFont::SBNativeFont(const std::string &name) : m_surface(0)
 {
-    m_surface = 0;
-    *(unsigned *)this = 0x0067a96c;
     memset(m_nativeHeader, 0, sizeof(m_nativeHeader));
     memset(&m_spacing, 0, sizeof(m_spacing));
     FUN_0061ea80(name);
@@ -659,7 +649,6 @@ void EmitSBNativeFont(SBNativeFont *font, SBUIUnkSurfaceBase *context,
                       char (&tag)[6], long &spacing, SBFile &file)
 {
     SBNativeFont local(std::string(""));
-    font->FUN_00616c70(0);
     font->AttachToRenderContext(context, 0);
     font->DetachFromRenderContext();
     font->GetBaseLine();

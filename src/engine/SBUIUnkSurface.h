@@ -272,25 +272,25 @@ struct SBUIUnkMap
     SBUIUnkTree m_tree;
 };
 
-class __declspec(novtable) SBUIUnkSurfaceBase
+// VTABLE: GAME 0x0067ae04
+class SBUIUnkSurfaceBase
 {
 public:
-    SBUIUnkSurfaceBase() { *(unsigned *)this = 0x0067ae04; }
+    SBUIUnkSurfaceBase() {}
     virtual ~SBUIUnkSurfaceBase();
     virtual bool FUN_0061b200(unsigned long, const SBGeoBoundingBox2D &, const SBGeoBoundingBox2D &) = 0;
     virtual void *FUN_0061b350() = 0;
     virtual unsigned long FUN_0061b380(RHUnk006114c0 *, RHUnk006114c0 *, bool) = 0;
     virtual bool FUN_0061b640(void *) = 0;
     virtual void FUN_0061b660(unsigned long) = 0;
-    void *FUN_0061b040(unsigned flags);
 };
 
-class __declspec(novtable) SBUIUnkSurface : public SBUIUnkSurfaceBase
+// VTABLE: GAME 0x0067adec
+class SBUIUnkSurface : public SBUIUnkSurfaceBase
 {
 public:
     SBUIUnkSurface(unsigned long surface);
     ~SBUIUnkSurface();
-    void *FUN_0061b020(unsigned flags);
     bool FUN_0061b200(unsigned long key, const SBGeoBoundingBox2D &sourceBox,
         const SBGeoBoundingBox2D &destinationBox);
     void *FUN_0061b350();

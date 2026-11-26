@@ -929,6 +929,12 @@ void SBFontTree0061fcb0::FUN_00620960(const SBFontTree0061fcb0 &other)
     }
 }
 
+// STUB: GAME 0x00621050
+void SBFontConstructValue(SBFontValue0061f120 *destination, const SBFontValue0061f120 &source)
+{
+    new (destination) SBFontValue0061f120(source);
+}
+
 // FUNCTION: GAME 0x00620ae0
 void SBFontTree0061fcb0::FUN_00620ae0(SBFontNode0061fcb0 *node)
 {

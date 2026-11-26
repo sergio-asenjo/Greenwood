@@ -2,6 +2,14 @@
 #include "SBHardware.h"
 #include "RHUnk0060f8a0.h"
 
+// STUB: GAME 0x0060f2b0
+RHUnk0060f8a0::RHUnk0060f8a0()
+    : m_04(), m_14(0x11), m_18(0), m_20(0xffff), m_22(0xffff), m_24(0xffff)
+{
+    for (int index = 0; index != 6; ++index)
+        m_1a[index] = 0;
+}
+
 // FUNCTION: GAME 0x0060f880
 void *RHUnk0060f8a0::FUN_0060f880(unsigned flags)
 {

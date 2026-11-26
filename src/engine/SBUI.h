@@ -16,10 +16,4 @@ extern SBThreadedInput *g_unk0x6c1340;
 
 #include "SBUIUnkSurface.h"
 
-class RHGameActionCalls : public SBUI
-{
-public:
-    void FUN_00619cc0();
-};
-
 #endif

@@ -31,12 +31,6 @@ std::string FUN_005f81d0(long);
 void SBSimpleUnk005f9510(void *, const char *, ...);
 extern char g_unk0x006c13c0[16];
 
-class RHMobileUnk00607da0
-{
-public:
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &other);
-};
-
 #include "SBGeoPoint2D.h"
 
 
@@ -847,14 +841,6 @@ bool SBDrawManager::FUN_005e6440(unsigned long source, const SBGeoBoundingBox2D 
     return true;
 }
 
-void EmitSBDrawManagerBlit(SBDrawManager *draw, unsigned long source, unsigned long destination)
-{
-    draw->FUN_005e6440(source, 0, destination, 0, 0);
-    draw->BlitColoredAlphaKeying(source, 0, destination, 0, 0, 0, 0, 0);
-    draw->BlitAlphaConstant(source, 0, destination, 0, 0, 0);
-    draw->BlitAlpha(source, 0, destination, 0, source, 0);
-}
-
 #define SBDRAW_ALPHA_CALL(Method) \
     ((SBDrawUnk005e8450 *)this)->Method(sourcePixels, destinationPixels, alphaPixels, \
         width, height, sourceStride, destinationStride, alphaStride)
@@ -893,21 +879,21 @@ bool SBDrawManager::BlitAlpha(unsigned long source, SBGeoBoundingBox2D *sourceBo
             "Cannot get source surface viewport");
         return false;
     }
-    if (alpha != source && !FUN_005e5a00(alpha, alphaView, 0)) {
-        FUN_005e5d30(source);
-        SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0xde2,
-            // STRING: GAME 0x006b9890
-            "Cannot get alpha surface viewport");
-        return false;
-    }
-    if (alpha == source) {
+    if (alpha != source) {
+        if (!FUN_005e5a00(alpha, alphaView, 0)) {
+            FUN_005e5d30(source);
+            SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0xde2,
+                // STRING: GAME 0x006b9890
+                "Cannot get alpha surface viewport");
+            return false;
+        }
+    } else {
         alphaView = sourceView;
     }
-    unsigned long alphaSurface = alpha;
     if (destination != source) {
         if (!FUN_005e5a00(destination, destinationView, 0)) {
             FUN_005e5d30(source);
-            FUN_005e5d30(alphaSurface);
+            FUN_005e5d30(alpha);
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0xdf6,
                 "Cannot get destination surface viewport");
             return false;
@@ -920,8 +906,8 @@ bool SBDrawManager::BlitAlpha(unsigned long source, SBGeoBoundingBox2D *sourceBo
     int destinationX;
     int destinationY;
     if (destinationBox) {
-        width = (unsigned long)(destinationBox->m_p1.m_x - destinationBox->m_p0.m_x);
-        height = (unsigned long)(destinationBox->m_p1.m_y - destinationBox->m_p0.m_y);
+        width = (unsigned long)destinationBox->Width();
+        height = (unsigned long)destinationBox->Height();
         destinationX = (int)destinationBox->m_p0.m_x;
         destinationY = (int)destinationBox->m_p0.m_y;
     } else {
@@ -935,10 +921,10 @@ bool SBDrawManager::BlitAlpha(unsigned long source, SBGeoBoundingBox2D *sourceBo
         if (options & 1)
             key = sourceView.m_colorKey;
         long client[4];
-        if (!*((unsigned char *)this + 0x80) && (options & 0x10)) {
-            GetClientRect(*(void **)((char *)this + 0x100), client);
-            ClientToScreen(*(void **)((char *)this + 0x100), client);
-            ClientToScreen(*(void **)((char *)this + 0x100), client + 2);
+        if (!m_fullscreen && (options & 0x10)) {
+            GetClientRect(m_window, client);
+            ClientToScreen(m_window, client);
+            ClientToScreen(m_window, client + 2);
             if (source == 0) {
                 destinationX += client[0];
                 destinationY += client[0];
@@ -947,11 +933,11 @@ bool SBDrawManager::BlitAlpha(unsigned long source, SBGeoBoundingBox2D *sourceBo
         int sourceX;
         int sourceY;
         if (sourceBox) {
-            if (width != (unsigned long)(sourceBox->m_p1.m_x - sourceBox->m_p0.m_x) ||
-                height != (unsigned long)(sourceBox->m_p1.m_y - sourceBox->m_p0.m_y)) {
+            if (width != (unsigned long)sourceBox->Width() ||
+                height != (unsigned long)sourceBox->Height()) {
                 options |= 0x8000;
-                stretchX = width / (sourceBox->m_p1.m_x - sourceBox->m_p0.m_x);
-                stretchY = height / (sourceBox->m_p1.m_y - sourceBox->m_p0.m_y);
+                stretchX = width / sourceBox->Width();
+                stretchY = height / sourceBox->Height();
             }
             sourceX = (int)sourceBox->m_p0.m_x;
             sourceY = (int)sourceBox->m_p0.m_y;
@@ -1066,14 +1052,14 @@ bool SBDrawManager::BlitAlpha(unsigned long source, SBGeoBoundingBox2D *sourceBo
         FUN_005e5ea0(sourceView);
         if (destination != source)
             FUN_005e5ea0(destinationView);
-        if (alphaSurface != source)
+        if (alpha != source)
             FUN_005e5ea0(alphaView);
         return true;
     }
     if (destination != source && !FUN_005e5ea0(destinationView))
         SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0xe20,
             "Cannot release destination surface viewport");
-    if (alphaSurface != source && !FUN_005e5ea0(alphaView))
+    if (alpha != source && !FUN_005e5ea0(alphaView))
         SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0xe28,
             // STRING: GAME 0x006b97f4
             "Cannot release alpha surface viewport");
@@ -1088,6 +1074,14 @@ bool SBDrawManager::BlitAlpha(unsigned long source, SBGeoBoundingBox2D *sourceBo
 #undef SBDRAW_ALPHA_STRETCH_CALL
 #undef SBDRAW_ALPHA_KEY_CALL
 #undef SBDRAW_ALPHA_CALL
+
+void EmitSBDrawManagerBlit(SBDrawManager *draw, unsigned long source, unsigned long destination)
+{
+    draw->FUN_005e6440(source, 0, destination, 0, 0);
+    draw->BlitColoredAlphaKeying(source, 0, destination, 0, 0, 0, 0, 0);
+    draw->BlitAlphaConstant(source, 0, destination, 0, 0, 0);
+    draw->BlitAlpha(source, 0, destination, 0, source, 0);
+}
 
 #include "SBGeoVector2D.h"
 
@@ -2662,18 +2656,18 @@ bool FUN_005ed2f0(SBDrawManager *draw, unsigned short x, unsigned short y, const
 }
 
 // FUNCTION: GAME 0x005ed500
-bool FUN_005ed500(SBDrawManager *draw, unsigned short x, unsigned short y, const char *format, ...)
+bool SBDrawManager::PrintNice(unsigned short x, unsigned short y, const char *format, ...)
 {
     char buffer[132];
     va_list arguments;
     va_start(arguments, format);
     vsprintf(buffer, format, arguments);
-    if (*(int *)((char *)draw + 0x4c) == 0)
+    if (m_4c == 0)
     {
         unsigned long key = 1;
         SBDrawUnk005efc10Iterator found;
-        found = SBDrawFindSurface(*(SBDrawUnk005efc10 *)((char *)draw + 0x54), key);
-        if (found == (*(SBDrawUnk005efc10 *)((char *)draw + 0x54)).End())
+        found = SBDrawFindSurface(m_surfaces, key);
+        if (found == m_surfaces.End())
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x2d25,
                 "Trying to output text without any surfaces");
         void *context;
@@ -2685,7 +2679,7 @@ bool FUN_005ed500(SBDrawManager *draw, unsigned short x, unsigned short y, const
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x2d2c,
                 "Unable to retrieve a drawing context from a surface DxERR=%s", SBDrawStringData(FUN_005f81d0(result)));
         }
-        if (SelectObject(context, *(void **)((char *)draw + 0x108)))
+        if (SelectObject(context, m_textFont))
         {
             SetTextAlign(context, 0);
             SetBkMode(context, 1);

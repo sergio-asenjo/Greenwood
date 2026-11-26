@@ -157,14 +157,13 @@ class SBGeoBoundingBox2D;
 
 #include "SBNativeFontBase.h"
 
-class __declspec(novtable) SBNativeFont : public SBFontUnk0061e840
+// VTABLE: GAME 0x0067a96c
+class SBNativeFont : public SBFontUnk0061e840
 {
 public:
     typedef SBNativeFontCharacterInfo CharacterInfo;
 
     SBNativeFont(const std::string &name);
-    ~SBNativeFont();
-    void *FUN_00616c70(unsigned flags);
     void AttachToRenderContext(SBUIUnkSurfaceBase *, unsigned long);
     void DetachFromRenderContext();
     long GetBaseLine() const;

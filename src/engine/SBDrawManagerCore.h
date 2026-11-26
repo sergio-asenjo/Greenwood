@@ -8,7 +8,7 @@
 
 class SBGeoVector2D;
 class SBDrawViewport;
-class RHMobileUnk00607da0;
+#include "RHMobileUnk00607da0.h"
 template<class T> class SBList;
 class SBDrawManager;
 struct HWND__;
@@ -60,6 +60,7 @@ public:
     bool FUN_005e6440(unsigned long source, const SBGeoBoundingBox2D *sourceBox, unsigned long destination, const SBGeoBoundingBox2D *destinationBox, unsigned long flags);
     bool FUN_005ecbd0(unsigned long surface, const SBGeoPoint2D &first, const SBGeoPoint2D &second, unsigned short color);
     bool FUN_005ecdc0(unsigned long surface, SBGeoBoundingBox2D &box, unsigned short color, unsigned long flags);
+    bool PrintNice(unsigned short x, unsigned short y, const char *format, ...);
     char m_section[0x18];
     SBDrawDriverList m_driverList;
     int m_48;
@@ -81,7 +82,8 @@ public:
     char m_90[0x6c];
     void *m_instance;
     HWND__ *m_window;
-    char m_104[0x08];
+    char m_104[4];
+    void *m_textFont;
     unsigned short m_depth;
     unsigned short m_width;
     unsigned short m_height;

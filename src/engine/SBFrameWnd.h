@@ -30,18 +30,7 @@ public:
 #endif
 
 #ifndef SBGEO_BOUNDINGBOX2D_VIEW
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D(const SBGeoBoundingBox2D &other);
-    SBGeoBoundingBox2D FUN_006090d0(const SBGeoVector2D &offset) const;
-    bool FUN_006084a0(const SBGeoBoundingBox2D &other);
-    SBGeoBoundingBox2D &Translate(const SBGeoPoint2D &offset);
-    bool FUN_00608400(const SBGeoPoint2D &point) const;
-    SBGeoPoint2D m_0;
-    SBGeoPoint2D m_8;
-    undefined m_10;
-};
+#include "SBGeoBoundingBox2DCore.h"
 #endif
 
 
