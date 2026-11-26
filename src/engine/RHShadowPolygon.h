@@ -138,8 +138,9 @@ public:
     SBGeoBoundingBox2D m_18; // 0x18
     SBGeoBoundingBox2D m_2c; // 0x2c
     RHUnk0060bd40 m_40; // 0x40
-    RHShadowPointList<RHShadowVectorStdList> m_70; // 0x70
-    ~RHUnk00597a70();
+    RHUnk0060bd40 m_70; // 0x70
+    float m_a0; // 0xa0
+    float m_a4; // 0xa4
 };
 
 #include "RHUnk005df9e0.h"
@@ -188,6 +189,9 @@ class RHUnk0059ec90;
 
 #include "RHSectorActorIterator.h"
 
+class RHShadowProjection;
+void FUN_0059fb00(RHShadowProjection **, RHShadowProjection *const &);
+
 // SIZE 0x0c
 struct RHUnk005c9010Node
 {
@@ -197,6 +201,7 @@ struct RHUnk005c9010Node
     {
         RHUnk00597a70 *m_data;
         RHShadowIterator *m_iterator;
+        RHShadowProjection *m_projection;
     };
 };
 
@@ -207,7 +212,8 @@ struct RHUnk005c9010Iterator : std::iterator<std::bidirectional_iterator_tag, RH
 
     RHUnk005c9010Iterator FUN_0057c9c0(int);
 
-    RHUnk005c9010Iterator(RHUnk005c9010Node *node = 0) : m_node(node) {}
+    RHUnk005c9010Iterator() {}
+    RHUnk005c9010Iterator(RHUnk005c9010Node *node) : m_node(node) {}
     RHUnk005c9010Iterator &operator=(const RHUnk005c9010Iterator &other)
     {
         m_node = other.m_node;
@@ -281,12 +287,22 @@ struct RHShadowAreaNodeList : public RHUnk0058e7f0List
 
 struct RHShadowEraseNodeList : public RHUnk0058e7f0List
 {
-    __forceinline RHShadowEraseNodeList(const RHShadowAllocator &allocator)
+    __forceinline RHShadowEraseNodeList(const RHShadowAllocator &allocator, bool inlineSentinel)
+        : RHUnk0058e7f0List(allocator)
     {
-        m_allocator = allocator;
-        m_head = (RHUnk005c9010Node *)((RHUnk0046eb30 *)this)->Unk0059f720(0, 0);
+        if (inlineSentinel)
+        {
+            RHUnk005c9010Node *node = new RHUnk005c9010Node;
+            node->m_next = node;
+            node->m_prev = node;
+            m_head = node;
+        }
+        else
+            m_head = AllocateNode(0, 0);
         m_count = 0;
     }
+
+    RHUnk005c9010Node *AllocateNode(RHUnk005c9010Node *next, RHUnk005c9010Node *previous);
 
     ~RHShadowEraseNodeList()
     {
@@ -332,6 +348,9 @@ class RHShadowPolygonListT
 public:
     __forceinline RHShadowPolygonListT(const RHShadowAllocator &allocator)
         : m_list(allocator), m_dirty(true) {}
+
+    __forceinline RHShadowPolygonListT(const RHShadowAllocator &allocator, bool inlineSentinel)
+        : m_list(allocator, inlineSentinel), m_dirty(true) {}
 
     NodeList m_list; // +0: allocator, +4: head, +8: signed count
     RHUnk005c9010Iterator m_current; // +0xc
@@ -584,6 +603,57 @@ public:
             }
         }
     }
+    void LocateCached(int index)
+    {
+        int count = (int)m_list.size();
+        if (m_dirty)
+        {
+            if (index <= (count + 1) / 2)
+            {
+                std::bidirectional_iterator_tag category;
+                FUN_005c9010(m_current = m_list.FUN_0046eb80(), index, category);
+            }
+            else
+            {
+                std::bidirectional_iterator_tag category;
+                FUN_005c9010(m_current = RHUnk005c9010Iterator(m_list.m_head), index - count, category);
+            }
+            m_dirty = false;
+            m_index = index;
+        }
+        else
+        {
+            int previous = m_index;
+            if (index != previous)
+            {
+                if (index < previous)
+                {
+                    if (index < (previous + 1) / 2)
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010(m_current = m_list.FUN_0046eb80(), index, category);
+                    }
+                    else
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010(m_current, index - previous, category);
+                    }
+                }
+                else if (index < (previous + count) / 2)
+                {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010(m_current, index - previous, category);
+                }
+                else
+                {
+                    m_current = RHUnk005c9010Iterator(m_list.m_head);
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010(m_current, index - count, category);
+                }
+                m_index = index;
+            }
+        }
+    }
 };
 
 typedef RHShadowPolygonListT<RHShadowAreaNodeList> RHShadowPolygonList;
@@ -815,6 +885,19 @@ struct RHShadowPointNode
     RHUnk00613e90 m_data; // 0x08
 };
 
+class RHShadowPointIterator
+{
+public:
+    RHShadowPointIterator(RHShadowPointNode *node) : m_node(node) {}
+    RHShadowPointIterator &operator--()
+    {
+        m_node = m_node->m_prev;
+        return *this;
+    }
+    RHUnk00613e90 &operator*() const { return m_node->m_data; }
+    RHShadowPointNode *m_node;
+};
+
 void FUN_0059fb20(RHUnk00613e90 *, const RHUnk00613e90 &);
 
 // SIZE 0x0c
@@ -849,6 +932,24 @@ public:
     RHUnk00613e90 m_20; // 0x20
 
     RHShadowProjection() : m_dirty(true) {}
+
+    int size() const { return m_list.m_count; }
+    RHUnk00613e90 &front() { return *RHShadowPointIterator(m_list.m_head->m_next); }
+    RHUnk00613e90 &back() { return *--RHShadowPointIterator(m_list.m_head); }
+    RHUnk00613e90 &GetAt(int index)
+    {
+        GoTo(index);
+        return m_current->m_data;
+    }
+
+    void GoTo(int index);
+    void Advance(int distance)
+    {
+        for (; distance > 0; --distance)
+            m_current = m_current->m_next;
+        for (; distance < 0; ++distance)
+            m_current = m_current->m_prev;
+    }
 
     void InsertLast(const RHUnk00613e90 &value)
     {
@@ -959,12 +1060,54 @@ public:
 class RHShadowPolygonEraseFindList : public RHShadowPolygonEraseList
 {
 public:
-    RHShadowPolygonEraseFindList(const RHShadowAllocator &allocator)
-        : RHShadowPolygonEraseList(allocator) {}
+    RHShadowPolygonEraseFindList(const RHShadowAllocator &allocator, bool inlineSentinel = false)
+        : RHShadowPolygonEraseList(allocator, inlineSentinel) {}
 
     bool m_searching;
     int m_found;
     void *m_value;
+};
+
+class RHShadowProjectionList : public RHShadowPolygonEraseFindList
+{
+public:
+    RHShadowProjectionList(const RHShadowAllocator &allocator) : RHShadowPolygonEraseFindList(allocator, true) {}
+
+    void GoTo(int index);
+    RHShadowProjection *ProjectionAt(int index)
+    {
+        GoTo(index);
+        return m_current.m_node->m_projection;
+    }
+
+    void InsertLast(RHShadowProjection *const &value)
+    {
+        RHUnk005c9010Node *head = m_list.m_head;
+        RHUnk005c9010Node *previous = head->m_prev;
+        RHUnk005c9010Node *node = (RHUnk005c9010Node *)operator new(sizeof(RHUnk005c9010Node));
+        node->m_next = head ? head : node;
+        node->m_prev = previous ? previous : node;
+        head->m_prev = node;
+        node->m_prev->m_next = node;
+        if (&node->m_projection)
+            node->m_projection = value;
+        ++m_list.m_count;
+        m_dirty = true;
+    }
+
+    void InsertLastCopy(RHShadowProjection *const &value)
+    {
+        RHUnk005c9010Node *head = m_list.m_head;
+        RHUnk005c9010Node *previous = head->m_prev;
+        RHUnk005c9010Node *node = (RHUnk005c9010Node *)operator new(sizeof(RHUnk005c9010Node));
+        node->m_next = head ? head : node;
+        node->m_prev = previous ? previous : node;
+        head->m_prev = node;
+        node->m_prev->m_next = node;
+        FUN_0059fb00(&node->m_projection, value);
+        ++m_list.m_count;
+        m_dirty = true;
+    }
 };
 
 class RHUnk005977e0
@@ -976,7 +1119,7 @@ public:
     undefined *m_0; // 0x00
     undefined m_pad4[0x0c]; // 0x04
     RHShadowPolygonEraseFindList m_10; // 0x10
-    RHShadowPolygonEraseFindList m_34; // 0x34
+    RHShadowProjectionList m_34; // 0x34
     ~RHUnk005977e0();
 };
 
@@ -1135,7 +1278,7 @@ public:
     bool FUN_00597a70(RHUnk00597a70 *);
     bool FUN_0059e7e0(undefined *, RHUnk00564020 *);
     bool FUN_00598230(RHUnk005977e0 *, RHShadowUnk005df9e0 *, bool);
-    bool FUN_00598b90(RHUnk005977e0 *, RHShadowUnk005df9e0 *);
+    bool ProjectObstacleUp(RHUnk005977e0 *, RHShadowUnk005df9e0 *);
     bool FUN_0059b1f0(undefined *);
     bool FUN_0059b380(undefined *);
     bool FUN_0059b510(undefined *, RHShadowUnk005df9e0 *);
@@ -1148,7 +1291,7 @@ public:
     float FUN_0059df10(RHUnk0059df10Object *);
     float FUN_0059e080(float scale, RHUnk0059df10Object *area);
     void FUN_0059e780(SBGeoPoint2D &, SBGeoPoint2D &, RHShadowUnk005df9e0 *);
-    unsigned char FUN_0059e9b0(RHShadowPolygonList *);
+    unsigned char FUN_0059e9b0(RHShadowProjection *);
     void FUN_0059a770(const SBGeoPoint2D &, const SBGeoPoint2D &);
     void FUN_0059eab0(RHShadowEvent *);
     void FUN_0059ada0(const SBGeoPoint2D &, long, const SBGeoPoint2D &, long);

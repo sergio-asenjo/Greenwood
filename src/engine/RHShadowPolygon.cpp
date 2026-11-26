@@ -20,8 +20,12 @@ DECOMP_SIZE_ASSERT(RHShadowRawEmpty18, 0x18)
 DECOMP_SIZE_ASSERT(RHShadowRawPair18, 0x18)
 DECOMP_SIZE_ASSERT(RHShadowPointListBase, 0x0c)
 DECOMP_SIZE_ASSERT(RHUnk0060bd40, 0x30)
-DECOMP_SIZE_ASSERT(RHUnk00597a70, 0xa0)
+DECOMP_SIZE_ASSERT(RHUnk00597a70, 0xa8)
 DECOMP_SIZE_ASSERT(RHShadowPolygonEraseFindList, 0x24)
+DECOMP_SIZE_ASSERT(RHShadowProjectionList, 0x24)
+DECOMP_SIZE_ASSERT(RHShadowPointIterator, 0x04)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005c9010Node, m_projection) == 0x08)
+DECOMP_STATIC_ASSERT(offsetof(RHShadowProjection, m_index) == 0x14)
 DECOMP_SIZE_ASSERT(RHUnk005977e0, 0x58)
 DECOMP_SIZE_ASSERT(RHShadowPointNode, 0x14)
 DECOMP_SIZE_ASSERT(RHShadowPointNodeList, 0x0c)
@@ -42,7 +46,7 @@ DECOMP_SIZE_ASSERT(RHShadowUnk0060c260, 0x30)
 DECOMP_SIZE_ASSERT(RHMapBox, 0x14)
 DECOMP_SIZE_ASSERT(RHShadowPolygon, 0x21c)
 DECOMP_SIZE_ASSERT(std::vector<RHElement *>, 0x10)
-DECOMP_SIZE_ASSERT(RHEngine, 0x4d68)
+DECOMP_SIZE_ASSERT(RHEngine, 0x4d9c)
 DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_elements) == 0x48d8)
 DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_475c) == 0x475c)
 DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_48c4) == 0x48c4)
@@ -1131,7 +1135,8 @@ void RHShadowPolygon::FUN_00594bf0(const SBGeoBoundingBox2D &box, float zoom, RH
     RHUnk005fc3b0 initial;
     RHShadowField<SBGeoBoundingBox2D>(this, 0x78).SetValue0(box.Value0());
     RHShadowField<SBGeoBoundingBox2D>(this, 0x78).SetValue8(box.Value8() - 1.0f);
-    RHShadowField<SBGeoBoundingBox2D>(this, 0x78).SetValue4(box.Value4());
+    const float top = box.Value4();
+    RHShadowField<SBGeoBoundingBox2D>(this, 0x78).FirstY() = top;
     RHShadowField<SBGeoBoundingBox2D>(this, 0x78).SetValueC(box.ValueC() - 1.0f);
     m_8c = zoom;
     RHShadowField<int>(this, 0x90) = (int)RHShadowField<SBGeoBoundingBox2D>(this, 0x78).Value0();
@@ -1191,6 +1196,233 @@ void RHShadowPolygon::FUN_00594bf0(const SBGeoBoundingBox2D &box, float zoom, RH
 #include "RHFastFindUniqueList.h"
 #include "RHMalignityGeometryCalls.h"
 #include "RHMobileUnk00607da0.h"
+#include "RHSectorObstacle.h"
+#include "RHUnk005a3450.h"
+
+// STUB: GAME 0x0058ffa0
+void RHShadowPolygon::FUN_0058ffa0(RHUnk00597a70 *)
+{
+    SBGeoPoint2D previous;
+    SBGeoPoint2D current;
+    SBListUnique<RHSector *> found((std::allocator<RHSector *>()));
+    unsigned short lines;
+    int count;
+    int index;
+    int remaining;
+    int key;
+    bool ordered;
+    bool flag;
+
+    lines = (unsigned short)m_11c.m_14->m_70.FUN_0060c250();
+    if (lines != 0)
+    {
+        previous = m_11c.m_14->m_70.FUN_0060c2b0(lines - 1).Unk005fc110(m_78.Min());
+        index = 0;
+        remaining = lines;
+        do
+        {
+            current = m_11c.m_14->m_70.FUN_0060c2b0(index).Unk005fc110(m_78.Min());
+            FUN_0059a770(previous, current);
+            previous = current;
+            ++index;
+        } while (--remaining != 0);
+    }
+    ((RHFastFindGrid *)m_grid)->FUN_004e8ae0(found, 0, m_11c.m_14->m_18, 0x20);
+
+    if (m_b8 <= 0.0f)
+    {
+        {
+            RHUnk0057d3a0 *motion = (RHUnk0057d3a0 *)((RHUnk005a3450 *)m_11c.m_14->m_0)->m_motionArea;
+            count = (unsigned short)motion->Unk0060ce80();
+            previous = motion->Unk0060cef0(0).Unk005fc110(m_78.Min());
+            short step = (short)(count - 1);
+            if (step >= 0)
+            {
+                key = (short)(count - 1) + 1;
+                do
+                {
+                    current = motion->Unk0060cef0(step).Unk005fc110(m_78.Min());
+                    FUN_00599920(previous, current, true);
+                    previous = current;
+                    --step;
+                } while (--key != 0);
+            }
+        }
+        count = (unsigned short)found.size();
+        if (count != 0)
+        {
+            index = 0;
+            remaining = count;
+            do
+            {
+                RHUnk0057d3a0 *other = static_cast<RHUnk0057d3a0 *>(found.At(index));
+                if (other != (RHUnk0057d3a0 *)((RHUnk005a3450 *)m_11c.m_14->m_0)->m_motionArea
+                    && other->m_58->m_layer >= ((RHUnk005a3450 *)m_11c.m_14->m_0)->m_layer
+                    && other->m_58->m_layer != (unsigned short)(((RHFastFindGrid *)m_grid)->m_layerCount - 1))
+                {
+                    count = (unsigned short)other->Unk0060ce80();
+                    previous = other->Unk0060cef0(count - 1).Unk005fc110(m_78.Min());
+                    if (count != 0)
+                    {
+                        int edge = 0;
+                        key = count;
+                        do
+                        {
+                            current = other->Unk0060cef0(edge).Unk005fc110(m_78.Min());
+                            FUN_00599920(previous, current, true);
+                            previous = current;
+                            ++edge;
+                        } while (--key != 0);
+                    }
+                }
+                ++index;
+            } while (--remaining != 0);
+        }
+    }
+    else if (m_11c.m_14->m_0 == 0)
+    {
+        count = (unsigned short)found.size();
+        if (count != 0)
+        {
+            index = 0;
+            key = count;
+            do
+            {
+                RHUnk0057d3a0 *other = static_cast<RHUnk0057d3a0 *>(found.At(index));
+                count = (unsigned short)other->Unk0060ce80();
+                previous = other->Unk0060cef0(count - 1).Unk005fc110(m_78.Min());
+                if (count != 0)
+                {
+                    int edge = 0;
+                    remaining = count;
+                    do
+                    {
+                        current = other->Unk0060cef0(edge).Unk005fc110(m_78.Min());
+                        FUN_00599920(previous, current, true);
+                        previous = current;
+                        ++edge;
+                    } while (--remaining != 0);
+                }
+                ++index;
+            } while (--key != 0);
+        }
+    }
+    else
+    {
+        {
+            RHUnk0057d3a0 *motion = (RHUnk0057d3a0 *)((RHUnk005a3450 *)m_11c.m_14->m_0)->m_motionArea;
+            count = (unsigned short)motion->Unk0060ce80();
+            previous = motion->Unk0060cef0(0).Unk005fc110(m_78.Min());
+            short step = (short)(count - 1);
+            if (step >= 0)
+            {
+                index = (short)(count - 1) + 1;
+                do
+                {
+                    current = motion->Unk0060cef0(step).Unk005fc110(m_78.Min());
+                    FUN_00599920(previous, current, true);
+                    FUN_00599920(previous, current, false);
+                    previous = current;
+                    --step;
+                } while (--index != 0);
+            }
+        }
+        count = (unsigned short)found.size();
+        if (count != 0)
+        {
+            index = 0;
+            remaining = count;
+            do
+            {
+                RHUnk0057d3a0 *other = static_cast<RHUnk0057d3a0 *>(found.At(index));
+                if (other != (RHUnk0057d3a0 *)((RHUnk005a3450 *)m_11c.m_14->m_0)->m_motionArea
+                    && other->m_58->m_layer >= ((RHUnk005a3450 *)m_11c.m_14->m_0)->m_layer
+                    && other->m_58->m_layer != (unsigned short)(((RHFastFindGrid *)m_grid)->m_layerCount - 1))
+                {
+                    count = (unsigned short)other->Unk0060ce80();
+                    previous = other->Unk0060cef0(count - 1).Unk005fc110(m_78.Min());
+                    if (count != 0)
+                    {
+                        int edge = 0;
+                        do
+                        {
+                            current = other->Unk0060cef0(edge).Unk005fc110(m_78.Min());
+                            FUN_00599920(previous, current, true);
+                            previous = current;
+                            ++edge;
+                        } while (--count != 0);
+                    }
+                }
+                ++index;
+            } while (--remaining != 0);
+        }
+    }
+
+    if (m_11c.m_14->m_a4 < m_a0)
+    {
+        count = (int)((float)(unsigned short)m_c0 * m_11c.m_14->m_a4 / m_a0);
+        if (count < 4)
+            count = 4;
+    }
+    else
+        count = m_c0;
+
+    remaining = (unsigned short)m_11c.m_14->m_40.FUN_0060c250();
+    previous = m_11c.m_14->m_40.FUN_0060c2b0(remaining - 1).Unk005fc110(m_78.Min());
+    if (remaining != 0)
+    {
+        index = 0;
+        key = remaining;
+        do
+        {
+            current = m_11c.m_14->m_40.FUN_0060c2b0(index).Unk005fc110(m_78.Min());
+            if (index == 0)
+                FUN_0059ada0(previous, 4, current, count);
+            else if (index == 1)
+                FUN_0059ada0(previous, count, current, 4);
+            else
+                FUN_0059ada0(previous, 4, current, 4);
+            previous = current;
+            ++index;
+        } while (--key != 0);
+    }
+
+    count = (unsigned short)m_1bc.m_list.size();
+    if (count > 1)
+    {
+        do
+        {
+            ordered = true;
+            RHShadowIterator *first = (RHShadowIterator *)*m_1bc.m_list.begin();
+            key = first->m_14;
+            remaining = first->m_18;
+            flag = first->m_2;
+            for (index = 0; index < count; ++index)
+            {
+                RHShadowIterator *next = (RHShadowIterator *)m_1bc.GetAt(index + 1);
+                if (next->m_14 < key || (next->m_14 == key && ((flag && !next->m_2)
+                    || (flag == next->m_2 && next->m_18 < remaining))))
+                {
+                    RHUnk00597a70 *entry = m_1bc.GetAt(index);
+                    m_1bc.GetAt(index + 1);
+                    RHUnk00597a70 *saved = m_1bc.m_current.m_node->m_data;
+                    m_1bc.m_current.m_node->m_data = entry;
+                    m_1bc.LocateCached(index);
+                    m_1bc.m_current.m_node->m_data = saved;
+                    ordered = false;
+                }
+                else
+                {
+                    key = next->m_14;
+                    remaining = next->m_18;
+                }
+            }
+            if (ordered)
+                break;
+            --count;
+        } while (count != 0);
+    }
+}
 
 // STUB: GAME 0x0058ec60
 void RHShadowPolygon::FUN_0058ec60()
@@ -1297,8 +1529,7 @@ float RHShadowPolygon::FUN_0059e080(float scale, RHUnk0059df10Object *area)
 {
     SBGeoPoint2D probe;
     SBGeoBoundingBox2D box;
-    RHShadowAllocator allocator;
-    RHFastFindUniqueList found((const char &)allocator);
+    SBListUnique<RHSector *> found((std::allocator<RHSector *>()));
 
     float half = scale * 0.5f;
     probe = m_b0.Unk005fc190(operator*(half, (const SBGeoVector2D &)m_98));
@@ -1340,14 +1571,13 @@ float RHShadowPolygon::FUN_0059e080(float scale, RHUnk0059df10Object *area)
     }
 
     float factor = 0.5f;
-    if ((unsigned short)found.count > 0)
+    if ((unsigned short)found.size() > 0)
     {
         int index = 0;
-        unsigned remaining = (unsigned short)found.count;
+        unsigned remaining = (unsigned short)found.size();
         do
         {
-            ((RHSectorActorList *)&found)->Unk005c8e40(index);
-            void *entry = *found.m_current;
+            RHSector *entry = found.At(index);
             if (RHShadowField<RHElementActor *>(this, 0xbc) == 0
                 || ((RHMalignityGeometryCalls *)RHShadowField<RHFastFindGrid *>(this, 0))->FUN_004eff80(
                        m_a4, RHShadowField<RHUnk00613e90>(entry, 0x64), 2))
@@ -1498,7 +1728,7 @@ void RHShadowPolygon::FUN_0059d7f0(RHUnk005977e0 *area)
                     startVertex = vertex;
                 } while (left != 0);
             }
-            area->m_34.InsertLast((RHUnk00597a70 *)projection);
+            area->m_34.InsertLast(projection);
             ++index;
         } while (--remaining != 0);
     }
@@ -1515,48 +1745,54 @@ void RHShadowPolygon::FUN_00595020()
     RHUnk00613e90 normal;
     RHUnk00613e90 offset;
     RHShadowAllocator allocator;
-    RHFastFindUniqueList obstacles((const char &)allocator);
-    RHShadowField<RHFastFindGrid *>(this, 0)->FUN_004eec20(
-        obstacles, 0, (const SBGeoBoundingBox2D &)m_108, 2);
-    unsigned short count = (unsigned short)obstacles.GetSize();
+    std::allocator<RHUnk005a3450 *> obstacleAllocator;
+    RHObstaclePointerList obstacles(obstacleAllocator);
+    m_grid->FUN_004eec20(obstacles, 0, m_108, 2);
+    unsigned short count = (unsigned short)obstacles.size();
     if (count > 0)
     {
         int index = 0;
         unsigned remaining = count;
         do
         {
-            ((RHSectorActorList *)&obstacles)->Unk005c8e40(index);
-            RHSightObstacle *obstacle = (RHSightObstacle *)*obstacles.m_current;
-            if (FUN_00595630(RHShadowField<SBGeoBoundingBox2D>(obstacle, 0x24)))
+            obstacles.GoTo(index);
+            RHUnk005a3450 *obstacle = *obstacles.m_current;
+            if (FUN_00595630(obstacle->m_bounds))
             {
-                bool upperNeeded = RHShadowField<char>(obstacle, 0x158) ||
-                    RHShadowField<float>(obstacle, 0x1c) < m_a4.m_8 ||
-                    RHShadowField<RHShadowUnk005df9e0>(obstacle, 0x100).FUN_005df9e0(m_a4.m_0, m_a4.m_4) < m_a4.m_8;
-                bool lowerNeeded = RHShadowField<float>(obstacle, 0x20) + 40.0f > m_a4.m_8 ||
-                    RHShadowField<RHShadowUnk005df9e0>(obstacle, 0xa8).FUN_005df9e0(m_a4.m_0, m_a4.m_4) + 40.0f > m_a4.m_8;
-                RHShadowPolygonList &vertices = RHShadowField<RHShadowPolygonList>(obstacle, 0x4c);
-                unsigned short verticesCount = (unsigned short)vertices.m_list.size();
-                RHShadowVertex previous = vertices.VertexAt(verticesCount - 2);
-                RHShadowVertex current = vertices.VertexAt(verticesCount - 1);
-                RHShadowVertex first = vertices.VertexAt(0);
-                direction.Set(previous.m_00 - current.m_00, previous.m_04 - current.m_04, previous.m_08 - current.m_08);
-                previousPoint.Set(previous.m_00, previous.m_04);
-                point.Set(current.m_00, current.m_04);
-                other.Set(first.m_00 - current.m_00, first.m_04 - current.m_04, first.m_08 - current.m_08);
+                bool upperNeeded = obstacle->m_158[0] || obstacle->m_box.m_10 < m_a4.m_8 ||
+                    obstacle->SecondPlane().FUN_005df9e0(m_a4.m_0, m_a4.m_4) < m_a4.m_8;
+                bool lowerNeeded = obstacle->m_box.m_14 + 40.0f > m_a4.m_8 ||
+                    obstacle->FirstPlane().FUN_005df9e0(m_a4.m_0, m_a4.m_4) + 40.0f > m_a4.m_8;
+                RHFastFindSightList &vertices = obstacle->m_vertices;
+                int verticesCount = (unsigned short)vertices.size();
+                vertices.GoTo(verticesCount - 2);
+                RHFastFindSightVertex previous = *vertices.m_current;
+                vertices.GoTo(--verticesCount);
+                RHFastFindSightVertex current = *vertices.m_current;
+                vertices.GoTo(0);
+                RHFastFindSightVertex first = *vertices.m_current;
+                direction.m_0 = previous.x - current.x;
+                direction.m_4 = previous.y - current.y;
+                previousPoint.Set(previous.x, previous.y);
+                point.Set(current.x, current.y);
+                direction.m_8 = previous.upper - current.upper;
+                other.m_0 = first.x - current.x;
+                other.m_4 = first.y - current.y;
+                other.m_8 = first.upper - current.upper;
                 normal = other.FUN_005df610(direction);
-                offset.Set(current.m_00 - m_a4.m_0, current.m_04 - m_a4.m_4, current.m_08 - m_a4.m_8);
+                offset.Set(current.x - m_a4.m_0, current.y - m_a4.m_4, current.upper - m_a4.m_8);
                 bool upperFacing = offset.m_8 * normal.m_8 + offset.m_4 * normal.m_4 + offset.m_0 * normal.m_0 < 0.0f;
                 if (normal.m_8 < 0.0f)
                     upperFacing = !upperFacing;
                 bool lowerFacing;
-                if (RHShadowField<char>(obstacle, 0x158))
+                if (obstacle->m_158[0])
                     lowerFacing = false;
                 else
                 {
-                    direction.m_8 = previous.m_0c - current.m_0c;
-                    other.m_8 = first.m_0c - current.m_0c;
+                    direction.m_8 = previous.lower - current.lower;
+                    other.m_8 = first.lower - current.lower;
                     normal = direction.FUN_005df610(other);
-                    offset.m_8 = current.m_0c - m_a4.m_8;
+                    offset.m_8 = current.lower - m_a4.m_8;
                     lowerFacing = offset.m_8 * normal.m_8 + offset.m_4 * normal.m_4 + offset.m_0 * normal.m_0 < 0.0f;
                     if (normal.m_8 > 0.0f)
                         lowerFacing = !lowerFacing;
@@ -1572,6 +1808,192 @@ void RHShadowPolygon::FUN_00595020()
             }
             ++index;
         } while (--remaining != 0);
+    }
+}
+
+// STUB: GAME 0x0058d990
+void RHShadowPolygon::FUN_0058d990()
+{
+    std::allocator<RHUnk005a3450 *> allocator;
+    RHObstaclePointerList obstacles(allocator);
+    SBGeoPoint2D point;
+    SBGeoPoint2D base;
+    SBGeoBoundingBox2D bounds;
+    RHUnk0060bd40 &rays = m_d8;
+    unsigned lineCount = rays.FUN_0060c250();
+    SBGeoBoundingBox2D &query = m_108;
+    SBGeoBoundingBox2D &clip = m_78;
+    if ((unsigned char)((RHUnk00608f10 *)&clip)->FUN_00608f10(&query))
+    {
+        RHUnk00597a70 *area = new RHUnk00597a70;
+        area->m_0 = 0;
+        base = rays.FUN_0060c2b0(0);
+        area->m_40.FUN_0060c260(base);
+        bounds.Unk00607dc0(base);
+        float radius = FUN_0059df10((RHUnk0059df10Object *)area);
+        if (radius != 0.0f)
+        {
+            if (m_60)
+            {
+                area->m_a4 = radius;
+                radius = FUN_0059e080(radius, (RHUnk0059df10Object *)area);
+                area->m_a0 = radius;
+            }
+            else
+            {
+                area->m_a4 = radius;
+                area->m_a0 = radius;
+            }
+            if ((unsigned short)lineCount > 1)
+            {
+                unsigned remaining = (unsigned short)lineCount - 1;
+                int index = 1;
+                do
+                {
+                    point = base.Unk005fc190(operator*(
+                        radius, SBGeoVector2D(rays.FUN_0060c2b0(index))));
+                    area->m_40.FUN_0060c260(point);
+                    bounds.Unk00607dc0(point);
+                    ++index;
+                } while (--remaining != 0);
+            }
+            clip.ClipAttached(area->m_40, area->m_70);
+            if (area->m_70.FUN_0060c250() != 0)
+            {
+                area->m_4.FUN_00607e50(&area->m_70);
+                ((RHMobileUnk00607da0 *)&area->m_18)->FUN_00607da0((const RHMobileUnk00607da0 &)area->m_4);
+                ((RHMobileUnk00607da0 *)&area->m_2c)->FUN_00607da0((const RHMobileUnk00607da0 &)(area->m_18 - SBGeoVector2D(clip.Min())));
+                area->m_4.Unk00607dc0(m_b0);
+                m_134.m_list.FUN_00424410(m_134.m_list.end(), area);
+                m_134.m_dirty = true;
+                ((RHMobileUnk00607da0 *)&m_11c.m_bounds)->FUN_00607da0((const RHMobileUnk00607da0 &)area->m_18);
+            }
+            else
+                delete area;
+        }
+        else
+            delete area;
+        m_11c.m_bounds.FUN_00607d90();
+    }
+
+    m_grid->FUN_004eec20(obstacles, 0, query, 0x24);
+    unsigned short count = (unsigned short)obstacles.size();
+    if (count != 0)
+    {
+        int index = 0;
+        unsigned remaining = count;
+        do
+        {
+            obstacles.GoTo(index);
+            RHUnk005a3450 *obstacle = *obstacles.m_current;
+            RHUnk00597a70 *area = new RHUnk00597a70;
+            area->m_0 = (unsigned char *)obstacle;
+            ((RHMobileUnk00607da0 *)&area->m_4)->FUN_00607da0(
+                (const RHMobileUnk00607da0 &)obstacle->m_bounds.FUN_006092c0(query));
+            if (!FUN_00595630(area->m_4))
+                delete area;
+            else
+            {
+                area->m_4.Unk00607dc0(m_b0);
+                ((RHMobileUnk00607da0 *)&area->m_18)->FUN_00607da0((const RHMobileUnk00607da0 &)clip.FUN_006092c0(
+                    obstacle->m_otherBounds));
+                if (!area->m_18.Unk00608f30())
+                    delete area;
+                else
+                {
+                    bounds.FUN_00607d90();
+                    base = rays.FUN_0060c2b0(0);
+                    point.m_x = base.m_x;
+                    point.m_y = base.m_y - obstacle->FirstPlane().FUN_005df9e0(base.m_x, base.m_y);
+                    area->m_40.FUN_0060c260(point);
+                    bounds.Unk00607dc0(point);
+                    float radius = FUN_0059df10((RHUnk0059df10Object *)area);
+                    if (radius != 0.0f)
+                    {
+                        if (m_60)
+                        {
+                            area->m_a4 = radius;
+                            radius = FUN_0059e080(radius, (RHUnk0059df10Object *)area);
+                            area->m_a0 = radius;
+                        }
+                        else
+                        {
+                            area->m_a4 = radius;
+                            area->m_a0 = radius;
+                        }
+                        if ((unsigned short)lineCount > 1)
+                        {
+                            unsigned steps = (unsigned short)lineCount - 1;
+                            int step = 1;
+                            do
+                            {
+                                point = base.Unk005fc190(operator*(
+                                    radius, SBGeoVector2D(rays.FUN_0060c2b0(step))));
+                                point.m_y -= obstacle->FirstPlane().FUN_005df9e0(point.m_x, point.m_y);
+                                area->m_40.FUN_0060c260(point);
+                                bounds.Unk00607dc0(point);
+                                ++step;
+                            } while (--steps != 0);
+                        }
+                        ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0((const RHMobileUnk00607da0 &)area->m_18.FUN_006092c0(bounds));
+                        if (!bounds.Unk00608f30())
+                            delete area;
+                        else
+                        {
+                            bounds.ClipAttached(area->m_40, area->m_70);
+                            if (area->m_70.FUN_0060c250() == 0)
+                                delete area;
+                            else
+                            {
+                                area->m_18.FUN_00607d90();
+                                area->m_18.FUN_00607e50(&area->m_70);
+                                ((RHMobileUnk00607da0 *)&area->m_2c)->FUN_00607da0((const RHMobileUnk00607da0 &)(area->m_18 - SBGeoVector2D(clip.Min())));
+                                m_134.InsertNode(m_134.m_list.m_head, area);
+                                m_11c.m_bounds.FUN_00607e90(area->m_18);
+                            }
+                        }
+                    }
+                    else
+                        delete area;
+                }
+            }
+            ++index;
+        } while (--remaining);
+    }
+
+    unsigned short areaCount = (unsigned short)m_134.m_list.m_count;
+    if (areaCount > 1)
+    {
+        for (unsigned short pass = (unsigned short)(areaCount - 1); pass != 0; --pass)
+        {
+            bool ordered = true;
+            RHUnk00597a70 *first = *m_134.m_list.begin();
+            unsigned short key = first->m_0 == 0 ? 0 :
+                *(unsigned short *)((char *)first->m_0 + 0x15a);
+            int index = 0;
+            unsigned remaining = pass;
+            do
+            {
+                int nextIndex = index + 1;
+                RHUnk00597a70 *next = m_134.GetAt(nextIndex);
+                unsigned short nextKey = *(unsigned short *)(next->m_0 + 0x15a);
+                if (nextKey < key)
+                {
+                    RHUnk00597a70 *current = m_134.GetAt(index);
+                    m_134.GetAt(nextIndex);
+                    RHUnk00597a70 *saved = m_134.m_current.m_node->m_data;
+                    m_134.m_current.m_node->m_data = current;
+                    m_134.LocateCached(index);
+                    m_134.m_current.m_node->m_data = saved;
+                    ordered = false;
+                }
+                else
+                    key = nextKey;
+                index = nextIndex;
+            } while (--remaining);
+            if (ordered)
+                break;
+        }
     }
 }
 
@@ -1738,10 +2160,8 @@ void RHShadowPolygon::FUN_005973f0()
     m_1e0.EraseAll();
 }
 
-// FUNCTION: GAME 0x00597690
-RHUnk00597a70::~RHUnk00597a70()
-{
-}
+// SYNTHETIC: GAME 0x00597690
+// RHUnk00597a70::~RHUnk00597a70
 
 // FUNCTION: GAME 0x005977e0
 RHUnk005977e0::~RHUnk005977e0()
@@ -1851,7 +2271,7 @@ bool RHShadowPolygon::FUN_00597a70(RHUnk00597a70 *area)
             if (RHShadowField<undefined>(obstacle, 0x0b) && FUN_0059b6b0(object, plane))
             {
                 FUN_0059c720(obstacle, plane);
-                if (!FUN_00598b90(obstacle, plane))
+                if (!ProjectObstacleUp(obstacle, plane))
                     return false;
             }
         }
@@ -1897,7 +2317,7 @@ bool RHShadowPolygon::FUN_00597a70(RHUnk00597a70 *area)
             else if (RHShadowField<undefined>(obstacle, 0x0b) && FUN_0059b380(object))
             {
                 FUN_0059ce90(obstacle);
-                if (!FUN_00598b90(obstacle, 0))
+                if (!ProjectObstacleUp(obstacle, 0))
                     return false;
             }
             height += 40.0f;
@@ -1941,10 +2361,385 @@ bool RHShadowPolygon::FUN_00597a70(RHUnk00597a70 *area)
         else if (RHShadowField<undefined>(obstacle, 0x0b) && object != area->m_0 && FUN_0059b6b0(object, plane))
         {
             FUN_0059c720(obstacle, plane);
-            if (!FUN_00598b90(obstacle, plane))
+            if (!ProjectObstacleUp(obstacle, plane))
                 return false;
         }
         height += 40.0f;
+    }
+    return true;
+}
+
+// FUNCTION: GAME 0x00598230
+bool RHShadowPolygon::FUN_00598230(RHUnk005977e0 *area, RHShadowUnk005df9e0 *plane, bool limit)
+{
+    SBGeoVector2D direction;
+    SBGeoPoint2D from;
+    SBGeoPoint2D to;
+    SBGeoPoint2D previousProjected;
+    SBGeoPoint2D currentProjected;
+    SBGeoPoint2D spare;
+    SBGeoPoint2D crossing;
+    SBGeoPoint2D lastBoundary;
+    SBGeoPoint2D firstBoundary;
+    RHUnk00613e90 previous;
+    RHUnk00613e90 current;
+    SBGeoPoint2D spareEnd;
+    unsigned short count = (unsigned short)area->m_34.m_list.size();
+    if (count > 0)
+    {
+        RHShadowProjectionList &projections = area->m_34;
+        int index = 0;
+        unsigned remaining = count;
+        do
+        {
+            RHShadowProjection *points = projections.ProjectionAt(index);
+            if (FUN_0059e9b0(points))
+            {
+                unsigned short items = (unsigned short)points->size();
+                previous = points->back();
+                unsigned char previousState = FUN_005994f0(previous, previousProjected, true, true);
+                bool closeBoundary;
+                unsigned char side;
+                unsigned char firstSide;
+                unsigned char nextSide;
+                switch (previousState)
+                {
+                case 0:
+                    FUN_0059e780(from, previousProjected, plane);
+                    closeBoundary = false;
+                    break;
+                case 1:
+                case 2:
+                case 3:
+                    closeBoundary = true;
+                    side = 0;
+                    break;
+                }
+                if (items > 0)
+                {
+                    int item = 0;
+                    unsigned left = items;
+                    do
+                    {
+                        current = points->GetAt(item);
+                        unsigned char currentState;
+                        switch (previousState)
+                        {
+                        case 0:
+                            currentState = FUN_005994f0(current, currentProjected, true, true);
+                            switch (currentState)
+                            {
+                            case 0:
+                                FUN_0059e780(to, currentProjected, plane);
+                                FUN_00599920(from, to, limit);
+                                from = to;
+                                break;
+                            case 1:
+                                side = FUN_0059afc0(crossing, previousProjected, currentProjected.Unk005fc110(previousProjected));
+                                FUN_0059e780(to, crossing, plane);
+                                FUN_00599920(from, to, limit);
+                                from = to;
+                                lastBoundary = to;
+                                break;
+                            case 2:
+                                side = FUN_0059afc0(crossing, previousProjected, previousProjected.Unk005fc110(currentProjected));
+                                FUN_0059e780(to, crossing, plane);
+                                FUN_00599920(from, to, limit);
+                                from = to;
+                                lastBoundary = to;
+                                break;
+                            case 3:
+                                direction.Set(current.x - m_b0.m_x, current.y - m_b0.m_y);
+                                side = FUN_0059afc0(crossing, previousProjected, direction);
+                                FUN_0059e780(to, crossing, plane);
+                                FUN_00599920(from, to, limit);
+                                from = to;
+                                lastBoundary = to;
+                                break;
+                            }
+                            break;
+                        case 1:
+                            currentState = FUN_005994f0(current, currentProjected, true, true);
+                            if (currentState == 0)
+                            {
+                                if (side == 0)
+                                {
+                                    side = FUN_0059afc0(crossing, currentProjected, previousProjected.Unk005fc110(currentProjected));
+                                    FUN_0059e780(from, crossing, plane);
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, limit);
+                                    firstBoundary = from;
+                                    from = to;
+                                    firstSide = side;
+                                }
+                                else
+                                {
+                                    nextSide = FUN_0059afc0(crossing, currentProjected, previousProjected.Unk005fc110(currentProjected));
+                                    FUN_0059e780(to, crossing, plane);
+                                    FUN_0059a950(from, side, to, nextSide, limit);
+                                    side = nextSide;
+                                    from = to;
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, limit);
+                                    from = to;
+                                }
+                            }
+                            break;
+                        case 2:
+                            currentState = FUN_005994f0(current, currentProjected, true, true);
+                            if (currentState == 0)
+                            {
+                                if (side == 0)
+                                {
+                                    side = FUN_0059afc0(crossing, currentProjected, currentProjected.Unk005fc110(previousProjected));
+                                    FUN_0059e780(from, crossing, plane);
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, limit);
+                                    firstBoundary = from;
+                                    from = to;
+                                    firstSide = side;
+                                }
+                                else
+                                {
+                                    nextSide = FUN_0059afc0(crossing, currentProjected, currentProjected.Unk005fc110(previousProjected));
+                                    FUN_0059e780(to, crossing, plane);
+                                    FUN_0059a950(from, side, to, nextSide, limit);
+                                    side = nextSide;
+                                    from = to;
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, limit);
+                                    from = to;
+                                }
+                            }
+                            break;
+                        case 3:
+                            currentState = FUN_005994f0(current, currentProjected, true, true);
+                            if (currentState == 0)
+                            {
+                                if (side == 0)
+                                {
+                                    side = FUN_0059afc0(crossing, currentProjected, currentProjected.Unk005fc110(m_b0));
+                                    FUN_0059e780(from, crossing, plane);
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, limit);
+                                    firstBoundary = from;
+                                    from = to;
+                                    firstSide = side;
+                                }
+                                else
+                                {
+                                    direction.Set(previous.x - m_b0.m_x, previous.y - m_b0.m_y);
+                                    nextSide = FUN_0059afc0(crossing, currentProjected, direction);
+                                    FUN_0059e780(to, crossing, plane);
+                                    FUN_0059a950(from, side, to, nextSide, limit);
+                                    side = nextSide;
+                                    from = to;
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, limit);
+                                    from = to;
+                                }
+                            }
+                            break;
+                        }
+                        previousState = currentState;
+                        previous = current;
+                        previousProjected = currentProjected;
+                        ++item;
+                    } while (--left != 0);
+                }
+                if (closeBoundary)
+                    FUN_0059a950(lastBoundary, side, firstBoundary, firstSide, limit);
+            }
+            ++index;
+        } while (--remaining != 0);
+    }
+    return true;
+}
+
+// FUNCTION: GAME 0x00598b90
+bool RHShadowPolygon::ProjectObstacleUp(RHUnk005977e0 *obstacle, RHShadowUnk005df9e0 *plane)
+{
+    SBGeoVector2D direction;
+    SBGeoPoint2D from;
+    SBGeoPoint2D to;
+    SBGeoPoint2D previousProjected;
+    SBGeoPoint2D currentProjected;
+    SBGeoPoint2D spare;
+    SBGeoPoint2D crossing;
+    SBGeoPoint2D lastBoundary;
+    SBGeoPoint2D firstBoundary;
+    RHUnk00613e90 previous;
+    RHUnk00613e90 current;
+    SBGeoPoint2D spareEnd;
+    unsigned short count = (unsigned short)obstacle->m_34.m_list.size();
+    if (count > 0)
+    {
+        RHShadowProjectionList &projections = obstacle->m_34;
+        int index = 0;
+        unsigned remaining = count;
+        do
+        {
+            RHShadowProjection *points = projections.ProjectionAt(index);
+            if (FUN_0059e9b0(points))
+            {
+                int items = points->size();
+                previous = points->front();
+                unsigned char previousState = FUN_005994f0(previous, previousProjected, true, false);
+                bool closeBoundary;
+                unsigned char side;
+                unsigned char firstSide;
+                unsigned char nextSide;
+                switch (previousState)
+                {
+                case 0:
+                    FUN_0059e780(from, previousProjected, plane);
+                    closeBoundary = false;
+                    break;
+                case 1:
+                case 2:
+                case 3:
+                    closeBoundary = true;
+                    side = 0;
+                    break;
+                }
+                short last = (short)(items - 1);
+                if (last >= 0)
+                {
+                    int item = (unsigned short)last;
+                    unsigned left = last + 1;
+                    do
+                    {
+                        current = points->GetAt(item);
+                        unsigned char currentState;
+                        switch (previousState)
+                        {
+                        case 0:
+                            currentState = FUN_005994f0(current, currentProjected, true, false);
+                            switch (currentState)
+                            {
+                            case 0:
+                                FUN_0059e780(to, currentProjected, plane);
+                                FUN_00599920(from, to, true);
+                                from = to;
+                                break;
+                            case 1:
+                                side = FUN_0059afc0(crossing, previousProjected, currentProjected.Unk005fc110(previousProjected));
+                                FUN_0059e780(to, crossing, plane);
+                                FUN_00599920(from, to, true);
+                                from = to;
+                                lastBoundary = to;
+                                break;
+                            case 2:
+                                side = FUN_0059afc0(crossing, previousProjected, previousProjected.Unk005fc110(currentProjected));
+                                FUN_0059e780(to, crossing, plane);
+                                FUN_00599920(from, to, true);
+                                from = to;
+                                lastBoundary = to;
+                                break;
+                            case 3:
+                                direction.Set(current.x - m_b0.m_x, current.y - m_b0.m_y);
+                                side = FUN_0059afc0(crossing, previousProjected, direction);
+                                FUN_0059e780(to, crossing, plane);
+                                FUN_00599920(from, to, true);
+                                from = to;
+                                lastBoundary = to;
+                                break;
+                            }
+                            break;
+                        case 1:
+                            currentState = FUN_005994f0(current, currentProjected, true, false);
+                            if (currentState == 0)
+                            {
+                                if (side == 0)
+                                {
+                                    side = FUN_0059afc0(crossing, currentProjected, previousProjected.Unk005fc110(currentProjected));
+                                    FUN_0059e780(from, crossing, plane);
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, true);
+                                    firstBoundary = from;
+                                    from = to;
+                                    firstSide = side;
+                                }
+                                else
+                                {
+                                    nextSide = FUN_0059afc0(crossing, currentProjected, previousProjected.Unk005fc110(currentProjected));
+                                    FUN_0059e780(to, crossing, plane);
+                                    FUN_0059a950(from, side, to, nextSide, true);
+                                    side = nextSide;
+                                    from = to;
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, true);
+                                    from = to;
+                                }
+                            }
+                            break;
+                        case 2:
+                            currentState = FUN_005994f0(current, currentProjected, true, false);
+                            if (currentState == 0)
+                            {
+                                if (side == 0)
+                                {
+                                    side = FUN_0059afc0(crossing, currentProjected, currentProjected.Unk005fc110(previousProjected));
+                                    FUN_0059e780(from, crossing, plane);
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, true);
+                                    firstBoundary = from;
+                                    from = to;
+                                    firstSide = side;
+                                }
+                                else
+                                {
+                                    nextSide = FUN_0059afc0(crossing, currentProjected, currentProjected.Unk005fc110(previousProjected));
+                                    FUN_0059e780(to, crossing, plane);
+                                    FUN_0059a950(from, side, to, nextSide, true);
+                                    side = nextSide;
+                                    from = to;
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, true);
+                                    from = to;
+                                }
+                            }
+                            break;
+                        case 3:
+                            currentState = FUN_005994f0(current, currentProjected, true, false);
+                            if (currentState == 0)
+                            {
+                                if (side == 0)
+                                {
+                                    side = FUN_0059afc0(crossing, currentProjected, currentProjected.Unk005fc110(previousProjected));
+                                    FUN_0059e780(from, crossing, plane);
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, true);
+                                    firstBoundary = from;
+                                    from = to;
+                                    firstSide = side;
+                                }
+                                else
+                                {
+                                    direction.Set(previous.x - m_b0.m_x, previous.y - m_b0.m_y);
+                                    nextSide = FUN_0059afc0(crossing, currentProjected, direction);
+                                    FUN_0059e780(to, crossing, plane);
+                                    FUN_0059a950(from, side, to, nextSide, true);
+                                    side = nextSide;
+                                    from = to;
+                                    FUN_0059e780(to, currentProjected, plane);
+                                    FUN_00599920(from, to, true);
+                                    from = to;
+                                }
+                            }
+                            break;
+                        }
+                        previousState = currentState;
+                        previous = current;
+                        previousProjected = currentProjected;
+                        --item;
+                    } while (--left != 0);
+                }
+                if (closeBoundary)
+                    FUN_0059a950(lastBoundary, side, firstBoundary, firstSide, true);
+            }
+            ++index;
+        } while (--remaining != 0);
     }
     return true;
 }
@@ -2611,7 +3406,7 @@ void RHShadowPolygon::FUN_0059b850(RHUnk005977e0 *area, RHShadowUnk005df9e0 *pla
                     ++item;
                 } while (--left != 0);
             }
-            area->m_34.InsertLast((RHUnk00597a70 *)projection);
+            area->m_34.InsertLast(projection);
             ++index;
         } while (--remaining != 0);
     }
@@ -2730,7 +3525,140 @@ void RHShadowPolygon::FUN_0059bfb0(RHUnk005977e0 *area, RHShadowUnk005df9e0 *pla
                     ++item;
                 } while (--left != 0);
             }
-            area->m_34.InsertLast((RHUnk00597a70 *)projection);
+            area->m_34.InsertLast(projection);
+            ++index;
+        } while (--remaining != 0);
+    }
+}
+
+// STUB: GAME 0x0059c720
+void RHShadowPolygon::FUN_0059c720(RHUnk005977e0 *area, RHShadowUnk005df9e0 *plane)
+{
+    SBGeoVector2D direction;
+    RHUnk00613e90 first;
+    RHUnk00613e90 current;
+    RHUnk00613e90 previous;
+    int probe;
+
+    RHSightObstacle *obstacle = (RHSightObstacle *)area->m_0;
+    RHShadowPolygonList &vertices = RHShadowField<RHShadowPolygonList>(obstacle, 0x4c);
+    unsigned short count = (unsigned short)area->m_10.m_list.size();
+    if (count > 0)
+    {
+        int index = 0;
+        unsigned remaining = count;
+        do
+        {
+            RHShadowPolygonEraseList &boundaries = area->m_10;
+            boundaries.FUN_005c8e40(index);
+            RHShadowEdgeList *edges = (RHShadowEdgeList *)*boundaries.m_current;
+            RHShadowProjection *projection = new RHShadowProjection;
+            unsigned short items = (unsigned short)edges->size();
+            bool previousUpper = edges->back().m_2;
+            unsigned short previousVertex = edges->back().m_0;
+            previous.m_0 = vertices.VertexAt(previousVertex).m_00;
+            previous.m_4 = vertices.VertexAt(previousVertex).m_04;
+            if (previousUpper)
+            {
+                previous.m_8 = vertices.VertexAt(previousVertex).m_08;
+            }
+            else
+            {
+                previous.m_8 = vertices.VertexAt(previousVertex).m_0c;
+            }
+            first = previous;
+            float previousHeight = plane->FUN_005df9e0(previous.m_0, previous.m_4) + 40.0f;
+            bool previousBelow = previous.m_8 < previousHeight;
+            if (items > 0)
+            {
+                int item = 0;
+                unsigned left = items;
+                do
+                {
+                    ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
+                    bool currentUpper = edges->m_current->m_data.m_2;
+                    ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
+                    unsigned short currentVertex = edges->m_current->m_data.m_0;
+                    current.m_0 = vertices.VertexAt(currentVertex).m_00;
+                    current.m_4 = vertices.VertexAt(currentVertex).m_04;
+                    if (currentUpper)
+                    {
+                        current.m_8 = vertices.VertexAt(currentVertex).m_08;
+                    }
+                    else
+                    {
+                        current.m_8 = vertices.VertexAt(currentVertex).m_0c;
+                    }
+                    float currentHeight = plane->FUN_005df9e0(current.m_0, current.m_4) + 40.0f;
+                    bool currentBelow = current.m_8 < currentHeight;
+                    if (currentBelow)
+                    {
+                        if (previousBelow)
+                            projection->InsertPoint(current.m_0, current.m_4, current.m_8 - currentHeight);
+                        else
+                        {
+                            if (currentUpper == previousUpper)
+                            {
+                                direction.Set(current.m_0 - previous.m_0, current.m_4 - previous.m_4);
+                                float height = previous.m_8 - previousHeight;
+                                float t = height / (height - current.m_8 + currentHeight);
+                                projection->InsertPoint(previous.m_0 + direction.m_x * t,
+                                    previous.m_4 + direction.m_y * t, 0.0f);
+                            }
+                            projection->InsertPoint(current.m_0, current.m_4, current.m_8 - currentHeight);
+                        }
+                    }
+                    else
+                    {
+                        if (previousBelow && currentUpper == previousUpper)
+                        {
+                            direction.Set(current.m_0 - previous.m_0, current.m_4 - previous.m_4);
+                            float height = previous.m_8 - previousHeight;
+                            float t = height / (height - current.m_8 + currentHeight);
+                            projection->InsertPoint(previous.m_0 + direction.m_x * t,
+                                previous.m_4 + direction.m_y * t, 0.0f);
+                        }
+                        if (currentUpper == true)
+                        {
+                            float bottom = vertices.VertexAt(currentVertex).m_0c;
+                            if (bottom <= currentHeight)
+                            {
+                                if (previousUpper == true)
+                                {
+                                    float previousBottom = vertices.VertexAt(previousVertex).m_0c;
+                                    if (previousBottom > previousHeight)
+                                    {
+                                        direction.Set(current.m_0 - previous.m_0, current.m_4 - previous.m_4);
+                                        float height = previousBottom - previousHeight;
+                                        float t = height / (height - bottom + currentHeight);
+                                        projection->InsertPoint(previous.m_0 + direction.m_x * t,
+                                            previous.m_4 + direction.m_y * t, 0.0f);
+                                    }
+                                }
+                                projection->InsertAllocatedPoint(current.m_0, current.m_4, 0.0f);
+                            }
+                            else if (previousUpper == true)
+                            {
+                                float previousBottom = vertices.VertexAt(previousVertex).m_0c;
+                                if (previousBottom < previousHeight)
+                                {
+                                    direction.Set(current.m_0 - previous.m_0, current.m_4 - previous.m_4);
+                                    float height = previousBottom - previousHeight;
+                                    float t = height / (height - bottom + currentHeight);
+                                    projection->InsertPointCopy(previous.m_0 + direction.m_x * t,
+                                        previous.m_4 + direction.m_y * t, 0.0f);
+                                }
+                            }
+                        }
+                    }
+                    previousUpper = currentUpper;
+                    previous = current;
+                    previousBelow = currentBelow;
+                    previousVertex = currentVertex;
+                    ++item;
+                } while (--left != 0);
+            }
+            area->m_34.InsertLast(projection);
             ++index;
         } while (--remaining != 0);
     }
@@ -2755,7 +3683,7 @@ void RHShadowPolygon::FUN_0059ce90(RHUnk005977e0 *area)
             RHShadowPolygonEraseList &boundaries = area->m_10;
             boundaries.FUN_005c8e40(index);
             RHShadowEdgeList *edges = (RHShadowEdgeList *)*boundaries.m_current;
-            RHUnk00597a70 *projection = (RHUnk00597a70 *)new RHShadowProjection;
+            RHShadowProjection *projection = new RHShadowProjection;
             unsigned short items = (unsigned short)edges->size();
             bool previousUpper = edges->back().m_2;
             unsigned short previousVertex = edges->back().m_0;
@@ -2797,7 +3725,7 @@ void RHShadowPolygon::FUN_0059ce90(RHUnk005977e0 *area)
                     if (currentBelow)
                     {
                         if (previousBelow)
-                            ((RHShadowProjection *)projection)->InsertPoint(current.m_0, current.m_4, current.m_8 - 40.0f);
+                            projection->InsertPoint(current.m_0, current.m_4, current.m_8 - 40.0f);
                         else
                         {
                             if (currentUpper == previousUpper)
@@ -2805,9 +3733,9 @@ void RHShadowPolygon::FUN_0059ce90(RHUnk005977e0 *area)
                                 direction.Set(current.m_0 - previous.m_0, current.m_4 - previous.m_4);
                                 float height = previous.m_8 - 40.0f;
                                 float t = height / (previous.m_8 - current.m_8);
-                                ((RHShadowProjection *)projection)->InsertPoint(previous.m_0 + direction.m_x * t, previous.m_4 + direction.m_y * t, 0.0f);
+                                projection->InsertPoint(previous.m_0 + direction.m_x * t, previous.m_4 + direction.m_y * t, 0.0f);
                             }
-                            ((RHShadowProjection *)projection)->InsertPoint(current.m_0, current.m_4, current.m_8 - 40.0f);
+                            projection->InsertPoint(current.m_0, current.m_4, current.m_8 - 40.0f);
                         }
                     }
                     else
@@ -2818,7 +3746,7 @@ void RHShadowPolygon::FUN_0059ce90(RHUnk005977e0 *area)
                             direction.Set(current.m_0 - previous.m_0, current.m_4 - previous.m_4);
                             float height = previous.m_8 - 40.0f;
                             float t = height / (previous.m_8 - current.m_8);
-                            ((RHShadowProjection *)projection)->InsertPoint(previous.m_0 + direction.m_x * t, previous.m_4 + direction.m_y * t, 0.0f);
+                            projection->InsertPoint(previous.m_0 + direction.m_x * t, previous.m_4 + direction.m_y * t, 0.0f);
                         }
                         if (currentUpper == true)
                         {
@@ -2833,10 +3761,10 @@ void RHShadowPolygon::FUN_0059ce90(RHUnk005977e0 *area)
                                         direction.Set(current.m_0 - previous.m_0, current.m_4 - previous.m_4);
                                         float height = previousBottom - 40.0f;
                                         float t = height / (previousBottom - bottom);
-                                        ((RHShadowProjection *)projection)->InsertPoint(previous.m_0 + direction.m_x * t, previous.m_4 + direction.m_y * t, 0.0f);
+                                        projection->InsertPoint(previous.m_0 + direction.m_x * t, previous.m_4 + direction.m_y * t, 0.0f);
                                     }
                                 }
-                                ((RHShadowProjection *)projection)->InsertPoint(current.m_0, current.m_4, 0.0f);
+                                projection->InsertPoint(current.m_0, current.m_4, 0.0f);
                             }
                             else if (previousUpper == true)
                             {
@@ -2846,7 +3774,7 @@ void RHShadowPolygon::FUN_0059ce90(RHUnk005977e0 *area)
                                     direction.Set(current.m_0 - previous.m_0, current.m_4 - previous.m_4);
                                     float height = previousBottom - 40.0f;
                                     float t = height / (previousBottom - bottom);
-                                    ((RHShadowProjection *)projection)->InsertPointCopy(previous.m_0 + direction.m_x * t, previous.m_4 + direction.m_y * t, 0.0f);
+                                    projection->InsertPointCopy(previous.m_0 + direction.m_x * t, previous.m_4 + direction.m_y * t, 0.0f);
                                 }
                             }
                         }
@@ -2879,7 +3807,7 @@ void RHShadowPolygon::FUN_0059d5b0(RHUnk005977e0 *area)
             RHShadowPolygonEraseList &boundaries = area->m_10;
             boundaries.FUN_005c8e40(index);
             RHShadowEdgeList *edges = (RHShadowEdgeList *)*boundaries.m_current;
-            RHUnk00597a70 *projection = (RHUnk00597a70 *)new RHShadowProjection;
+            RHShadowProjection *projection = new RHShadowProjection;
             unsigned short items = (unsigned short)edges->size();
             if (items > 0)
             {
@@ -2905,7 +3833,7 @@ void RHShadowPolygon::FUN_0059d5b0(RHUnk005977e0 *area)
                         vertices.FUN_005c8e40(vertex);
                         point.m_8 = ((RHShadowVertex *)&vertices.m_current.m_node->m_data)->m_0c;
                     }
-                    ((RHShadowProjection *)projection)->InsertLast(point);
+                    projection->InsertLast(point);
                     ++item;
                 } while (--left != 0);
             }
@@ -2999,20 +3927,20 @@ bool RHShadowPolygon::FUN_0059e7e0(undefined *field, RHUnk00564020 *boundary)
 }
 
 // FUNCTION: GAME 0x0059e9b0
-unsigned char RHShadowPolygon::FUN_0059e9b0(RHShadowPolygonList *points)
+unsigned char RHShadowPolygon::FUN_0059e9b0(RHShadowProjection *points)
 {
     RHUnk00613e90 point;
     SBGeoPoint2D flat;
     SBGeoBoundingBox2D box;
-    unsigned short count = (unsigned short)points->m_list.size();
+    unsigned short count = (unsigned short)points->size();
     if (count > 0)
     {
         int index = 0;
         unsigned remaining = count;
         do
         {
-            points->FUN_005c8e40(index);
-            point = *(RHUnk00613e90 *)&points->m_current.m_node->m_data;
+            points->GoTo(index);
+            point = points->m_current->m_data;
             float x = point.m_0;
             flat.m_x = x;
             float y = point.m_4;
@@ -4090,6 +5018,14 @@ RHUnk005c9010Node *RHShadowAreaNodeList::AllocateNode(RHUnk005c9010Node *next, R
     return node;
 }
 
+RHUnk005c9010Node *RHShadowEraseNodeList::AllocateNode(RHUnk005c9010Node *next, RHUnk005c9010Node *previous)
+{
+    RHUnk005c9010Node *node = new RHUnk005c9010Node;
+    node->m_next = next ? next : node;
+    node->m_prev = previous ? previous : node;
+    return node;
+}
+
 // SYNTHETIC: GAME 0x0059f370
 // RHUnk0059ec90::`scalar deleting destructor'
 
@@ -4290,7 +5226,7 @@ void rh_shadow_memory_range_error_emit(const RHShadowMemoryVector *blocks, bool 
 }
 
 // FUNCTION: GAME 0x005df9e0
-float RHShadowUnk005df9e0::FUN_005df9e0(float x, float y)
+float RHUnk005df860::FUN_005df9e0(float x, float y)
 {
     return x * m_4c + y * m_50 + m_54;
 }
