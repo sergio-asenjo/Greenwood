@@ -732,34 +732,12 @@ unsigned long RHFrameHolder::FUN_00505980(unsigned long surface, unsigned long &
     return (unsigned long)result;
 }
 
-#include <vector>
-
-class RHFrameHolderVectors : public std::vector<SBGeoVector2D>
-{
-public:
-    void RemoveAll()
-    {
-        iterator (std::vector<SBGeoVector2D>::*eraseRange)(iterator, iterator) = &std::vector<SBGeoVector2D>::erase;
-        (this->*eraseRange)(begin(), end());
-        m_dirty = true;
-    }
-    void InsertLast(const SBGeoVector2D &value)
-    {
-        void (std::vector<SBGeoVector2D>::*insertCount)(iterator, size_type, const SBGeoVector2D &) = &std::vector<SBGeoVector2D>::insert;
-        (this->*insertCount)(end(), 1, value);
-        m_dirty = true;
-    }
-    unsigned int m_10; // 0x10
-    bool m_dirty; // 0x14
-};
-
-DECOMP_SIZE_ASSERT(RHFrameHolderVectors, 0x18)
+#include "RHMobileVectorArray.h"
 
 // Parked: vector temporary/EH slots and frame-record receiver scheduling differ.
 // STUB: GAME 0x00505cd0
-unsigned long RHFrameHolder::AddRowFromResource(SBResourceManager *resources, unsigned long row, unsigned short &count, SBArray<SBGeoVector2D> &vectors)
+unsigned long RHFrameHolder::AddRowFromResource(SBResourceManager *resources, unsigned long row, unsigned short &count, RHMobileVectorArray &output)
 {
-    RHFrameHolderVectors &output = (RHFrameHolderVectors &)vectors;
     output.RemoveAll();
     unsigned long first;
     unsigned long surface;
@@ -2537,7 +2515,7 @@ void RHUnk00507500::Iterator::FUN_00509a80()
     }
 }
 
-void RHFrameHolder::Emit(SBResourceManager *resources, SBArray<SBGeoVector2D> &vectors)
+void RHFrameHolder::Emit(SBResourceManager *resources, RHMobileVectorArray &vectors)
 {
     FUN_00504660(0);
     FUN_00504680(0);

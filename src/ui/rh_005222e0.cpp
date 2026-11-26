@@ -2,19 +2,10 @@
 // No __FILE__ or oracle evidence: class and method identity are unproven.
 // Member offsets are exact from Game.exe.
 
+#include "RHUnk005222e0.h"
+
 class RHEngine;
 extern RHEngine *g_pEngine;
-
-class RHUnk005222e0
-{
-public:
-    char FUN_005222e0();
-    void FUN_00522330(unsigned char amount);
-    char m_00[0x14];
-    unsigned m_14;
-    char m_18[0x20];
-    char m_38;
-};
 
 // FUNCTION: GAME 0x005222e0
 char RHUnk005222e0::FUN_005222e0()

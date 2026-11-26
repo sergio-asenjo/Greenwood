@@ -4,10 +4,74 @@
 #include "RHGameMenuCalls.h"
 #include "RHMenuCloseCalls.h"
 
+DECOMP_SIZE_ASSERT(RHMobileUnk00611360, 0x24)
+DECOMP_STATIC_ASSERT(offsetof(RHMask, m_points28) == 0x28)
+DECOMP_STATIC_ASSERT(offsetof(RHMask, m_points4c) == 0x4c)
+DECOMP_STATIC_ASSERT(offsetof(RHMask, m_obstacles) == 0x70)
+
+template<class T> static inline T *CopyConstructRange(const T *first, const T *last, T *next)
+{
+    void (*construct)(T *, const T &) = &std::_Construct;
+    for (; first != last; ++next, ++first)
+        construct(next, *first);
+    return next;
+}
+
+template<> void SBArray<RHUnk005a3450 *>::InsertCount(RHUnk005a3450 **position, unsigned count, RHUnk005a3450 *const &value)
+{
+    typedef RHUnk005a3450 *T;
+    void (*construct)(T *, const T &) = &std::_Construct;
+    if ((unsigned)(_End - _Last) < count) {
+        unsigned capacity = size() + (count < size() ? size() : count);
+        T *storage = std::_Allocate((int)capacity, (T *)0);
+        T *next = CopyConstructRange(_First, position, storage);
+        for (unsigned i = 0; i < count; ++i)
+            construct(next + i, value);
+        CopyConstructRange(position, _Last, next + count);
+        _Destroy(_First, _Last);
+        allocator.deallocate(_First, _End - _First);
+        _End = storage + capacity;
+        _Last = storage + size() + count;
+        _First = storage;
+    } else if ((unsigned)(_Last - position) < count) {
+        CopyConstructRange(position, _Last, position + count);
+        unsigned remaining = count - (_Last - position);
+        for (T *next = _Last; remaining; --remaining, ++next)
+            construct(next, value);
+        std::fill(position, _Last, value);
+        _Last += count;
+    } else if (count > 0) {
+        typedef std::vector<T> Base;
+        T *(Base::*copy)(const T *, const T *, T *) = &SBArray::_Ucopy;
+        (this->*copy)(_Last - count, _Last, _Last);
+        std::copy_backward(position, _Last - count, _Last);
+        std::fill(position, position + count, value);
+        _Last += count;
+    }
+}
+
+namespace std {
+template<> RHUnk005a3450 **vector<RHUnk005a3450 *>::erase(RHUnk005a3450 **first, RHUnk005a3450 **last)
+{
+    typedef RHUnk005a3450 *T;
+    T *(*copy)(const T *, const T *, T *) = &std::copy;
+    T *next = copy(last, end(), first);
+    void (_Myt::*destroy)(T *, T *) = &_Myt::_Destroy;
+    (this->*destroy)(next, end());
+    _Last = next;
+    return first;
+}
+}
+
+template<> SBArray<RHUnk005a3450 *>::~SBArray()
+{
+    erase(begin(), end());
+}
+
 // STRING: GAME 0x006b08ac
-static const char *RHMaskFile = "P:\\Robin Hood\\RHmask.cpp";
+static const char RHMaskFile[] = "P:\\Robin Hood\\RHmask.cpp";
 // STRING: GAME 0x006b08c8
-static const char *RHMaskObstacleError = "VERBOTEN : Obstacle-mask with no obstacle associated !";
+static const char RHMaskObstacleError[] = "VERBOTEN : Obstacle-mask with no obstacle associated !";
 
 // FUNCTION: GAME 0x00523b20
 RHMask::RHMask()
@@ -26,31 +90,30 @@ RHMask::~RHMask()
     delete[] m_data;
 }
 
-// Parked: shared 0x59fb00 stub is thiscall, target is cdecl.
 // STUB: GAME 0x00523df0
 void RHMask::InitializeFromProtoStream(SBFile &file, RHFastFindGrid *grid)
 {
-    unsigned long flags;
+    unsigned char flags;
     char marker;
     unsigned short count;
     short x, y;
     unsigned short obstacleCount;
-    unsigned long obstacleIndex;
+    unsigned short obstacleIndex;
     file.Access(&flags, 1);
-    m_flags = flags & 0xff;
+    m_flags = flags;
     unsigned int bytes = 1;
     if (m_flags & 1)
     {
-        file.Access(&marker, 1);
+        file.Access(&marker, bytes);
         file.Access(&count, 2);
         bytes = 3;
-        for (unsigned short i = 0; i < count; ++i)
+        for (unsigned i = 0; (unsigned short)i < count; ++i)
         {
             file.Access(&x, 2);
             file.Access(&y, 2);
             bytes += 4;
-            m_points28.InsertLast(SBGeoPoint2D((float)x, (float)y));
-            if (i == 0)
+            m_points28.FUN_00611100(SBGeoPoint2D((float)x, (float)y));
+            if ((unsigned short)i == 0)
                 m_1c = (float)y;
             else if ((float)y > m_1c)
                 m_1c = (float)y;
@@ -62,13 +125,13 @@ void RHMask::InitializeFromProtoStream(SBFile &file, RHFastFindGrid *grid)
         file.Access(&marker, 1);
         file.Access(&count, 2);
         bytes += 2;
-        for (unsigned short i = 0; i < count; ++i)
+        for (unsigned i = 0; (unsigned short)i < count; ++i)
         {
             file.Access(&x, 2);
             file.Access(&y, 2);
             bytes += 4;
-            m_points4c.InsertLast(SBGeoPoint2D((float)x, (float)y));
-            if (i == 0)
+            m_points4c.FUN_00611100(SBGeoPoint2D((float)x, (float)y));
+            if ((unsigned short)i == 0)
                 m_1c = (float)y;
             else if ((float)y > m_1c)
                 m_1c = (float)y;
@@ -80,7 +143,7 @@ void RHMask::InitializeFromProtoStream(SBFile &file, RHFastFindGrid *grid)
     m_box.SetMin(SBGeoPoint2D((float)x, (float)y));
     file.Access(&x, 2);
     file.Access(&y, 2);
-    m_box.SetSize(SBGeoVector2D((float)x, (float)y));
+    m_box.SetMax(m_box.Min().Unk005fc190(SBGeoVector2D((float)x, (float)y)));
     file.Access(&m_size, 2);
     m_data = new unsigned char[m_size];
     file.Access(m_data, m_size);
@@ -92,10 +155,10 @@ void RHMask::InitializeFromProtoStream(SBFile &file, RHFastFindGrid *grid)
             m_flags &= ~2;
             SBAssert(0, RHMaskFile, 344, RHMaskObstacleError);
         }
-        for (unsigned short i = 0; i < obstacleCount; ++i)
+        for (unsigned i = 0; (unsigned short)i < obstacleCount; ++i)
         {
             file.Access(&obstacleIndex, 2);
-            m_obstacles.InsertLast(grid->m_3ea4->m_obstacles.m_first[obstacleIndex & 0xffff]);
+            m_obstacles.AppendValue(grid->m_layerRecords.First()->m_obstacles[obstacleIndex]);
         }
     }
 }
@@ -104,15 +167,18 @@ void RHMask::InitializeFromProtoStream(SBFile &file, RHFastFindGrid *grid)
 bool RHMask::IsAppliedToPointCharacter(const SBGeoPoint2D &point) const
 {
     SBGeoSegment2D segment(SBGeoPoint2D(0, 0), SBGeoPoint2D(0, 0));
-    RHMobileUnk00611360 &line = *(RHMobileUnk00611360 *)&m_points28;
+    RHMobileUnk00611360 &line = const_cast<RHMobileUnk00611360 &>(m_points28);
     unsigned long last = ((RHMobileUnk00611360 &)line).FUN_00610f30();
     if (point.GetX() >= line.FUN_006112c0(0).GetX() && point.GetX() <= line.FUN_006112c0(--last).GetX())
     {
         unsigned long index = 1;
         while (point.m_x > line.FUN_006112c0(index).m_x)
             ++index;
-        segment.Set(line.FUN_006112c0(index - 1), line.FUN_006112c0(index));
-        if (segment.FUN_00610520(point.GetX()) > point.GetY())
+        const SBGeoPoint2D &second = line.FUN_006112c0(index);
+        const SBGeoPoint2D &first = line.FUN_006112c0(index - 1);
+        segment.First() = first;
+        segment.Second() = second;
+        if (const_cast<RHMobileUnk006100e0 &>(segment.Line()).FUN_00610520(point.GetX()) > point.GetY())
             return true;
         return false;
     }
@@ -123,15 +189,18 @@ bool RHMask::IsAppliedToPointCharacter(const SBGeoPoint2D &point) const
 bool RHMask::IsAppliedToPointProjectile(const SBGeoPoint2D &point) const
 {
     SBGeoSegment2D segment(SBGeoPoint2D(0, 0), SBGeoPoint2D(0, 0));
-    RHMobileUnk00611360 &line = *(RHMobileUnk00611360 *)&m_points4c;
+    RHMobileUnk00611360 &line = const_cast<RHMobileUnk00611360 &>(m_points4c);
     unsigned long last = ((RHMobileUnk00611360 &)line).FUN_00610f30();
     if (point.GetX() >= line.FUN_006112c0(0).GetX() && point.GetX() <= line.FUN_006112c0(--last).GetX())
     {
         unsigned long index = 1;
         while (point.m_x > line.FUN_006112c0(index).m_x)
             ++index;
-        segment.Set(line.FUN_006112c0(index - 1), line.FUN_006112c0(index));
-        if (segment.FUN_00610520(point.GetX()) > point.GetY())
+        const SBGeoPoint2D &second = line.FUN_006112c0(index);
+        const SBGeoPoint2D &first = line.FUN_006112c0(index - 1);
+        segment.First() = first;
+        segment.Second() = second;
+        if (const_cast<RHMobileUnk006100e0 &>(segment.Line()).FUN_00610520(point.GetX()) > point.GetY())
             return true;
         return false;
     }
@@ -139,7 +208,7 @@ bool RHMask::IsAppliedToPointProjectile(const SBGeoPoint2D &point) const
 }
 
 // Parked at 0.7500: loop index and obstacle count take swapped callee-saved registers (target index edi, count ebp).
-// STUB: GAME 0x005246c0
+// FUNCTION: GAME 0x005246c0
 bool RHMask::IsAppliedToPoint(const RHUnk00613e90 &point, bool flag) const
 {
     SBGeoPoint2D position(point.x, point.y);
@@ -150,7 +219,7 @@ bool RHMask::IsAppliedToPoint(const RHUnk00613e90 &point, bool flag) const
         unsigned int count = m_obstacles.size();
         for (unsigned int i = 0; i < count; ++i)
         {
-            RHMaskObstacle *obstacle = (RHMaskObstacle *)m_obstacles.m_first[i];
+            RHMaskObstacle *obstacle = (RHMaskObstacle *)m_obstacles[i];
             if (obstacle->m_24.FUN_00608400(position) && obstacle->m_7c.FUN_0060c660(position))
             {
                 if (flag)
@@ -172,19 +241,8 @@ unsigned char RHMask::FUN_00524800(unsigned long index)
     return m_data[index];
 }
 
-// FUNCTION: GAME 0x00524840
-SBGeoPoint2D *RHMaskPointArray::FUN_00524840(SBGeoPoint2D *first, SBGeoPoint2D *last)
-{
-    SBGeoPoint2D *stop = m_last;
-    SBGeoPoint2D *destination = first;
-    for (; last != stop; ++last, ++destination)
-        *destination = *last;
-    stop = m_last;
-    for (SBGeoPoint2D *item = destination; item != stop; ++item)
-        item->~SBGeoPoint2D();
-    m_last = destination;
-    return first;
-}
+// TEMPLATE: GAME 0x00524840
+// ?erase@?$vector@VSBGeoPoint2D@@V?$allocator@VSBGeoPoint2D@@@std@@@std@@QAEPAVSBGeoPoint2D@@PAV3@0@Z
 
 class RHUnk0048a970
 {
@@ -289,6 +347,5 @@ bool RHMaskMenuCalls::FUN_00525040(int, void *, void *)
 void RHMask::Emit(SBFile &file, RHFastFindGrid *grid)
 {
     FUN_00524800(0);
-    m_points28.FUN_00524840(0, 0);
     InitializeFromProtoStream(file, grid);
 }

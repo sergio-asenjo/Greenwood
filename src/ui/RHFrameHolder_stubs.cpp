@@ -1,6 +1,5 @@
 #include "SBNullstr.h"
 #include "RHFrameHolder.h"
-#include "RHFrameHolderArray.h"
 
 
 namespace std
@@ -19,9 +18,3 @@ std::map<unsigned short, unsigned short>::insert(const value_type &value)
 {
     return _Tr.insert(value);
 }
-
-void SBArray<RHFrameHolderRecord>::Insert(RHFrameHolderRecord *, unsigned int, const RHFrameHolderRecord &) {}
-void SBArray<RHFrameHolderRecord>::Remove(RHFrameHolderRecord *, RHFrameHolderRecord *) {}
-void SBArray<SBGeoVector2D>::Insert(SBGeoVector2D *, unsigned int, const SBGeoVector2D &) {}
-void SBArray<SBGeoVector2D>::Remove(SBGeoVector2D *, SBGeoVector2D *) {}
-unsigned int SBArray<RHFrameHolderRecord>::GetSize() const { return Size(); }

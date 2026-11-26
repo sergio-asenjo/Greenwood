@@ -14,7 +14,7 @@ std::map<unsigned short, unsigned short>::insert(const value_type &value);
 #include "SBGeoPoint2D.h"
 #include "SBGeoVector2D.h"
 
-template <class T> class SBArray;
+class RHMobileVectorArray;
 class SBResourceManager;
 
 #include "RHFrameHolderRowMap.h"
@@ -205,7 +205,7 @@ public:
     virtual ~RHFrameHolder(); // vtable+0x00
     bool InitializeSpriteBank();
     bool FUN_00506b10(SBFile *file);
-    unsigned long AddRowFromResource(SBResourceManager *, unsigned long, unsigned short &, SBArray<SBGeoVector2D> &);
+    unsigned long AddRowFromResource(SBResourceManager *, unsigned long, unsigned short &, RHMobileVectorArray &);
     unsigned long FUN_00505980(unsigned long, unsigned long &, unsigned short &, unsigned short &, long &, long &);
     unsigned short FUN_005051a0(unsigned short, SBFile &);
     void FUN_00504c50(unsigned long, unsigned short, unsigned short, unsigned short, unsigned short);
@@ -227,7 +227,7 @@ public:
     bool FUN_00506160(SBFile &file);
     void DumpOneDictionary();
     RHUnk005068e0 *FUN_00505170(unsigned long);
-    void Emit(SBResourceManager *, SBArray<SBGeoVector2D> &);
+    void Emit(SBResourceManager *, RHMobileVectorArray &);
     SBDrawManager *&Draw() { return m_drawManager; }
     unsigned short BlitOpacity() const { return m_48; }
 
