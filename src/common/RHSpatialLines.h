@@ -20,7 +20,7 @@ class RHMobileUnk0051fd10 : public RHUnk005214b0
 public:
     RHMobileUnk0051fd10(float first, float second);
     virtual ~RHMobileUnk0051fd10();
-    virtual void FUN_00520480(SBDrawManager *draw, SBGeoBoundingBox2D box, float scale, unsigned short color);
+    virtual void Display(SBDrawManager *draw, SBGeoBoundingBox2D box, float scale, unsigned short color);
     void FUN_0051fdc0();
     bool FUN_0051fea0(const SBGeoPoint2D &point, float &distance);
     bool ComputeDeviation(SBGeoVector2D &result, const SBGeoVector2D &heading,
@@ -34,12 +34,12 @@ public:
     RHUnk005fc3b0 m_3c;
 };
 
-class __declspec(novtable) RHUnk0051fc10 : public RHUnk0051f0f0
+// VTABLE: GAME 0x006790f0
+class RHUnk0051fc10 : public RHUnk0051f0f0
 {
 public:
     RHUnk0051fc10();
     ~RHUnk0051fc10();
-    void *FUN_0051fc40(unsigned flags);
     char m_20;
     char m_21[3];
     int m_24;

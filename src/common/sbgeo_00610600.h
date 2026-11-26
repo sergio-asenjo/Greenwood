@@ -4,6 +4,7 @@
 #include "Decomp.h"
 #include <list>
 #include <vector>
+#include "SBArray.h"
 
 #ifndef SBGEO_POINT2D_VIEW
 #define SBGEO_POINT2D_VIEW
@@ -33,25 +34,10 @@ void FUN_005c9010(RHUnk005c9010Iterator &, int, std::bidirectional_iterator_tag)
 
 class RHMobileUnk00611360;
 
-class RHUnkPolyArrayBase : public std::vector<SBGeoPoint2D>
-{
-public:
-    RHUnkPolyArrayBase() : m_dirty(true) {}
-    ~RHUnkPolyArrayBase() { Destroy(); }
-    void Destroy() { clear(); }
-    void InsertAt(const SBGeoPoint2D &point, unsigned long index)
-    {
-        insert(&at(index), point);
-        m_dirty = true;
-    }
-    undefined4 m_10;    // 0x10
-    bool m_dirty;       // 0x14
-    undefined4 m_18;    // 0x18
-    SBGeoPoint2D m_1c;  // 0x1c
-};
+template<> inline SBArray<SBGeoPoint2D>::~SBArray() { Destroy(); }
 
 // SIZE 0x24
-class RHMobileUnk00611360 : public RHUnkPolyArrayBase
+class RHMobileUnk00611360
 {
 public:
     RHMobileUnk00611360();
@@ -63,8 +49,9 @@ public:
     SBGeoPoint2D &FUN_006112c0(unsigned int index);
     void FUN_006112a0(const SBGeoPoint2D &point, unsigned int index);
     void FUN_00611360(const SBGeoPoint2D &value);
-    unsigned short Size() const { SBGeoPoint2D *first = *(SBGeoPoint2D *volatile *)((char *)this + 4); if (!first) return 0; return (unsigned short)(end() - first); }
+    unsigned short Size() const { return (unsigned short)m_points.size(); }
     SBGeoSegment2D FUN_006112d0(unsigned long index) const;
+    SBArray<SBGeoPoint2D> m_points;
 };
 
 #include "RHUnkSectorPoints.h"

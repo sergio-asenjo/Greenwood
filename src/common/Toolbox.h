@@ -134,10 +134,10 @@ public:
 #include "SBFilePosition.h"
 extern SBDrawManager *g_unk0x6c11d0;
 
-#include "ToolboxMouseState.h"
+#include "SBInputMouseState.h"
 
 unsigned long FUN_005f0ce0();
-bool FUN_005f1150(ToolboxMouseState &, unsigned char *);
+bool FUN_005f1150(SBInputMouseState &, unsigned char *);
 bool FUN_005e17a0(unsigned char *);
 void FUN_005e1380();
 void FUN_005e1400();

@@ -96,6 +96,7 @@ void EmitSBGeoSegmentIntersection(SBGeoSegment2D *segment, const RHMobileUnk0061
 // STUB: GAME 0x0060ada0
 RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
 {
+    const double tolerance = 9.999999717180685e-10;
     SBGeoPoint2D firstMin;
     SBGeoPoint2D secondMin;
     SBGeoPoint2D firstMax;
@@ -116,10 +117,10 @@ RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
             if (slope != otherSlope)
             {
                 double x = (otherOffset - offset) / (slope - otherSlope);
-                if (((x <= First().m_x + 1e-9 && x >= Second().m_x - 1e-9) ||
-                     (x >= First().m_x - 1e-9 && x <= Second().m_x + 1e-9)) &&
-                    ((x <= other.First().m_x + 1e-9 && x >= other.Second().m_x - 1e-9) ||
-                     (x >= other.First().m_x - 1e-9 && x <= other.Second().m_x + 1e-9)))
+                if (((x <= First().m_x + tolerance && x >= Second().m_x - tolerance) ||
+                     (x >= First().m_x - tolerance && x <= Second().m_x + tolerance)) &&
+                    ((x <= other.First().m_x + tolerance && x >= other.Second().m_x - tolerance) ||
+                     (x >= other.First().m_x - tolerance && x <= other.Second().m_x + tolerance)))
                 {
                     point.m_x = x;
                     point.m_y = x * slope + offset;
@@ -203,10 +204,10 @@ RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
         else
         {
             double y = other.First().m_x * slope + offset;
-            if (((y <= First().m_y + 1e-9 && y >= Second().m_y - 1e-9) ||
-                 (y >= First().m_y - 1e-9 && y <= Second().m_y + 1e-9)) &&
-                ((y <= other.First().m_y + 1e-9 && y >= other.Second().m_y - 1e-9) ||
-                 (y >= other.First().m_y - 1e-9 && y <= other.Second().m_y + 1e-9)))
+            if (((y <= First().m_y + tolerance && y >= Second().m_y - tolerance) ||
+                 (y >= First().m_y - tolerance && y <= Second().m_y + tolerance)) &&
+                ((y <= other.First().m_y + tolerance && y >= other.Second().m_y - tolerance) ||
+                 (y >= other.First().m_y - tolerance && y <= other.Second().m_y + tolerance)))
             {
                 point.m_x = other.First().m_x;
                 point.m_y = y;
@@ -221,10 +222,10 @@ RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
         double otherSlope = (other.Second().m_y - other.First().m_y) / otherDx;
         double otherOffset = other.First().m_y - other.First().m_x * otherSlope;
         double y = First().m_x * otherSlope + otherOffset;
-        if (((y <= First().m_y + 1e-9 && y >= Second().m_y - 1e-9) ||
-             (y >= First().m_y - 1e-9 && y <= Second().m_y + 1e-9)) &&
-            ((First().m_x <= other.First().m_x + 1e-9 && First().m_x >= other.Second().m_x - 1e-9) ||
-             (First().m_x >= other.First().m_x - 1e-9 && First().m_x <= other.Second().m_x + 1e-9)))
+        if (((y <= First().m_y + tolerance && y >= Second().m_y - tolerance) ||
+             (y >= First().m_y - tolerance && y <= Second().m_y + tolerance)) &&
+            ((First().m_x <= other.First().m_x + tolerance && First().m_x >= other.Second().m_x - tolerance) ||
+             (First().m_x >= other.First().m_x - tolerance && First().m_x <= other.Second().m_x + tolerance)))
         {
             point.m_x = First().m_x;
             point.m_y = y;
@@ -508,40 +509,40 @@ RHMobileUnk00611360::RHMobileUnk00611360(const RHMobileUnk00611360 &other)
 // FUNCTION: GAME 0x00610f30
 unsigned long RHMobileUnk00611360::FUN_00610f30() const
 {
-    return size();
+    return m_points.size();
 }
 
 // FUNCTION: GAME 0x00610f50
 void RHMobileUnk00611360::FUN_00610f50(const SBGeoPoint2D &point, unsigned long index)
 {
-    if (index == size())
+    if (index == m_points.size())
     {
-        push_back(point);
-        m_dirty = true;
+        m_points.push_back(point);
+        m_points.m_changed = true;
     }
     else
     {
-        InsertAt(point, index);
+        m_points.InsertAt(point, index);
     }
 }
 
 // FUNCTION: GAME 0x00611100
 void RHMobileUnk00611360::FUN_00611100(const SBGeoPoint2D &point)
 {
-    push_back(point);
-    m_dirty = true;
+    m_points.push_back(point);
+    m_points.m_changed = true;
 }
 
 // FUNCTION: GAME 0x006112a0
 void RHMobileUnk00611360::FUN_006112a0(const SBGeoPoint2D &point, unsigned int index)
 {
-    (*(std::vector<SBGeoPoint2D> *)this)[index] = point;
+    m_points[index] = point;
 }
 
 // FUNCTION: GAME 0x006112c0
 SBGeoPoint2D &RHMobileUnk00611360::FUN_006112c0(unsigned int index)
 {
-    return (*(std::vector<SBGeoPoint2D> *)this)[index];
+    return m_points[index];
 }
 
 // FUNCTION: GAME 0x006112d0

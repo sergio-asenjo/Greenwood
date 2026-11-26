@@ -23,6 +23,7 @@ struct RHScriptNode
 struct RHScriptIter
 {
     RHScriptNode *node;
+    RHScriptIter() {}
     RHScriptIter(RHScriptNode *value) : node(value) {}
     void *&operator*() const { return node->data; }
     RHScriptIter operator++(int)
@@ -47,6 +48,7 @@ public:
     char padding[3];
     int index;
     RHScriptIter erase(RHScriptIter position);
+    RHScriptIter EraseRange(RHScriptIter first, RHScriptIter last);
     int FUN_0046eb20();
     char *FUN_0046eb70();
     void Unk0044e190(int wanted);

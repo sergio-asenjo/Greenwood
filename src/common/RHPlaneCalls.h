@@ -14,6 +14,7 @@ public:
     void FUN_005df900();
     void FUN_005df9a0();
     void FUN_005df9c0();
+    float FUN_005df9e0(float x, float y);
     void Unk005dfa00();
     void FUN_005dfa20(const RHUnk00613e90 &offset);
     void FUN_005dfaa0(const SBGeoPoint2D &offset);
@@ -26,10 +27,10 @@ public:
     RHUnk00613e90 m_24;
     RHUnk00613e90 m_30;
     RHUnk00613e90 m_3c;
-    int m_48;
-    int m_4c;
-    int m_50;
-    int m_54;
+    float m_48;
+    float m_4c;
+    float m_50;
+    float m_54;
 };
 
 #endif

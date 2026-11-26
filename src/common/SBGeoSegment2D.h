@@ -29,6 +29,11 @@ public:
     SBGeoPoint2D &Second() { return *(SBGeoPoint2D *)&m_00[8]; }
     const SBGeoPoint2D &First() const { return *(const SBGeoPoint2D *)&m_00[0]; }
     const SBGeoPoint2D &Second() const { return *(const SBGeoPoint2D *)&m_00[8]; }
+    void SetEnds(const SBGeoPoint2D &first, const SBGeoPoint2D &second)
+    {
+        First() = first;
+        Second() = second;
+    }
     const RHMobileUnk006100e0 &Line() const
     {
         return *reinterpret_cast<const RHMobileUnk006100e0 *>(m_00);

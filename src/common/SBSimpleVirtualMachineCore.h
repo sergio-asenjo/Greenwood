@@ -9,7 +9,7 @@ class SBSimpleVirtualMachine : public VMCore
 {
 public:
     static bool Initialize(std::string &);
-    static bool Destroy();
+    bool Destroy();
     SBSimpleVirtualMachine();
     ~SBSimpleVirtualMachine();
     std::string m_name;

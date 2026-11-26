@@ -17,12 +17,8 @@ public:
         return (RHUnk005fc3b0 &)SBGeoVector2D::operator=((const SBGeoVector2D &)other);
     }
     RHUnk005fc3b0 &FUN_005fc5b0(float factor);
-    RHUnk005fc3b0 &FUN_005fc4d0(float factor);
     bool IsZero() const { return ((const float *)this)[0] == 0.0f && ((const float *)this)[1] == 0.0f; }
-    void FUN_005fc7c0(float scale);
-    float Unk005fc6a0(float scale);
     RHUnk005fc3b0 &Unk005fcd40(unsigned char direction, float length);
-    unsigned char FUN_005fcc50(float scale) const;
     SBGeoVector2D FUN_005fc8f0(bool direction, float scale) const;
     RHUnk005fc3b0 FUN_005fc9e0(float angle, float scale);
     void Set(float x, float y) { ((float *)this)[0] = x; ((float *)this)[1] = y; }

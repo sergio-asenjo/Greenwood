@@ -27,13 +27,7 @@ namespace VMCoreCustomDependencies
 
 #include "RHPatchClass.h"
 
-class RHFastFindGrid
-{
-public:
-    void DeleteStaticRepulsivePoint(unsigned long id);
-};
-
-class RHFastFindGrid;
+#include "RHFastFindGridCore.h"
 extern char *g_unk0x6c0fa8;
 extern RHFastFindGrid *g_unk0x6c0a9c;
 

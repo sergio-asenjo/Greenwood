@@ -4,7 +4,7 @@
 // FUNCTION: GAME 0x00607c70
 bool SBGeoBoundingBox2D::Serialize(SBFile &file)
 {
-    if (file.Access(m_00, 4) < 0)
+    if (file.Access(&m_p0.m_x, 4) < 0)
     {
         SBString *error = file.GetError();
         SBAssert(0,
@@ -13,28 +13,28 @@ bool SBGeoBoundingBox2D::Serialize(SBFile &file)
             "Serialize failed reason is %s", error->m_chars ? error->m_chars : "");
         return false;
     }
-    if (file.Access(m_00 + 4, 4) < 0)
+    if (file.Access(&m_p0.m_y, 4) < 0)
     {
         SBString *error = file.GetError();
         SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBGeoBoundingBox2D.cpp", 0x116,
             "Serialize failed reason is %s", error->m_chars ? error->m_chars : "");
         return false;
     }
-    if (file.Access(m_00 + 8, 4) < 0)
+    if (file.Access(&m_p1.m_x, 4) < 0)
     {
         SBString *error = file.GetError();
         SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBGeoBoundingBox2D.cpp", 0x117,
             "Serialize failed reason is %s", error->m_chars ? error->m_chars : "");
         return false;
     }
-    if (file.Access(m_00 + 12, 4) < 0)
+    if (file.Access(&m_p1.m_y, 4) < 0)
     {
         SBString *error = file.GetError();
         SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBGeoBoundingBox2D.cpp", 0x118,
             "Serialize failed reason is %s", error->m_chars ? error->m_chars : "");
         return false;
     }
-    if (file.Access(m_00 + 16, 1) < 0)
+    if (file.Access(&m_flag, 1) < 0)
     {
         SBString *error = file.GetError();
         SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBGeoBoundingBox2D.cpp", 0x11a,
@@ -47,7 +47,7 @@ bool SBGeoBoundingBox2D::Serialize(SBFile &file)
 // FUNCTION: GAME 0x00607d90
 void SBGeoBoundingBox2D::FUN_00607d90()
 {
-    m_00[16] = 0;
+    m_flag = false;
 }
 
 // FUNCTION: GAME 0x00607f00
@@ -55,15 +55,14 @@ bool SBGeoBoundingBox2D::FUN_00607f00(const RHMobileUnk006100e0 &segment) const
 {
     SBGeoPoint2D first;
     SBGeoPoint2D second;
-    if (!m_00[16]) return true;
+    if (!m_flag) return true;
     {
         first = segment;
         second = segment.Second();
-        const float *bounds = (const float *)m_00;
-        if (first.m_x < bounds[0] && second.m_x < bounds[0]) return true;
-        if (first.m_x > bounds[2] && second.m_x > bounds[2]) return true;
-        if (first.m_y < bounds[1] && second.m_y < bounds[1]) return true;
-        if (first.m_y > bounds[3] && second.m_y > bounds[3]) return true;
+        if (first.m_x < m_p0.m_x && second.m_x < m_p0.m_x) return true;
+        if (first.m_x > m_p1.m_x && second.m_x > m_p1.m_x) return true;
+        if (first.m_y < m_p0.m_y && second.m_y < m_p0.m_y) return true;
+        if (first.m_y > m_p1.m_y && second.m_y > m_p1.m_y) return true;
         return false;
     }
 }
@@ -73,15 +72,14 @@ bool SBGeoBoundingBox2D::FUN_00608040(const RHMobileUnk006100e0 &segment) const
 {
     SBGeoPoint2D first;
     SBGeoPoint2D second;
-    if (!m_00[16]) return true;
+    if (!m_flag) return true;
     {
         first = segment;
         second = segment.Second();
-        const float *bounds = (const float *)m_00;
-        if (first.m_x < bounds[0] && second.m_x <= first.m_x) return true;
-        if (first.m_x > bounds[2] && second.m_x >= first.m_x) return true;
-        if (first.m_y < bounds[1] && second.m_y <= first.m_y) return true;
-        if (first.m_y > bounds[3] && second.m_y >= first.m_y) return true;
+        if (first.m_x < m_p0.m_x && second.m_x <= first.m_x) return true;
+        if (first.m_x > m_p1.m_x && second.m_x >= first.m_x) return true;
+        if (first.m_y < m_p0.m_y && second.m_y <= first.m_y) return true;
+        if (first.m_y > m_p1.m_y && second.m_y >= first.m_y) return true;
         return false;
     }
 }
@@ -91,27 +89,25 @@ bool SBGeoBoundingBox2D::FUN_00608180(const RHMobileUnk006100e0 &segment) const
 {
     SBGeoPoint2D first;
     SBGeoPoint2D second;
-    if (!m_00[16]) return true;
+    if (!m_flag) return true;
     {
         first = segment;
         second = segment.Second();
-        const float *bounds = (const float *)m_00;
-        if (first.m_x == second.m_x && (first.m_x < bounds[0] || first.m_x > bounds[2])) return true;
-        if (first.m_y == second.m_y && (first.m_y < bounds[1] || first.m_y > bounds[3])) return true;
+        if (first.m_x == second.m_x && (first.m_x < m_p0.m_x || first.m_x > m_p1.m_x)) return true;
+        if (first.m_y == second.m_y && (first.m_y < m_p0.m_y || first.m_y > m_p1.m_y)) return true;
         return false;
     }
 }
 
 // FUNCTION: GAME 0x006082a0
-bool RHUnk00608f10::FUN_006082a0(void *value)
+bool SBGeoBoundingBox2D::FUN_006082a0(const void *value) const
 {
-    const SBGeoBoundingBox2D &box = *(const SBGeoBoundingBox2D *)this;
-    const SBGeoBoundingBox2D &other = *(const SBGeoBoundingBox2D *)value;
+    const SBGeoBoundingBox2D &other = *static_cast<const SBGeoBoundingBox2D *>(value);
     SBGeoSegment2D segment(SBGeoPoint2D(0.0f, 0.0f), SBGeoPoint2D(0.0f, 0.0f));
-    if (box.m_00[16] && other.m_00[16]) {
+    if (m_flag && other.m_flag) {
         ((SBUIInputFieldBoxCalls *)&segment)->FUN_0060a860(
-            SBGeoSegment2D(*(const SBGeoPoint2D *)other.m_00, *(const SBGeoPoint2D *)(other.m_00 + 8)).Line());
-        bool rejected = box.FUN_00607f00(segment.Line());
+            SBGeoSegment2D(other.m_p0, other.m_p1).Line());
+        bool rejected = FUN_00607f00(segment.Line());
         return rejected;
     }
     return true;
@@ -120,10 +116,9 @@ bool RHUnk00608f10::FUN_006082a0(void *value)
 // FUNCTION: GAME 0x006083b0
 bool SBGeoBoundingBox2D::FUN_006083b0(const SBGeoPoint2D &point) const
 {
-    if (!m_00[16]) return false;
-    const float *bounds = (const float *)m_00;
-    return bounds[0] <= point.m_x && bounds[2] > point.m_x &&
-        bounds[1] <= point.m_y && bounds[3] > point.m_y;
+    if (!m_flag) return false;
+    return m_p0.m_x <= point.m_x && m_p1.m_x > point.m_x &&
+        m_p0.m_y <= point.m_y && m_p1.m_y > point.m_y;
 }
 
 // FUNCTION: GAME 0x006085a0
@@ -131,11 +126,10 @@ bool SBGeoBoundingBox2D::FUN_006085a0(const SBGeoPoint2D &point) const
 {
     float x = point.m_x;
     float y = point.m_y;
-    const float *bounds = (const float *)m_00;
-    float left = bounds[0];
-    float bottom = bounds[1];
-    float right = bounds[2];
-    float top = bounds[3];
+    float left = m_p0.m_x;
+    float bottom = m_p0.m_y;
+    float right = m_p1.m_x;
+    float top = m_p1.m_y;
     if (x == left || x == right)
         return bottom <= y && y <= top;
     if (y == bottom || y == top)
@@ -144,18 +138,18 @@ bool SBGeoBoundingBox2D::FUN_006085a0(const SBGeoPoint2D &point) const
 }
 
 // FUNCTION: GAME 0x00608650
-bool SBGeoBoundingBox2D::FUN_00608650(const RHMobileUnk006100e0 &segment) const
+bool SBGeoBoundingBox2D::FUN_00608650(const SBGeoSegment2D &segment) const
 {
-    if (!m_00[16]) return false;
-    if (FUN_00607f00(segment)) return false;
-    if (FUN_00608400(segment) || FUN_00608400(segment.Second())) return true;
-    return FUN_00608800(RHMobileUnk006100e0((const SBGeoSegment2D &)segment));
+    if (!m_flag) return false;
+    if (FUN_00607f00(segment.Line())) return false;
+    if (FUN_00608400(segment.First()) || FUN_00608400(segment.Second())) return true;
+    return FUN_00608800(RHMobileUnk006100e0(segment));
 }
 
 // FUNCTION: GAME 0x00608730
 bool SBGeoBoundingBox2D::FUN_00608730(const RHMobileUnk006100e0 &segment) const
 {
-    if (!m_00[16]) return false;
+    if (!m_flag) return false;
     if (FUN_00608040(segment)) return false;
     if (FUN_00608400(segment)) return true;
     return FUN_00608800(RHMobileUnk006100e0((const RHLineSource00610000 &)segment));
@@ -171,7 +165,7 @@ bool SBGeoBoundingBox2D::FUN_00608800(const RHMobileUnk006100e0 &line) const
     SBGeoPoint2D first;
     SBGeoPoint2D second;
     SBGeoVector2D direction;
-    if (!m_00[16])
+    if (!m_flag)
         return false;
     if (FUN_00608180(line))
         return false;
@@ -180,20 +174,19 @@ bool SBGeoBoundingBox2D::FUN_00608800(const RHMobileUnk006100e0 &line) const
         first = line;
         second = line.Second();
         direction = second.Unk005fc110(first);
-        const float *bounds = (const float *)m_00;
-        rightBottom = SBGeoPoint2D(bounds[2], bounds[1]);
-        leftTop = SBGeoPoint2D(bounds[0], bounds[3]);
+        rightBottom = SBGeoPoint2D(m_p1.m_x, m_p0.m_y);
+        leftTop = SBGeoPoint2D(m_p0.m_x, m_p1.m_y);
         float side = ((RHUnk005fc3b0 *)&direction)->FUN_005fc680(
-            (const RHUnk005fc3b0 &)((const SBGeoPoint2D *)m_00)->Unk005fc110(first), 1.0f);
+            (const RHUnk005fc3b0 &)m_p0.Unk005fc110(first), 1.0f);
         if (side == 0.0f)
             return true;
         if (side > 0.0f)
             return ((RHUnk005fc3b0 *)&direction)->FUN_005fc680((const RHUnk005fc3b0 &)rightBottom.Unk005fc110(first), 1.0f) <= 0.0f ||
-                ((RHUnk005fc3b0 *)&direction)->FUN_005fc680((const RHUnk005fc3b0 &)((const SBGeoPoint2D *)(m_00 + 8))->Unk005fc110(first), 1.0f) <= 0.0f ||
+                ((RHUnk005fc3b0 *)&direction)->FUN_005fc680((const RHUnk005fc3b0 &)m_p1.Unk005fc110(first), 1.0f) <= 0.0f ||
                 ((RHUnk005fc3b0 *)&direction)->FUN_005fc680((const RHUnk005fc3b0 &)leftTop.Unk005fc110(first), 1.0f) <= 0.0f;
         else
             return ((RHUnk005fc3b0 *)&direction)->FUN_005fc680((const RHUnk005fc3b0 &)rightBottom.Unk005fc110(first), 1.0f) >= 0.0f ||
-                ((RHUnk005fc3b0 *)&direction)->FUN_005fc680((const RHUnk005fc3b0 &)((const SBGeoPoint2D *)(m_00 + 8))->Unk005fc110(first), 1.0f) >= 0.0f ||
+                ((RHUnk005fc3b0 *)&direction)->FUN_005fc680((const RHUnk005fc3b0 &)m_p1.Unk005fc110(first), 1.0f) >= 0.0f ||
                 ((RHUnk005fc3b0 *)&direction)->FUN_005fc680((const RHUnk005fc3b0 &)leftTop.Unk005fc110(first), 1.0f) >= 0.0f;
     }
 }
@@ -215,7 +208,7 @@ bool SBGeoBoundingBox2D::FUN_00608c70(const RHMobileUnk00611360 &line) const
     if (intersecting)
         return true;
     for (index = 0; !intersecting && index < last; ++index)
-        intersecting = FUN_00608650(line.FUN_006112d0(index).Line());
+        intersecting = FUN_00608650(line.FUN_006112d0(index));
     return intersecting;
 }
 
@@ -231,14 +224,13 @@ bool SBGeoBoundingBox2D::FUN_00608d60(const RHUnkSectorPoints &polygon) const
         return FUN_00608400(points.Unk0060cef0(0));
     if (FUN_00608c70(RHMobileUnk00611360((const RHMobileUnk00611360 &)polygon)))
         return true;
-    if (FUN_00608650(reinterpret_cast<const RHMobileUnk006100e0 &>(
-            static_cast<const SBGeoSegment2D &>(SBGeoSegment2D(
-                points.Unk0060cef0(0), points.Unk0060cef0(points.Unk0060ce80() - 1))))))
+    if (FUN_00608650(SBGeoSegment2D(
+            points.Unk0060cef0(0), points.Unk0060cef0(points.Unk0060ce80() - 1))))
         return true;
     return ((const RHElementAreaShape *)&polygon)->FUN_0060c660(*(const SBGeoPoint2D *)this);
 }
 
-void EmitSBGeoBoundingBox2D(SBGeoBoundingBox2D *box, SBFile &file)
+void EmitSBGeoBoundingBox2D(SBGeoBoundingBox2D *box, SBFile &file, const SBGeoSegment2D &segment)
 {
     box->Serialize(file);
     box->FUN_00607d90();
@@ -248,7 +240,7 @@ void EmitSBGeoBoundingBox2D(SBGeoBoundingBox2D *box, SBFile &file)
     ((RHUnk00608f10 *)box)->FUN_006082a0(box);
     box->FUN_006083b0(*(SBGeoPoint2D *)box);
     box->FUN_006085a0(*(SBGeoPoint2D *)box);
-    box->FUN_00608650(*(RHMobileUnk006100e0 *)box);
+    box->FUN_00608650(segment);
     box->FUN_00608730(*(RHMobileUnk006100e0 *)box);
     box->FUN_00608c70(*(RHMobileUnk00611360 *)box);
     box->FUN_00608d60(*(RHUnkSectorPoints *)box);
@@ -271,11 +263,10 @@ RHUnk0060fbf0 SBGeoBoundingBox2D::FUN_00609440(const RHMobileUnk006100e0 &line, 
     SBGeoPoint2D last;
     SBGeoPoint2D clippedFirst;
     SBGeoPoint2D clippedLast;
-    const float *bounds = (const float *)m_00;
-    float right = bounds[2];
-    float left = bounds[0];
-    float bottom = bounds[1];
-    float top = bounds[3];
+    float right = m_p1.m_x;
+    float left = m_p0.m_x;
+    float bottom = m_p0.m_y;
+    float top = m_p1.m_y;
     double enter = firstLimit;
     double leave = lastLimit;
     first = line;
@@ -436,9 +427,7 @@ void SBGeoBoundingBox2D::ClipAttached(const RHUnk0060bd40 &input, RHUnk0060bd40 
     SBGeoPoint2D previous;
     SBGeoPoint2D current;
     SBList<unsigned char> flags;
-    float bounds[4];
-    memcpy(bounds, m_00, sizeof(bounds));
-    const float left = bounds[0], right = bounds[2], bottom = bounds[1], top = bounds[3];
+    const float left = m_p0.m_x, right = m_p1.m_x, bottom = m_p0.m_y, top = m_p1.m_y;
     unsigned long last = input.FUN_0060c250() - 1;
     output.FUN_0060c280();
     if (!input.FUN_0060c250())

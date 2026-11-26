@@ -36,7 +36,7 @@ DECOMP_SIZE_ASSERT(RHUnk006114c0, 0x38)
 DECOMP_SIZE_ASSERT(SBDrawViewport, 0x18)
 DECOMP_SIZE_ASSERT(RHUnk005f4fc0, 0x58)
 DECOMP_SIZE_ASSERT(MD5, 0x6c)
-DECOMP_SIZE_ASSERT(ToolboxMouseState, 0x0a)
+DECOMP_SIZE_ASSERT(SBInputMouseState, 0x0a)
 
 // STRING: GAME 0x006b8f98
 #define g_toolboxFile "P:\\Robin Hood\\Toolbox.cpp"
@@ -563,7 +563,7 @@ void Toolbox::PlaySlide(const std::string &name, unsigned short duration)
     RHUnk006114c0 picture;
     bool cancelled;
     bool redraw;
-    ToolboxMouseState mouse;
+    SBInputMouseState mouse;
     std::string path;
     cancelled = false;
     redraw = false;
@@ -610,7 +610,7 @@ void Toolbox::PlaySlide(const std::string &name, unsigned short duration)
                 if (keys[i])
                     advance = true;
             }
-            if ((unsigned char)mouse.m_buttons == 1)
+            if (mouse.m_left == 1)
                 advance = true;
             if (g_unk0x006a6d27 == 1)
             {

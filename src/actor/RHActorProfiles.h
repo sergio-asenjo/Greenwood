@@ -3,30 +3,7 @@
 
 #include "RHCivilianProfile.h"
 
-class SBGeoPoint2D
-{
-public:
-    SBGeoPoint2D();
-    ~SBGeoPoint2D();
-    bool Serialize(SBFile &file);
-    float m_x;
-    float m_y;
-};
-
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D();
-    ~SBGeoBoundingBox2D() {}
-    bool Serialize(SBFile &file);
-    SBGeoPoint2D m_p0;
-    SBGeoPoint2D m_p1;
-    bool m_flag;
-    void SetValue0(float value) { m_flag = true; m_p0.m_x = value; }
-    void SetValue4(float value) { m_flag = true; m_p0.m_y = value; }
-    void SetValue8(float value) { m_flag = true; m_p1.m_x = value; }
-    void SetValueC(float value) { m_flag = true; m_p1.m_y = value; }
-};
+#include "SBGeoBoundingBox2DCore.h"
 
 class RHCharacterProfile
 {

@@ -180,7 +180,7 @@ extern const float g_unk0x0067a824 = 0.19509032368659973f;
 extern const float g_unk0x0067a828 = 0.9807852506637573f;
 
 // FUNCTION: GAME 0x005fcc50
-unsigned char RHUnk005fc3b0::FUN_005fcc50(float scale) const
+unsigned char SBGeoVector2D::FUN_005fcc50(float scale) const
 {
     scale *= m_x;
     float x = scale;
