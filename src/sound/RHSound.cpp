@@ -798,7 +798,7 @@ bool RHSound::InitializeSoundEngine(std::string &error)
 }
 
 // FUNCTION: GAME 0x005a7900
-void RHSound::Activate(const RHSoundCacheMissionProfile *profile, bool flag)
+void RHSound::Activate(const RHMissionProfile *profile, bool flag)
 {
     if (m_20a)
     {
@@ -990,7 +990,7 @@ void RHScriptSoundStateCalls::FUN_005a7fb0(int state)
 }
 
 // FUNCTION: GAME 0x005a8040
-unsigned short RHSound::FUN_005a8040()
+unsigned short RHSound::GetStreamRelativePosition()
 {
     if (m_254)
         return (unsigned short)(FSOUND_Stream_GetTime(m_254) * 100 / m_258);
@@ -2843,7 +2843,7 @@ bool RHSoundGeometryView::FUN_005b2ff0(const RHSoundSettings &sound, bool flag, 
 // FUNCTION: GAME 0x005b33b0
 void RHSoundGeometryView::FUN_005b33b0(RHSoundChannelSettings &settings)
 {
-    if (settings.m_00 < 0.02)
+    if (settings.m_00 < 0.019999999776482584)
     {
         settings.m_0e = 0;
         settings.m_10 = 128;
@@ -2862,7 +2862,7 @@ void RHSoundGeometryView::FUN_005b33b0(RHSoundChannelSettings &settings)
 void RHSoundGeometryView::FUN_005b3420(RHSoundChannelSettings &settings)
 {
     FUN_005b33b0(settings);
-    if (settings.m_00 < 0.02)
+    if (settings.m_00 < 0.019999999776482584)
     {
         settings.m_14[1] = 10000.0f;
         settings.m_14[0] = 0;
@@ -2916,7 +2916,7 @@ void RHSound::Emit(SBFile &file, std::string &name, RHSoundChannelSettings &sett
     InitializeSoundEngine(name);
     Activate(0, false);
     ApplySoundSettings();
-    FUN_005a8040();
+    GetStreamRelativePosition();
     FUN_005a8420(0);
     FUN_005a8880(0);
     FUN_005a88a0(0);

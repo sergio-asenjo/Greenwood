@@ -5,47 +5,24 @@
 #include "RHSoundCacheCore.h"
 #include "RHTreeDec.h"
 #include <utility>
+#include "SBArray.h"
 
 class RHSoundSource;
 class RHSoundCache;
 class SBFile;
 
 // SIZE 0x20
-class RHSoundSourceArray
+class RHSoundSourceArray : public SBArray<RHSoundSource *>
 {
 public:
-    RHSoundSourceArray()
-    {
-        undefined allocator;
-        *(undefined *)&m_grow = allocator;
-        m_first = 0;
-        m_last = 0;
-        m_end = 0;
-        m_changed = true;
-    }
-    ~RHSoundSourceArray();
-    int m_grow; // 0x00
-    RHSoundSource **m_first; // 0x04
-    RHSoundSource **m_last; // 0x08
-    RHSoundSource **m_end; // 0x0c
-    RHSoundSource **m_search; // 0x10
-    bool m_changed; // 0x14
-    bool m_searching; // 0x15
-    int m_index; // 0x18
-    RHSoundSource *m_value; // 0x1c
-
-    int GetSize() const { return m_first == 0 ? 0 : m_last - m_first; }
-    RHSoundSource *operator[](unsigned short index) { return m_first[index]; }
-    RHSoundSource **begin() { return m_first; }
-    RHSoundSource **end() { return m_last; }
+    int GetSize() const { return size(); }
     void RemoveAll();
-    void InsertLast(RHSoundSource *const &value);
     long Find(RHSoundSource *const &value, bool searching = true)
     {
         m_changed = false;
         m_value = value;
         int count = GetSize();
-        m_search = m_first;
+        m_search = begin();
         int index = 0;
         m_searching = searching;
         for (; index < count; ++index, ++m_search)

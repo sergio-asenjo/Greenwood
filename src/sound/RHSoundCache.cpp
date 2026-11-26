@@ -1,6 +1,7 @@
 #include "SBNullstr.h"
 #include "RHSoundCache.h"
 #include "RHSoundCacheSpeechList.h"
+#include "RHMissionProfile.h"
 #include <stdlib.h>
 #include <stddef.h>
 
@@ -561,7 +562,7 @@ unsigned long RHSoundCache::AddSoundEntry(const std::string &name, RHcacheData &
 }
 
 // FUNCTION: GAME 0x005ad930
-void RHSoundCache::InitializeMusic(const RHSoundCacheMissionProfile *profile)
+void RHSoundCache::InitializeMusic(const RHMissionProfile *profile)
 {
     RHSoundCacheMusicArray &quiet = m_0b0;
     quiet.erase(quiet.begin(), quiet.end());
@@ -569,11 +570,11 @@ void RHSoundCache::InitializeMusic(const RHSoundCacheMissionProfile *profile)
     alert.erase(alert.begin(), alert.end());
     RHSoundCacheMusicArray &fight = m_108;
     fight.erase(fight.begin(), fight.end());
-    const std::string &green = profile->m_0c4;
+    const std::string &green = profile->m_c4;
     quiet.push_back(green);
-    const std::string &yellow = profile->m_0d4;
+    const std::string &yellow = profile->m_d4;
     alert.push_back(yellow);
-    const std::string &red = profile->m_0e4;
+    const std::string &red = profile->m_e4;
     fight.push_back(red);
     if (g_unk0x006c0686)
     {
@@ -1973,7 +1974,7 @@ RHUnk005f4fc0::RHUnk005f4fc0()
 // LIBRARY: GAME 0x005f7a40
 // ?copy_backward@std@@YAPAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@PAV21@00@Z
 
-void RHSoundCache::Emit(unsigned short index, RHSoundCacheGroups &groups, const RHSoundCacheMissionProfile *profile)
+void RHSoundCache::Emit(unsigned short index, RHSoundCacheGroups &groups, const RHMissionProfile *profile)
 {
     RHcacheData cache;
     groups.FUN_005afd00();
@@ -1987,8 +1988,8 @@ void RHSoundCache::Emit(unsigned short index, RHSoundCacheGroups &groups, const 
     FUN_005ae640(true, index);
     FUN_005ae670(true, index, false);
     GetExclamationSample(true, index, index);
-    AddSoundEntry(index, profile->m_0c4, m_044);
-    AddSoundEntry(profile->m_0c4, cache);
+    AddSoundEntry(index, profile->m_c4, m_044);
+    AddSoundEntry(profile->m_c4, cache);
     GetQuietMusic(index);
     GetAlertMusic(index);
     GetFightMusic(index);

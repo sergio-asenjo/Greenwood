@@ -95,9 +95,9 @@ public:
     int FUN_005a72c0(const RHSoundSettings &sound, RHSoundChannelSettings &settings, unsigned int position);
     void FUN_005a7410(int channel, RHSoundChannelSettings &settings);
     bool InitializeSoundEngine(std::string &error);
-    void Activate(const RHSoundCacheMissionProfile *profile, bool flag);
+    void Activate(const RHMissionProfile *profile, bool flag);
     void ApplySoundSettings();
-    unsigned short FUN_005a8040();
+    unsigned short GetStreamRelativePosition();
     void FUN_005a8420(int channel);
     void FUN_005a8470(void *first, void *second);
     void FUN_005a8650(const SBGeoPoint2D &position, float zoom);

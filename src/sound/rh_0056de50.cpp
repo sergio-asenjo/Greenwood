@@ -10,11 +10,11 @@ DECOMP_SIZE_ASSERT(RHUnk0056de50, 0x40)
 // FUNCTION: GAME 0x0056de50
 RHUnk0056de50::RHUnk0056de50()
 {
-    m_10 = 0;
-    m_0 = 0;
-    m_4 = 0;
-    m_8 = 0;
-    m_c = 0;
+    m_priority = 0;
+    m_position.x = 0.0f;
+    m_position.y = 0.0f;
+    m_position.area = 0;
+    m_position.layer = 0;
     m_38 = 0;
     m_3c = 0;
 }

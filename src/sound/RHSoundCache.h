@@ -165,14 +165,6 @@ public:
 extern RHMapResources *g_unk0x006c1840;
 
 
-struct RHSoundCacheMissionProfile
-{
-    undefined m_000[0xc4]; // 0x000
-    std::string m_0c4; // 0x0c4
-    std::string m_0d4; // 0x0d4
-    std::string m_0e4; // 0x0e4
-};
-
 struct RHSoundCacheTextView
 {
     undefined m_00[8]; // 0x00

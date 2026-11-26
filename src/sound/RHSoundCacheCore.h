@@ -8,7 +8,7 @@
 
 struct RHsoundGroup;
 class RHSoundCacheEntry;
-struct RHSoundCacheMissionProfile;
+class RHMissionProfile;
 
 struct RHSoundCacheGroupNode
 {
@@ -261,7 +261,7 @@ public:
     RHSoundCacheEntry *FUN_005ae670(bool, unsigned long, bool);
     RHSoundCacheEntry *GetExclamationSample(bool, unsigned long, unsigned long);
     void FUN_005ab7e0(RHSoundCacheEntry *, void *, unsigned short, bool);
-    void InitializeMusic(const RHSoundCacheMissionProfile *);
+    void InitializeMusic(const RHMissionProfile *);
     void InitializeMenuCache();
     RHSoundCacheMusic *GetQuietMusic(unsigned short);
     RHSoundCacheMusic *GetAlertMusic(unsigned short);
@@ -271,7 +271,7 @@ public:
     void FUN_005aec70();
     void FUN_005ae1c0(bool);
     void FUN_005aeda0();
-    void Emit(unsigned short, RHSoundCacheGroups &, const RHSoundCacheMissionProfile *);
+    void Emit(unsigned short, RHSoundCacheGroups &, const RHMissionProfile *);
 
     RHSoundCacheEntry *m_000;
     unsigned int m_004;

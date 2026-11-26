@@ -1,5 +1,20 @@
 #include "SBNullstr.h"
 #include "RHSoundSourceManager.h"
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHSoundSource@@V?$allocator@PAVRHSoundSource@@@std@@@std@@QAEXPAPAVRHSoundSource@@IABQAV3@@Z
+
+// LIBRARY: GAME 0x0059fbc0 FOLDED
+// ?size@?$vector@PAVRHSoundSource@@V?$allocator@PAVRHSoundSource@@@std@@@std@@QBEIXZ
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@PAVRHSoundSource@@V?$allocator@PAVRHSoundSource@@@std@@@std@@IAEXPAPAVRHSoundSource@@0@Z
+
+// TEMPLATE: GAME 0x004fe420 FOLDED
+// ?_Ucopy@?$vector@PAVRHSoundSource@@V?$allocator@PAVRHSoundSource@@@std@@@std@@IAEPAPAVRHSoundSource@@PBQAV3@0PAPAV3@@Z
+
+// TEMPLATE: GAME 0x004fe450 FOLDED
+// ?_Ufill@?$vector@PAVRHSoundSource@@V?$allocator@PAVRHSoundSource@@@std@@@std@@IAEXPAPAVRHSoundSource@@IABQAV3@@Z
 #include "RHSoundCacheCore.h"
 #include "RHSoundCacheEntry.h"
 #include "RHTreeDec.h"
@@ -40,7 +55,7 @@ RHSoundSourceManager::~RHSoundSourceManager()
         unsigned int remaining = count;
         do
         {
-            RHSoundSource *source = m_sources.m_first[index];
+            RHSoundSource *source = m_sources[index];
             if (source)
             {
                 source->RHSoundSource::~RHSoundSource();
@@ -58,7 +73,7 @@ RHSoundSourceManager::~RHSoundSourceManager()
 void RHSoundSourceManager::RHUnk005b4ae0()
 {
     for (short index = m_sources.GetSize() - 1; index >= 0; --index)
-        FUN_005b4f00(m_sources.m_first[index]);
+        FUN_005b4f00(m_sources[index]);
     m_sources.RemoveAll();
 }
 
@@ -84,7 +99,7 @@ void RHSoundSourceManager::FUN_005b4b50(void *input, void *mask, void *output)
             delete source;
             source = 0;
         }
-        ((RHCampaignPointerArray<RHSoundSource *> *)&sources)->insert(sources.m_last, 1, source);
+        sources.InsertCount(sources.end(), 1, source);
         sources.m_changed = true;
     }
     FUN_005e20c0(file);
@@ -96,7 +111,7 @@ void RHSoundSourceManager::FUN_005b4db0()
     unsigned int count = m_sources.GetSize();
     for (unsigned int index = 0; index < count; ++index)
     {
-        RHSoundSource *source = m_sources.m_first[index];
+        RHSoundSource *source = m_sources[index];
         if (source)
         {
             unsigned long id = source->m_0c;
@@ -145,13 +160,13 @@ bool RHSoundSourceManager::FUN_005b4f00(RHSoundSource *source)
         short index = m_sources.Find(source, result);
         if (index != -1)
         {
-            RHSoundSource *owned = m_sources.m_first[index];
+            RHSoundSource *owned = m_sources[index];
             if (owned)
             {
                 owned->RHSoundSource::~RHSoundSource();
                 operator delete(owned);
             }
-            m_sources.m_first[index] = 0;
+            m_sources[index] = 0;
         }
         else
             result = false;
