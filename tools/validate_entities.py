@@ -3,7 +3,7 @@ from collections import Counter
 import sys
 
 from reccmp.compare.variables import VariableComparator
-from reccmp.compare.diff import raw_diff_to_udiff
+from reccmp.report.diff import raw_diff_to_udiff
 from reccmp.project.detect import RecCmpProjectException
 from reccmp.types import EntityType
 
