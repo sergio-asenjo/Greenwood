@@ -1,5 +1,6 @@
 #include "SBGeoPoint2D.h"
 #include "RHPath.h"
+#include "RHElementActor.h"
 #include "SBGeoSegment2D.h"
 #include "VMCore.h"
 #include "RHFastFindGridCore.h"
@@ -116,9 +117,9 @@ void RHUnkPathEngine::Unk004dab90(RHPathArray *path, unsigned short index)
 
 // Parked: temporary cleanup scheduling and coupled calls.
 // FUNCTION: GAME 0x004f9170
-bool RHFastFindGrid::Unk004f9170(const SBGeoPoint2D &a, const SBGeoPoint2D &b, unsigned short layer, void *radius)
+bool RHFastFindGrid::Unk004f9170(const SBGeoPoint2D &a, const SBGeoPoint2D &b, unsigned short layer, const void *radius)
 {
-    SBGeoBoundingBox2D *box = (SBGeoBoundingBox2D *)radius;
+    const SBGeoBoundingBox2D *box = static_cast<const SBGeoBoundingBox2D *>(radius);
     bool blocked;
     {
         SBGeoVector2D vector((const SBGeoVector2D &)b);
@@ -189,7 +190,7 @@ bool RHPath::TestIfPathIsFine(RHElementActor *actor)
                          ((RHUnkPathActorView *)actor)->UnkRadius()))
             {
                 ((RHUnkPathEngine *)g_pEngine)->Unk004dab90(m_4, i - 1);
-                if (actor->m_4 == 0x103 &&
+                if (actor->RHElement::m_04 == 0x103 &&
                     g_unk0x6c0a9c->Unk004f9170(previous, current, waypoint->m_6c,
                         ((RHUnkPathEngineView *)g_pEngine)->Actor().UnkRadius()))
                 {
@@ -334,6 +335,55 @@ void RHPath::InitializeHistoryEntriesOnPath()
 void EmitRHPathHistory(RHPath &path)
 {
     path.InitializeHistoryEntriesOnPath();
+}
+
+#include "RHMalignityPosition.h"
+#include "RHUnk00571160Position.h"
+
+SBGeoVector2D FUN_0040ec20(const RHMalignityPosition &first, RHMalignityPosition second);
+
+// Native inlines the cached history seek through the folded list begin/advance.
+// STUB: GAME 0x005512a0
+void RHPath::FUN_005512a0(RHElement *actor)
+{
+    SBGeoPoint2D point;
+    RHUnk00571160Position position;
+    actor->m_50->GetPosition(position);
+    unsigned short heading = actor->m_50->m_d4;
+    RHPathHistory entry = {0};
+    entry.m_0 = position.x;
+    entry.m_4 = position.y;
+    entry.m_8 = position.area;
+    entry.m_c = (unsigned short)position.layer;
+    entry.m_10 = (char)heading;
+    if (m_c.size() != 0)
+    {
+        const RHPathHistory &last = m_c.back();
+        const RHMalignityPosition current = {entry.m_0, entry.m_4, entry.m_8, entry.m_c};
+        const RHMalignityPosition previous = {last.m_0, last.m_4, last.m_8, last.m_c};
+        SBGeoVector2D delta = FUN_0040ec20(current, previous);
+        RHUnk005fc3b0 direction;
+        direction.m_x = delta.m_x;
+        direction.m_y = delta.m_y;
+        unsigned short step = (unsigned short)direction.Unk005fc6a0(0.57357645f);
+        if (step == 0)
+            return;
+        entry.m_12 = last.m_12 + step;
+        heading = actor->m_50->m_d4;
+        entry.m_10 = (char)heading;
+        if (entry.m_12 > 1000)
+        {
+            unsigned short first = m_c.front().m_12;
+            unsigned short count = m_c.size();
+            for (unsigned short index = 0; index < count; ++index)
+                m_c[index].m_12 -= first;
+            entry.m_12 -= first;
+        }
+    }
+    else
+        entry.m_12 = 0;
+    m_c.push_back(entry);
+    m_c.m_valid = 1;
 }
 
 // STUB: GAME 0x00551530

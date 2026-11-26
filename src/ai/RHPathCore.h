@@ -101,6 +101,7 @@ public:
     RHWaypoint *LookupNextWaypoint() const;
     void ResetHistory();
     void InitializeHistoryEntriesOnPath();
+    void FUN_005512a0(RHElement *actor);
     void Unk005505b0(unsigned short waypoint);
     RHPath &Unk005505c0();
     RHPath &Unk00550640();

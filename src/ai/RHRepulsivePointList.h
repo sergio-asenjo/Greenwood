@@ -6,6 +6,13 @@
 
 class RHUnk00520ae0;
 
+struct RHRepulsiveListSearchState
+{
+    bool m_searching;
+    int m_found;
+    void *m_value;
+};
+
 class RHRepulsivePointList : public RHUnk004b1520List
 {
 public:
@@ -17,7 +24,7 @@ public:
 
     void AppendInline(RHUnk00520ae0 *point)
     {
-        RHScriptNode *next = m_04;
+        RHScriptNode *next = Head();
         RHScriptNode *previous = next->prev;
         RHScriptNode *node = (RHScriptNode *)operator new(sizeof(RHScriptNode));
         node->next = next ? next : node;
@@ -25,9 +32,24 @@ public:
         next->prev = node;
         node->prev->next = node;
         new (&node->data) void *(point);
-        ++m_08;
+        unsigned count = Count();
         m_10 = true;
+        Count() = count + 1;
     }
+
+    RHUnk00520ae0 *At(int index)
+    {
+        GoTo(index);
+        return static_cast<RHUnk00520ae0 *>(*m_0c);
+    }
+
+private:
+    RHRepulsiveListSearchState m_find;
+};
+
+class RHRepulsiveLineList : public RHUnk004b1520List
+{
+    RHRepulsiveListSearchState m_find;
 };
 
 #endif

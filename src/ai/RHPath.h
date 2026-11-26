@@ -62,11 +62,7 @@ struct RHUnkPathEngineView
 
 #include "RHPathObstacleGrid.h"
 
-class RHEngineReinforcementCalls
-{
-public:
-    bool FUN_004f6c20(const SBGeoPoint2D &a, SBGeoPoint2D &b, unsigned short layer, const SBGeoPoint2D &point);
-};
+#include "RHFastFindMovementQuery.h"
 
 #include "RHMalignityQueryList.h"
 

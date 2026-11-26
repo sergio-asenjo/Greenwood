@@ -5,20 +5,20 @@
 #include "Decomp.h"
 #include "RHFastFindGeometry.h"
 
+// VTABLE: GAME 0x00678b58
 // SIZE 0x14
-class __declspec(novtable) RHUnk005209d0 : public SBGeoPoint2D
+class RHUnk005209d0 : public SBGeoPoint2D
 {
 public:
+    RHUnk005209d0();
     RHUnk005209d0(int type);
     RHUnk005209d0(SBGeoPoint2D point, int type);
     RHUnk005209d0(const RHUnk005209d0 &other)
         : SBGeoPoint2D(other), m_0c(other.m_0c), m_10(other.m_10)
     {
-        *(unsigned *)this = 0x678b58;
     }
     virtual ~RHUnk005209d0(); // vtable+0x00
     RHUnk005209d0 &Unk004fdc20(const RHUnk005209d0 &other);
-    void *FUN_004fdc70(unsigned flags);
     bool HasFlag(int bit) const { return ((unsigned)m_0c >> bit) & 1; }
     int m_0c; // +0x0c
     undefined m_10; // +0x10

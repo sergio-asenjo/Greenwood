@@ -7,7 +7,7 @@
 inline RHpathRequest *&RHPathRequestList::operator[](int wanted)
 {
     ((RHTitbitList *)this)->At(wanted);
-    return cursor->request;
+    return cursor->_Value;
 }
 
 #endif

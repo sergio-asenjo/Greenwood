@@ -4,44 +4,11 @@
 
 #include "SB.h"
 #include "Decomp.h"
-#include "RHEngine.h"
 #include <windows.h>
 #include <new>
 #include "RHPathFinderCore.h"
 
-// SIZE 0x08
-#define SBGEO_POINT2D_VIEW
-class SBGeoVector2D;
-class SBGeoPoint2D
-{
-public:
-    SBGeoPoint2D();
-    SBGeoPoint2D(float x, float y);
-    SBGeoPoint2D(const SBGeoPoint2D &point);
-    ~SBGeoPoint2D();
-    SBGeoPoint2D &operator=(const SBGeoPoint2D &point);
-    SBGeoVector2D Unk005fc110(const SBGeoPoint2D &point) const;
-    SBGeoPoint2D Unk005fc190(const SBGeoPoint2D &point) const;
-    SBGeoPoint2D FUN_005fc200(const SBGeoPoint2D &point) const;
-    bool Serialize(SBFile &file);
-    float x; // +0x00
-    float y; // +0x04
-};
-
-// SIZE 0x14
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D();
-    ~SBGeoBoundingBox2D() {}
-    SBGeoBoundingBox2D &operator=(const SBGeoBoundingBox2D &box);
-    SBGeoBoundingBox2D &Translate(const SBGeoPoint2D &offset);
-    SBGeoPoint2D FUN_00608f40() const;
-    bool FUN_00608400(const SBGeoPoint2D &point) const;
-    SBGeoPoint2D first; // +0x00
-    SBGeoPoint2D last; // +0x08
-    char flag; // +0x10
-};
+#include "SBGeoBoundingBox2DCore.h"
 
 class RHElement;
 class RHEngine;
@@ -51,33 +18,9 @@ class RHSequenceElement;
 struct RHScriptNode;
 struct RHTitbitNode;
 
-// SIZE 0x0c
-struct RHScriptNode
-{
-    RHScriptNode *next; // 0x00
-    RHScriptNode *previous; // 0x04
-    void *data; // 0x08
-};
+#include "RHScriptListCore.h"
 
-// SIZE 0x04
-struct RHScriptIter
-{
-    RHScriptNode *node; // 0x00
-    RHScriptIter() {}
-    RHScriptIter(RHScriptNode *value) : node(value) {}
-};
-
-// SIZE 0x18
-struct RHUnk004b1520List
-{
-    undefined m_00[4]; // 0x00
-    RHScriptNode *m_04; // 0x04
-    int m_08; // 0x08
-    RHScriptIter m_0c; // 0x0c
-    bool m_10; // 0x10
-    int m_14; // 0x14
-    RHScriptIter FUN_00424410(RHScriptIter position, void *const &value);
-};
+#include "RHUnk004b1520List.h"
 
 class RHUnkIter
 {
@@ -95,13 +38,7 @@ public:
 
 #include "RHTitbitsCore.h"
 
-class RHUnk0046eb30
-{
-public:
-    RHScriptNode *Unk0059f720(RHScriptNode *next, RHScriptNode *previous);
-    RHScriptIter erase(RHScriptIter position);
-    RHScriptIter FUN_0046eb80();
-};
+#include "RHEngine.h"
 
 #include "RHSectorActorIterator.h"
 #include "RHMotionAreaList.h"
@@ -127,11 +64,7 @@ public:
 
 SBGeoVector2D operator*(float factor, const SBGeoVector2D &point);
 
-class RHSeqList
-{
-public:
-    static void CopyData(RHSequenceElement **destination, RHSequenceElement *const *source);
-};
+#include "RHSeqList.h"
 
 #include "RHActorCancelCalls.h"
 
@@ -141,28 +74,16 @@ public:
     void Unk00464630();
 };
 
-#include "RHPathActorInfo.h"
 
 #include "RHPathRequest.h"
 
-
-inline RHPathRequestList::RHPathRequestList(const std::allocator<void *> &value)
-    : allocator(value)
-{
-    RHPathRequestNode *node = (RHPathRequestNode *)operator new(sizeof(RHPathRequestNode));
-    node->next = node;
-    node->previous = node;
-    head = node;
-    count = 0;
-    valid = 1;
-}
 
 inline RHUnkIter RHPathRequestList::begin()
 {
     return RHUnkIter(((RHUnk0046eb30 *)this)->FUN_0046eb80().node);
 }
 
-inline RHUnkIter RHPathRequestList::end() { return RHUnkIter(head); }
+inline RHUnkIter RHPathRequestList::end() { return RHUnkIter(_Head); }
 
 inline RHUnkIter RHPathRequestList::insert(RHUnkIter position, RHpathRequest *const &request)
 {
@@ -182,51 +103,16 @@ inline void RHPathRequestList::clear()
 
 inline void RHPathRequestList::InsertInline(RHPathRequestNode *node, RHpathRequest *const &request)
 {
-    node->previous = (RHPathRequestNode *)((RHUnk0046eb30 *)this)->Unk0059f720((RHScriptNode *)node, (RHScriptNode *)node->previous);
-    RHPathRequestNode *created = node->previous;
-    created->previous->next = created;
-    RHSeqList::CopyData((RHSequenceElement **)&created->request, (RHSequenceElement *const *)&request);
-    ++count;
+    node->_Prev = (RHPathRequestNode *)((RHUnk0046eb30 *)this)->Unk0059f720((RHScriptNode *)node, (RHScriptNode *)node->_Prev);
+    RHPathRequestNode *created = node->_Prev;
+    created->_Prev->_Next = created;
+    RHSeqList::CopyData((RHSequenceElement **)&created->_Value, (RHSequenceElement *const *)&request);
+    ++_Size;
     valid = 1;
 }
 
 #define SBGEO_BOUNDINGBOX2D_VIEW
 #include "RHPathObstacleGrid.h"
-
-class RHPathSequenceSerializer
-{
-public:
-    bool FUN_0058b7c0(SBFile &file, void *&value);
-};
-
-struct RHPathSectorConversion
-{
-    unsigned short source; // 0x00
-    unsigned short destination; // 0x02
-};
-
-struct RHPathGraphArray
-{
-    RHPathGraphArray(const std::allocator<void *> &value = std::allocator<void *>())
-        : allocator(value), first(0), last(0), end(0), dirty(true) {}
-    std::allocator<void *> allocator; // 0x00
-    void **first; // 0x04
-    void **last; // 0x08
-    void **end; // 0x0c
-    void **cursor; // 0x10
-    bool dirty; // 0x14
-    bool forward; // 0x15
-    int index; // 0x18
-    void *value; // 0x1c
-    unsigned size() const { return first ? last - first : 0; }
-};
-
-struct RHPathStateArray
-{
-    int grow; // 0x00
-    unsigned *first; // 0x04
-    undefined padding[0x18]; // 0x08
-};
 
 // SIZE 0x20
 struct RHPathSearchNode
@@ -259,11 +145,10 @@ extern char g_pathStatus;
 extern char g_pathThreadDone;
 extern RHpathRequest *g_currentPathRequest;
 extern RHPathObstacleGrid *g_pathObstacleGrid;
-#define g_pathSectorFirst ((RHPathSectorConversion *)*((void ***)&RHPathFinder::mListSectorConversion + 1))
-#define g_pathSectorLast ((RHPathSectorConversion *)*((void ***)&RHPathFinder::mListSectorConversion + 2))
-#define g_pathGraphFirst ((RHPathGraphArray **)*((void ***)&RHPathFinder::mListPathGraphLayers + 1))
-#define g_pathGraphLast ((RHPathGraphArray **)*((void ***)&RHPathFinder::mListPathGraphLayers + 2))
-#define g_pathStates ((RHPathStateArray *)RHPathFinder::marrayStates.m_4)
+#define g_pathSectorFirst (RHPathFinder::mListSectorConversion.First())
+#define g_pathSectorLast (RHPathFinder::mListSectorConversion.Last())
+#define g_pathGraphFirst (RHPathFinder::mListPathGraphLayers.First())
+#define g_pathGraphLast (RHPathFinder::mListPathGraphLayers.Last())
 extern RHEngine *g_pEngine;
 extern RHUnk6c1040 *g_unk0x6c1040;
 void RHSerializeName(SBFile &file, const char *name);

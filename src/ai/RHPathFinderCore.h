@@ -3,66 +3,83 @@
 
 #include "Decomp.h"
 #include <windows.h>
-#include <memory>
+#include <list>
 
 class SBFile;
 struct RHpathRequest;
-struct RHPathRequestNode
-{
-    RHPathRequestNode *next;
-    RHPathRequestNode *previous;
-    RHpathRequest *request;
-};
 class RHUnkIter;
-class RHPathWorkList;
+class RHPathSectorStateList;
 class SBGeoPolyLine2DList;
 class SBGeoPoint2D;
 class SBGeoBoundingBox2D;
 class RHElementActor;
 class SBGeoVector2D;
 
-// SIZE 0x18
-class RHPathRequestList
+class RHPathRequestList : public std::list<RHpathRequest *>
 {
+    typedef std::list<RHpathRequest *> Base;
+
 public:
-    RHPathRequestList(const std::allocator<void *> &value = std::allocator<void *>());
-    ~RHPathRequestList();
-    std::allocator<void *> allocator; // +0x00
-    RHPathRequestNode *head; // +0x04
-    int count; // +0x08
-    RHPathRequestNode *cursor; // +0x0c
+    typedef _Node Node;
+    RHPathRequestList() : valid(1) {}
+    ~RHPathRequestList()
+    {
+        void (Base::*clearNodes)() = &Base::clear;
+        (this->*clearNodes)();
+    }
+    using Base::_Head;
+    using Base::_Size;
+    Node *cursor; // +0x0c
     char valid; // +0x10
     undefined padding[3]; // 0x11
     int index; // +0x14
+    bool m_searching;
+    int m_found;
+    RHpathRequest *m_value;
     RHUnkIter FUN_0046eb80();
     RHUnkIter begin();
     RHUnkIter end();
     RHUnkIter insert(RHUnkIter position, RHpathRequest *const &request);
     void clear();
     RHpathRequest *&operator[](int wanted);
-    void InsertInline(RHPathRequestNode *node, RHpathRequest *const &request);
-    RHPathRequestNode *&GoTo(int wanted, bool inlineBegin = true);
-    static bool PriorityOutOfOrder(RHPathRequestNode *const &left, RHPathRequestNode *const &right);
+    void InsertInline(Node *node, RHpathRequest *const &request);
+    Node *&GoTo(int wanted, bool inlineBegin = true);
+    static bool PriorityOutOfOrder(Node *const &left, Node *const &right);
 };
+
+typedef RHPathRequestList::Node RHPathRequestNode;
 
 class RHFastFindRangeArray;
 class RHUnk00564020;
 class RHMobileVectorArray;
 class RHUnk0055b380;
+class RHUnk005594f0;
+struct RHPathSectorConversion
+{
+    unsigned short source;
+    unsigned short destination;
+};
+template<class T> class SBList;
+template<class T> class SBArray;
+typedef SBList<RHUnk005594f0 *> RHPathGraphNodes;
+typedef SBArray<RHPathGraphNodes *> RHPathGraphArea;
+typedef SBArray<RHPathGraphArea *> RHPathGraphLayer;
+typedef SBArray<RHPathGraphLayer *> RHPathGraphLayers;
 
-// SIZE 0x28
 class RHPathFinder
 {
 public:
     static SBGeoPolyLine2DList mPath;
-    static RHFastFindRangeArray mListPathGraphLayers;
-    static RHFastFindRangeArray mListAlternativePathGraphLayers;
+    static RHPathGraphLayers mListPathGraphLayers;
+    static RHPathGraphLayers mListAlternativePathGraphLayers;
     static RHUnk00564020 mListOpenNodes;
     static RHMobileVectorArray mListHalfDiagonals;
     static SBGeoVector2D mCurrentHalfDiagonal;
     static RHUnk0055b380 marrayStates;
-    static RHFastFindRangeArray mListSectorConversion;
+    static SBArray<RHPathSectorConversion> mListSectorConversion;
     RHPathFinder();
+    ~RHPathFinder();
+    void InitializeGraphFromProtoStream(SBFile &file);
     void AddPathRequest(RHpathRequest *request);
     bool ProcessPathRequests(RHpathRequest **request, SBGeoPolyLine2DList &path, const SBGeoBoundingBox2D &bounds);
     void FUN_00553760(RHElementActor *actor);
@@ -79,9 +96,9 @@ public:
     void FUN_00556260();
     void FUN_005596d0(const SBGeoBoundingBox2D &bounds, float scale, unsigned short layer);
     void FUN_00559e00(const SBGeoBoundingBox2D &bounds, float scale, unsigned short layer);
-    void FUN_005559b0(unsigned short graph, unsigned short node, unsigned short state, RHPathWorkList &list);
-    void FUN_00556230(unsigned short graph, unsigned short sector, unsigned short state, RHPathWorkList &list);
-    void FUN_00555a10(unsigned short graph, unsigned short node, unsigned state, RHPathWorkList &list);
+    void FUN_005559b0(unsigned short graph, unsigned short node, unsigned short state, RHPathSectorStateList &list);
+    void FUN_00556230(unsigned short graph, unsigned short sector, unsigned short state, RHPathSectorStateList &list);
+    void FUN_00555a10(unsigned short graph, unsigned short node, unsigned long state, RHPathSectorStateList &list);
     void FUN_00552d50(unsigned char speed);
     static unsigned short ConvertSector(unsigned short sector);
     bool Serialize(SBFile &file);
