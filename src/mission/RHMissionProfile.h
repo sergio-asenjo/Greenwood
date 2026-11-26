@@ -3,31 +3,26 @@
 
 #include "RHCivilianProfile.h"
 #include <vector>
+#include "SBVectorInsert.h"
+#include "RHProfileArrayStorage.h"
 
 class RHCharacterProfile;
 
 #include "RHMissionArrayStorage.h"
 
 template <class T>
-class RHMissionArray
+class RHMissionArray : public RHProfileArrayStorage<T>
 {
 public:
     explicit RHMissionArray(const std::allocator<T> &allocator = std::allocator<T>());
     ~RHMissionArray()
     {
-        Destroy(m_first, m_last);
+        DestroyRange(m_first, m_last);
         m_allocator.deallocate(m_first, m_end - m_first);
         m_first = 0;
         m_last = 0;
         m_end = 0;
     }
-    void Destroy(T *first, T *last)
-    {
-        for (; first != last; ++first)
-            m_allocator.destroy(first);
-    }
-    T *begin() { return m_first; }
-    T *end() { return m_last; }
     unsigned int GetSize() { return begin() == 0 ? 0 : end() - begin(); }
     void FUN_004609a0(void *first, void *last)
     {
@@ -39,12 +34,8 @@ public:
     }
     void InsertLast(const T &value)
     {
-        ((SBArray<RHSaveGame *> *)this)->Insert((RHSaveGame **)end(), 1, (RHSaveGame *const &)value);
+        Insert(end(), 1, value);
     }
-    std::allocator<T> m_allocator;
-    T *m_first;
-    T *m_last;
-    T *m_end;
 };
 
 template<> RHMissionArray<RHCharacterProfile *>::RHMissionArray(const std::allocator<RHCharacterProfile *> &);
@@ -84,7 +75,7 @@ public:
         *(short *)(m_38 + 52) = 0;
         *(short *)(m_38 + 54) = 0;
         *(short *)(m_38 + 56) = 0;
-        *(short *)(m_38 + 58) = 0;
+        m_72 = 0;
     }
 
     int m_00; // [0x00]
@@ -92,7 +83,8 @@ public:
     std::string m_14; // [0x14]
     std::string m_24; // [0x24]
     int m_34; // [0x34]
-    char m_38[0x3c]; // [0x38,0x74)
+    char m_38[0x3a]; // [0x38,0x72)
+    unsigned short m_72;
     RHMissionArray<RHCharacterProfile *> m_74; // [0x74]
     RHMissionArray<unsigned long> m_84; // [0x84]
     RHMissionArray<unsigned long> m_94; // [0x94]

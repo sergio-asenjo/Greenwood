@@ -28,6 +28,7 @@ public:
             (this->*eraseOne)(position++);
     }
     void DeleteAll();
+    void GoTo(int wanted);
     iterator m_cursor; // 0x0c
     bool m_dirty;      // 0x10
     int m_index;

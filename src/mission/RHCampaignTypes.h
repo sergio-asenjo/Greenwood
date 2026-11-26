@@ -10,16 +10,7 @@
 
 class RHSectorProduction;
 
-template<class T>
-class SBArray
-{
-public:
-    int m_grow;
-    T *m_first;
-    T *m_last;
-    T *m_end;
-    void Insert(T *position, unsigned count, const T &value);
-};
+#include "SBArray.h"
 
 // SIZE 0x48
 class RHPCDescription
@@ -219,10 +210,6 @@ public:
     {
         ((RHMissionArrayStorage *)this)->FUN_004e5820(m_last, (const unsigned long &)value);
     }
-    void PushCounted(const RHPCDescription *const &value)
-    {
-        ((SBArray<RHSaveGame *> *)this)->Insert((RHSaveGame **)m_last, 1, (RHSaveGame *const &)value);
-    }
 };
 
 #include "RHCampaignProfiles.h"
@@ -237,7 +224,6 @@ public:
 RHProfileManager *RHUnk00436500GetProfileManager();
 
 extern RHCampaignCommandLine g_unk0x6c05cc;
-extern RHCampaignProfiles *g_unk0x6c0e84;
 
 // SIZE 0x10
 class RHCampaignBeamText : public std::string
@@ -391,18 +377,7 @@ extern RHEngine *g_pEngine;
 #include "SBGeoVector2D.h"
 
 // SIZE 0x14
-#define SBGEO_BOUNDINGBOX2D_VIEW
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D(const SBGeoBoundingBox2D &value);
-    SBGeoBoundingBox2D &Translate(const SBGeoPoint2D &offset);
-    SBGeoBoundingBox2D FUN_006090d0(const SBGeoVector2D &value) const;
-    bool FUN_006083b0(const SBGeoPoint2D &point) const;
-    SBGeoPoint2D m_0; // 0x00
-    SBGeoPoint2D m_8; // 0x08
-    undefined m_10; // 0x10
-};
+#include "SBGeoBoundingBox2DCore.h"
 
 // SIZE 0x9c
 struct RHCampaignCharacterData

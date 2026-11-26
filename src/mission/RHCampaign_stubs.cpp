@@ -130,12 +130,11 @@ char FUN_0054cc10(RHMission *mission)
     return mission->FUN_0054cbf0();
 }
 void RHCampaignText::FUN_004021c0(const char *, unsigned) {}
-RHCampaignProfiles::~RHCampaignProfiles() {}
 
 // GLOBAL: GAME 0x006c05cc
 RHCampaignCommandLine g_unk0x6c05cc;
 // GLOBAL: GAME 0x006c0e84
-RHCampaignProfiles *g_unk0x6c0e84;
+RHProfileManager *g_unk0x6c0e84;
 
 bool RHPathObstacleGrid::FUN_004f9260(const SBGeoPoint2D &, const SBGeoPoint2D &, unsigned short) { return false; }
 

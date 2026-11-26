@@ -7,7 +7,7 @@
 #include "SBGeoPoint2D.h"
 #endif
 
-struct RHMovementBox;
+class RHUnk0051f0f0;
 class RHSequence;
 
 // VTABLE: GAME 0x00679d88
@@ -16,7 +16,7 @@ class RHUnk00588530 : public RHUnk00584d60
 public:
     RHUnk00588530();
     RHUnk00588530(unsigned short level, int command, void *actor);
-    RHUnk00588530(unsigned short level, int command, void *actor, int value94, RHMovementBox *box, float value8c, int value88);
+    RHUnk00588530(unsigned short level, int command, void *actor, int value94, RHUnk0051f0f0 *line, float value8c, int value88);
     RHUnk00588530(unsigned short level, int command, void *actor, int style, void *target, float distance, unsigned long flags);
     RHUnk00588530(unsigned short level, int command, void *actor, int value94, const SBGeoPoint2D &point, void *value78, unsigned short value74, float value8c, int value88);
     RHUnk00588530(unsigned short level, int command, void *actor, void *value78, const SBGeoPoint2D &point, void *value84, float value8c, int value88);

@@ -1,6 +1,21 @@
 #include "SBNullstr.h"
 #include "RHReconnaissanceReport.h"
 
+// TEMPLATE: GAME 0x0044e8b0 FOLDED
+// ?erase@?$list@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@QAE?AViterator@12@V312@0@Z
+
+// TEMPLATE: GAME 0x00424410 FOLDED
+// ?insert@?$list@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@QAE?AViterator@12@V312@ABQAVRHElement@@@Z
+
+DECOMP_STATIC_ASSERT(sizeof(SBList<RHElement *>) == 0x24)
+DECOMP_STATIC_ASSERT(offsetof(RHReconnaissanceReport, m_38) == 0x38)
+
+template<> inline RHElement *&SBList<RHElement *>::Get(int wanted)
+{
+    GoTo(wanted);
+    return *m_current;
+}
+
 // FUNCTION: GAME 0x0056df30
 bool RHReconnaissanceReport::Serialize(SBFile &file)
 {
@@ -29,8 +44,8 @@ bool RHReconnaissanceReport::Serialize(SBFile &file)
     RHElement *element;
     if (file.m_bLoading)
     {
-        RHReconnaissanceList &list = m_14;
-        list.clear();
+        SBList<RHElement *> &list = m_14;
+        list.RemoveAll();
         if (file.Access(&count, 4) < 0)
         {
             SBString *err = file.GetError();
@@ -42,12 +57,13 @@ bool RHReconnaissanceReport::Serialize(SBFile &file)
         {
             if (!g_pEngine->SerializeElementPointer(file, element))
                 return false;
-            list.push_back(element);
+            RHElement *value = element;
+            list.InsertLast(value);
         }
     }
     else
     {
-        count = m_14.m_count;
+        count = m_14.size();
         if (file.Access(&count, 4) < 0)
         {
             SBString *err = file.GetError();
@@ -57,7 +73,7 @@ bool RHReconnaissanceReport::Serialize(SBFile &file)
         }
         for (unsigned i = 0; i < count; ++i)
         {
-            element = m_14[i];
+            element = m_14.Get(i);
             if (!g_pEngine->SerializeElementPointer(file, element))
                 return false;
         }

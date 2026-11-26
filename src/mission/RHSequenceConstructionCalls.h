@@ -6,7 +6,8 @@
 class RHSequenceElement;
 class SBGeoPoint2D;
 class SBFile;
-struct RHMovementBox;
+class RHUnk0051f0f0;
+class RHSector;
 
 class RHSequenceElementListStorage : public std::list<RHSequenceElement *>
 {
@@ -68,7 +69,7 @@ public:
     void Unk005849e0(RHSequenceElement *first, RHSequenceElement *second);
     void Emit(SBFile &file);
     bool FUN_00582640(unsigned short &level, void *actor, int style, const SBGeoPoint2D &start, void *startArea, unsigned short startLayer, const SBGeoPoint2D &end, void *endArea, unsigned short endLayer, void *element, float distance, unsigned long flags, float scale);
-    bool FUN_00583630(unsigned short &level, void *actor, int style, const SBGeoPoint2D &start, void *startArea, unsigned short startLayer, void *&endArea, unsigned short &endLayer, void *element, RHMovementBox *line, float distance, unsigned long flags);
+    bool FUN_00583630(unsigned short &level, void *actor, int style, const SBGeoPoint2D &start, void *startArea, unsigned short startLayer, RHSector *&endArea, unsigned short &endLayer, void *element, RHUnk0051f0f0 *line, float distance, unsigned long flags);
     int m_04;
     RHSequenceElementList m_elements;
     char m_20[0x0c];

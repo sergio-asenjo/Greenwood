@@ -39,7 +39,7 @@ struct RHMovementSequenceView
 #include "RHSequenceGenericCalls.h"
 
 #include "RHSequenceMovementConstruction.h"
-#include "RHMovementBox.h"
+#include "RHUnk0051f0f0.h"
 
 DECOMP_SIZE_ASSERT(RHUnk00588530, 0x9c)
 DECOMP_SIZE_ASSERT(RHSequenceOrderList, 0x18)
@@ -104,17 +104,17 @@ RHUnk00588530::RHUnk00588530(unsigned short priority, int command, void *element
 }
 
 // FUNCTION: GAME 0x00588460
-RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, int value94, RHMovementBox *box, float value8c, int value88)
+RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, int value94, RHUnk0051f0f0 *line, float value8c, int value88)
     : RHUnk00584d60(level, command, actor)
 {
     m_94 = value94;
     m_8c = value8c;
     m_88 = value88;
-    m_80 = box;
+    m_80 = line;
     m_7c = 0;
     m_78 = 0;
     m_84 = 0;
-    box->Center(m_6c);
+    line->Center(m_6c);
     m_88 = value88 | 0x80;
     m_68 = 0;
     m_64 = 0;
@@ -858,6 +858,54 @@ static inline RHOrder *SeekMovementOrder(RHSequenceOrderList &orders, int wanted
 
 // TEMPLATE: GAME 0x005c9010 FOLDED
 // ?_Advance@std@@YAXAAViterator@?$list@PAVRHOrder@@V?$allocator@PAVRHOrder@@@std@@@1@HUbidirectional_iterator_tag@1@@Z
+
+void RHSequenceOrderList::GoTo(int wanted)
+{
+    int count = size();
+    if (m_dirty)
+    {
+        if (wanted <= (count + 1) / 2)
+        {
+            m_cursor = begin();
+            std::advance(m_cursor, wanted);
+        }
+        else
+        {
+            m_cursor = end();
+            std::advance(m_cursor, wanted - count);
+        }
+        m_dirty = false;
+        m_index = wanted;
+    }
+    else
+    {
+        int previous = m_index;
+        if (wanted != previous)
+        {
+            if (wanted < previous)
+            {
+                if (wanted < (previous + 1) / 2)
+                {
+                    m_cursor = begin();
+                    std::advance(m_cursor, wanted);
+                }
+                else
+                    std::advance(m_cursor, wanted - previous);
+            }
+            else
+            {
+                if (wanted < (previous + count) / 2)
+                    std::advance(m_cursor, wanted - previous);
+                else
+                {
+                    m_cursor = end();
+                    std::advance(m_cursor, wanted - count);
+                }
+            }
+            m_index = wanted;
+        }
+    }
+}
 
 // STUB: GAME 0x00589ca0
 void RHUnk00588530::FUN_00589ca0()

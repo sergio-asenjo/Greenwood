@@ -32,10 +32,4 @@ public:
 
 #include "RHPathGeometryCalls.h"
 
-class RHFastFindGrid
-{
-public:
-    bool SerializeLinePointer(SBFile &file, void *&value);
-};
-
 #endif

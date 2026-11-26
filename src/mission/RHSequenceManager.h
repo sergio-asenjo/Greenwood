@@ -7,6 +7,7 @@
 #include <new>
 
 class RHOrder;
+class RHElementActor;
 class SBFile;
 class RHSequence;
 class RHSequenceElement;
@@ -243,6 +244,12 @@ public:
     }
 };
 
+class RHUnk0044e390List : public RHManagerListSeek<unsigned short, true, true, true>
+{
+public:
+    void Insert(const unsigned short &value, int wanted);
+};
+
 // SIZE 0x2c
 class RHManagerSequenceView
 {
@@ -294,6 +301,7 @@ public:
     bool SetAllPreSerializedPointers();
     void FUN_0058ba60();
     void FUN_0058bb80(RHSequenceElement *element);
+    void FUN_0058bbe0(RHElementActor *actor, int value);
     bool FUN_0058bd70(void *actor, int command);
     bool SerializeSequenceElementPointer(SBFile &file, RHSequenceElement **element)
     {

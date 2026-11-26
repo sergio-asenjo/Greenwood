@@ -56,7 +56,7 @@ public:
 
     ShortBriefingVector m_0; // +0x00
     ShortBriefingVector m_10; // +0x10
-    ShortBriefingVector m_20; // +0x20
+    std::vector<RHGameWidgetLifetimeBase *> m_20; // +0x20
     RHShortBriefingsText m_30; // +0x30
     void *m_fc; // +0xfc
 

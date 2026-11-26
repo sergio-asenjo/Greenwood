@@ -80,8 +80,8 @@ RHMessenger *RHUnk00546050();
 RHProfileManager *RHUnk00436500GetProfileManager()
 {
     if (!g_unk0x6c0e84)
-        g_unk0x6c0e84 = new RHCampaignProfiles;
-    return (RHProfileManager *)g_unk0x6c0e84;
+        g_unk0x6c0e84 = new RHProfileManager;
+    return g_unk0x6c0e84;
 }
 
 // FUNCTION: GAME 0x0044ea70
@@ -91,93 +91,39 @@ void RHCampaignArrayOps::FUN_0044ea70()
                                        ((std::vector<void *> *)this)->end());
 }
 
-struct RHCampaignWidgetEvent
-{
-    int type;
-    void *widget;
-    unsigned value;
-    void *next;
-};
-
-#include "SBUIKeyboardCalls.h"
-
-struct RHCampaignWidgetInput
-{
-    undefined m_00[0x0a];
-    unsigned short flags;
-    SBUIUnk0060e1b0 *shortcuts;
-};
-
-#include "RHGameWidgetRendererCalls.h"
-
-struct RHCampaignWidgetView
-{
-    undefined m_00[4];
-    char m_04;
-    undefined m_05[0x4c - 5];
-    RHCampaignWidgetEvent m_event;
-    undefined m_5c[0x7c - 0x5c];
-    int m_7c;
-};
-
-class RHUnk0044fd00 : public RHCampaignWidgetView
-{
-public:
-    void FUN_0044fd00(int value);
-    int FUN_0044fd10();
-    void FUN_0044fd20();
-    RHCampaignWidgetEvent *FUN_0044fd40(const RHCampaignWidgetInput &input);
-};
-
-class RHUnk0044fd20Dispatch
-{
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual unsigned V24();
-};
-
-#include "RHPortraitRenderer0060d470.h"
-typedef RHPortraitRenderer0060d470 SBUIUnk0060da20;
+#include "RHGameWidgetLifetime.h"
+#include "RHPortraitWidgetInput.h"
 
 // FUNCTION: GAME 0x0044fd00
-void RHUnk0044fd00::FUN_0044fd00(int value)
+void RHGameLifetime0044fe90::SetBlazon(int value)
 {
-    *(int *)((char *)this + 0xcc) = value;
+    m_cc = value;
 }
 
 // FUNCTION: GAME 0x0044fd10
-int RHUnk0044fd00::FUN_0044fd10()
+int RHGameLifetime0044fe90::GetBlazon()
 {
-    return *(int *)((char *)this + 0xcc);
+    return m_cc;
 }
 
 // FUNCTION: GAME 0x0044fd20
-void RHUnk0044fd00::FUN_0044fd20()
+void RHGameWidgetLifetimeBase::DrawWidget()
 {
-    ((SBUIUnk0060da20 *)((char *)this + 0x80))->FUN_0060da20(((RHUnk0044fd20Dispatch *)this)->V24());
+    ((RHPortraitRenderer0060d470 *)((char *)this + 0x80))->FUN_0060da20(WidgetState());
 }
 
 // FUNCTION: GAME 0x0044fd40
-RHCampaignWidgetEvent *RHUnk0044fd00::FUN_0044fd40(const RHCampaignWidgetInput &input)
+RHPortraitWidgetEvent *RHGameLifetime00515f00::HandleWidget(const RHPortraitWidgetInput &input)
 {
     if (m_04)
     {
         SBGeoBoundingBox2D &box = *(SBGeoBoundingBox2D *)((char *)this + 0x30);
-        if (box.FUN_006083b0(*(SBGeoPoint2D *)&input) == 1 &&
-            ((RHGameWidgetRendererCalls *)((char *)this + 0x80))->FUN_0060d890(
-                ((SBGeoPoint2D *)&input)->Unk005fc110(*(SBGeoPoint2D *)&box)) == 1)
+        if (box.FUN_006083b0(input.point) == 1 &&
+            m_renderer.FUN_0060d890(input.point.Unk005fc110(box.m_p0)) == 1)
         {
             if (!(input.flags & 1))
             {
-                RHCampaignWidgetEvent *event = &m_event;
+                RHPortraitWidgetEvent *event = &m_event;
                 m_event.next = 0;
                 m_event.value = 0;
                 m_event.widget = this;
@@ -185,13 +131,12 @@ RHCampaignWidgetEvent *RHUnk0044fd00::FUN_0044fd40(const RHCampaignWidgetInput &
                 return event;
             }
         }
-        else if (!*(unsigned short *)((char *)this + 0x0a) ||
-            input.shortcuts->FUN_0060e240(*(unsigned short *)((char *)this + 0x0a)) != 2)
+        else if (!m_0a || input.shortcuts->FUN_0060e240((unsigned short)m_0a) != 2)
         {
-            m_7c = 0;
+            m_state = 0;
             return 0;
         }
-        RHCampaignWidgetEvent *event = &m_event;
+        RHPortraitWidgetEvent *event = &m_event;
         if (m_event.type != 2 && m_event.type != 7)
         {
             m_event.next = 0;
@@ -209,25 +154,12 @@ RHCampaignWidgetEvent *RHUnk0044fd00::FUN_0044fd40(const RHCampaignWidgetInput &
     return 0;
 }
 
-class RHUnk0044fe70
-{
-public:
-    int FUN_0044fe70();
-};
-
 // FUNCTION: GAME 0x0044fe70
-int RHUnk0044fe70::FUN_0044fe70()
+int RHGameLifetime0044fe90::WidgetState()
 {
-    if (!*(char *)((char *)this + 4))
+    if (!m_04)
         return 0xff;
-    return *(int *)((char *)this + 0xcc);
-}
-
-void EmitRHUnk0044fd00(RHUnk0044fd00 *a, RHUnk0044fe70 *b)
-{
-    a->FUN_0044fd00(0);
-    a->FUN_0044fd10();
-    b->FUN_0044fe70();
+    return m_cc;
 }
 
 // STRING: GAME 0x006a72a8
@@ -322,8 +254,8 @@ void RHCampaign::CreateGang()
     if (defaultGang)
     {
         if (g_unk0x6c0e84 == 0)
-            g_unk0x6c0e84 = new RHCampaignProfiles;
-        RHCampaignPointerArray<RHCharacterProfile *> &characters = g_unk0x6c0e84->m_characters;
+            g_unk0x6c0e84 = new RHProfileManager;
+        RHProfileArray<RHCharacterProfile *> &characters = g_unk0x6c0e84->m_characters;
         RHPCDescription *value = new RHPCDescription(characters.begin()[1], true);
         ((RHMissionArrayStorage *)&gang)->FUN_004e5820(gang.end(), (const unsigned long &)value);
         ((RHMissionArrayStorage *)&available)->FUN_004e5820(available.end(), (const unsigned long &)m_114.back());
@@ -331,8 +263,10 @@ void RHCampaign::CreateGang()
     else
     {
         if (g_unk0x6c0e84 == 0)
-            g_unk0x6c0e84 = new RHCampaignProfiles;
-        RHCampaignProfiles *profiles = g_unk0x6c0e84;
+            g_unk0x6c0e84 = new RHProfileManager;
+        RHProfileManager *profiles = g_unk0x6c0e84;
+        typedef std::vector<RHPCDescription *> Descriptions;
+        void (Descriptions::*insert)(RHPCDescription **, unsigned, RHPCDescription *const &) = &Descriptions::insert;
         unsigned count = g_unk0x6c05cc.m_length;
         for (unsigned i = 0; i < count; ++i)
         {
@@ -358,44 +292,44 @@ void RHCampaign::CreateGang()
                 break;
             case 'S':
                 {
-                    ((RHCampaignPCArray *)&m_114)->PushCounted(new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignCharacterName("Stutely")), true));
-                    ((SBArray<RHSaveGame *> *)&m_104)->Insert((RHSaveGame **)m_104.end(), 1, (RHSaveGame *const &)m_114.back());
+                    SBVectorAppend(m_114, new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignCharacterName("Stutely")), true));
+                    SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'W':
                 {
-                    ((RHCampaignPCArray *)&m_114)->PushCounted(new RHPCDescription(profiles->FUN_0056d5d0("Will Ecarlate"), true));
-                    ((SBArray<RHSaveGame *> *)&m_104)->Insert((RHSaveGame **)m_104.end(), 1, (RHSaveGame *const &)m_114.back());
+                    SBVectorAppend(m_114, new RHPCDescription(profiles->FUN_0056d5d0("Will Ecarlate"), true));
+                    SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'M':
                 {
-                    ((RHCampaignPCArray *)&m_114)->PushCounted(new RHPCDescription(profiles->FUN_0056d5d0("Lady Marianne"), true));
-                    ((SBArray<RHSaveGame *> *)&m_104)->Insert((RHSaveGame **)m_104.end(), 1, (RHSaveGame *const &)m_114.back());
+                    SBVectorAppend(m_114, new RHPCDescription(profiles->FUN_0056d5d0("Lady Marianne"), true));
+                    SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'A':
                 {
-                    ((RHCampaignPCArray *)&m_114)->PushCounted(new RHPCDescription(profiles->FUN_0056d5d0(
+                    (m_114.*insert)(m_114.end(), 1, new RHPCDescription(profiles->FUN_0056d5d0(
                         // STRING: GAME 0x006ab954
                         "Paysan A"), true));
-                    ((SBArray<RHSaveGame *> *)&m_104)->Insert((RHSaveGame **)m_104.end(), 1, (RHSaveGame *const &)m_114.back());
+                    SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'B':
                 {
-                    ((RHCampaignPCArray *)&m_114)->PushCounted(new RHPCDescription(profiles->FUN_0056d5d0(
+                    (m_114.*insert)(m_114.end(), 1, new RHPCDescription(profiles->FUN_0056d5d0(
                         // STRING: GAME 0x006ab948
                         "Paysan B"), true));
-                    ((SBArray<RHSaveGame *> *)&m_104)->Insert((RHSaveGame **)m_104.end(), 1, (RHSaveGame *const &)m_114.back());
+                    SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'C':
                 {
-                    ((RHCampaignPCArray *)&m_114)->PushCounted(new RHPCDescription(profiles->FUN_0056d5d0(
+                    (m_114.*insert)(m_114.end(), 1, new RHPCDescription(profiles->FUN_0056d5d0(
                         // STRING: GAME 0x006ab93c
                         "Paysan C"), true));
-                    ((SBArray<RHSaveGame *> *)&m_104)->Insert((RHSaveGame **)m_104.end(), 1, (RHSaveGame *const &)m_114.back());
+                    SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             default:
@@ -421,8 +355,8 @@ void RHCampaign::DetermineAccessibleMissions()
             RHMission **found = std::find(m_154.begin(), m_154.end(), mission);
             if (found == m_154.end())
             {
-                SBArray<RHSaveGame *> &missions = *(SBArray<RHSaveGame *> *)&m_154;
-                missions.Insert(missions.m_last, 1, (RHSaveGame *const &)mission);
+                std::vector<RHMission *> &missions = m_154;
+                SBVectorAppend(missions, mission);
                 mission->m_8 = 0;
             }
         }
@@ -518,6 +452,9 @@ void RHCampaign::SelectMissions(bool forced)
 // TEMPLATE: GAME 0x004582d0 FOLDED
 // ?insert@?$vector@PAVRHPCDescription@@V?$allocator@PAVRHPCDescription@@@std@@@std@@QAEXPAPAVRHPCDescription@@IABQAV3@@Z
 
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHMission@@V?$allocator@PAVRHMission@@@std@@@std@@QAEXPAPAVRHMission@@IABQAV3@@Z
+
 // LIBRARY: GAME 0x0059fbc0 FOLDED
 // ?size@?$vector@PAVRHPCDescription@@V?$allocator@PAVRHPCDescription@@@std@@@std@@QBEIXZ
 
@@ -541,7 +478,7 @@ RHPCDescription *RHCampaign::FUN_004524b0(unsigned short index)
         return m_114.back();
     }
     if (g_unk0x6c0e84 == 0)
-        g_unk0x6c0e84 = new RHCampaignProfiles;
+        g_unk0x6c0e84 = new RHProfileManager;
     std::vector<void *> candidates;
     std::vector<void *> characters(*(const std::vector<void *> *)&g_unk0x6c0e84->m_characters);
     for (void **it = characters.begin(); it != characters.end(); ++it)
@@ -573,7 +510,7 @@ void RHCampaign::FUN_004526f0(std::vector<RHMission *> &missions)
             RHMission **last = values.copy(values.end(), values.end(), values.begin());
             ((RHScriptFXArray *)&values)->Unk005008e0((void **)last, (void **)values.end());
             values.m_last = last;
-            ((SBArray<RHSaveGame *> *)&values)->Insert((RHSaveGame **)last, 1, (RHSaveGame *const &)mission);
+            SBVectorInsert(missions, last, 1, mission);
             break;
         }
         if ((unsigned short)mission->m_4 == *(unsigned short *)((char *)profile + 0x4c))
@@ -1070,7 +1007,7 @@ void RHCampaign::CreatePlayableCharacterSet(SBArray<RHElement *> &elements, std:
                 assigned[beamMe] = 1;
                 FUN_004552f0(elements, ((RHCampaignBeamArray *)&beamMes)->FUN_00457bc0(beamMe), character);
                 --remaining;
-                g_pEngine->FUN_004e3770(elements.m_last[-1]);
+                g_pEngine->FUN_004e3770(elements.back());
             }
         }
         unsigned count = beamMes.size();
@@ -1244,9 +1181,7 @@ void RHCampaign::FUN_004552f0(SBArray<RHElement *> &elements, RHbeamMe beamMe, u
     RHUnk0048f280 *actor = new RHUnk0048f280(description);
     ((RHEngineReinforcementCalls *)actor)->FUN_00491fd0(beamMe);
     RHElement *element = (RHElement *)actor;
-    ((SBArray<RHSaveGame *> *)&elements)->Insert((RHSaveGame **)elements.m_last, 1,
-                                                (RHSaveGame *const &)element);
-    *(bool *)((char *)&elements + 0x14) = true;
+    elements.InsertLast(element);
 }
 
 // FUNCTION: GAME 0x004553f0
@@ -1371,8 +1306,8 @@ void RHCampaign::FUN_00455b80(RHPCDescription *character)
     {
         if (*first == character)
         {
-            SBArray<RHSaveGame *> &reservists = *(SBArray<RHSaveGame *> *)&m_124;
-            reservists.Insert(reservists.m_last, 1, *(RHSaveGame **)first);
+            std::vector<RHPCDescription *> &reservists = m_124;
+            SBVectorAppend(reservists, *first);
             m_114.erase(first);
             return;
         }
@@ -1396,8 +1331,8 @@ void RHCampaign::FUN_00455bf0(RHPCDescription *character)
                 *(short *)((char *)reservist + 0x14) = 100;
             ((RHPCStatus *)reservist)->FUN_0055c390();
             reservist->m_3c = -1;
-            SBArray<RHSaveGame *> &gang = *(SBArray<RHSaveGame *> *)&m_114;
-            gang.Insert(gang.m_last, 1, *(RHSaveGame **)&reservist);
+            std::vector<RHPCDescription *> &gang = m_114;
+            SBVectorAppend(gang, reservist);
             m_124.erase(first);
             return;
         }
@@ -1444,8 +1379,8 @@ void RHCampaign::FUN_00455f00(std::vector<RHMission *> &missions)
                 else if (selected != mission)
                 {
                     it = missions.erase(it);
-                    SBArray<RHSaveGame *> &saved = *(SBArray<RHSaveGame *> *)&m_164;
-                    saved.Insert(saved.m_last, 1, (RHSaveGame *const &)mission);
+                    std::vector<RHMission *> &saved = m_164;
+                    SBVectorAppend(saved, mission);
                 }
                 else
                     ++it;
@@ -2220,7 +2155,7 @@ int RHCampaignCommandLine::FUN_0045a010(const RHProfileText &value)
 // SYNTHETIC: GAME 0x0045a420
 // RHSectorProduction::Occupant::`scalar deleting destructor'
 
-// TEMPLATE: GAME 0x0045a440
+// TEMPLATE: GAME 0x0045a440 FOLDED
 // ?push_back@?$list@PAVRHMission@@V?$allocator@PAVRHMission@@@std@@@std@@QAEXABQAVRHMission@@@Z
 
 void RHCampaignMissionList::FUN_0045a440(const RHMission *const &value)
@@ -2300,7 +2235,7 @@ void FUN_0045a940(RHMission **first, RHMission **last,
     }
 }
 
-// LIBRARY: GAME 0x004609a0
+// LIBRARY: GAME 0x004609a0 FOLDED
 // ?erase@?$vector@HV?$allocator@H@std@@@std@@QAEPAHPAH0@Z
 
 // STUB: GAME 0x004e3770
@@ -2308,8 +2243,10 @@ void RHEngine::FUN_004e3770(RHElement *element)
 {
     char *info = RHCampaignField<char *>(element, 0x50);
     SBGeoPoint2D point(RHCampaignField<SBGeoPoint2D>(info, 0x24));
-    point.m_x += rand() * 0.00003051850944757461548f * 10.0f - 5.0f;
-    point.m_y += rand() * 0.00003051850944757461548f * 10.0f - 5.0f;
+    float xSample = rand() / 32767.0f;
+    point.m_x += xSample * 10.0f - 5.0f;
+    float ySample = rand() / 32767.0f;
+    point.m_y += ySample * 10.0f - 5.0f;
     char *position = RHCampaignField<char *>(element, 0x50) + 4;
     SBGeoBoundingBox2D box(*(SBGeoBoundingBox2D *)((RHPositionInterface *)position)->Unk0055fa10(
         RHCampaignField<int>(position, 0x88)));
@@ -2413,7 +2350,7 @@ bool RHPCDescription::FUN_0055bb30(SBFile &file)
 }
 
 // FUNCTION: GAME 0x0056d5d0
-RHCharacterProfile *RHCampaignProfiles::FUN_0056d5d0(const std::string &name)
+RHCharacterProfile *RHProfileManager::FUN_0056d5d0(const std::string &name)
 {
     RHCharacterProfile **first = m_characters.begin();
     RHCharacterProfile **last = m_characters.end();

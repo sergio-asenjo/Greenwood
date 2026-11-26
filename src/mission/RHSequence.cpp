@@ -71,10 +71,11 @@
 #include "RHMalignityQueryList.h"
 #include "RHTransientPointerListConstruction.h"
 #include "RHUnk005fc3b0.h"
-#include "RHMovementBox.h"
+#include "RHUnk0051f0f0.h"
+#include "RHElementActorPC.h"
 #include "RHMalignityActorCalls.h"
 
-DECOMP_SIZE_ASSERT(RHMovementBox, 0x14)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk0051f0f0, m_14) == 0x14)
 
 extern "C" int __cdecl rand();
 class RHFastFindGrid;
@@ -180,10 +181,10 @@ bool RHSequence::FUN_00582640(unsigned short &level, void *actor, int style, con
             RHUnk00588530 *movement;
             if (reverse)
                 movement = new RHUnk00588530(level++, 25, actor, RHSequenceField<SBGeoPoint2D>(gate, 0x18), startArea,
-                    (unsigned char)((const RHUnk005fc3b0 &)RHSequenceField<SBGeoPoint2D>(gate, 0x20).Unk005fc110(RHSequenceField<SBGeoPoint2D>(gate, 0x18))).FUN_005fcc50(1.0f), currentFlags);
+                    RHSequenceField<SBGeoPoint2D>(gate, 0x20).Unk005fc110(RHSequenceField<SBGeoPoint2D>(gate, 0x18)).FUN_005fcc50(1.0f), currentFlags);
             else
                 movement = new RHUnk00588530(level++, 25, actor, RHSequenceField<SBGeoPoint2D>(gate, 0x20), startArea,
-                    (unsigned char)((const RHUnk005fc3b0 &)RHSequenceField<SBGeoPoint2D>(gate, 0x18).Unk005fc110(RHSequenceField<SBGeoPoint2D>(gate, 0x20))).FUN_005fcc50(1.0f), currentFlags);
+                    RHSequenceField<SBGeoPoint2D>(gate, 0x18).Unk005fc110(RHSequenceField<SBGeoPoint2D>(gate, 0x20)).FUN_005fcc50(1.0f), currentFlags);
             movement->m_98 = scale;
             movement->AppendToSequence(this);
         }
@@ -201,7 +202,7 @@ bool RHSequence::FUN_00582640(unsigned short &level, void *actor, int style, con
         if (RHSequenceField<int>(gate, 4) == 1)
         {
             if ((RHSequenceField<unsigned>(actor, 4) & 0xf) == 12 && RHSequenceField<bool>(gate, 0x8c) &&
-                ((RHScriptBatchCalls *)actor)->Unk0049d560(28))
+                static_cast<RHElementActorPC *>(actor)->HasContextualAction(28))
             {
                 RHUnk005866a0 *turn = new RHUnk005866a0(level++, 26, actor);
                 turn->Unk00587010(8, RHSequenceField<SBGeoPoint2D>(gate, reverse ? 0x20 : 0x18));
@@ -260,7 +261,7 @@ bool RHSequence::FUN_00582640(unsigned short &level, void *actor, int style, con
 }
 
 // STUB: GAME 0x00583630
-bool RHSequence::FUN_00583630(unsigned short &level, void *actor, int style, const SBGeoPoint2D &start, void *startAreaInput, unsigned short startLayer, void *&endArea, unsigned short &endLayer, void *element, RHMovementBox *line, float distance, unsigned long flags)
+bool RHSequence::FUN_00583630(unsigned short &level, void *actor, int style, const SBGeoPoint2D &start, void *startAreaInput, unsigned short startLayer, RHSector *&endArea, unsigned short &endLayer, void *element, RHUnk0051f0f0 *line, float distance, unsigned long flags)
 {
     RHMalignityQueryList route;
     SBGeoPoint2D origin(start);
@@ -375,7 +376,7 @@ bool RHSequence::FUN_00583630(unsigned short &level, void *actor, int style, con
             if (RHSequenceField<int>(gate, 4) == 1)
             {
                 if ((RHSequenceField<unsigned>(actor, 4) & 0xf) == 12 && RHSequenceField<bool>(gate, 0x8c) &&
-                    ((RHScriptBatchCalls *)actor)->Unk0049d560(28))
+                    static_cast<RHElementActorPC *>(actor)->HasContextualAction(28))
                 {
                     RHUnk005866a0 *turn = new RHUnk005866a0(level++, 26, actor);
                     turn->Unk00587010(8, RHSequenceField<bool>(gate, 0x81) ? RHSequenceField<SBGeoPoint2D>(gate, 0x20) : RHSequenceField<SBGeoPoint2D>(gate, 0x18));

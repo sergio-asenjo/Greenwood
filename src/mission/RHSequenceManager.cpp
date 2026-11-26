@@ -33,6 +33,106 @@ DECOMP_STATIC_ASSERT(offsetof(RHSequenceManager, m_124) == 0x124)
 DECOMP_STATIC_ASSERT(offsetof(RHSequenceManager, m_148) == 0x148)
 DECOMP_STATIC_ASSERT(offsetof(RHSequenceManager, m_16c) == 0x16c)
 DECOMP_STATIC_ASSERT(offsetof(RHSequenceManager, m_190) == 0x190)
+DECOMP_SIZE_ASSERT(RHUnk0044e390List::Iterator, 0x04)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk0044e390List, cursor) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk0044e390List, valid) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk0044e390List, index) == 0x14)
+
+namespace std
+{
+template <> void _Construct(unsigned short *, const unsigned short &);
+}
+
+// TEMPLATE: GAME 0x005c9010 FOLDED
+// ?_Advance@std@@YAXAAViterator@?$list@GV?$allocator@G@std@@@1@HUbidirectional_iterator_tag@1@@Z
+
+// FUNCTION: GAME 0x0044e390
+void RHUnk0044e390List::Insert(const unsigned short &value, int wanted)
+{
+    void (__cdecl *advance)(Iterator &, int, std::bidirectional_iterator_tag) = &std::_Advance;
+    if (wanted == Count())
+    {
+        _Nodeptr position = _Head;
+        _Nodeptr previous = position->_Prev;
+        _Nodeptr node = (_Nodeptr)operator new(sizeof(_Node));
+        node->_Next = position ? position : node;
+        node->_Prev = previous ? previous : node;
+        position->_Prev = node;
+        node->_Prev->_Next = node;
+        std::_Construct(&node->_Value, value);
+        ++_Size;
+        valid = 1;
+    }
+    else
+    {
+        int size = Count();
+        if (valid)
+        {
+            if (wanted <= (size + 1) / 2)
+            {
+                cursor = InlineBegin();
+                std::bidirectional_iterator_tag category;
+                advance(cursor, wanted, category);
+            }
+            else
+            {
+                cursor = InlineEnd();
+                std::bidirectional_iterator_tag category;
+                advance(cursor, wanted - size, category);
+            }
+            valid = 0;
+            index = wanted;
+        }
+        else
+        {
+            int previous = index;
+            if (wanted != previous)
+            {
+                if (wanted < previous)
+                {
+                    if (wanted < (previous + 1) / 2)
+                    {
+                        Iterator &current = cursor;
+                        current = InlineBegin();
+                        std::bidirectional_iterator_tag category;
+                        advance(current, wanted, category);
+                    }
+                    else
+                    {
+                        std::bidirectional_iterator_tag category;
+                        advance(cursor, wanted - previous, category);
+                    }
+                }
+                else if (wanted < (size + previous) / 2)
+                {
+                    std::bidirectional_iterator_tag category;
+                    advance(cursor, wanted - previous, category);
+                }
+                else
+                {
+                    cursor = InlineEnd();
+                    std::advance(cursor, wanted - size);
+                }
+                index = wanted;
+            }
+        }
+        _Nodeptr position = cursor._Mynode();
+        _Nodeptr previous = position->_Prev;
+        _Nodeptr node = (_Nodeptr)operator new(sizeof(_Node));
+        node->_Next = position ? position : node;
+        node->_Prev = previous ? previous : node;
+        position->_Prev = node;
+        node->_Prev->_Next = node;
+        std::_Construct(&node->_Value, value);
+        ++_Size;
+        valid = 1;
+    }
+}
+
+void EmitRHUnk0044e390(RHUnk0044e390List *list, unsigned short value, int wanted)
+{
+    list->Insert(value, wanted);
+}
 
 // FUNCTION: GAME 0x0046eb20
 int RHUnk0046eb30::FUN_0046eb20()
@@ -524,7 +624,6 @@ bool RHPathSequenceSerializer::FUN_0058b7c0(SBFile &file, void *&value)
 }
 
 #include "RHSequenceElementCalls.h"
-#include "RHSequenceCancellationCalls.h"
 
 // FUNCTION: GAME 0x0058ba60
 void RHSequenceManager::FUN_0058ba60()
@@ -544,9 +643,9 @@ void RHSequenceManager::FUN_0058bb80(RHSequenceElement *element)
 }
 
 // STUB: GAME 0x0058bbe0
-void RHSequenceCancellationCalls::FUN_0058bbe0(void *actor, int value)
+void RHSequenceManager::FUN_0058bbe0(RHElementActor *actor, int value)
 {
-    RHManagerList<RHSequenceElement *> &elements = ((RHSequenceManager *)this)->m_28;
+    RHManagerList<RHSequenceElement *> &elements = m_28;
     unsigned short count = elements.Count();
     for (unsigned short i = 0; i < count; ++i)
     {

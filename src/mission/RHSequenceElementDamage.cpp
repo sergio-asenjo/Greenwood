@@ -1,5 +1,7 @@
 #include "SBNullstr.h"
 #include "RHSequenceElementDamage.h"
+#include "RHEngine.h"
+#include "RHSword.h"
 
 #include "RHSequenceGenericCalls.h"
 
@@ -187,10 +189,34 @@ bool RHSequenceElementDamage::Serialize(SBFile &file, bool pointers)
                  "Serialize failed reason is %s", error->m_chars ? error->m_chars : "");
         return false;
     }
-    g_pEngine->SerializeElementPointer(file, *(RHElement **)(&m_64));
+    g_pEngine->SerializeElementPointer(file, m_64);
     RHSword::SerializePointer(file, m_70);
     g_pEngine->FUN_004c41f0(file, m_78);
     return true;
+}
+
+// FUNCTION: GAME 0x005864a0
+RHElement *RHSequenceElementDamage::GetOrigin() const
+{
+    return m_64;
+}
+
+// FUNCTION: GAME 0x005864b0
+const RHSword *RHSequenceElementDamage::GetSword() const
+{
+    return m_70;
+}
+
+// FUNCTION: GAME 0x005864c0
+const RHElementArrow *RHSequenceElementDamage::GetArrow() const
+{
+    return static_cast<const RHElementArrow *>(m_78);
+}
+
+// FUNCTION: GAME 0x005864d0
+int RHSequenceElementDamage::GetSwordStrike() const
+{
+    return m_74;
 }
 
 // FUNCTION: GAME 0x005864e0

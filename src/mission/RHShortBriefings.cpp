@@ -1,20 +1,7 @@
 #include "SBNullstr.h"
 extern float g_unk0x006774e4;
-#define SBGEO_POINT2D_VIEW
 #define SBGEO_VECTOR2D_VIEW
-#define SBGEO_BOUNDINGBOX2D_VIEW
-class SBGeoPoint2D
-{
-public:
-    SBGeoPoint2D();
-    SBGeoPoint2D(float x, float y);
-    SBGeoPoint2D(const SBGeoPoint2D &other);
-    ~SBGeoPoint2D();
-    SBGeoPoint2D &operator=(const SBGeoPoint2D &other);
-    SBGeoPoint2D Unk005fc190(const SBGeoPoint2D &other) const;
-    float x;
-    float y;
-};
+#include "SBGeoPoint2D.h"
 
 class SBGeoVector2D : public SBGeoPoint2D
 {
@@ -24,22 +11,7 @@ public:
     SBGeoVector2D &operator=(const SBGeoVector2D &other);
 };
 
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D();
-    SBGeoBoundingBox2D(const SBGeoPoint2D &point);
-    SBGeoBoundingBox2D(const SBGeoPoint2D &first, const SBGeoPoint2D &second);
-    SBGeoBoundingBox2D(const SBGeoBoundingBox2D &other);
-    SBGeoPoint2D first;
-    SBGeoPoint2D second;
-    bool active;
-    float GetHeight() const { return second.y - first.y; }
-    float GetWidth() const { return second.x - first.x; }
-    float GetTop() const { return first.y; }
-    void SetTop(float value) { first.y = value; active = true; }
-    void SetBottom(float value) { second.y = value; active = true; }
-};
+#include "SBGeoBoundingBox2DCore.h"
 
 #include "RHShortBriefings.h"
 
@@ -164,11 +136,7 @@ void RHShortBriefings::AddShortBriefing(unsigned long id, bool first)
     }
 }
 
-class RHMobileUnk00607da0
-{
-public:
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &other);
-};
+#include "RHMobileUnk00607da0.h"
 
 #include "RHMapWideText.h"
 
@@ -220,17 +188,17 @@ void RHShortBriefings::FUN_005a2630(RHMenuWindow *window, SBGeoBoundingBox2D &bo
         {
             RHBriefingWideText text((const unsigned short *)g_unk0x006c0b50);
             ((RHBriefingSetupCalls *)&m_30)->V30((const RHMapWideText &)text,
-                SBGeoBoundingBox2D(box.first, box.first), false, 0x11b);
+                SBGeoBoundingBox2D(box.m_p0, box.m_p0), false, 0x11b);
         }
         ((RHBriefingParentCalls *)window)->V30(&m_30);
         SBGeoPoint2D offset;
         ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0(*(RHMobileUnk00607da0 *)((char *)&m_30 + 0x30));
-        offset = SBGeoPoint2D((box.GetWidth() - bounds.GetWidth()) * 0.5f, 10.0f);
+        offset = SBGeoPoint2D((box.Width() - bounds.Width()) * 0.5f, 10.0f);
         {
             SBGeoVector2D displacement = *(SBGeoVector2D *)&offset;
-            ((RHBriefingSetupCalls *)&m_30)->V20(bounds.first.Unk005fc190(displacement));
+            ((RHBriefingSetupCalls *)&m_30)->V20(bounds.m_p0.Unk005fc190(displacement));
         }
-        box.SetTop(box.GetTop() + bounds.GetHeight() + 20.0f);
+        box.SetValue4(box.Value4() + bounds.Height() + 20.0f);
     }
 }
 
@@ -240,12 +208,8 @@ typedef RHGameLifetime0044fe90 RHBriefingPicture;
 
 typedef RHPopupRenderer0060dbc0 SBUIUnk0060dd00;
 
-class RHSaveGame;
-template<class T> class SBArray
-{
-public:
-    void Insert(T *position, unsigned count, const T &value);
-};
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHGameWidgetLifetimeBase@@V?$allocator@PAVRHGameWidgetLifetimeBase@@@std@@@std@@QAEXPAPAVRHGameWidgetLifetimeBase@@IABQAV3@@Z
 
 
 // FUNCTION: GAME 0x005a2820
@@ -270,7 +234,9 @@ void RHShortBriefings::FUN_005a28c0(RHMenuWindow *window, SBGeoBoundingBox2D &bo
     // STRING: GAME 0x006b77cc
     void *inactive = ((RHBriefingParentCalls *)window)->FUN_00544b60(RHBriefingNarrowText("InactiveShortBriefing"));
     ShortBriefingVector &values = mode ? m_0 : m_10;
-    std::vector<RHSaveGame *> created;
+    typedef std::vector<RHGameWidgetLifetimeBase *> Widgets;
+    Widgets created;
+    void (Widgets::*insert)(RHGameWidgetLifetimeBase **, unsigned, RHGameWidgetLifetimeBase *const &) = &Widgets::insert;
     m_fc = window;
     for (ShortBriefing *position = values.begin(); position != values.end(); ++position) {
         ShortBriefing value = *position;
@@ -278,49 +244,45 @@ void RHShortBriefings::FUN_005a28c0(RHMenuWindow *window, SBGeoBoundingBox2D &bo
         void *font = value.m_4 ? inactive : active;
         SBGeoBoundingBox2D bounds;
         ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0((const RHMobileUnk00607da0 &)box);
-        bounds.first.x = g_unk0x006774e4 + bounds.first.x;
-        bounds.active = true;
+        bounds.m_p0.m_x += g_unk0x006774e4;
+        bounds.m_flag = true;
         ((RHBriefingSetupCalls *)title)->V30((const RHMapWideText &)GetShortBriefingText(value), bounds, false, (unsigned long)-1);
         SBUIUnk0060dd00 *renderer = (SBUIUnk0060dd00 *)((char *)title + 0x80);
         renderer->FUN_0060e0d0(font, font, font, font);
         *(unsigned *)((char *)title + 0xe0) = 4;
         float height;
-        bounds.SetBottom((height = (unsigned)renderer->FUN_0060dcd0()) + bounds.first.y);
+        bounds.SetValueC((height = (unsigned)renderer->FUN_0060dcd0()) + bounds.m_p0.m_y);
         ((RHBriefingSetupCalls *)title)->V1c(bounds);
-        ((SBArray<RHSaveGame *> *)&created)->Insert(created.end(), 1, (RHSaveGame *)title);
-        std::vector<RHSaveGame *> &widgets = *(std::vector<RHSaveGame *> *)&m_20;
-        ((SBArray<RHSaveGame *> *)&widgets)->Insert(widgets.end(), 1, (RHSaveGame *)title);
+        (created.*insert)(created.end(), 1, title);
+        Widgets &widgets = m_20;
+        (widgets.*insert)(widgets.end(), 1, title);
         ((RHBriefingParentCalls *)window)->V30(title);
         if (value.m_4 == 1) {
             SBGeoBoundingBox2D pictureBounds;
             RHBriefingPicture *picture = new RHBriefingPicture;
             ((RHMobileUnk00607da0 *)&pictureBounds)->FUN_00607da0(
-                (const RHMobileUnk00607da0 &)SBGeoBoundingBox2D(box.first));
-            ((RHBriefingSetupCalls *)picture)->V30((const RHMapWideText &)std::basic_string<unsigned short>((const unsigned short *)g_unk0x006c0b50),
+                (const RHMobileUnk00607da0 &)SBGeoBoundingBox2D(box.m_p0));
+            ((RHBriefingSetupCalls *)picture)->V30((const RHMapWideText &)RHBriefingWideText((const unsigned short *)g_unk0x006c0b50),
                 pictureBounds, false, 0x8e);
             ((RHBriefingSetupCalls *)picture)->V38(!value.m_4);
-            ((SBArray<RHSaveGame *> *)&widgets)->Insert(widgets.end(), 1, (RHSaveGame *)picture);
+            (widgets.*insert)(widgets.end(), 1, picture);
             ((RHBriefingParentCalls *)window)->V30(picture);
         }
-        box.SetTop(height + box.GetTop() + 3.0f);
+        box.m_p0.m_y = height + box.Value4() + 3.0f;
+        box.m_flag = true;
     }
 }
-
-class RHBriefingWidgetCalls
-{
-public:
-    virtual ~RHBriefingWidgetCalls();
-};
 
 #include "RHBriefingWindowCalls.h"
 
 // FUNCTION: GAME 0x005a2d70
 void RHShortBriefings::DestroyWidgets()
 {
-    std::vector<RHBriefingWidgetCalls *> &widgets = *(std::vector<RHBriefingWidgetCalls *> *)((char *)this + 0x20);
-    for (RHBriefingWidgetCalls **position = widgets.begin(); position != widgets.end(); ++position) {
+    std::vector<RHGameWidgetLifetimeBase *> &widgets = m_20;
+    for (RHGameWidgetLifetimeBase **position = widgets.begin(); position != widgets.end(); ++position) {
         (*(RHBriefingWindowCalls **)((char *)this + 0xfc))->V34(*position);
-        delete *position;
+        if (*position)
+            delete *position;
     }
     widgets.erase(widgets.begin(), widgets.end());
     (*(RHBriefingWindowCalls **)((char *)this + 0xfc))->V34((char *)this + 0x30);
