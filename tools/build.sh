@@ -99,6 +99,44 @@ fi
 
 echo "building ${#SRCZ[@]} file(s) -> $OUT/$NAME"
 
+(
+  export LC_ALL=C
+  definition=$(realpath "$ROOT/src/sound/fmod.def")
+  output="$OUT/fmod.lib"
+  rm -f -- "$output"
+  temp=$(mktemp -d "$OUT/.fmod.XXXXXXXX")
+  trap 'rm -f -- "$temp/fmod.lib"; rmdir -- "$temp"' EXIT
+  cd "$temp"
+
+  fail() {
+    echo "Could not generate $output from $definition: $*" >&2
+    exit 1
+  }
+
+  if ! diagnostics=$(i686-w64-mingw32-dlltool --no-leading-underscore -d "$definition" -l fmod.lib 2>&1); then
+    fail "i686-w64-mingw32-dlltool failed: $diagnostics"
+  fi
+  if [[ -n "$diagnostics" ]]; then
+    echo "$diagnostics" >&2
+    if grep -Eiq ': (syntax error in def file|error|fatal error)([,:[:space:]]|$)' <<< "$diagnostics"; then
+      fail "dlltool reported an error"
+    fi
+  fi
+  [[ -s fmod.lib ]] || fail "dlltool did not write an archive"
+  dll=$(i686-w64-mingw32-dlltool --identify-strict -I fmod.lib) || fail "cannot identify the archive DLL"
+  [[ "$dll" == "fmod.dll" ]] || fail "expected fmod.dll, found '$dll'"
+
+  expected=$(awk '$1 ~ /^_FSOUND_[[:alnum:]_]+@[0-9]+$/ {print $1}' "$definition" | sort -u)
+  [[ $(wc -l <<< "$expected") == 45 ]] || fail "expected 45 distinct FMOD imports in the definition"
+  actual=$(i686-w64-mingw32-nm -g --defined-only fmod.lib |
+    awk '$2 == "I" && sub(/^__imp_/, "", $3) {print $3}' | sort) || fail "cannot read archive import symbols"
+  if [[ "$actual" != "$expected" ]]; then
+    diff -u --label 'expected imports' --label 'archive imports' <(echo "$expected") <(echo "$actual") >&2 || true
+    fail "archive imports do not match the definition"
+  fi
+  mv -- fmod.lib "$output"
+)
+
 LINKSRCS=()
 for s in "${SRCS[@]}"; do
   if [[ "$s" == *.c ]]; then
@@ -112,8 +150,6 @@ for s in "${SRCS[@]}"; do
     LINKSRCS+=("$(z "$(realpath "$s")")")
   fi
 done
-
-i686-w64-mingw32-dlltool --no-leading-underscore -d "$ROOT/src/sound/fmod.def" -l "$OUT/fmod.lib"
 
 WINEDEBUG=-all \
   WINEPATH="$WP" \

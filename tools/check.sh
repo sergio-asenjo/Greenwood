@@ -32,7 +32,7 @@ clean_build() {
     *) echo "refusing to clean unexpected path: $BUILD" >&2; exit 1 ;;
   esac
   [ -d "$BUILD" ] || return 0
-  rm -f "$BUILD"/*.obj "$BUILD"/*.ilk "$BUILD"/*.exe "$BUILD"/*.pdb
+  rm -f "$BUILD"/*.obj "$BUILD"/*.ilk "$BUILD"/*.exe "$BUILD"/*.pdb "$BUILD/fmod.lib"
 }
 
 do_build() {
