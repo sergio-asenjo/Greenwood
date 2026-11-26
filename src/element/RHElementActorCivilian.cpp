@@ -32,21 +32,15 @@
 
 #include "RHElementActorCivilian.h"
 #include "RHElementActorHumanCore.h"
+#include "RHHumanStatus.h"
 
-#ifndef RHMOBILEUNK00607DA0_VIEW
-#define RHMOBILEUNK00607DA0_VIEW
-class RHMobileUnk00607da0
-{
-public:
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &other);
-};
-#endif
+#include "RHMobileUnk00607da0.h"
 
-DECOMP_SIZE_ASSERT(RHElementActorNPC, 0x704)
-DECOMP_SIZE_ASSERT(RHElementActorCivilian, 0x70c)
+DECOMP_SIZE_ASSERT(RHElementActorNPC, 0xa78)
+DECOMP_SIZE_ASSERT(RHElementActorCivilian, 0xa9c)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_92) == 0x92)
-DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_a0) == 0xa0)
-DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_a4) == 0xa4)
+DECOMP_STATIC_ASSERT(offsetof(RHElement, m_a0) == 0xa0)
+DECOMP_STATIC_ASSERT(offsetof(RHElement, m_a4) == 0xa4)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_149) == 0x149)
 DECOMP_SIZE_ASSERT(RHCivilianProfileView, 0x34)
 DECOMP_SIZE_ASSERT(RHCivilianSpriteView, 0x19e)
@@ -55,12 +49,16 @@ DECOMP_SIZE_ASSERT(SBGeoPoint2D, 0x08)
 DECOMP_SIZE_ASSERT(SBGeoVector2D, 0x08)
 DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
 DECOMP_SIZE_ASSERT(std::vector<unsigned short>, 0x10)
-DECOMP_SIZE_ASSERT(RHCampaignProfiles, 0x70)
+DECOMP_SIZE_ASSERT(RHProfileManager, 0x70)
 
-// FUNCTION: GAME 0x00470180
-unsigned short RHElementActorCivilian::FUN_00470180()
+// SYNTHETIC: GAME 0x00470200
+// RHElementActorCivilian::`scalar deleting destructor'
+
+// FUNCTION: GAME 0x00470230
+RHElementActorCivilian::~RHElementActorCivilian()
 {
-    return 0;
+    delete m_status;
+    delete[] m_layers;
 }
 
 // FUNCTION: GAME 0x00470190
@@ -156,7 +154,7 @@ int RHElementActorCivilian::FUN_00470390(RHOrder *order)
 }
 
 // FUNCTION: GAME 0x00470460
-int RHElementActorCivilian::FUN_00470460()
+int RHElementActorCivilian::DetectionCamp()
 {
     return RHCivilianField<int>(m_708, 0x34) == 0;
 }
@@ -179,7 +177,7 @@ void RHElementActorCivilian::FUN_00470480(SBFile &file)
     file.Access(&profileIndex, 4);
 
     if (!g_unk0x6c0e84)
-        g_unk0x6c0e84 = new RHCampaignProfiles;
+        g_unk0x6c0e84 = new RHProfileManager;
     m_708 = RHCivilianField<RHCivilianProfileView **>(g_unk0x6c0e84, 0x64)[profileIndex];
     if (FUN_00470ce0())
     {
@@ -242,7 +240,7 @@ void RHElementActorCivilian::FUN_00470480(SBFile &file)
                 "DA F\xc4LLT MIR NICHTS MEHR EIN ! Civilian (%d,%d) map position not lying in projection area screen box !",
                 (short)RHCivilianField<float>(info, 0x24), (short)RHCivilianField<float>(info, 0x28));
     }
-    ((RHBonusInfoBase *)((char *)info + 4))->FUN_0055fa20(projection);
+    m_50->SetProjection(projection);
     RHCivilianField<unsigned>(info, 0xfc) = identifier;
     ((RHBonusInfoBase *)((char *)info + 4))->FUN_0055f290();
     ((RHBonusInfo *)info)->FUN_005bd560(0, true);
@@ -429,8 +427,8 @@ void *RHElementActorCivilian::FUN_00470f70(void *element)
     if (g_unk0x6c07fc->Get(1) >= 50)
     {
         m_92 = 1;
-        m_a0 = 0;
-        m_a4 = 2;
+        RHElement::m_a0 = 0;
+        RHElement::m_a4 = 2;
         result.FUN_0045abc0(0x67, 0, 0);
         return &result;
     }
@@ -487,7 +485,7 @@ bool RHElementActorCivilian::Serialize(SBFile &file)
     // STRING: GAME 0x6ae454
     RHSerializeName(file, "RHElementActorCivilian");
 
-    if (file.Access(&m_unk704, 4) < 0)
+    if (file.Access(&m_704, 4) < 0)
     {
         SBString *err = file.GetError();
         const char *reason = err->m_chars ? err->m_chars : "";
@@ -582,6 +580,24 @@ void RHElementActorCivilian::FUN_00471420(int first, int second)
         ((RHElementActorHuman *)this)->FUN_0047e9a0(first, second);
 }
 
+// SYNTHETIC: GAME 0x004714d0
+// ??_ERHElementActorCivilian@@WBAE@AEPAXI@Z
+
+// SYNTHETIC: GAME 0x004714e0
+// ?V00@RHArtificialBonhomie@@WM@AEXH@Z
+
+// SYNTHETIC: GAME 0x00471520
+// ?V14@RHArtificialBonhomie@@WM@AEXXZ
+
+// SYNTHETIC: GAME 0x00471530
+// ?V18@RHArtificialBonhomie@@WM@AEXE@Z
+
+// SYNTHETIC: GAME 0x00471540
+// ??_ERHElementActorCivilian@@$4PPPPPPPM@HBA@AEPAXI@Z
+
+// SYNTHETIC: GAME 0x00471550
+// ?V24@RHArtificialBonhomie@@WM@AE_NPAURHMalignityStimulus@@@Z
+
 // FUNCTION: GAME 0x00471590
 void RHCivilianAdjustedReceiver::FUN_00471590(unsigned char flags)
 {
@@ -646,12 +662,11 @@ SBGeoBoundingBox2D::SBGeoBoundingBox2D(const SBGeoPoint2D &first, const SBGeoPoi
 void RHElementActorCivilian::Emit(SBFile &file)
 {
     Translate(0, (RHcommand)0);
-    FUN_00470180();
     FUN_00470190(0, 0, 0, 0, 0, 0, 0);
     FUN_004701a0();
     FUN_004701c0(0, 0);
     FUN_004701f0();
-    FUN_00470460();
+    RHElementActorCivilian::DetectionCamp();
     FUN_00470cc0();
     Serialize(file);
     FUN_00470ca0();

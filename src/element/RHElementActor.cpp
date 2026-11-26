@@ -9,6 +9,7 @@
 #include "RHUnk005fc3b0.h"
 #include "RHScriptCore.h"
 #include "SBSimpleVirtualMachineCore.h"
+#include "RHSpriteCore.h"
 
 class RHActorActionCalls
 {
@@ -258,7 +259,7 @@ static inline RHBonusInfoBase *RHBorrowMapPosition(RHSprite *sprite)
 // STUB: GAME 0x00462730
 void RHElement::CopyPositionMapEtc(const RHElement *source, bool value)
 {
-    RHBorrowMapPosition(m_50)->FUN_0055fa20(RHActorField<RHBonusProjection *>(source->m_50, 0xec));
+    m_50->SetProjection(static_cast<RHUnk005a3450 *>(source->m_50->m_e8));
     RHActorField<unsigned short>(RHBorrowMapPosition(m_50), 0xda) = RHActorField<unsigned short>(source->m_50, 0xde);
     RHActorField<void *>(RHBorrowMapPosition(m_50), 0xdc) = RHActorField<void *>(source->m_50, 0xe0);
     unsigned short direction = RHActorField<unsigned short>(source->m_50, 0xd8) & 15;
@@ -377,7 +378,7 @@ bool RHElementActor::Serialize(SBFile &file)
     engine->SerializeElementPointer(file, *(RHElement **)(&m_150));
     engine->SerializeElementPointer(file, *(RHElement **)(&m_170));
     ((RHUnkPathGeometry *)g_unk0x6c0a9c)->Unk004fbec0(file, m_120);
-    ((RHUnkPathGeometry *)g_unk0x6c0a9c)->Unk004fbec0(file, m_168);
+    ((RHUnkPathGeometry *)g_unk0x6c0a9c)->Unk004fbec0(file, reinterpret_cast<void *&>(m_168));
     (*(RHSequenceManager **)((char *)this + 0x5c))->PreSerializePointer(file, &m_130, true);
     (*(RHSequenceManager **)((char *)this + 0x5c))->PreSerializePointer(file, &m_138, true);
     (*(RHSequenceManager **)((char *)this + 0x5c))->PreSerializePointer(file, &m_134);
@@ -445,9 +446,6 @@ SBGeoVector2D RHElementActor::FUN_00463210()
     return SBGeoVector2D(RHActorField<float>(Info(), 0x138), RHActorField<float>(Info(), 0x13c));
 }
 
-// FUNCTION: GAME 0x00463240
-void RHElementActor::FUN_00463240(unsigned first, unsigned second, unsigned third) {}
-
 // TEMPLATE: GAME 0x00463250 FOLDED
 // ?FUN_00463250@RHElementActor@@QAEXI@Z
 void RHElementActor::FUN_00463250(unsigned value) {}
@@ -493,6 +491,52 @@ RHElementActor::~RHElementActor()
 
 // FUNCTION: GAME 0x00463d90
 int RHElementActor::FUN_00463d90(unsigned value) const { return 0; }
+
+#include "RHElementActorNPC.h"
+#include "RHElementActorPC.h"
+#include "RHSequenceTimedCalls.h"
+
+extern float g_unk0x006774e4;
+
+inline RHSector *RHElement::GetSector() const
+{
+    return static_cast<RHSector *>(m_50->m_dc);
+}
+
+// FUNCTION: GAME 0x00463da0
+void RHElementActor::ApplyDominoEffect(RHElement *target)
+{
+    SBGeoPoint2D position;
+    SBGeoVector2D offset;
+    RHUnk00613e90 motion;
+    SBGeoVector2D direction;
+    motion = m_50->m_60;
+    direction.Set(motion.x, motion.y);
+    if (direction.m_x == 0.0f && direction.m_y == 0.0f)
+        return;
+    position = FUN_004237d0();
+    unsigned short npcs = g_pEngine->m_npcs.size();
+    unsigned short count = npcs + (unsigned char)g_pEngine->m_pcs.size();
+    for (unsigned short index = 0; index < count; ++index)
+    {
+        RHElement *human;
+        if (index < npcs)
+            human = g_pEngine->m_npcs[index];
+        else
+            human = g_pEngine->m_pcs[(unsigned char)(index - npcs)];
+        if (human == target || human->m_50->m_88 != 1)
+            continue;
+        RHSector *area = human->GetSector();
+        if (area != GetSector() || !human->m_12)
+            continue;
+        if (area && ((unsigned char)((unsigned)area->m_30 >> 13) & 1))
+            continue;
+        offset = human->FUN_004237d0().Unk005fc110(position);
+        if (offset.FUN_005fc700(1.0f) < g_unk0x006774e4 && offset.Unk005fc6d0(1.0f) < 225.0f &&
+            direction.FUN_005fc660(offset) > 0.0f)
+            static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, new RHUnk005861c0(1, 0x2a, human, target, 3, 2));
+    }
+}
 
 // FUNCTION: GAME 0x004640c0
 bool RHElementActor::FUN_004640c0()
@@ -818,7 +862,7 @@ void RHElementActor::ExecuteImmediately(RHSequenceElement *element)
             ((RHActorPositionCalls *)Position())->FUN_00464530(point);
             *(unsigned short *)((char *)Position() + 0xda) = (unsigned short)layer;
             FUN_00462700(cell);
-            Position()->FUN_0055fa70(projection);
+            m_50->SetObstacleAndMaterial(static_cast<RHUnk005a3450 *>(projection));
             Position()->FUN_0055f290();
             Info()->FUN_005bd560(0, true);
             void *current = *(void **)((char *)Info() + 0xe0);
@@ -826,8 +870,8 @@ void RHElementActor::ExecuteImmediately(RHSequenceElement *element)
             {
                 switch (*(int *)((char *)current + 0xf0))
                 {
-                case 2: ((RHScriptBatchCalls *)this)->Unk0046bcf0(4, 0); break;
-                case 3: ((RHScriptBatchCalls *)this)->Unk0046bcf0(5, 0); break;
+                case 2: Unk0046bcf0(4, 0); break;
+                case 3: Unk0046bcf0(5, 0); break;
                 }
             }
             if (Type() == 12)
@@ -1012,7 +1056,121 @@ float g_unk0x006777c8 = 0.03f;
 
 #include "RHGate.h"
 #include "RHSequenceMovementConstruction.h"
-#include "RHSpriteCore.h"
+#include "RHSectorLift.h"
+
+// STUB: GAME 0x00468f40
+void RHElementActor::FUN_00468f40(void *value)
+{
+    unsigned flags = RHActorField<unsigned>(value, 0x88);
+    int animation = RHActorField<int>(value, 0x94);
+    RHSectorLift *sector = RHActorField<RHSectorLift *>(Info(), 0xe0);
+    bool fast = (flags >> 15) & 1;
+    switch (RHActorField<int>(value, 0x3c))
+    {
+    case 1:
+        if (sector->LiftFlag() & 1)
+            animation = sector->FUN_0057dcf0(animation);
+        else
+        {
+            switch (m_144)
+            {
+            case 0:
+            case 1:
+            case 2:
+            case 3:
+            case 4:
+            case 5:
+            case 6:
+            case 16:
+            case 17:
+                switch (animation)
+                {
+                case 7:
+                    animation = 6;
+                    break;
+                case 303:
+                    if ((RHActorField<unsigned>(this, 4) & 0xf) == 0xc)
+                        animation = 6;
+                    break;
+                case 304:
+                    if ((RHActorField<unsigned>(this, 4) & 0xf) == 0xc)
+                        animation = 10;
+                    break;
+                case 16:
+                case 20:
+                case 21:
+                case 35:
+                case 38:
+                case 201:
+                case 296:
+                case 297:
+                case 298:
+                case 299:
+                    if (fast)
+                        animation = 10;
+                    else
+                        animation = 6;
+                    break;
+                }
+                break;
+            case 12:
+            case 13:
+            case 14:
+                animation = 0x131;
+                break;
+            case 7:
+            case 8:
+            case 9:
+            case 10:
+            case 11:
+            case 15:
+                if (fast)
+                    animation = 0x130;
+                else
+                    animation = 0x12f;
+                break;
+            }
+        }
+        if (animation == 187)
+            animation = 6;
+        break;
+    case 11:
+        animation = 187;
+        break;
+    case 10:
+        animation = 16;
+        break;
+    case 15:
+        RHActorField<unsigned>(value, 0x88) = flags | 0x10;
+        animation = 0xc9;
+        break;
+    case 4:
+    case 5:
+    {
+        SBGeoPoint2D from;
+        SBGeoPoint2D to;
+        SBGeoVector2D liftDirection;
+        SBGeoVector2D moveDirection;
+        from = sector->m_104->m_20;
+        to = sector->m_100->m_20;
+        liftDirection = to.Unk005fc110(from);
+        moveDirection = RHActorField<SBGeoPoint2D>(value, 0x6c).Unk005fc110(RHActorField<SBGeoPoint2D>(Info(), 0x24));
+        if (liftDirection.FUN_005fc660(moveDirection) >= 0.0f)
+            animation = sector->FUN_0057dd90(animation);
+        else
+            animation = sector->FUN_0057dcf0(animation);
+        break;
+    }
+    case 14:
+    case 20:
+        break;
+    default:
+        if (sector->LiftFlag() & 1)
+            animation = sector->FUN_0057dcf0(animation);
+        break;
+    }
+    RHActorField<int>(value, 0x94) = animation;
+}
 
 // STUB: GAME 0x00469300
 void RHElementActor::FUN_00469300(RHUnk00588530 *sequence, bool reverse)
@@ -1755,6 +1913,21 @@ inline void *RHFirstSequenceOrder(RHSequenceElement *element)
     return 0;
 }
 
+// FUNCTION: GAME 0x0046bcf0
+void RHElementActor::Unk0046bcf0(int posture, int value)
+{
+    FUN_00462940(posture);
+    m_144 = value;
+}
+
+// FUNCTION: GAME 0x0046bd20
+int RHElementActor::FUN_0046bd20()
+{
+    if (!m_130)
+        return 0xa1;
+    return m_130->m_10;
+}
+
 // FUNCTION: GAME 0x0046bd40
 void RHElementActor::FUN_0046bd40(RHSequenceElement *element)
 {
@@ -1821,7 +1994,7 @@ void RHElementActor::FUN_0046c6b0(int style, const SBGeoPoint2D &destination)
                 ((RHSprite *)Info())->m_20, ((RHSprite *)Info())->m_dc,
                 ((RHSprite *)Info())->m_da, m_168,
                 RHActorField<unsigned short>(this, 0x16c), 0,
-                RHActorField<RHMovementBox *>(current, 0x80), m_160, flags))
+                RHActorField<RHUnk0051f0f0 *>(current, 0x80), m_160, flags))
         {
             if (sequence)
                 delete sequence;
@@ -2329,7 +2502,7 @@ void RHElementActor::FUN_0046d5f0(void *door, bool reverse)
         if (building)
         {
             void *projection = ((RHUnk0057d490 *)area)->FUN_0057d800(RHActorField<SBGeoPoint2D>(door, 0x18));
-            Position()->FUN_0055fa70(projection);
+            m_50->SetObstacleAndMaterial(static_cast<RHUnk005a3450 *>(projection));
         }
         Position()->FUN_0055f290();
     }
@@ -2440,7 +2613,7 @@ bool RHElementActor::FUN_0046e270()
     if (m_15c)
     {
         if (m_150 && (*(unsigned *)((char *)m_150 + 4) & 15) == 12)
-            ((RHUnk0046bcb0 *)m_150)->Unk(8);
+            static_cast<RHElementActor *>(m_150)->FUN_0046bcb0(8);
         m_150 = 0;
         m_130->FUN_00585970(0, true);
         static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, static_cast<RHSequence *>(m_15c));
@@ -2945,7 +3118,6 @@ void RHElementActor::Emit(SBFile &file, std::string &name)
     FUN_0046bbf0();
     FUN_0046ad00(this, this);
     FUN_00463200();
-    FUN_00463240(0, 0, 0);
     FUN_00463250(0);
     FUN_00463260(0, 0, 0, 0);
     FUN_00463d90(0);

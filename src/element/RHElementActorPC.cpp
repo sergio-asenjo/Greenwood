@@ -1,4 +1,5 @@
 #include "RHElementActorPC.h"
+#include "RHPortraitRootLifetime.h"
 #include "RHElementActorPC_calls.h"
 #include "RHPCStatusCore.h"
 #include "RHPlayerProfileAccess.h"
@@ -14,7 +15,7 @@
 #include "RHHumanSequenceElement.h"
 #include "RHPortraitActorCalls.h"
 #include "RHPathQueryCalls.h"
-#include "RHUnk005fc400.h"
+#include "SBGeoVector2D.h"
 #include "RHBow.h"
 #include "RHTitbits.h"
 #include "RHMalignityPosition.h"
@@ -42,8 +43,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_a4) == 0xa4)
 DECOMP_SIZE_ASSERT(RHUnk00549250, 0x14)
 DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
 DECOMP_SIZE_ASSERT(RHActorPCWidgetState, 0xe8)
-DECOMP_SIZE_ASSERT(RHCampaignProfiles, 0x70)
-DECOMP_SIZE_ASSERT(RHActorPCProfileNode, 0x18)
+DECOMP_SIZE_ASSERT(RHProfileManager, 0x70)
 DECOMP_SIZE_ASSERT(RHUnk00613e90, 0x0c)
 DECOMP_SIZE_ASSERT(RHUnk005df510, 0x0c)
 DECOMP_SIZE_ASSERT(RHSightObstacle, 0x15c)
@@ -57,6 +57,25 @@ DECOMP_SIZE_ASSERT(RHUnk004237d0, 0x54)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk004237d0, m_50) == 0x50)
 DECOMP_STATIC_ASSERT(offsetof(RHPositionInterface, m_20) == 0x20)
 DECOMP_STATIC_ASSERT(offsetof(RHPositionInterface, m_d6) == 0xd6)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_4ec) == 0x4ec)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_4f0) == 0x4f0)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_55c) == 0x55c)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_584) == 0x584)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_590) == 0x590)
+
+// STUB: GAME 0x004902d0
+RHElementActorPC::~RHElementActorPC()
+{
+    for (int i = 0; i < 19; ++i)
+    {
+        if (m_messages[i])
+            m_messages[i]->FUN_00549050(1);
+    }
+    delete m_4ec;
+}
+
+// SYNTHETIC: GAME 0x0048fa10
+// RHElementActorPC::`scalar deleting destructor'
 
 extern RHTitbits *g_unk0x6c10e8;
 extern double g_unk0x00677d90;
@@ -152,9 +171,9 @@ RHUnk0048f280::RHUnk0048f280(void *description)
         RHActorPCField<char>(this, 0x5f5) = 1;
         if (((RHBonusEngineView *)g_pEngine)->Flag())
         {
-            RHCampaignProfiles *profiles = g_unk0x6c0e84;
+            RHProfileManager *profiles = g_unk0x6c0e84;
             if (profiles == 0)
-                g_unk0x6c0e84 = profiles = new RHCampaignProfiles;
+                g_unk0x6c0e84 = profiles = new RHProfileManager;
             RHActorPCField<void *>(this, 0x5fc) = profiles->m_characters.begin()[0];
             RHActorPCField<void *>(RHActorPCField<void *>(this, 0x5f8), 0x40) = RHActorPCField<void *>(this, 0x5fc);
             name = RHActorPCField<char *>(RHActorPCField<void *>(this, 0x5fc), 8);
@@ -171,9 +190,9 @@ RHUnk0048f280::RHUnk0048f280(void *description)
         RHActorPCField<char>(this, 0x5f5) = 1;
         if (!((RHBonusEngineView *)g_pEngine)->Flag())
         {
-            RHCampaignProfiles *profiles = g_unk0x6c0e84;
+            RHProfileManager *profiles = g_unk0x6c0e84;
             if (profiles == 0)
-                g_unk0x6c0e84 = profiles = new RHCampaignProfiles;
+                g_unk0x6c0e84 = profiles = new RHProfileManager;
             RHActorPCField<void *>(this, 0x5fc) = profiles->m_characters.begin()[1];
             RHActorPCField<void *>(RHActorPCField<void *>(this, 0x5f8), 0x40) = RHActorPCField<void *>(this, 0x5fc);
             name = RHActorPCField<char *>(RHActorPCField<void *>(this, 0x5fc), 8);
@@ -249,6 +268,8 @@ RHUnk0048f280::RHUnk0048f280(void *description)
     RHActorPCField<char>(this, 0x605) = 0;
 }
 
+#include "RHSpriteCore.h"
+
 inline void RHElementActorPC::ApplyProjection(RHBonusProjection *projection)
 {
     if (projection != 0)
@@ -262,7 +283,7 @@ inline void RHElementActorPC::ApplyProjection(RHBonusProjection *projection)
                 // STRING: GAME 0x006ae6cc
                 "DA F\xc4LLT MIR NICHTS MEHR EIN ! Beam-me (%d,%d) map position not lying in projection area screen box !", Info()->X(), Info()->Y());
     }
-    Info()->m_4.FUN_0055fa20(projection);
+    m_50->SetProjection(projection);
 }
 
 // Parked: projection branches, register scheduling and word-mask width differ.
@@ -280,10 +301,10 @@ void RHEngineReinforcementCalls::FUN_00491fd0(const RHbeamMe &beamMe)
     }
     actor->m_actorInfo->m_4.SetPoint(beamMe.m_point);
     ((RHActorPCInfo *)actor->m_50)->Layer(beamMe.m_8);
-    RHBonusGlobalView *global = static_cast<RHBonusGlobalView *>(actor->m_64);
-    actor->m_actorInfo->m_e0 = beamMe.m_a == 0xffff ? global->m_4184 : global->m_4064[beamMe.m_a];
+    RHFastFindGrid *global = actor->m_64;
+    actor->m_actorInfo->m_e0 = beamMe.m_a == 0xffff ? global->m_4184 : global->m_sectors.First()[beamMe.m_a];
     RHBonusProjection *projection;
-    projection = beamMe.m_c == 0xffff ? 0 : static_cast<RHBonusGlobalView *>(actor->m_64)->m_4144[beamMe.m_c];
+    projection = beamMe.m_c == 0xffff ? 0 : static_cast<RHBonusProjection *>(actor->m_64->m_4140.First()[beamMe.m_c]);
     actor->ApplyProjection(projection);
     ((RHActorPCInfo *)actor->m_50)->ByteValue(beamMe.m_e);
     actor->m_actorInfo->m_4.FUN_0055f290();
@@ -331,7 +352,7 @@ char RHElementActorPC::FUN_0048f9a0()
 }
 
 // FUNCTION: GAME 0x0048f9b0
-unsigned short RHElementActorPC::FUN_0048f9b0()
+unsigned short RHElementActorPC::GetFightingAbility()
 {
     return *(unsigned short *)((char *)m_5fc + 0x38);
 }
@@ -349,9 +370,9 @@ unsigned short RHElementActorPC::FUN_0048f9d0()
 }
 
 // FUNCTION: GAME 0x0048f9e0
-char RHElementActorPC::FUN_0048f9e0()
+bool RHElementActorPC::Vf8()
 {
-    return *((char *)m_5fc + 0x35);
+    return *(bool *)((char *)m_5fc + 0x35);
 }
 
 // FUNCTION: GAME 0x0048f9f0
@@ -370,7 +391,7 @@ void EmitRHActorPCSmallMethods(RHElementActorPC *actor)
 {
     actor->FUN_004a16c0(6, *(RHUnk00613e90 *)actor, 0);
     actor->AbortQuickAction(0);
-    actor->SetQuickActionSequence((void *)0, (void *)0, 0, 0);
+    actor->SetQuickActionSequence(0, 0, 0, 0);
     actor->SetQuickActionSequence(0, 0, 0);
     actor->SetQuickActionSequence(0, 0, 0, 0, 0);
     actor->GetTooltipTextForAction(0);
@@ -380,7 +401,7 @@ void EmitRHActorPCSmallMethods(RHElementActorPC *actor)
     actor->FUN_00490450(actor, actor);
     actor->FUN_00490e10((RHElementActorHuman *)actor);
     actor->FUN_004913f0(*(SBGeoBoundingBox2D *)actor, 0.0f);
-    actor->FUN_00493b40(actor, *(SBGeoPoint2D *)actor, 0, 0);
+    actor->RHElementActorPC::CalculateShootingLevel(actor, *(SBGeoPoint2D *)actor, 0, false);
     actor->FUN_00493c10(actor);
     actor->FUN_0049bdf0((RHSequenceElement *)actor);
     actor->FUN_0049d400((RHSequenceElement *)actor);
@@ -390,10 +411,9 @@ void EmitRHActorPCSmallMethods(RHElementActorPC *actor)
     actor->FUN_0048f930();
     actor->FUN_0048f980();
     actor->FUN_0048f9a0();
-    actor->FUN_0048f9b0();
     actor->FUN_0048f9c0();
     actor->FUN_0048f9d0();
-    actor->FUN_0048f9e0();
+    actor->RHElementActorPC::Vf8();
     actor->FUN_0048f9f0();
     actor->FUN_0048fa00();
     actor->FUN_0049c660(0);
@@ -559,8 +579,6 @@ void EmitRHActorPCRecovery(RHElementActorPC *actor)
     actor->FUN_004936f0();
 }
 
-#include "RHSpriteCore.h"
-
 // STUB: GAME 0x004937e0
 bool RHElementActorPC::FUN_004937e0(const SBGeoPoint2D &point, RHElementActorHuman *target, int focus)
 {
@@ -576,19 +594,19 @@ bool RHElementActorPC::FUN_004937e0(const SBGeoPoint2D &point, RHElementActorHum
     case 1:
         if (!RHActorPCField<char>(this, 0x12) || !(char)((RHUnk00493a80 *)this)->FUN_00493a80())
             return false;
-        if (RHActorPCField<int>(m_50, 0x8c) == 14 && target && ((RHScriptBatchCalls *)target)->Unk0049d560(22))
+        if (RHActorPCField<int>(m_50, 0x8c) == 14 && target && ((RHElementActorPC *)target)->HasContextualAction(22))
             return false;
         return RHActorPCField<RHSprite *>(this, 0x50)->FUN_005b9e30((void *)&point, RHActorPCField<void *>(this, 0x54), false);
     case 3:
         if (!RHActorPCField<char>(this, 0x12))
             return false;
-        if (RHActorPCField<int>(m_50, 0x8c) == 14 && ((RHScriptBatchCalls *)target)->Unk0049d560(22) &&
+        if (RHActorPCField<int>(m_50, 0x8c) == 14 && ((RHElementActorPC *)target)->HasContextualAction(22) &&
             RHActorPCField<int>(target, 0x268) == 0)
             return RHActorPCField<RHSprite *>(this, 0x50)->FUN_005b9e30((void *)&point, RHActorPCField<void *>(this, 0x54), false);
         if (((RHElementActorHuman *)this)->FUN_004860b0() &&
             !RHActorPCField<unsigned short>(this, 0x23c) && !RHActorPCField<int>(this, 0x254) &&
             !RHActorPCField<char>(this, 0xa6) &&
-            (((RHScriptBatchCalls *)target)->Unk0049d560(25) || ((RHScriptBatchCalls *)target)->Unk0049d560(26)))
+            (((RHElementActorPC *)target)->HasContextualAction(25) || ((RHElementActorPC *)target)->HasContextualAction(26)))
             return RHActorPCField<RHSprite *>(this, 0x50)->FUN_005b9e30((void *)&point, RHActorPCField<void *>(this, 0x54), false);
         return ((RHElementActorHuman *)this)->FUN_00483160((void *)&point, target, focus);
     case 10:
@@ -688,21 +706,22 @@ void RHElementActorPC::AbortQuickAction(unsigned short action)
     ((RHActorPCVTableCalls *)this)->FUN_92(0, 0, action, -1);
 }
 
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_quickActionStates) == 0x50e)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_quickActionFirst) == 0x514)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_quickActionSecond) == 0x520)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_quickActionKinds) == 0x52c)
+
 // FUNCTION: GAME 0x00490cd0
-bool RHElementActorPC::SetQuickActionSequence(void *first, void *second, unsigned short action, unsigned long id)
+bool RHElementActorPC::SetQuickActionSequence(RHSequence *first, RHSequence *second, unsigned short action, unsigned long id)
 {
-    RHActorPCField<int>(this, 0x52c + action * 4) = 0;
-    RHActorPCSequenceCalls *sequence = RHActorPCField<RHActorPCSequenceCalls *>(this, 0x520 + action * 4);
-    if (sequence)
-        sequence->Destroy(1);
-    RHActorPCField<void *>(this, 0x520 + action * 4) = second;
-    sequence = RHActorPCField<RHActorPCSequenceCalls *>(this, 0x514 + action * 4);
-    if (sequence)
-        sequence->Destroy(1);
-    RHActorPCField<void *>(this, 0x514 + action * 4) = first;
-    RHActorPCField<unsigned short>(this, 0x50e + action * 2) = 0;
+    m_quickActionKinds[action] = 0;
+    delete m_quickActionSecond[action];
+    m_quickActionSecond[action] = second;
+    delete m_quickActionFirst[action];
+    m_quickActionFirst[action] = first;
+    m_quickActionStates[action] = 0;
     ((RHTitbits *)g_unk0x6c10e8)->RemoveQuickActionTitbitsFor(this, action);
-    RHActorPCField<unsigned long>(this, 0x538 + action * 4) = id;
+    m_quickActionIds[action] = id;
     return true;
 }
 
@@ -736,8 +755,8 @@ void *RHElementActorPC::FUN_00490e10(RHElementActorHuman *target)
         return ((RHElementActorHuman *)this)->FUN_004837f0(target);
     if (((RHUnk005d73d0Actor *)this)->FUN_0049f510())
     {
-        if (target && (((RHScriptBatchCalls *)target)->Unk0049d560(25) ||
-                       ((RHScriptBatchCalls *)target)->Unk0049d560(26)))
+        if (target && (((RHElementActorPC *)target)->HasContextualAction(25) ||
+                       ((RHElementActorPC *)target)->HasContextualAction(26)))
         {
             RHUnk0045aaf0 *result = (RHUnk0045aaf0 *)((char *)this + 0x14);
             result->FUN_0045abc0(0x5b, 0, 0);
@@ -751,7 +770,7 @@ void *RHElementActorPC::FUN_00490e10(RHElementActorHuman *target)
     RHUnk0045aaf0 *result = (RHUnk0045aaf0 *)((char *)this + 0x590);
     result->FUN_0045abc0(0x11, 0, 0);
     if (target && RHActorPCField<int>(RHActorPCField<void *>(this, 0x50), 0x8c) == 14 &&
-        ((RHScriptBatchCalls *)target)->Unk0049d560(22))
+        ((RHElementActorPC *)target)->HasContextualAction(22))
     {
         m_92 = 1;
         m_a0 = 0;
@@ -789,9 +808,9 @@ void RHElementActorPC::FUN_004913f0(const SBGeoBoundingBox2D &view, float scale)
 }
 
 // FUNCTION: GAME 0x00493b40
-unsigned short RHElementActorPC::FUN_00493b40(void *target, const SBGeoPoint2D &point, int, int)
+unsigned short RHElementActorPC::CalculateShootingLevel(RHElement *target, const SBGeoPoint2D &point, unsigned short, bool)
 {
-    RHUnk005fc400 direction(RHActorPCField<SBGeoPoint2D>(RHActorPCField<void *>(this, 0x50), 0x24),
+    SBGeoVector2D direction(RHActorPCField<SBGeoPoint2D>(RHActorPCField<void *>(this, 0x50), 0x24),
         target == 0 ? point : RHActorPCField<SBGeoPoint2D>(RHActorPCField<void *>(target, 0x50), 0x24));
     float distance = ((RHUnk005fc3b0 *)&direction)->Unk005fc6a0(1.0f);
     double factor = distance / RHActorPCField<RHBow *>(this, 0x258)->FUN_00450070(1);
@@ -1094,7 +1113,7 @@ bool RHElementActorPC::FUN_0049bdf0(RHSequenceElement *element)
         }
         if (RHActorPCField<RHSequenceInteractionCalls *>(this, 0x130) &&
             !(unsigned char)RHActorPCField<RHSequenceInteractionCalls *>(this, 0x130)->FUN_00585f70())
-            ((RHUnk0046bcb0 *)this)->Unk(7);
+            FUN_0046bcb0(7);
         break;
     case 0x51:
         ((RHActorTranslationSequenceCalls *)element)->V0c(0, true);
@@ -1118,92 +1137,6 @@ bool RHElementActorPC::FUN_0049bdf0(RHSequenceElement *element)
     }
     return ((RHElementActorCivilian *)this)->FUN_00475810((RHElementActorCivilian *)element);
 }
-
-struct RHPCSpeechValue
-{
-    unsigned short action;
-    unsigned short time;
-};
-
-struct RHPCSpeechNode
-{
-    RHPCSpeechNode *next;
-    RHPCSpeechNode *previous;
-    unsigned short action;
-    unsigned short time;
-};
-
-struct RHUnk005c9010Iterator;
-void FUN_005c9010(RHUnk005c9010Iterator &, int, std::bidirectional_iterator_tag);
-
-class RHPCSpeechList
-{
-public:
-    void Advance(int distance)
-    {
-        while (distance > 0) { current = current->next; --distance; }
-        while (distance < 0) { current = current->previous; ++distance; }
-    }
-    void AdvanceCall(int distance)
-    {
-        std::bidirectional_iterator_tag category;
-        FUN_005c9010(*(RHUnk005c9010Iterator *)&current, distance, category);
-    }
-    void Seek(int index)
-    {
-        if (dirty)
-        {
-            if (index <= (count + 1) / 2)
-            {
-                current = head->next;
-                AdvanceCall(index);
-            }
-            else
-            {
-                current = head;
-                AdvanceCall(index - count);
-            }
-            dirty = false;
-            position = index;
-        }
-        else if (index != position)
-        {
-            if (index < position)
-            {
-                if (index < (position + 1) / 2)
-                {
-                    current = head->next;
-                    AdvanceCall(index);
-                }
-                else
-                    AdvanceCall(index - position);
-            }
-            else if (index < (position + count) / 2)
-                Advance(index - position);
-            else
-            {
-                current = head;
-                Advance(index - count);
-            }
-            position = index;
-        }
-    }
-    void Erase()
-    {
-        RHPCSpeechNode *node = current;
-        node->previous->next = node->next;
-        node->next->previous = node->previous;
-        operator delete(node);
-        --count;
-        dirty = true;
-    }
-    unsigned allocator;
-    RHPCSpeechNode *head;
-    int count;
-    RHPCSpeechNode *current;
-    bool dirty;
-    int position;
-};
 
 DECOMP_SIZE_ASSERT(RHPCSpeechValue, 4)
 DECOMP_SIZE_ASSERT(RHPCSpeechNode, 12)
@@ -1749,11 +1682,7 @@ void RHElementActorPC::FUN_0049e8f0(int value)
 }
 
 
-class RHMalignityGridCalls
-{
-public:
-    bool FUN_004f5e50(SBGeoBoundingBox2D &box, const SBGeoPoint2D &other, unsigned short layer);
-};
+#include "RHFastFindGridCore.h"
 
 #include "RHActorPositionCalls.h"
 
@@ -1762,9 +1691,8 @@ void RHPCCombatCalls::FUN_0049bb20(int action, int flag)
 {
     RHElementActorPC *actor = (RHElementActorPC *)this;
     SBGeoPoint2D point;
-    RHBonusProjection *projection = RHActorPCField<RHBonusProjection *>(actor->m_50, 0xec);
-    ((RHActorPCInfo *)RHActorPCField<RHElementActorPC *>(this, 0x5cc)->m_50)->Position().FUN_0055fa20(
-        projection);
+    RHUnk005a3450 *projection = static_cast<RHUnk005a3450 *>(actor->m_50->m_e8);
+    actor->m_5cc->m_50->SetProjection(projection);
     RHActorPCField<RHElementActorPC *>(this, 0x5cc)->m_50->SetLayer(actor->m_50->m_da);
     RHActorPCField<RHElementActorPC *>(this, 0x5cc)->m_50->SetArea(actor->m_50->m_dc);
     if ((unsigned char)flag)
@@ -1777,7 +1705,7 @@ void RHPCCombatCalls::FUN_0049bb20(int action, int flag)
     {
         SBGeoBoundingBox2D bounds(*(SBGeoBoundingBox2D *)((RHPositionInterface *)&RHActorPCField<RHElementActorPC *>(this, 0x5cc)->m_actorInfo->m_4)->Unk0055fa10(3));
         bounds.Translate(SBGeoVector2D((const SBGeoVector2D &)((const RHElement *)this)->FUN_00462920()));
-        if (((RHMalignityGridCalls *)g_unk0x6c0a9c)->FUN_004f5e50(bounds,
+        if (g_unk0x6c0a9c->FUN_004f5e50(bounds,
                 actor->m_actorInfo->m_4.m_20, RHActorPCField<unsigned short>(actor->m_50, 0xde)))
             point = bounds.FUN_00608f40();
         else
@@ -1788,8 +1716,8 @@ void RHPCCombatCalls::FUN_0049bb20(int action, int flag)
         RHActorPCField<RHElementActorPC *>(this, 0x5cc)->m_50->SetValidity(7);
     }
     RHActorPCField<RHElementActorPC *>(this, 0x5cc)->m_50->SetHeadingInstantly((actor->m_50->m_d4 + action) & 15);
-    ((RHScriptBatchCalls *)RHActorPCField<void *>(this, 0x5cc))->Unk0046bcf0(RHActorPCField<int>(this, 0x5d0), 0);
-    ((RHScriptBatchCalls *)this)->Unk0046bcf0(1, 0);
+    actor->m_5cc->Unk0046bcf0(RHActorPCField<int>(this, 0x5d0), 0);
+    actor->Unk0046bcf0(1, 0);
     ((RHScriptBatchCalls *)RHActorPCField<void *>(this, 0x5cc))->Unk00464630();
     unsigned char flags = RHActorPCField<unsigned>(actor->m_actorInfo->m_e0, 0x30) >> 13;
     if (flags & 1)
@@ -1818,7 +1746,7 @@ bool RHElementActorPC::FUN_0049eab0(SBGeoPoint2D &result)
             RHActorPCField<int>(profile, 0x88)));
     bounds.Translate(SBGeoVector2D((const SBGeoVector2D &)SBGeoPoint2D(origin.x, origin.y)));
     unsigned short layer = RHActorPCField<unsigned short>(m_50, 0xde);
-    bool successful = ((RHMalignityGridCalls *)g_unk0x6c0a9c)->FUN_004f5e50(bounds,
+    bool successful = g_unk0x6c0a9c->FUN_004f5e50(bounds,
         SBGeoPoint2D(origin.x, origin.y), layer) == true;
     if (successful)
     {
@@ -1857,12 +1785,7 @@ void RHElementActorPC::FUN_0049ec50(unsigned action, unsigned short amount)
     }
 }
 
-class RHElementApple
-{
-public:
-    RHElementApple(RHElementActorHuman *actor);
-    char m_data[0x15c];
-};
+#include "RHElementApple.h"
 
 #include "RHElementObjectTypeBits.h"
 
@@ -1886,7 +1809,7 @@ void RHElementActorPC::FUN_0049ece0(const void *target)
     RHElementApple *apple = new RHElementApple((RHElementActorHuman *)this);
     ((RHUnk004a6310 *)apple)->FUN_004a6310(1);
     ((RHActorPCVTableCalls *)apple)->FUN_28(1);
-    *(RHProjectileVector *)&direction = ((RHProjectileThrowCalls *)apple)->FUN_004b4260(*(RHProjectileVector *)&direction, 15.0f, 0.8f, 0, RHActorPCObjectType(target) == 4 ? target : 0);
+    *(RHProjectileVector *)&direction = apple->ComputeInitialThrowVelocity(*(RHProjectileVector *)&direction, 15.0f, 0.8f, 0, RHActorPCObjectType(target) == 4 ? target : 0);
     ((RHActorPCVTableCalls *)apple)->FUN_34(origin, direction);
     ((RHActorPCVTableCalls *)apple)->FUN_10();
     void *sprite = RHActorPCField<void *>(this, 0x50);
@@ -1917,7 +1840,7 @@ void RHElementActorPC::FUN_0049eeb0(const void *target)
     RHElementStone *projectile = new RHElementStone(this);
     projectile->FUN_004ba900(1);
     ((RHActorPCVTableCalls *)projectile)->FUN_28(1);
-    *(RHProjectileVector *)&direction = ((RHProjectileThrowCalls *)projectile)->FUN_004b4260(*(RHProjectileVector *)&direction, 0.001f, 0.1f, 1, RHActorPCObjectType(target) == 4 ? target : 0);
+    *(RHProjectileVector *)&direction = projectile->ComputeInitialThrowVelocity(*(RHProjectileVector *)&direction, 0.001f, 0.1f, 1, RHActorPCObjectType(target) == 4 ? target : 0);
     ((RHActorPCVTableCalls *)projectile)->FUN_34(origin, direction);
     ((RHActorPCVTableCalls *)projectile)->FUN_10();
     void *sprite = RHActorPCField<void *>(this, 0x50);
@@ -1931,12 +1854,7 @@ void RHElementActorPC::FUN_0049eeb0(const void *target)
     ((RHActorPCVTableCalls *)this)->FUN_56(5, 1, 1);
 }
 
-class RHElementPurse
-{
-public:
-    RHElementPurse(void *victim);
-    char m_data[0x16c];
-};
+#include "RHElementPurse.h"
 
 // FUNCTION: GAME 0x0049f080
 void RHElementActorPC::FUN_0049f080(const RHUnk00613e90 &point)
@@ -1949,7 +1867,7 @@ void RHElementActorPC::FUN_0049f080(const RHUnk00613e90 &point)
     ((RHUnk004b91a0 *)projectile)->FUN_004b91a0(1);
     ((RHActorPCVTableCalls *)projectile)->FUN_28(1);
     RHActorPCField<unsigned short>(projectile, 0x168) = 5;
-    *(RHProjectileVector *)&direction = ((RHProjectileThrowCalls *)projectile)->FUN_004b4260(*(RHProjectileVector *)&direction, 15.0f, 0.2f, 0, 0);
+    *(RHProjectileVector *)&direction = projectile->ComputeInitialThrowVelocity(*(RHProjectileVector *)&direction, 15.0f, 0.2f, 0, 0);
     ((RHActorPCVTableCalls *)projectile)->FUN_34(origin, direction);
     ((RHActorPCVTableCalls *)projectile)->FUN_10();
     void *sprite = RHActorPCField<void *>(this, 0x50);
@@ -1964,12 +1882,7 @@ void RHElementActorPC::FUN_0049f080(const RHUnk00613e90 &point)
     ((RHUnk00450b60 *)g_unk0x6c07fc)->Unk(1, -50);
 }
 
-class RHUnk004be050
-{
-public:
-    RHUnk004be050();
-    char m_data[0x160];
-};
+#include "RHElementWaspNest.h"
 
 // FUNCTION: GAME 0x0049f210
 void RHElementActorPC::FUN_0049f210(const RHUnk00613e90 &point)
@@ -1978,10 +1891,10 @@ void RHElementActorPC::FUN_0049f210(const RHUnk00613e90 &point)
     RHUnk00613e90 direction;
     FUN_00479430(origin, -666.0f);
     direction = RHUnk00613e90(origin, point);
-    RHUnk004be050 *projectile = new RHUnk004be050;
+    RHElementWaspNest *projectile = new RHElementWaspNest;
     ((RHUnk004be080 *)projectile)->FUN_004be080(1);
     ((RHActorPCVTableCalls *)projectile)->FUN_28(1);
-    *(RHProjectileVector *)&direction = ((RHProjectileThrowCalls *)projectile)->FUN_004b4260(*(RHProjectileVector *)&direction, 50.0f, 0.5f, 0, 0);
+    *(RHProjectileVector *)&direction = projectile->ComputeInitialThrowVelocity(*(RHProjectileVector *)&direction, 50.0f, 0.5f, 0, 0);
     ((RHActorPCVTableCalls *)projectile)->FUN_34(origin, direction);
     ((RHActorPCVTableCalls *)projectile)->FUN_10();
     void *sprite = RHActorPCField<void *>(this, 0x50);
@@ -1995,13 +1908,7 @@ void RHElementActorPC::FUN_0049f210(const RHUnk00613e90 &point)
     ((RHActorPCVTableCalls *)this)->FUN_56(0x13, 1, 1);
 }
 
-class RHElementNet
-{
-public:
-    RHElementNet(void *victim);
-    void FUN_004b1730();
-    char m_data[0x1c8];
-};
+#include "RHElementNet.h"
 
 // FUNCTION: GAME 0x0049f380
 void RHElementActorPC::FUN_0049f380(const RHUnk00613e90 &point)
@@ -2013,7 +1920,7 @@ void RHElementActorPC::FUN_0049f380(const RHUnk00613e90 &point)
     RHElementNet *projectile = new RHElementNet(0);
     ((RHUnk004b0980 *)projectile)->FUN_004b0980(1);
     ((RHActorPCVTableCalls *)projectile)->FUN_28(1);
-    *(RHProjectileVector *)&direction = ((RHProjectileThrowCalls *)projectile)->FUN_004b4260(*(RHProjectileVector *)&direction, 30.0f, 0.6f, 0, 0);
+    *(RHProjectileVector *)&direction = projectile->ComputeInitialThrowVelocity(*(RHProjectileVector *)&direction, 30.0f, 0.6f, 0, 0);
     ((RHActorPCVTableCalls *)projectile)->FUN_34(origin, direction);
     projectile->FUN_004b1730();
     ((RHActorPCVTableCalls *)projectile)->FUN_10();
@@ -2224,7 +2131,6 @@ void RHElementActorPC::FUN_0049fcd0()
 }
 
 class RHElementActor;
-#include "RHUnk0046bd20.h"
 
 #include "RHSectorActorList.h"
 
@@ -2246,10 +2152,10 @@ void RHElementActorPC::FUN_0049fe20()
         listed = RHActorPCField<void *>(g_pEngine, 0x4a00) != 0;
     if (listed == true)
         return;
-    int state = ((RHUnk0046bd20 *)this)->FUN_0046bd20();
+    int state = FUN_0046bd20();
     if (state >= 0x3b && state <= 0x43)
         return;
-    int action = ((RHPCCombatCalls *)this)->FUN_00485240(1);
+    int action = FUN_00485240(true);
     void *element;
     if (action == 0x34)
         element = new RHUnk00584d60(1, 0x34, this);
@@ -2643,10 +2549,10 @@ void RHElementActorPC::FUN_004a0d10(float x, float y, void *area, unsigned short
 // STUB: GAME 0x004a0f10
 RHElementActorPC *RHElementActorPC::CreatePCFromMissionStream(SBFile &file)
 {
-    RHCampaignProfiles *profiles = g_unk0x6c0e84;
+    RHProfileManager *profiles = g_unk0x6c0e84;
     if (profiles == 0)
     {
-        profiles = new RHCampaignProfiles;
+        profiles = new RHProfileManager;
         g_unk0x6c0e84 = profiles;
     }
     RHBonusGlobalView *global = (RHBonusGlobalView *)g_unk0x6c0a9c;
@@ -2712,7 +2618,7 @@ RHElementActorPC *RHElementActorPC::CreatePCFromMissionStream(SBFile &file)
                 // STRING: GAME 0x006ae7d8
                 "Warning ! PC (%d,%d) map position not lying in projection area screen box !", actor->m_actorInfo->X(), actor->m_actorInfo->Y());
     }
-    actor->m_actorInfo->m_4.FUN_0055fa20(projection);
+    actor->m_50->SetProjection(projection);
     ((RHActorPCInfo *)actor->m_50)->Value(value);
     actor->m_actorInfo->m_4.FUN_0055f290();
     actor->m_actorInfo->FUN_005bd560(0, true);
@@ -2751,27 +2657,27 @@ void RHElementActorPC::InitializeAction(int action)
     switch (action)
     {
     case 0:
-        ((RHScriptBatchCalls *)this)->Unk0046bcf0(1, 1);
+        Unk0046bcf0(1, 1);
         break;
     case 3:
     case 270:
-        ((RHScriptBatchCalls *)this)->Unk0046bcf0(1, 0);
+        Unk0046bcf0(1, 0);
         break;
     case 14:
-        ((RHScriptBatchCalls *)this)->Unk0046bcf0(10, 0);
+        Unk0046bcf0(10, 0);
         break;
     case 45:
-        ((RHScriptBatchCalls *)this)->Unk0046bcf0(13, 0);
+        Unk0046bcf0(13, 0);
         break;
     case 47:
-        ((RHScriptBatchCalls *)this)->Unk0046bcf0(12, 0);
+        Unk0046bcf0(12, 0);
         break;
     case 48:
-        ((RHScriptBatchCalls *)this)->Unk0046bcf0(3, 0);
+        Unk0046bcf0(3, 0);
         break;
     case 134:
         {
-            ((RHScriptBatchCalls *)this)->Unk0046bcf0(21, 0);
+            Unk0046bcf0(21, 0);
             RHUnk00613e90 *position = (RHUnk00613e90 *)storage.first;
             position->RHUnk00613e90::RHUnk00613e90();
             ((RHTitbits *)g_unk0x6c10e8)->AddTitbit(*position, 0, (RHtitbitKind)15, (RHElement *)this, 0, 0, false, -1);
@@ -2779,24 +2685,24 @@ void RHElementActorPC::InitializeAction(int action)
         break;
     case 136:
         {
-            ((RHScriptBatchCalls *)this)->Unk0046bcf0(22, 0);
+            Unk0046bcf0(22, 0);
             RHUnk00613e90 *position = (RHUnk00613e90 *)storage.second;
             position->RHUnk00613e90::RHUnk00613e90();
             ((RHTitbits *)g_unk0x6c10e8)->AddTitbit(*position, 0, (RHtitbitKind)15, (RHElement *)this, 0, 0, false, -1);
         }
         break;
     case 159:
-        ((RHScriptBatchCalls *)this)->Unk0046bcf0(8, 0);
+        Unk0046bcf0(8, 0);
         break;
     case 162:
-        ((RHScriptBatchCalls *)this)->Unk0046bcf0(6, 0);
+        Unk0046bcf0(6, 0);
         break;
     case 219:
-        ((RHScriptBatchCalls *)this)->Unk0046bcf0(18, 0);
+        Unk0046bcf0(18, 0);
         break;
     default:
         SBAssert(0, g_actorPCFile, 0x276d, g_unknownInitialAction, action);
-        ((RHScriptBatchCalls *)this)->Unk0046bcf0(1, 0);
+        Unk0046bcf0(1, 0);
         break;
     }
 }
@@ -2935,6 +2841,9 @@ void RHElementActorPC::FUN_004a1900(unsigned short action)
         ((RHSequenceElementCalls *)RHPCFirstQuickAction(*(RHUnk0046eb30 *)((char *)sequence + 8)))->FUN_00585c80();
 }
 
+// SYNTHETIC: GAME 0x004a1b30
+// ??_ERHElementActorPC@@WBAE@AEPAXI@Z
+
 // FUNCTION: GAME 0x0050efb0
 void RHActorPCEngineCalls::FUN_0050efb0(void *value)
 {
@@ -2953,76 +2862,19 @@ RHUnk00549250::~RHUnk00549250()
 }
 
 // FUNCTION: GAME 0x0055fa10
-void *RHPositionInterface::Unk0055fa10(int value)
+SBGeoBoundingBox2D *RHPositionInterface::Unk0055fa10(int value)
 {
-    return (char *)this + 0x94;
+    return &m_94;
 }
 
-// FUNCTION: GAME 0x0055fa20
-void RHBonusInfoBase::FUN_0055fa20(RHBonusProjection *projection)
+// FUNCTION: GAME 0x00560450
+const SBGeoBoundingBox2D &RHPositionInterface::GetMoveBoxMap() const
 {
-    RHActorPCField<RHBonusProjection *>(this, 0xe8) = projection;
-    if (projection)
-    {
-        RHActorPCField<void *>(this, 0xec) = (char *)projection + 0xa8;
-        m_4 &= ~1;
-        RHActorPCField<unsigned>(this, 8) &= ~2;
-    }
-    else
-    {
-        unsigned flags = m_4;
-        RHActorPCField<void *>(this, 0xec) = 0;
-        m_4 = flags & ~1;
-        RHActorPCField<unsigned>(this, 8) &= ~2;
-    }
+    return m_c0;
 }
 
 // GLOBAL: GAME 0x006774cc
 float g_unk0x006774cc = 0.001f;
-
-// FUNCTION: GAME 0x005644c0
-RHCampaignProfiles::RHCampaignProfiles()
-{
-    char listAllocator;
-    RHActorPCField<char>(this, 4) = listAllocator;
-    RHActorPCProfileNode *head = new RHActorPCProfileNode;
-    head->next = head;
-    head->previous = head;
-    RHActorPCField<RHActorPCProfileNode *>(this, 8) = head;
-    RHActorPCField<int>(this, 0xc) = 0;
-    char firstAllocator;
-    RHActorPCField<char>(this, 0x10) = firstAllocator;
-    RHActorPCField<int>(this, 0x14) = 0;
-    RHActorPCField<int>(this, 0x18) = 0;
-    RHActorPCField<int>(this, 0x1c) = 0;
-    char secondAllocator;
-    RHActorPCField<char>(this, 0x20) = secondAllocator;
-    RHActorPCField<int>(this, 0x24) = 0;
-    RHActorPCField<int>(this, 0x28) = 0;
-    RHActorPCField<int>(this, 0x2c) = 0;
-    char thirdAllocator;
-    RHActorPCField<char>(this, 0x30) = thirdAllocator;
-    RHActorPCField<int>(this, 0x34) = 0;
-    RHActorPCField<int>(this, 0x38) = 0;
-    RHActorPCField<int>(this, 0x3c) = 0;
-    char fourthAllocator;
-    RHActorPCField<char>(this, 0x40) = fourthAllocator;
-    RHActorPCField<int>(this, 0x44) = 0;
-    RHActorPCField<int>(this, 0x48) = 0;
-    RHActorPCField<int>(this, 0x4c) = 0;
-    char fifthAllocator;
-    RHActorPCField<char>(this, 0x50) = fifthAllocator;
-    RHActorPCField<int>(this, 0x54) = 0;
-    RHActorPCField<int>(this, 0x58) = 0;
-    RHActorPCField<int>(this, 0x5c) = 0;
-    char sixthAllocator;
-    RHActorPCField<char>(this, 0x60) = sixthAllocator;
-    RHActorPCField<int>(this, 0x64) = 0;
-    RHActorPCField<int>(this, 0x68) = 0;
-    RHActorPCField<int>(this, 0x6c) = 0;
-    RHActorPCField<unsigned>(this, 0) = 0x679be0;
-    g_unk0x6c0e84 = this;
-}
 
 // FUNCTION: GAME 0x005bd560
 void RHBonusInfo::FUN_005bd560(void *value, bool flag)

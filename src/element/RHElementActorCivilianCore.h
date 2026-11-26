@@ -9,24 +9,34 @@ struct RHSoldierSequenceElement;
 struct RHCivilianProfileView;
 
 #include "RHElementActorNPC.h"
+#include "RHArtificialBonhomie.h"
 
-// SIZE 0x70c
-class RHElementActorCivilian : public RHElementActorNPC
+// VTABLE: GAME 0x00677824 RHElementActorHuman
+// VTABLE: GAME 0x00677820 SBSimpleVirtualMachine
+// VTABLE: GAME 0x0067781c RHScript
+// VTABLE: GAME 0x006777d8 RHArtificialIntelligence
+// SIZE 0xa9c
+class RHElementActorCivilian : public RHElementActorNPC, public RHArtificialBonhomie
 {
 public:
+    virtual ~RHElementActorCivilian();
     virtual bool Serialize(SBFile &file);
+    virtual bool V08(SBFile &file) { return RHElementActorNPC::V08(file); }
+    virtual int V0c(SBFile &file) { return RHElementActorNPC::V0c(file); }
+    virtual void V10(int first, int second) { RHElementActorNPC::V10(first, second); }
+    virtual void V30(void *target, bool flag) { RHElementActorNPC::V30(target, flag); }
+    virtual void V38(bool enabled) { RHElementActorNPC::V38(enabled); }
     void Translate(RHSequenceElement *element, RHcommand command);
     void GetTransitionFlags(RHSequenceElement *element, unsigned long &first, unsigned long &second, unsigned long &third);
     int FUN_00470390(class RHOrder *order);
     bool FUN_00470ca0();
     bool FUN_00470cc0();
     bool FUN_00470ce0();
-    unsigned short FUN_00470180();
     void FUN_00470190(unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned);
     char FUN_004701a0();
     void FUN_004701c0(int remark, unsigned flags);
     int FUN_004701f0();
-    int FUN_00470460();
+    virtual int DetectionCamp();
     bool FUN_00470310();
     void FUN_00470a10(SBFile &file);
     void FUN_00470480(SBFile &file);
@@ -43,7 +53,8 @@ public:
     void Emit(SBFile &file);
 
 private:
-    undefined4 m_unk704;
+    std::vector<unsigned short> *m_layers;
+    int m_704;
     RHCivilianProfileView *m_708;
 };
 

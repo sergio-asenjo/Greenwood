@@ -37,7 +37,6 @@
 #include "RHCampaignProfiles.h"
 #include "RHSpriteCore.h"
 #include "RHMalignityActorCalls.h"
-#include "RHMalignityOwnerCalls.h"
 #include "RHMalignityAlertCalls.h"
 #include "RHMalignityStimulus.h"
 #include "RHMalignityPosition.h"
@@ -54,8 +53,8 @@
 #include "RHHumanSequenceElement.h"
 #include "RHArtificialIntelligenceCore.h"
 
-DECOMP_SIZE_ASSERT(RHElementActorNPC, 0x704)
-DECOMP_SIZE_ASSERT(RHElementActorSoldier, 0xa40)
+DECOMP_SIZE_ASSERT(RHElementActorNPC, 0xa78)
+DECOMP_SIZE_ASSERT(RHElementActorSoldier, 0xdd0)
 DECOMP_SIZE_ASSERT(RHOrder, 0x3c)
 DECOMP_SIZE_ASSERT(RHMalignityStimulus, 0x2c)
 
@@ -64,7 +63,6 @@ class RHUnk00452030;
 extern RHEngine *g_pEngine;
 extern RHUnk00452030 *g_unk0x6c07fc;
 extern SBDrawManager *g_unk0x6c11d0;
-extern RHCampaignProfiles *g_unk0x6c0e84;
 extern RHElementActor *g_unk0x6c100c;
 extern char g_unk0x6c0691;
 bool FUN_005e0c90(SBFile &file, std::string &value);
@@ -75,9 +73,9 @@ bool FUN_005e0c90(SBFile &file, std::string &value);
 #define RHSOLDIER_AT(type, object, offset) (*(type *)((char *)(object) + (offset)))
 
 // FUNCTION: GAME 0x004a1cc0
-unsigned short RHElementActorSoldier::FUN_004a1cc0()
+unsigned short RHElementActorSoldier::GetFightingAbility()
 {
-    return ((RHMalignityOwnerCalls *)((char *)this + 0x6e8))->FUN_00438710(RHSOLDIER_PROFILE(unsigned short, 0x3e), 0.5f, 2.0f, 100);
+    return FUN_00438710(RHSOLDIER_PROFILE(unsigned short, 0x3e), 0.5f, 2.0f, 100);
 }
 
 // FUNCTION: GAME 0x004a1cf0
@@ -89,11 +87,11 @@ unsigned short RHElementActorSoldier::FUN_004a1cf0()
 // FUNCTION: GAME 0x004a1d00
 unsigned short RHElementActorSoldier::FUN_004a1d00()
 {
-    return ((RHMalignityOwnerCalls *)((char *)this + 0x6e8))->FUN_00438710(RHSOLDIER_PROFILE(unsigned short, 0x30), 0.5f, 1.5f, 10000);
+    return FUN_00438710(RHSOLDIER_PROFILE(unsigned short, 0x30), 0.5f, 1.5f, 10000);
 }
 
 // FUNCTION: GAME 0x004a1d30
-bool RHElementActorSoldier::FUN_004a1d30()
+bool RHElementActorSoldier::IsInLineFormation()
 {
     return RHSOLDIER_FIELD(void *, 0xa24) || RHSOLDIER_FIELD(void *, 0xa28);
 }
@@ -140,6 +138,14 @@ int RHElementActorSoldier::FUN_004a1db0()
     return RHSOLDIER_PROFILE(int, 0x44);
 }
 
+// SYNTHETIC: GAME 0x004a1dc0
+// RHElementActorSoldier::`scalar deleting destructor'
+
+// FUNCTION: GAME 0x004a1df0
+RHElementActorSoldier::~RHElementActorSoldier()
+{
+}
+
 // STUB: GAME 0x004a1e90
 void RHElementActorSoldier::InitializeFromMissionStream(SBFile &file)
 {
@@ -176,13 +182,13 @@ void RHElementActorSoldier::InitializeFromMissionStream(SBFile &file)
     file.Access(RHSOLDIER_VBASE + 8, 2);
     file.Access(RHSOLDIER_VBASE + 0xa, 2);
     if (!g_unk0x6c0e84)
-        g_unk0x6c0e84 = new RHCampaignProfiles;
+        g_unk0x6c0e84 = new RHProfileManager;
     void **profiles = RHSOLDIER_AT(void **, g_unk0x6c0e84, 0x24);
     RHSOLDIER_FIELD(void *, 0xa1c) = profiles[profileIndex];
     SetOutlineColors();
     ((RHElementActorHuman *)this)->FUN_0047ab00(RHSOLDIER_PROFILE(int, 0x48) - 1, RHSOLDIER_PROFILE(int, 0x4c) - 1);
     ((RHSoldierActorCalls *)this)->Vc4(RHSOLDIER_PROFILE(unsigned short, 0x30));
-    RHSOLDIER_FIELD(RHHumanStatus *, 0x1c4) = new RHHumanStatus(*RHSOLDIER_FIELD(RHSoldierProfile *, 0xa1c));
+    m_status = new RHHumanStatus(*RHSOLDIER_FIELD(RHSoldierProfile *, 0xa1c));
     char spriteMode = RHSOLDIER_AT(char, g_pEngine, 0x4aa8);
     RHSOLDIER_FIELD(RHSprite *, 0x50)->FUN_005bd050(
         !spriteMode,
@@ -225,7 +231,7 @@ void RHElementActorSoldier::InitializeFromMissionStream(SBFile &file)
                 RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->X(),
                 RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->Y());
     }
-    ((RHBonusInfoBase *)(RHSOLDIER_FIELD(char *, 0x50) + 4))->FUN_0055fa20(projection);
+    RHElement::m_50->SetProjection(projection);
     RHSOLDIER_FIELD(RHSprite *, 0x50)->m_f8 = identifier;
     ((RHBonusInfoBase *)(RHSOLDIER_FIELD(char *, 0x50) + 4))->FUN_0055f290();
     RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->FUN_005bd560(0, true);
@@ -612,10 +618,10 @@ inline void *RHElementActorSoldier::InteractionSequence(RHSoldierActorCalls *tar
     }
     RHUnk0045aaf0 *sequence = (RHUnk0045aaf0 *)((char *)this + 0x14);
     sequence->FUN_0045abc0(0x40, 0, 0);
-    m_a0 = 0;
+    RHElement::m_a0 = 0;
     m_92 = 1;
     RHSOLDIER_FIELD(char, 0x6e5) = 1;
-    m_a4 = 2;
+    RHElement::m_a4 = 2;
     return sequence;
 }
 
@@ -821,13 +827,13 @@ bool RHElementActorSoldier::FUN_004a5670()
 }
 
 // FUNCTION: GAME 0x004a5680
-bool RHElementActorSoldier::FUN_004a5680()
+bool RHElementActorSoldier::Vf4() const
 {
     return RHSOLDIER_PROFILE(RHSoldierProfileFlags, 0x5c).m_bit1;
 }
 
 // FUNCTION: GAME 0x004a5690
-bool RHElementActorSoldier::FUN_004a5690()
+bool RHElementActorSoldier::Vf8()
 {
     return RHSOLDIER_PROFILE(RHSoldierProfileFlags, 0x5c).m_bit3;
 }
@@ -883,7 +889,7 @@ void RHElementActorSoldier::SetAppleSmell(bool enabled)
     if (enabled) {
         if (m_unkA3c == 0) {
             RHUnk00613e90 position;
-            ((RHSoldierHumanCalls *)this)->FUN_00478e50(position);
+            FUN_00478e50(position);
             ((RHTitbits *)g_unk0x6c10e8)->AddTitbit(position,
                 *(unsigned short *)(RHSOLDIER_FIELD(char *, 0x50) + 0xde),
                 (RHtitbitKind)13, (RHElement *)this, 3, 0, false, -1);
@@ -974,9 +980,9 @@ unsigned short RHElementActorSoldier::FUN_004a5b90()
 unsigned short RHElementActorSoldier::FUN_004a5ba0()
 {
     if (!*(unsigned char *)(RHSOLDIER_VBASE + 0x24))
-        return ((RHMalignityOwnerCalls *)((char *)this + 0x6e8))->FUN_00438710(
+        return FUN_00438710(
             RHSOLDIER_PROFILE(unsigned short, 0x3c), 0.5f, 2.0f, 100);
-    return ((RHMalignityOwnerCalls *)((char *)this + 0x6e8))->FUN_00438710(
+    return FUN_00438710(
         RHSOLDIER_PROFILE(unsigned short, 0x3c), 0.5f, 2.0f, 100) *
         (1.0f - *(unsigned char *)(RHSOLDIER_VBASE + 0x24) * 0.01f);
 }
@@ -999,7 +1005,7 @@ void RHElementActorSoldier::SetOutlineColors()
 }
 
 // FUNCTION: GAME 0x004a5d30
-int RHElementActorSoldier::FUN_004a5d30()
+int RHElementActorSoldier::DetectionCamp()
 {
     return RHSOLDIER_PROFILE(RHSoldierProfileFlags, 0x5c).m_bit0 == 1;
 }
@@ -1024,6 +1030,12 @@ void RHSoldierStimulusCalls::FUN_004a5dc0(unsigned type, const RHSoldierDoorPayl
     stimulus.m_type = 8;
     V24(&stimulus);
 }
+
+// SYNTHETIC: GAME 0x004a5e60
+// ??_ERHElementActorSoldier@@WBAE@AEPAXI@Z
+
+// SYNTHETIC: GAME 0x004a5ef0
+// ??_ERHElementActorSoldier@@$4PPPPPPPM@KEE@AEPAXI@Z
 
 // FUNCTION: GAME 0x004a64a0
 void RHSoldierStimulusCalls::FUN_004a64a0(unsigned type, const RHMalignityPosition &position)

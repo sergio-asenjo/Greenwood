@@ -1,19 +1,20 @@
 #include "SBNullstr.h"
 #include "RHElementActorNPC_calls.h"
 #include "RHMalignityActorCalls.h"
-#include "RHMalignityOwnerCalls.h"
 #include "RHElementActorHumanCore.h"
 #include "RHShadowPolygon.h"
 #include "RHSectorCore.h"
 #include "RHElementObject.h"
 #include "RHFastFindGridCore.h"
+#include "RHEngine.h"
+#include "RHElementActorSoldierCore.h"
 
 DECOMP_SIZE_ASSERT(RHNPCDetectableRecord, 0x14)
 DECOMP_SIZE_ASSERT(RHNPCDetectableNode, 0x1c)
 DECOMP_SIZE_ASSERT(RHNPCDetectableStorage, 0x18)
 DECOMP_SIZE_ASSERT(RHNPCDetectableList, 0x34)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_detectables) == 0x504)
-DECOMP_SIZE_ASSERT(RHElementActorNPC, 0x704)
+DECOMP_SIZE_ASSERT(RHElementActorNPC, 0xa78)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_4cc) == 0x4cc)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_detectableStrength) == 0x63c)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_654) == 0x654)
@@ -43,6 +44,36 @@ DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_showSightRadius) == 0x4b3c)
         SBAssert(1, "P:\\Robin Hood\\RHelementactornpc.cpp", line, "Serialization failed"); \
         return false; \
     }
+
+// SYNTHETIC: GAME 0x004867a0
+// RHElementActorNPC::`scalar deleting destructor'
+
+// FUNCTION: GAME 0x00486840
+RHElementActorNPC::~RHElementActorNPC()
+{
+}
+
+bool RHElementActorNPC::V08(SBFile &)
+{
+    return false;
+}
+
+int RHElementActorNPC::V0c(SBFile &)
+{
+    return 0;
+}
+
+void RHElementActorNPC::V10(int, int)
+{
+}
+
+void RHElementActorNPC::V30(void *, bool)
+{
+}
+
+void RHElementActorNPC::V38(bool)
+{
+}
 
 // FUNCTION: GAME 0x00486260
 bool RHDetectable::Serialize(SBFile &file)
@@ -155,7 +186,7 @@ struct RHNPCCachedList
 extern unsigned *g_unk0x006c08a4;
 
 // FUNCTION: GAME 0x00486790
-int RHElementActorNPC::FUN_00486790()
+int RHElementActorHuman::DetectionCamp()
 {
     return 0;
 }
@@ -712,7 +743,7 @@ bool RHElementActorNPC::FUN_0048af40(const SBGeoPoint2D &point, RHElementActorHu
             FUN_004860b0() &&
             RHNPC_FIELD(unsigned short, 0x23c) == 0 &&
             *(int *)((char *)RHNPC_FIELD(void *, 0x50) + 0x8c) != 7 &&
-            ((RHScriptBatchCalls *)pc)->Unk0049d560(0x17))
+            ((RHElementActorPC *)pc)->HasContextualAction(0x17))
         {
             if (!self->Vf8())
                 return ((RHSprite *)RHNPC_FIELD(void *, 0x50))->FUN_005b9e30(
@@ -729,7 +760,7 @@ bool RHElementActorNPC::FUN_0048af40(const SBGeoPoint2D &point, RHElementActorHu
             (RHNPC_FIELD(unsigned, 4) & 0x1f) == 0x14 &&
             self->V130() != 0 &&
             !self->Vf8() &&
-            ((RHScriptBatchCalls *)pc)->Unk0049d560(0x1d))
+            ((RHElementActorPC *)pc)->HasContextualAction(0x1d))
             return ((RHSprite *)RHNPC_FIELD(void *, 0x50))->FUN_005b9e30(
                 (void *)&point, RHNPC_FIELD(void *, 0x54), false);
         if (RHNPC_FIELD(char, 8))
@@ -741,7 +772,7 @@ bool RHElementActorNPC::FUN_0048af40(const SBGeoPoint2D &point, RHElementActorHu
             !self->Vf4() &&
             !self->Vf8() &&
             !FUN_0048efa0() &&
-            ((RHScriptBatchCalls *)pc)->Unk0049d560(0x1b))
+            ((RHElementActorPC *)pc)->HasContextualAction(0x1b))
             return ((RHSprite *)RHNPC_FIELD(void *, 0x50))->FUN_005b9e30(
                 (void *)&point, RHNPC_FIELD(void *, 0x54), false);
         return ((RHElementActorHuman *)this)->FUN_00483160((void *)&point, pc, focus);
@@ -864,7 +895,7 @@ bool RHElementActorNPC::Serialize(SBFile &file)
     if (file.m_bLoading)
     {
         *(short *)((char *)this + 0x4f8) = 0;
-        *((char *)this + 0x6e5) = 0;
+        m_6e5 = false;
     }
     return ((RHNPCBaseCalls *)this)->FUN_004799e0(file);
 }
@@ -907,7 +938,7 @@ bool RHElementActorNPC::FUN_0048be40(void *context, unsigned flags, RHElementAct
     }
     if ((RHNPC_FIELD(char, 0x1ce) || ((RHNPCActorCalls *)this)->V48()) &&
         *(int *)(RHNPC_FIELD(char *, 0x50) + 0x8c) != 7 &&
-        RHNPC_FIELD(int, 0x4f0) && ((RHScriptBatchCalls *)target)->Unk0049d560(0x17))
+        RHNPC_FIELD(int, 0x4f0) && ((RHElementActorPC *)target)->HasContextualAction(0x17))
     {
         RHUnk00585ea0 *action = new RHUnk00585ea0(1, 0x55, target, this);
         char *sprite = *(char **)((char *)target + 0x50);
@@ -929,7 +960,7 @@ bool RHElementActorNPC::FUN_0048be40(void *context, unsigned flags, RHElementAct
         (RHNPC_FIELD(unsigned, 4) & 0x1f) == 0x14 &&
         !((RHNPCActorCalls *)this)->Vf8() &&
         *(int *)(RHNPC_FIELD(char *, 0x50) + 0x8c) == 3 &&
-        ((RHScriptBatchCalls *)target)->Unk0049d560(0x1d))
+        ((RHElementActorPC *)target)->HasContextualAction(0x1d))
     {
         RHUnk00585ea0 *action = new RHUnk00585ea0(1, 0x45, target, this);
         ((RHElementActorPC *)target)->FUN_0049ffe0(action, flags, 0x28, 0xb, 0, 0, 0x80000);
@@ -937,7 +968,7 @@ bool RHElementActorNPC::FUN_0048be40(void *context, unsigned flags, RHElementAct
     }
     if (RHNPC_FIELD(char, 0x1ce) &&
         *(int *)(RHNPC_FIELD(char *, 0x50) + 0x8c) == 3 &&
-        ((RHScriptBatchCalls *)target)->Unk0049d560(0x1b))
+        ((RHElementActorPC *)target)->HasContextualAction(0x1b))
     {
         RHUnk00585ea0 *action = new RHUnk00585ea0(1, 0x72, target, this);
         char *sprite = *(char **)((char *)target + 0x50);
@@ -971,7 +1002,7 @@ void *RHElementActorNPC::FUN_0048c380(RHElementActorHuman *target)
     }
     if (((RHNPCActorCalls *)this)->V48() || RHNPC_FIELD(char, 0x1ce))
     {
-        if (RHNPC_FIELD(int, 0x4f0) && ((RHScriptBatchCalls *)target)->Unk0049d560(0x17))
+        if (RHNPC_FIELD(int, 0x4f0) && ((RHElementActorPC *)target)->HasContextualAction(0x17))
         {
             RHUnk0045aaf0 *sequence = (RHUnk0045aaf0 *)((char *)this + 0x14);
             sequence->FUN_0045abc0(0x70, 0, 0);
@@ -980,7 +1011,7 @@ void *RHElementActorNPC::FUN_0048c380(RHElementActorHuman *target)
             RHNPC_FIELD(unsigned short, 0xa4) = 2;
             return sequence;
         }
-        if (RHNPC_FIELD(char, 0x1ce) && ((RHScriptBatchCalls *)target)->Unk0049d560(0x1d) &&
+        if (RHNPC_FIELD(char, 0x1ce) && ((RHElementActorPC *)target)->HasContextualAction(0x1d) &&
             *(int *)(RHNPC_FIELD(char *, 0x50) + 0x8c) == 3)
         {
             RHUnk0045aaf0 *sequence = (RHUnk0045aaf0 *)((char *)this + 0x14);
@@ -990,7 +1021,7 @@ void *RHElementActorNPC::FUN_0048c380(RHElementActorHuman *target)
             RHNPC_FIELD(unsigned short, 0xa4) = 2;
             return sequence;
         }
-        if (RHNPC_FIELD(char, 0x1ce) && ((RHScriptBatchCalls *)target)->Unk0049d560(0x1b))
+        if (RHNPC_FIELD(char, 0x1ce) && ((RHElementActorPC *)target)->HasContextualAction(0x1b))
         {
             RHUnk0045aaf0 *sequence = (RHUnk0045aaf0 *)((char *)this + 0x14);
             sequence->FUN_0045abc0(0x66, 0, 0);
@@ -1017,12 +1048,11 @@ inline unsigned short RHNPCActorCount()
 void RHElementActorNPC::FUN_0048c620(void *actor)
 {
     RHEngine *engine = g_pEngine;
-    typedef std::vector<RHMalignityActorCalls *> Actors;
-    unsigned short count = ((Actors *)((char *)engine + 0x4d28))->size();
+    unsigned short count = engine->m_teamSoldiers[1].size();
     for (unsigned short index = 0; index < count; ++index)
     {
-        RHMalignityActorCalls *npc = (*(Actors *)((char *)engine + 0x4d28))[index];
-        if (((RHMalignityOwnerCalls *)((char *)npc + 0x6e8))->FUN_00438600() >= 30)
+        RHElementActorNPC *npc = engine->m_teamSoldiers[1][index];
+        if (static_cast<RHElementActorSoldier *>(npc)->FUN_00438600() >= 30)
         {
             int state = *(int *)((char *)npc + (*(int **)((char *)npc + 0x49c))[1] + 0x4b0);
             if (state >= 73 && state <= 81)
@@ -1301,19 +1331,19 @@ void RHElementActorNPC::FUN_0048d990(unsigned short amount, void *source, bool f
     }
 }
 
-#include "RHUnk0046bd20.h"
 #include "RHArtificialBonhomie.h"
 #include "RHArtificialIntelligenceCore.h"
 #include "RHPathCore.h"
 
 RHArtificialIntelligence &RHElementActorNPC::Intelligence()
 {
-    return *Intelligence(m_aiBaseOffsets[1]);
+    return *Intelligence(AIBaseOffsetsRef()[1]);
 }
 
 RHPath &RHElementActorNPC::ActorPath()
 {
-    return *reinterpret_cast<RHPath *>(reinterpret_cast<char *>(&m_aiBaseOffsets) + m_aiBaseOffsets[1] + 0x4cc - OffsetAI);
+    return *reinterpret_cast<RHPath *>(
+        const_cast<char *>(reinterpret_cast<const char *>(&AIBaseOffsetsRef())) + AIBaseOffsetsRef()[1] + 0x4cc - OffsetAI);
 }
 
 // STUB: GAME 0x0048a980
@@ -1345,8 +1375,8 @@ awake:
     *((char *)RHNPC_AI(char) + 0x175) = ((RHElementActor *)this)->FUN_0046d710();
     if (*(int *)(RHNPC_FIELD(char *, 0x50) + 0x8c) == 4)
     {
-        if (((RHUnk0046bd20 *)this)->FUN_0046bd20() == 0xa1 ||
-            ((RHUnk0046bd20 *)this)->FUN_0046bd20() == 0x17)
+        if (((RHElementActor *)this)->FUN_0046bd20() == 0xa1 ||
+            ((RHElementActor *)this)->FUN_0046bd20() == 0x17)
         {
             if (!*((char *)RHNPC_AI(char) + 0x1c4) &&
                 (*(unsigned int *)(*(char **)(RHNPC_FIELD(char *, 0x50) + 0xe0) + 0x30) & 0x2000) == 0)
@@ -1417,13 +1447,13 @@ int RHElementActorNPC::FUN_0048d510(RHOrder *order)
             switch (((RHSprite *)RHNPC_FIELD(void *, 0x50))->PerformAction(order, command, 0, false))
             {
             case 1:
-                ((RHScriptBatchCalls *)this)->Unk0046bcf0(8, 0);
+                Unk0046bcf0(8, 0);
             }
             return 2;
         case 0x9e:
             result = ((RHSprite *)RHNPC_FIELD(void *, 0x50))->PerformAction(order, command, 0, false);
             if (result == 3)
-                ((RHScriptBatchCalls *)this)->Unk0046bcf0(8, 0);
+                Unk0046bcf0(8, 0);
             return result;
         case 0x10b:
         {
@@ -1433,7 +1463,7 @@ int RHElementActorNPC::FUN_0048d510(RHOrder *order)
             else
                 result = ((RHSprite *)RHNPC_FIELD(void *, 0x50))->PerformAction(order, 0x7f, 0, false);
             if (result == 3)
-                ((RHScriptBatchCalls *)this)->Unk0046bcf0(1, 0);
+                Unk0046bcf0(1, 0);
             return result;
         }
         case 0xce:
@@ -1443,14 +1473,14 @@ int RHElementActorNPC::FUN_0048d510(RHOrder *order)
         case 0xa0:
             result = ((RHSprite *)RHNPC_FIELD(void *, 0x50))->PerformAction(order, command, 0, false);
             if (result == 3)
-                ((RHScriptBatchCalls *)this)->Unk0046bcf0(1, 0);
+                Unk0046bcf0(1, 0);
             return result;
         case 0x7a:
             ((RHSprite *)RHNPC_FIELD(void *, 0x50))->Turn();
             result = ((RHSprite *)RHNPC_FIELD(void *, 0x50))->PerformAction(order, command, 0, false);
             if (result == 0)
             {
-                ((RHScriptBatchCalls *)this)->Unk0046bcf0(1, 0);
+                Unk0046bcf0(1, 0);
                 void *target = *(void **)((char *)order + 0x30);
                 if (target && (*(volatile unsigned *)((char *)target + 4) & 15) == 4 && *(int *)((char *)target + 0x4f0))
                 {
@@ -1662,6 +1692,12 @@ RHNPCDetectableList::~RHNPCDetectableList()
     ClearNodes();
 }
 
+// SYNTHETIC: GAME 0x0048f1d0
+// ??_ERHElementActorNPC@@WBAE@AEPAXI@Z
+
+// SYNTHETIC: GAME 0x0048f1e0
+// ??_ERHElementActorNPC@@$4PPPPPPPM@GOM@AEPAXI@Z
+
 // TEMPLATE: GAME 0x004e52a0 FOLDED
 // ??1?$list@VRHDetectable@@V?$allocator@VRHDetectable@@@std@@@std@@QAE@XZ
 
@@ -1698,8 +1734,8 @@ void RHElementActorNPC::FUN_0048c4d0()
     unsigned short count = RHNPCActorCount();
     for (unsigned short index = 0; index < count; ++index)
     {
-        RHMalignityActorCalls *actor = (*(RHMalignityActorCalls ***)((char *)g_pEngine + 0x495c))[index];
-        if (actor != (RHMalignityActorCalls *)this)
+        RHElementActorNPC *actor = g_pEngine->m_npcs[index];
+        if (actor != this)
         {
             char *ai = (char *)this + 0x49c;
             if (!*(char *)(ai + (*(int **)ai)[1] + 0x2ac) ||

@@ -8,23 +8,7 @@
 #include "SBGeoVector2D.h"
 #include "RHUnk005fc3b0.h"
 
-// SIZE 0x08
-
-
-// SIZE 0x14
-#define SBGEO_BOUNDINGBOX2D_VIEW
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D(const SBGeoPoint2D &first, const SBGeoPoint2D &second);
-    SBGeoBoundingBox2D &FUN_00607da0(const SBGeoBoundingBox2D &other);
-    bool FUN_00608400(const SBGeoPoint2D &point) const;
-    SBGeoPoint2D FUN_00608f40() const;
-    SBGeoPoint2D m_p0; // 0x00
-    SBGeoPoint2D m_p1; // 0x08
-    bool m_flag; // 0x10
-    undefined m_11[3]; // 0x11
-};
+#include "SBGeoBoundingBox2DCore.h"
 
 #include "RHPositionInterfaceCore.h"
 

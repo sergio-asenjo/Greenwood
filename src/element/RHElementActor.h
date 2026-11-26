@@ -14,6 +14,7 @@
 
 class RHSequenceElement;
 class RHSequence;
+class RHSector;
 class RHOrder;
 class RHUnk00613e90;
 class RHActorTranslationSequenceCalls;
@@ -60,11 +61,11 @@ class RHElementActor : public RHElement, public RHActorScriptBase
 public:
     char FUN_00463200() const;
     SBGeoVector2D FUN_00463210();
-    void FUN_00463240(unsigned first, unsigned second, unsigned third);
     void FUN_00463250(unsigned value);
     void FUN_00463260(unsigned first, unsigned second, unsigned third, unsigned fourth);
     virtual ~RHElementActor();
     int FUN_00463d90(unsigned value) const;
+    void ApplyDominoEffect(RHElement *target);
     virtual bool Serialize(SBFile &file);
     void ExecuteImmediately(RHSequenceElement *element);
     void Translate(RHSequenceElement *element, RHcommand command);
@@ -80,14 +81,14 @@ public:
     unsigned short FUN_004626e0() const;
     void FUN_0046c8e0(int value);
     void FUN_0046bcb0(int value);
+    void Unk0046bcf0(int posture, int value);
     const SBGeoPoint2D &FUN_004679b0() const;
     SBGeoVector2D FUN_00468ee0(int value) const;
-    SBGeoVector2D FUN_004135b0();
     void FUN_00469300(RHUnk00588530 *sequence, bool reverse);
     void FUN_00469770(RHUnk00588530 *sequence, bool first, bool reverse);
     void FUN_00478c20(RHUnk00613e90 &point, int posture);
-    void FUN_00478960(RHUnk00613e90 &point);
     void FUN_00478ae0(RHUnk00613e90 &point);
+    void FUN_00478e50(RHUnk00613e90 &point);
     void FUN_00462700(unsigned short value);
     int FUN_00462a30(RHElementActor *other);
     bool FUN_004640c0();
@@ -105,6 +106,7 @@ public:
     void FUN_0046bb80();
     void FUN_0046bab0();
     void FUN_0046bbf0();
+    int FUN_0046bd20();
     void FUN_0046bd40(RHSequenceElement *element);
     void FUN_0046c6b0(int style, const SBGeoPoint2D &destination);
     int FUN_00467200() const;
@@ -147,7 +149,7 @@ public:
     char m_164; // 0x164
     char m_165; // 0x165
     undefined m_166[2]; // 0x166
-    void *m_168; // 0x168
+    RHSector *m_168; // 0x168
     short m_16c; // 0x16c
     char m_16e; // 0x16e
     char m_16f; // 0x16f

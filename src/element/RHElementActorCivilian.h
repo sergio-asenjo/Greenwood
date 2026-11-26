@@ -48,22 +48,9 @@ public:
     SBGeoVector2D &operator=(const SBGeoVector2D &other);
 };
 
-// SIZE 0x14
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D(const SBGeoPoint2D &first, const SBGeoPoint2D &second);
-    ~SBGeoBoundingBox2D() {}
-    SBGeoBoundingBox2D &operator=(const SBGeoBoundingBox2D &other);
-    SBGeoBoundingBox2D FUN_006090d0(const SBGeoVector2D &other) const;
-    bool FUN_00608400(const SBGeoPoint2D &point) const;
-    SBGeoPoint2D m_p0; // 0x00
-    SBGeoPoint2D m_p1; // 0x08
-    bool m_flag; // 0x10
-};
+#include "SBGeoBoundingBox2DCore.h"
 #define SBGEO_POINT2D_VIEW
 #define SBGEOVECTOR2D_H
-#define SBGEO_BOUNDINGBOX2D_VIEW
 
 #include "RHElementActorCivilianCore.h"
 
@@ -78,7 +65,6 @@ public:
 class RHEngine;
 
 extern RHEngine *g_pEngine;
-extern RHCampaignProfiles *g_unk0x6c0e84;
 extern SBDrawManager *g_unk0x6c11d0;
 extern char g_unk0x6c0691;
 bool FUN_005e0c90(SBFile &file, std::string &value);

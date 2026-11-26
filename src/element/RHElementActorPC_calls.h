@@ -14,9 +14,7 @@
 class RHScriptBatchCalls
 {
 public:
-    bool Unk0049d560(int action);
     void Unk00464630();
-    void Unk0046bcf0(int state, int value);
     void Unk00485200(int index, int amount);
     void Unk0048ec00(void *scroll);
     RHScriptBatchCalls *Unk004e3cc0();
@@ -131,13 +129,6 @@ public:
 #include "RHTitbitsCore.h"
 #include "RHMessenger.h"
 class RHUnk00452030;
-// SIZE 0x18
-struct RHActorPCProfileNode
-{
-    RHActorPCProfileNode *next; // 0x00
-    RHActorPCProfileNode *previous; // 0x04
-    undefined value[0x10]; // 0x08
-};
 
 #include "RHCampaignProfiles.h"
 
@@ -262,7 +253,6 @@ extern char g_unk0x6c0689;
 class RHUnk0048a970;
 extern RHUnk0048a970 *g_unk0x6c0b3c;
 
-extern RHCampaignProfiles *g_unk0x6c0e84;
 extern RHUnk00452030 *g_unk0x6c07fc;
 extern char g_unk0x6c0691;
 bool FUN_005e0c90(SBFile &file, std::string &value);
@@ -274,7 +264,6 @@ class RHPCCombatCalls
 {
 public:
     void FUN_0049bb20(int action, int flag);
-    int FUN_00485240(int value);
 };
 
 class RHActorPCEngineCalls

@@ -7,10 +7,4 @@ struct RHSoldierTransition
     int m_40;
 };
 
-class RHSoldierHumanCalls
-{
-public:
-    void FUN_00478e50(class RHUnk00613e90 &position);
-};
-
 #endif

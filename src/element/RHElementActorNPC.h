@@ -3,6 +3,7 @@
 
 #include "RHActorCommand.h"
 #include "RHElementActorHumanCore.h"
+#include "RHArtificialIntelligenceCore.h"
 #include "RHviewParameters.h"
 #include <list>
 
@@ -85,12 +86,22 @@ struct RHnoise
     unsigned short m_1a;
 };
 
-class RHElementActorNPC : public RHElementActorHuman
+// VTABLE: GAME 0x00677bf8 RHElementActorHuman
+// VTABLE: GAME 0x00677bf4 SBSimpleVirtualMachine
+// VTABLE: GAME 0x00677bf0 RHScript
+// VTABLE: GAME 0x00677bac RHArtificialIntelligence
+class RHElementActorNPC : public RHElementActorHuman, public virtual RHArtificialIntelligence
 {
 public:
+    virtual ~RHElementActorNPC();
     virtual bool Serialize(SBFile &file);
+    virtual bool V08(SBFile &file);
+    virtual int V0c(SBFile &file);
+    virtual void V10(int first, int second);
+    virtual void V30(void *target, bool flag);
+    virtual void V38(bool enabled);
+    virtual bool Vf8() { return false; }
     void Emit(SBFile &file);
-    int FUN_00486790();
     void Translate(RHSequenceElement *element, RHcommand command);
     void GetTransitionFlags(RHSequenceElement *element, unsigned long &first, unsigned long &second, unsigned long &third);
     static void FUN_00486940(unsigned long first, unsigned long second, unsigned long third);
@@ -106,25 +117,38 @@ public:
     void FUN_00488a40(unsigned char index, unsigned short timer);
     bool HandleDetection(RHDetectable &value, bool visible, RHArtificialIntelligenceValueList<RHStimulus> &stimuli);
     void HandlePredetection(RHDetectable &value, unsigned short amount, RHArtificialIntelligenceValueList<RHStimulus> &stimuli);
-    const RHElement *AIOpponent(const int *baseOffsets) const;
+    const RHElement *AIOpponent(const int *const &baseOffsets) const;
     RHArtificialIntelligence &Intelligence();
     RHPath &ActorPath();
     void Unk0048b4e0(int mode);
     void ClearCompletedSequence();
+    void FUN_0048d020();
     void FUN_0048d050();
     void FUN_0048e420(void *actor);
+    __forceinline int *AIBaseOffsets() const
+    {
+        return *reinterpret_cast<int *const *>(reinterpret_cast<const char *>(this) + 0x49c);
+    }
+    __forceinline const int *const &AIBaseOffsetsRef() const
+    {
+        return *reinterpret_cast<const int *const *>(reinterpret_cast<const char *>(this) + 0x49c);
+    }
     __forceinline RHArtificialIntelligence *Intelligence(int offset)
     {
-        return reinterpret_cast<RHArtificialIntelligence *>(reinterpret_cast<char *>(&m_aiBaseOffsets) + offset);
+        return reinterpret_cast<RHArtificialIntelligence *>(
+            const_cast<char *>(reinterpret_cast<const char *>(&AIBaseOffsetsRef())) + offset);
     }
     __forceinline int CurrentAIState() const
     {
         return *reinterpret_cast<const int *>(
-            reinterpret_cast<const char *>(&m_aiBaseOffsets) + m_aiBaseOffsets[1] + 0x14);
+            reinterpret_cast<const char *>(&AIBaseOffsetsRef()) + AIBaseOffsetsRef()[1] + 0x14);
     }
     float ComputeVisibility(RHElementObject *object);
     float FUN_00489d00(const RHUnk00613e90 &offset);
     bool IsDetecting(RHUnk00613e90 &point, bool checkRange);
+    bool FUN_0048a130(void *actor);
+    void FUN_0048c700(void *actor, unsigned mode);
+    unsigned char FUN_0048c8e0(void *actor, unsigned mode);
     void FUN_0048a650(unsigned char &red, unsigned char &green, unsigned char &blue);
     unsigned short FUN_0048a830();
     bool FUN_0048af40(const SBGeoPoint2D &point, RHElementActorHuman *pc, int focus);
@@ -174,15 +198,18 @@ public:
         OffsetByte6e5 = 0x6e5,
         ObjectSize = 0x704
     };
-    const int *m_aiBaseOffsets;
     char m_4a0[0x2c];
     RHShadowPolygon *m_4cc;
-    char m_4d0[0x34];
+    char m_4d0[4];
+    SBGeoVector2D m_4d4;
+    char m_4dc[0x28];
     RHNPCDetectableList m_detectables[6];
     unsigned short m_detectableStrength[6];
     char m_648[0xc];
     RHviewParameters m_654;
-    char m_6e4[0x20];
+    char m_6e4;
+    bool m_6e5;
+    char m_6e6[2];
 };
 
 #endif

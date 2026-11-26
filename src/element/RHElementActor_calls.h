@@ -21,16 +21,7 @@ typedef RHTransientPointerList<void> RHActorTransientList;
 
 #include "RHActorElementBase.h"
 
-class RHEngine
-{
-public:
-    bool SerializeElementPointer(SBFile &file, RHElement *&element);
-};
-class RHReconnaissanceEngine
-{
-public:
-    bool Unk004c3cb0(SBFile &file, void *&value);
-};
+#include "RHEngine.h"
 class RHOrder;
 class RHSequenceElement
 {
@@ -61,7 +52,8 @@ bool FUN_005e0c90(SBFile &file, std::string &value);
 
 #include "RHActorScriptContext.h"
 
-struct RHBonusProjection;
+class RHUnk005a3450;
+typedef RHUnk005a3450 RHBonusProjection;
 
 class RHBonusInfoBase
 {
@@ -70,8 +62,6 @@ public:
     void FUN_004671e0(char value);
     SBGeoVector2D FUN_00468f10(int value) const;
     void FUN_0055f290();
-    void FUN_0055fa20(RHBonusProjection *projection);
-    void FUN_0055fa70(void *area);
 };
 class RHBonusInfo
 {
@@ -91,7 +81,6 @@ class RHElementActor;
 class RHScriptBatchCalls
 {
 public:
-    void Unk0046bcf0(int posture, int value);
     void Unk0046bd10(int state);
     void Unk00464630();
     void Unk0046b9e0();

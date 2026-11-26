@@ -1,37 +1,26 @@
-#include "RHProjectileLifetime.h"
+#include "RHElementApple.h"
 #include "RHSpriteCore.h"
-#include "RHProjectileSoundCalls.h"
 #include "RHEngineWidenedCalls.h"
 #include "RHElementActorSoldier.h"
 
-class RHElementActorHuman;
-
-class __declspec(novtable) RHElementApple : public RHProjectileLifetime
-{
-public:
-    RHElementApple(RHElementActorHuman *actor);
-    ~RHElementApple();
-    void FUN_004a6380();
-    bool FUN_004a63a0(void *target);
-    void *InteractionTarget() const { return target; }
-    bool HitHuman(RHElementActorHuman *actor);
-    bool FUN_004a6510();
-    void *FUN_004a6650(unsigned flags);
-};
-
 // FUNCTION: GAME 0x004a62e0
 RHElementApple::RHElementApple(RHElementActorHuman *actor)
-    : RHProjectileLifetime(11, actor)
+    : RHElementProjectile(11, actor)
 {
-    *(unsigned long *)this = 0x006781f8;
-    *(int *)((char *)this + 0xb0) = 4;
+    m_b0 = 4;
+}
+
+// FUNCTION: GAME 0x004a6370
+int RHElementApple::FUN_004b8da0() const
+{
+    return 0x1fd;
 }
 
 // FUNCTION: GAME 0x004a6380
-void RHElementApple::FUN_004a6380()
+void RHElementApple::FUN_004b8230()
 {
     m_50->FUN_005b76e0(0xc5, 0);
-    ((RHElementProjectile *)this)->FUN_004b8230();
+    RHElementProjectile::FUN_004b8230();
 }
 
 #include "RHSequenceInteractionAction.h"
@@ -49,7 +38,7 @@ public:
 };
 
 // FUNCTION: GAME 0x004a63a0
-bool RHElementApple::FUN_004a63a0(void *target)
+bool RHElementApple::HitTarget(void *target)
 {
     m_50->FUN_005b76e0(0xc5, 0);
     if (((RHScriptBatchCalls *)target)->Unk004baea0() & 0x40)
@@ -77,25 +66,19 @@ bool RHElementApple::HitHuman(RHElementActorHuman *actor)
 }
 
 // FUNCTION: GAME 0x004a6510
-bool RHElementApple::FUN_004a6510()
+char RHElementApple::FUN_004b9f40()
 {
-    bool result = ((RHProjectileRefreshCalls *)this)->FUN_004b82e0();
+    char result = RHElementProjectile::FUN_004b9f40();
     if (!*((char *)this + 0x132))
         *((bool *)this + 0x12) = (*(RHEngineWidenedCalls **)((char *)this + 0x50))->FUN_005b7f60(0) != 3;
     return result;
 }
 
-// FUNCTION: GAME 0x004a6650
-void *RHElementApple::FUN_004a6650(unsigned flags)
-{
-    this->RHElementApple::~RHElementApple();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x004a6650
+// ??_GRHElementApple@@UAEPAXI@Z
 
-// FUNCTION: GAME 0x004a7ec0
-RHElementApple::~RHElementApple() {}
+// SYNTHETIC: GAME 0x004a7ec0
+// ??1RHElementApple@@UAE@XZ
 
 void EmitRHElementApple(void *storage, RHElementActorHuman *actor)
 {

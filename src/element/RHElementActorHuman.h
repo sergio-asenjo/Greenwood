@@ -59,19 +59,18 @@ public:
 // SIZE 0x18
 #include "RHHumanListCore.h"
 
-inline RHScriptIter RHHumanList::begin() { return RHScriptIter(head->next); }
-inline RHScriptIter RHHumanList::end() { return RHScriptIter(head); }
-inline void RHHumanList::Clear()
+inline RHScriptIter RHHumanListStorage::begin() { return RHScriptIter(head->next); }
+inline RHScriptIter RHHumanListStorage::end() { return RHScriptIter(head); }
+inline void RHHumanListStorage::Clear()
     {
-        typedef RHScriptIter (RHTitbitList::*Erase)(RHScriptIter, RHScriptIter);
-        (((RHTitbitList *)this)->*(Erase)&RHTitbitList::Clear)(begin(), end());
+        EraseRange(begin(), end());
         valid = 1;
     }
-inline void RHHumanList::Insert(void *const &value)
+inline void RHHumanListStorage::Insert(void *const &value)
     {
         ((RHUnkList *)this)->insert(RHUnkIter(head), (RHOrder *const &)value);
     }
-inline void RHHumanList::InsertRepeated(RHUnkIter position, unsigned amount, void *const &value)
+inline void RHHumanListStorage::InsertRepeated(RHUnkIter position, unsigned amount, void *const &value)
     {
         while (amount != 0)
         {
@@ -79,7 +78,7 @@ inline void RHHumanList::InsertRepeated(RHUnkIter position, unsigned amount, voi
             --amount;
         }
     }
-inline void RHHumanList::Resize(unsigned wanted, void *value)
+inline void RHHumanListStorage::Resize(unsigned wanted, void *value)
     {
         if (count < wanted)
             InsertRepeated(RHUnkIter(head), wanted - count, value);
@@ -95,8 +94,55 @@ inline void RHHumanList::Resize(unsigned wanted, void *value)
             }
         }
     }
+inline RHHumanList::~RHHumanList()
+{
+    EraseRange(begin(), end());
+    EraseRange(FUN_0046eb80(), end());
+    ::operator delete(head);
+    head = 0;
+    count = 0;
+}
+
+inline RHScriptIter RHHumanListStd::erase(RHScriptIter position)
+{
+    return ((RHUnk0046eb30 *)this)->erase(position);
+}
+
+inline void RHHumanListStd::Resize(unsigned wanted, void *value)
+{
+    if (count < wanted)
+    {
+        RHUnkIter position(head);
+        unsigned amount = wanted - count;
+        while (amount != 0)
+        {
+            ((RHUnkList *)this)->insert(position, (RHOrder *const &)value);
+            --amount;
+        }
+    }
+    else if (wanted < count)
+    {
+        while (wanted < count)
+        {
+            RHScriptNode *last = head->prev;
+            last->prev->next = last->next;
+            last->next->prev = last->prev;
+            ::operator delete(last);
+            --count;
+        }
+    }
+}
+inline RHHumanListStd::~RHHumanListStd()
+{
+    RHScriptIter first(head->next);
+    RHScriptIter last(head);
+    while (first.node != last.node)
+        erase(first++);
+    ::operator delete(head);
+    head = 0;
+    count = 0;
+}
 // SIZE 0x49c
-class RHUnk005864a0;
 #include "RHSpriteCore.h"
 class RHUnkHumanPlacementA
 {
@@ -136,39 +182,7 @@ public:
 };
 #include "RHElementActorHumanCore.h"
 
-// SIZE 0x7c
-class RHUnk005864a0
-{
-public:
-    undefined4 FUN_005864a0();
-    undefined4 FUN_005864b0();
-    undefined4 FUN_005864c0();
-    undefined4 FUN_005864d0();
-    undefined m_00[0x64]; // 0x00
-    undefined4 m_64; // 0x64
-    undefined m_68[8]; // 0x68
-    undefined4 m_70; // 0x70
-    undefined4 m_74; // 0x74
-    undefined4 m_78; // 0x78
-};
-
-// SIZE 0x08
-class RHUnk005c1d50
-{
-public:
-    undefined4 FUN_005c1d50(int index);
-    unsigned short FUN_005c1dd0(int index, void *actor);
-    undefined4 m_00; // 0x00
-    undefined *m_04; // 0x04
-};
-
 #include "RHSequencePropertyScalarCalls.h"
-
-class RHMalignityActorCalls
-{
-public:
-    void FUN_0048c700(void *actor, unsigned mode);
-};
 
 #include "RHHumanEngineActorArray.h"
 
@@ -211,7 +225,7 @@ public:
     virtual void V080() = 0; // vtable+0x080
     virtual void V084() = 0; // vtable+0x084
     virtual void V088() = 0; // vtable+0x088
-    virtual void V08c() = 0; // vtable+0x08c
+    virtual int V08c(void *order) = 0; // vtable+0x08c
     virtual void V090() = 0; // vtable+0x090
     virtual void V094() = 0; // vtable+0x094
     virtual void V098() = 0; // vtable+0x098
@@ -262,7 +276,7 @@ public:
     virtual void V14c() = 0; // vtable+0x14c
     virtual void V150() = 0; // vtable+0x150
     virtual void V154(RHActorTranslationSequenceCalls *sequence) = 0; // vtable+0x154
-    virtual void V158() = 0; // vtable+0x158
+    virtual bool V158() = 0; // vtable+0x158
     virtual void V15c() = 0; // vtable+0x15c
     virtual void V160() = 0; // vtable+0x160
     virtual void V164() = 0; // vtable+0x164
@@ -272,19 +286,7 @@ public:
 // SIZE 0x0c
 // SIZE 0x14
 #ifndef SBGEO_BOUNDINGBOX2D_VIEW
-#define SBGEO_BOUNDINGBOX2D_VIEW
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D(float, float, float, float);
-    SBGeoBoundingBox2D(const SBGeoPoint2D &first, const SBGeoPoint2D &second);
-    bool FUN_00608400(const SBGeoPoint2D &point) const;
-    SBGeoPoint2D FUN_00608f40() const;
-    SBGeoBoundingBox2D FUN_006090d0(const SBGeoVector2D &offset) const;
-    SBGeoPoint2D m_00; // 0x00
-    SBGeoPoint2D m_08; // 0x08
-    undefined m_10; // 0x10
-};
+#include "SBGeoBoundingBox2DCore.h"
 #endif
 
 // SIZE 0x294

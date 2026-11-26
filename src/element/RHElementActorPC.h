@@ -16,13 +16,122 @@ class RHElementActorHuman;
 class RHUnk00613e90;
 class RHBonusInfo;
 class RHPCDescription;
+class RHPortraitRootLifetime;
 struct RHBonusGlobalView;
-struct RHBonusProjection;
+class RHUnk005a3450;
+typedef RHUnk005a3450 RHBonusProjection;
+
+#include "RHMessage.h"
+#include "RHActorSequenceStorage.h"
+#include "SBGeoPoint2D.h"
+#include <iterator>
+#include <new>
+
+struct RHPCSpeechValue
+{
+    unsigned short action;
+    unsigned short time;
+};
+
+struct RHPCSpeechNode
+{
+    RHPCSpeechNode *next;
+    RHPCSpeechNode *previous;
+    unsigned short action;
+    unsigned short time;
+};
+
+struct RHUnk005c9010Iterator;
+void FUN_005c9010(RHUnk005c9010Iterator &, int, std::bidirectional_iterator_tag);
+
+class RHPCSpeechList
+{
+public:
+    void Advance(int distance)
+    {
+        while (distance > 0) { current = current->next; --distance; }
+        while (distance < 0) { current = current->previous; ++distance; }
+    }
+    void AdvanceCall(int distance)
+    {
+        std::bidirectional_iterator_tag category;
+        FUN_005c9010(*(RHUnk005c9010Iterator *)&current, distance, category);
+    }
+    void Seek(int index)
+    {
+        if (dirty)
+        {
+            if (index <= (count + 1) / 2)
+            {
+                current = head->next;
+                AdvanceCall(index);
+            }
+            else
+            {
+                current = head;
+                AdvanceCall(index - count);
+            }
+            dirty = false;
+            position = index;
+        }
+        else if (index != position)
+        {
+            if (index < position)
+            {
+                if (index < (position + 1) / 2)
+                {
+                    current = head->next;
+                    AdvanceCall(index);
+                }
+                else
+                    AdvanceCall(index - position);
+            }
+            else if (index < (position + count) / 2)
+                Advance(index - position);
+            else
+            {
+                current = head;
+                Advance(index - count);
+            }
+            position = index;
+        }
+    }
+    void Erase()
+    {
+        RHPCSpeechNode *node = current;
+        node->previous->next = node->next;
+        node->next->previous = node->previous;
+        operator delete(node);
+        --count;
+        dirty = true;
+    }
+    ~RHPCSpeechList()
+    {
+        while (head->next != head)
+        {
+            RHPCSpeechNode *node = head->next;
+            node->previous->next = node->next;
+            node->next->previous = node->previous;
+            operator delete(node);
+            --count;
+        }
+        operator delete(head);
+        head = 0;
+        count = 0;
+    }
+    unsigned allocator;
+    RHPCSpeechNode *head;
+    int count;
+    RHPCSpeechNode *current;
+    bool dirty;
+    int position;
+};
 
 // SIZE 0x60c
 class RHElementActorPC : public RHElementActorHuman
 {
 public:
+    virtual ~RHElementActorPC();
     void GetTransitionFlags(RHSequenceElement *element, unsigned long &first, unsigned long &second, unsigned long &third);
     void FUN_0049c270();
     bool FUN_0049c4b0(unsigned short action);
@@ -31,10 +140,10 @@ public:
     bool FUN_0048f930();
     static bool FUN_0048f980();
     char FUN_0048f9a0();
-    unsigned short FUN_0048f9b0();
+    virtual unsigned short GetFightingAbility();
     unsigned short FUN_0048f9c0();
     unsigned short FUN_0048f9d0();
-    char FUN_0048f9e0();
+    virtual bool Vf8();
     unsigned FUN_0048f9f0();
     unsigned FUN_0048fa00();
     void AbortQuickAction(unsigned short action);
@@ -52,7 +161,6 @@ public:
     void FUN_004909a0(RHSequence *sequence);
     void *FUN_00490e10(RHElementActorHuman *target);
     void FUN_004913f0(const SBGeoBoundingBox2D &view, float scale);
-    unsigned short FUN_00493b40(void *target, const SBGeoPoint2D &point, int unused1, int unused2);
     void FUN_00493c10(void *element);
     bool FUN_0049bdf0(RHSequenceElement *element);
     void FUN_0049d400(RHSequenceElement *element);
@@ -115,22 +223,9 @@ public:
     void FUN_004a0cc0(RHElementActorPC *other);
     void FUN_004a0d10(float x, float y, void *area, unsigned short layer, unsigned short before, unsigned short after, void *target);
     bool FUN_0049d4f0(int value) const;
+    bool HasContextualAction(int action) const;
 
-    virtual void Vfc() = 0;
-    virtual void V100() = 0;
     virtual void FUN_0049bfd0(unsigned short action, unsigned short flags, unsigned short variant);
-    virtual void V108() = 0;
-    virtual void V10c() = 0;
-    virtual void V110() = 0;
-    virtual void V114() = 0;
-    virtual void V118() = 0;
-    virtual void V11c() = 0;
-    virtual void V120() = 0;
-    virtual void V124() = 0;
-    virtual void V128() = 0;
-    virtual void V12c() = 0;
-    virtual void V130() = 0;
-    virtual void V134() = 0;
     virtual void V138() = 0;
     virtual void V13c() = 0;
     virtual void V140() = 0;
@@ -144,25 +239,38 @@ public:
     virtual void V160() = 0;
     virtual void V164() = 0;
     virtual void V168() = 0;
-    virtual void V16c() = 0;
-    virtual bool SetQuickActionSequence(void *first, void *second, unsigned short action, unsigned long id);
+    virtual unsigned short CalculateShootingLevel(RHElement *target, const SBGeoPoint2D &point, unsigned short action, bool alternate);
+    virtual bool SetQuickActionSequence(RHSequence *first, RHSequence *second, unsigned short action, unsigned long id);
     bool SetQuickActionSequence(int value, unsigned short action, unsigned long id);
     bool SetQuickActionSequence(int value, unsigned short action, unsigned long id, void *target, unsigned short amount);
 
-    undefined m_49c[0x4c];
+    RHMessage *m_messages[19];
     char m_4e8; // 0x4e8
     undefined m_4e9[3];
-    void *m_4ec; // 0x4ec
-    undefined m_4f0[0x10];
+    RHPortraitRootLifetime *m_4ec; // 0x4ec
+    SBGeoPoint2D m_4f0; // 0x4f0
+    undefined m_4f8[0x8];
     int m_500; // 0x500
     int m_504; // 0x504
     undefined m_508[3];
     bool m_50b[3]; // 0x50b
-    undefined m_50e[0x2a];
+    unsigned short m_quickActionStates[3];
+    RHSequence *m_quickActionFirst[3];
+    RHSequence *m_quickActionSecond[3];
+    int m_quickActionKinds[3];
     unsigned long m_quickActionIds[3];
-    undefined m_544[0xa4];
+    char m_544[0x18];
+    RHPCSpeechList m_55c;
+    char m_574[0x10];
+    SBGeoPoint2D m_584;
+    char m_58c[0x4];
+    RHUnk0045aaf0 m_590;
+    RHElementActor *m_5cc;
+    char m_5d0[0x18];
     void *m_5e8;
-    undefined m_5ec[0xc];
+    undefined m_5ec[4];
+    int m_5f0;
+    undefined m_5f4[4];
     RHPCDescription *m_5f8;
     void *m_5fc; // +0x5fc
     void *m_600; // +0x600
