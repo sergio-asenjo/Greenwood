@@ -4,7 +4,8 @@ import sys
 
 from reccmp.parser import DecompCodebase
 from reccmp.project.detect import RecCmpProjectException
-from reccmp.types import EntityType
+from reccmp.types import EntityType, ImageId
+from reccmp.compare.asm.replacement import reference_identity
 
 from diagnostic_context import (
     DiagnosticCompare,
@@ -172,6 +173,37 @@ def main():
     context = provenance(target)
     compare = DiagnosticCompare.from_target(target)
     rows, unplaced = audit(compare, None if args.all else set(args.addresses))
+    receipts = getattr(compare, "direct_call_receipts", {})
+    scope = []
+    for orig, receipt in receipts.items():
+        if "edges" not in receipt:
+            continue
+        for symbol, member in receipt["members"].items():
+            if member == receipt["canonical"]:
+                continue
+            entity = compare._db.get(ImageId.RECOMP, member, exact=True)
+            ordinary = reference_identity(
+                compare._db, ImageId.RECOMP, lambda _: None, member, (True, False)
+            )
+            if (
+                entity.matched
+                or ordinary is not None
+                or entity.match_name() == compare._db.get_one_match(orig).match_name()
+                or entity.get("folded_library_orig")
+                or entity.get("equivalent_folded_orig")
+            ):
+                raise ValueError(
+                    f"nonempty ordinary state for {symbol}: matched={entity.matched}, identity={ordinary}, name={entity.get('computed_name')!r}, library={entity.get('folded_library_orig')}, template={entity.get('equivalent_folded_orig')}"
+                )
+            scope.append(
+                {
+                    "symbol": symbol,
+                    "member": member,
+                    "call_owner": orig,
+                    "ordinary_identity": ordinary,
+                    "ordinary_name": entity.match_name(),
+                }
+            )
     verify_inputs(context, target)
     flagged = sum(bool(row["issues"]) for row in rows)
     emit(
@@ -180,6 +212,8 @@ def main():
             "scope": "all" if args.all else "assigned addresses",
             "coverage": {"checked": len(rows), "flagged": flagged},
             "entities": rows,
+            "direct_call_receipts": receipts,
+            "direct_call_scope": scope,
             "unplaced_pdb_symbols": unplaced,
             "limitations": [
                 "Shared PDB addresses/aliases require review; they are not automatically wrong.",
