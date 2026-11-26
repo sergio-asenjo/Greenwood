@@ -3230,12 +3230,19 @@ bool RHGameLifetime00515d30::SetWidgetEnabled(char enabled)
     return true;
 }
 
-RHPortraitWidgetEvent *RHGameLifetime00515d30::HandleWidget(const RHPortraitWidgetInput &input)
+inline RHPortraitWidgetEvent *RHGameLifetime00515d30::ProcessInput(const RHPortraitWidgetInput &input)
 {
     if (!m_04)
     {
         if (m_08 && ContainsWidgetInput(input) && m_renderer.FUN_0060db80(0))
-            return MakeWidgetEvent(18);
+        {
+            RHPortraitWidgetEvent *event = &m_event;
+            m_event.next = 0;
+            m_event.widget = this;
+            m_event.value = 0;
+            event->type = 18;
+            return event;
+        }
         return 0;
     }
     if (m_0a)
@@ -3258,20 +3265,26 @@ RHPortraitWidgetEvent *RHGameLifetime00515d30::HandleWidget(const RHPortraitWidg
             m_state = 3;
             return PressWidgetButton(input);
         }
-        if (input.flags & 9)
+        if (!(input.flags & 9))
+        {
+            if (!(input.flags & 0x12))
+            {
+                if (m_05 == 1)
+                {
+                    m_state = 1;
+                    return EnterWidget(input);
+                }
+            }
+            else
+            {
+                m_state = 1;
+                return OtherWidgetButton(input);
+            }
+        }
+        else
         {
             m_state = 2;
             return ReleaseWidgetButton(input);
-        }
-        if (input.flags & 0x12)
-        {
-            m_state = 1;
-            return OtherWidgetButton(input);
-        }
-        if (m_05)
-        {
-            m_state = 1;
-            return EnterWidget(input);
         }
     }
     else if (m_state)
@@ -3280,6 +3293,11 @@ RHPortraitWidgetEvent *RHGameLifetime00515d30::HandleWidget(const RHPortraitWidg
         return LeaveWidget(input);
     }
     return 0;
+}
+
+RHPortraitWidgetEvent *RHGameLifetime00515d30::HandleWidget(const RHPortraitWidgetInput &input)
+{
+    return ProcessInput(input);
 }
 
 int RHGameLifetime00515f00::WidgetState()
@@ -3974,9 +3992,7 @@ public:
     int FUN_00516d80(const SBGeoPoint2D &point);
     RHGameWidgetEvent *FUN_00516ed0(const RHGameWidgetInput &input);
     RHGameWidgetEvent *FUN_00516f60(void *);
-    RHGameWidgetEvent *FUN_00517130(const RHGameWidgetInput &input);
     void FUN_00517000();
-    RHGameWidgetEvent *ProcessInput(const RHGameWidgetInput &input);
 };
 
 // FUNCTION: GAME 0x00516d20
@@ -4113,79 +4129,27 @@ void RHUnk00516d20::FUN_00517000()
     ((RHUIRendererShifting *)((char *)this + 0x80))->Render(((RHGameWidgetDispatch *)this)->v9());
 }
 
-inline RHGameWidgetEvent *RHUnk00516d20::ProcessInput(const RHGameWidgetInput &input)
+DECOMP_SIZE_ASSERT(RHGameLifetime00515d30State, 0xec)
+DECOMP_STATIC_ASSERT(offsetof(RHGameLifetime00515d30State, m_animated) == 0xd0)
+
+struct RHGameWidgetOffsets
 {
-    RHGameWidgetDispatch *widget = (RHGameWidgetDispatch *)this;
-    if (!m_04)
-    {
-        if (*((char *)this + 8) && widget->v19(input) &&
-            ((SBUIUnk0060dae0 *)((char *)this + 0x80))->FUN_0060db80(0))
-        {
-            RHGameWidgetEvent *event = &m_event;
-            m_event.next = 0;
-            m_event.widget = this;
-            m_event.value = 0;
-            event->type = 18;
-            return event;
-        }
-        return 0;
-    }
-    if (*(unsigned short *)((char *)this + 0x0a))
-    {
-        if (input.shortcuts->FUN_0060e240(*(unsigned short *)((char *)this + 0x0a)) == 1)
-        {
-            m_7c = 3;
-            return widget->v17(input);
-        }
-        if (input.shortcuts->FUN_0060e240(*(unsigned short *)((char *)this + 0x0a)) == 2 ||
-            input.shortcuts->FUN_0060e240(*(unsigned short *)((char *)this + 0x0a)) == 3)
-        {
-            m_7c = 2;
-            return widget->v16(input);
-        }
-    }
-    if (widget->v19(input))
-    {
-        if (input.flags & 0x40)
-        {
-            m_7c = 3;
-            return widget->v17(input);
-        }
-        if (!(input.flags & 9))
-        {
-            if (!(input.flags & 0x12))
-            {
-                if (m_05 == 1)
-                {
-                    m_7c = 1;
-                    return widget->v15(input);
-                }
-            }
-            else
-            {
-                m_7c = 1;
-                return widget->v18(input);
-            }
-        }
-        else
-        {
-            m_7c = 2;
-            return widget->v16(input);
-        }
-    }
-    else if (m_7c)
-    {
-        m_7c = 0;
-        return widget->v14(input);
-    }
-    return 0;
+    enum { first = offsetof(RHGame, m_27d0), second = offsetof(RHGame, m_28bc) };
+};
+DECOMP_STATIC_ASSERT(RHGameWidgetOffsets::first == 0x27d0)
+DECOMP_STATIC_ASSERT(RHGameWidgetOffsets::second == 0x28bc)
+
+RHGameLifetime00515d30State::RHGameLifetime00515d30State() : m_animated(2)
+{
+    m_animated.m_map.FUN_00514e10(0) = 1;
+    m_animated.m_map.FUN_00514e10(2) = 0;
 }
 
 // FUNCTION: GAME 0x00517130
-RHGameWidgetEvent *RHUnk00516d20::FUN_00517130(const RHGameWidgetInput &input)
+RHPortraitWidgetEvent *RHGameLifetime00515d30State::HandleWidget(const RHPortraitWidgetInput &input)
 {
-    RHGameWidgetEvent *event = ProcessInput(input);
-    ((RHPortraitAnimated *)((char *)this + 0xd0))->FUN_005d5790(event, m_7c, 0);
+    RHPortraitWidgetEvent *event = ProcessInput(input);
+    m_animated.FUN_005d5790(event, m_state, false);
     return event;
 }
 
@@ -4493,7 +4457,6 @@ int (RHUnk00516b50::*g_rhgameWidgetTitbitInside)(const SBGeoPoint2D &) = &RHUnk0
 int (RHUnk00516d20::*g_rhgameWidgetCustomInside)(const SBGeoPoint2D &) = &RHUnk00516d20::FUN_00516d80;
 RHGameWidgetEvent *(RHUnk00516d20::*g_rhgameWidgetCustomInput)(const RHGameWidgetInput &) = &RHUnk00516d20::FUN_00516ed0;
 RHGameWidgetEvent *(RHUnk00516d20::*g_rhgameWidgetCustomReset)(void *) = &RHUnk00516d20::FUN_00516f60;
-RHGameWidgetEvent *(RHUnk00516d20::*g_rhgameWidgetAnimatedInput)(const RHGameWidgetInput &) = &RHUnk00516d20::FUN_00517130;
 
 void EmitRHGameTree(RHUnk00514e10 *tree, RHUnk00514e10::Iterator *entry, const int &key)
 {

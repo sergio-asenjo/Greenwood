@@ -50,6 +50,8 @@ public:
 class RHGameLifetime00515d30State : public RHGameLifetime00515d30
 {
 public:
+    RHGameLifetime00515d30State();
+    virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
     RHPortraitAnimated m_animated;
 };
 
@@ -57,6 +59,7 @@ public:
 // SIZE 0x357c
 class RHGame : public RHReceiverInterface
 {
+    friend struct RHGameWidgetOffsets;
 public:
     virtual ~RHGame();
     virtual void v00(RHMessage &message);

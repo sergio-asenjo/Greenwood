@@ -185,6 +185,9 @@ public:
     virtual bool ContainsWidgetInput(const RHPortraitWidgetInput &input);
     virtual long WidgetResource();
     virtual bool SetWidgetEnabled(char enabled);
+
+protected:
+    RHPortraitWidgetEvent *ProcessInput(const RHPortraitWidgetInput &input);
 };
 
 // VTABLE: GAME 0x00678fc8
