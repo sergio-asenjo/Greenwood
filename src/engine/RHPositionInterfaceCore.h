@@ -28,39 +28,15 @@ public:
 #endif
 #include "RHMobileUnk00607da0.h"
 #include "RHUnk00613e90.h"
+#include "RHPlaneCalls.h"
+class RHUnk005a3450;
 class RHElement;
 struct RHUnk00571160Position;
 #include <math.h>
 
 #ifndef SBGEO_BOUNDINGBOX2D_VIEW
-#define SBGEO_BOUNDINGBOX2D_VIEW
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D();
-    SBGeoBoundingBox2D(const SBGeoBoundingBox2D &other);
-    SBGeoBoundingBox2D(const SBGeoPoint2D &first, const SBGeoPoint2D &last);
-    SBGeoBoundingBox2D &operator=(const SBGeoBoundingBox2D &other);
-    SBGeoPoint2D FUN_00608f40() const;
-    bool Serialize(SBFile &file);
-    void FUN_00607d90();
-    void Unk00607dc0(const SBGeoPoint2D &point);
-    bool FUN_00608400(const SBGeoPoint2D &point) const;
-    bool FUN_00608d60(const class RHUnkSectorPoints &polygon) const;
-    SBGeoBoundingBox2D FUN_006090d0(const SBGeoVector2D &offset) const;
-    SBGeoPoint2D m_p0;
-    SBGeoPoint2D m_p1;
-    bool m_flag;
-};
+#include "SBGeoBoundingBox2DCore.h"
 #endif
-
-struct RHPositionSlope
-{
-    char m_pad0[0x4c];
-    float m_4c;
-    float m_50;
-    float m_54;
-};
 
 class RHPositionInterface
 {
@@ -79,7 +55,8 @@ public:
     void ComputePositionMap();
     void ComputePositionSprite();
     void ComputePosition3D();
-    void *Unk0055fa10(int value);
+    SBGeoBoundingBox2D *Unk0055fa10(int value);
+    const SBGeoBoundingBox2D &GetMoveBoxMap() const;
     void GetPosition(RHUnk00571160Position &position) const;
     void *Current() { return Unk0055fa10(*(volatile int *)&m_88); }
     SBGeoBoundingBox2D &Box() { return *(SBGeoBoundingBox2D *)Unk0055fa10(m_88); }
@@ -122,6 +99,8 @@ public:
     unsigned short Layer() const { return m_da; }
     void SetLayer(unsigned short layer) { m_da = layer; }
     void SetArea(void *area) { m_dc = area; }
+    void SetObstacleAndMaterial(RHUnk005a3450 *obstacle);
+    void SetProjection(RHUnk005a3450 *obstacle);
     void SetValidity(unsigned validity) { m_4 = validity; }
     void SetFlagFd() { m_fd = 1; }
     void ResetTarget(const SBGeoPoint2D &point)
@@ -171,7 +150,7 @@ public:
     char m_pade2[2];
     void *m_e4; // +0xe4
     void *m_e8; // +0xe8
-    RHPositionSlope *m_ec; // +0xec
+    RHUnk005df860 *m_ec; // +0xec
     void *m_f0; // +0xf0
     char m_f4; // +0xf4
     char m_padf5[3];

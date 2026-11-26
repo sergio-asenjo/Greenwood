@@ -1,15 +1,13 @@
 #ifndef RHENGINEELEMENTARRAY_H
 #define RHENGINEELEMENTARRAY_H
 
-#include <vector>
+#include "SBArray.h"
 
 template<class T>
-class RHEngineElementArray : public std::vector<T *>
+class RHEngineElementArray : public SBArray<T *>
 {
 public:
     __forceinline T **const &First() const { return _First; }
-    RHEngineElementArray() : m_changed(true) {}
-    ~RHEngineElementArray() { clear(); }
     void Add(T *const &value)
     {
         typedef std::vector<T *> Values;
@@ -53,11 +51,6 @@ public:
         T **first = *(T **const volatile *)&_First;
         return first == 0 ? 0 : _Last - first;
     }
-    T **m_search;
-    bool m_changed;
-    bool m_searching;
-    int m_index;
-    T *m_value;
 };
 
 #endif

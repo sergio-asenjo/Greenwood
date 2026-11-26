@@ -10,7 +10,6 @@ public:
     void FUN_005a5ca0(unsigned first, float second);
     void FUN_0048fa30();
     void FUN_0050f000();
-    void FUN_0050f010();
 };
 
 #endif

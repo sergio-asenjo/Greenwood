@@ -1,6 +1,9 @@
 #include "SBNullstr.h"
 #include "RHPositionInterface.h"
 #include "RHOrder.h"
+#include "RHFastFindGridCore.h"
+#include "RHUnk005a3450.h"
+#include "RHSectorMaterial.h"
 
 class RHBonusInfoBase : public RHPositionInterface
 {
@@ -175,6 +178,58 @@ void RHBonusInfoBase::FUN_0055f290()
         Position3DFromMap();
     }
     m_4 = 7;
+}
+
+// FUNCTION: GAME 0x0055fa20
+void RHPositionInterface::SetProjection(RHUnk005a3450 *obstacle)
+{
+    m_e8 = obstacle;
+    if (obstacle)
+    {
+        m_ec = &obstacle->FirstPlane();
+        m_4 &= ~1;
+        m_8 &= ~2;
+    }
+    else
+    {
+        unsigned flags = m_4;
+        m_ec = 0;
+        m_4 = flags & ~1;
+        m_8 &= ~2;
+    }
+}
+
+// STUB: GAME 0x0055fa70
+void RHPositionInterface::SetObstacleAndMaterial(RHUnk005a3450 *obstacle)
+{
+    m_e8 = obstacle;
+    if (obstacle)
+    {
+        m_ec = &obstacle->FirstPlane();
+        m_f8 = obstacle->m_defaultMaterial;
+    }
+    else
+    {
+        SBListUnique<RHSector *> sectors;
+        m_ec = 0;
+        m_f8 = g_unk0x6c0a9c->m_defaultMaterial;
+        RHFastFindGrid *grid = g_unk0x6c0a9c;
+        const SBGeoPoint2D &point = m_20;
+        grid->FUN_004e89d0(sectors,
+            ((unsigned long)grid->m_height * Layer() + (short)((short)point.m_y >> 6)) * grid->m_width + (short)((short)point.m_x >> 6), 0x10);
+        unsigned short count = (unsigned short)sectors.size();
+        for (unsigned short index = 0; index < count; ++index)
+        {
+            RHUnk0057ee40 *sector = static_cast<RHUnk0057ee40 *>(sectors.At(index));
+            if (sector->m_3c.FUN_00608400(point) && static_cast<RHUnkSectorPoints *>(sector)->FUN_0060c660(point))
+            {
+                m_f8 = sector->m_material;
+                break;
+            }
+        }
+    }
+    m_4 &= ~1;
+    m_8 &= ~2;
 }
 
 // FUNCTION: GAME 0x0055f550
@@ -444,7 +499,7 @@ bool RHPositionInterface::Serialize(SBFile &file)
         if (m_e8 == 0)
             m_ec = 0;
         else
-            m_ec = (RHPositionSlope *)((char *)m_e8 + 0xa8);
+            m_ec = &static_cast<RHUnk005a3450 *>(m_e8)->FirstPlane();
     }
     g_pEngine->SerializeElementPointer(file, m_120);
     m_c.Serialize(file);

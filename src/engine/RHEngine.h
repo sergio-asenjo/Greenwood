@@ -8,9 +8,17 @@
 #include "RHSectorActorList.h"
 #include "SBList.h"
 #include "RHLoadingScreenCore.h"
+#include "VMCoreCustom.h"
+#include "RHFastFindGridCore.h"
+#include "RHSequenceManager.h"
+#include "RHTitbitsCore.h"
+#include "RHGroundMark.h"
+#include "RHMessage.h"
 
 class SBFile;
 class RHElement;
+class RHElementObject;
+class RHSector;
 class RHPCDescription;
 class RHCharacterProfile;
 class RHElementActor;
@@ -36,6 +44,21 @@ struct RHEngineDrawEntry;
 struct RHUnk004e48b0Entry;
 class RHUnk004e49f0Entry;
 class RHSequenceElementCalls;
+class SBPicture;
+class RHSound;
+class RHElementProjectile;
+
+class RHUnkEngineScriptRef
+{
+public:
+    int FUN_00404080(int value);
+    int FUN_00404180(int value);
+    int FUN_00404280(int value);
+    void FUN_00404380(int message, int argument1, int argument2);
+    void FUN_00404480(int value);
+    void FUN_00404570();
+    VMCore *m_0;
+};
 
 unsigned long FUN_005e1d00(SBFile &file);
 void FUN_005e2300(SBFile &file);
@@ -49,16 +72,12 @@ public:
 class RHPortraitBar;
 typedef RHPortraitBar RHEngineRosterCalls;
 
-#include "RHEngineMenuStateCalls.h"
-
 #include "RHEngineSequenceStateCalls.h"
 
-class RHUnk0054eab0;
 
 class RHEngineGridCalls
 {
 public:
-    void FUN_004eb830(SBFile &file);
     void FUN_004ebab0(SBFile &file);
     void FUN_004efd10(void *value, unsigned short layer, bool mode);
     short FUN_004e9760(const SBGeoPoint2D &point, const SBGeoPoint2D &origin, void *&sector, unsigned short &layer);
@@ -72,14 +91,7 @@ public:
     virtual bool Serialize(SBFile &file, bool mode);
 };
 
-class RHUnk0057ee40
-{
-public:
-    void *FUN_0057ee60(unsigned flags);
-    RHUnk0057ee40();
-    ~RHUnk0057ee40();
-    undefined m_00[0x68];
-};
+class RHUnk0057ee40;
 
 extern RHFastFindGrid *g_unk0x6c0a9c;
 void FUN_005e1d50(SBFile &file, unsigned long tag, int level);
@@ -91,11 +103,12 @@ void SerializeLocation(SBFile &file, void *&value);
 class RHElementActorPC;
 
 class RHUnk0051e5e0;
+class RHUnk0051e1e0;
 
 class RHPathFinder;
 struct RHpathRequest;
 
-class RHEngine
+class RHEngine : public VMCoreCustom, public RHReceiverInterface
 {
 public:
     void AddElement(RHElement *element, bool initialize, bool registerElement);
@@ -105,6 +118,7 @@ public:
     void FUN_004e39b0(RHElementActorHuman *actor, bool value);
     bool TurnPathFinderOn();
     void FUN_004c9d20(void *box);
+    void FUN_004c9da0();
     void FUN_004ca410(RHSequenceElementCalls *element);
     // FUNCTION: GAME 0x0049b590
     bool FUN_0049b590(void *actor)
@@ -116,9 +130,14 @@ public:
     void TurnPathFinderOff();
     void ProcessPathRequests(const SBGeoBoundingBox2D &bounds);
     void PerformPathFinderStateChange(unsigned short layer, unsigned short sector, unsigned long state, bool mode);
+    unsigned char PerformMove(RHElementActor *actor, int animation, const SBGeoPoint2D &start,
+        RHSector *startSector, unsigned short startLayer, const SBGeoPoint2D &destination,
+        RHSector *endSector, unsigned short endLayer, bool queued);
     void FUN_004d2b70(void *actor);
     bool FUN_004c0340(SBGeoPoint2D &point);
     bool FUN_004c04a0();
+    bool FUN_004da2f0();
+    void FUN_004da390(SBPicture &picture);
     unsigned short FUN_004d16b0(void *first, void *second, unsigned third);
     bool FUN_004d1840();
     bool FUN_004d1aa0();
@@ -129,6 +148,7 @@ public:
     unsigned int FUN_004d2340(int type);
     void FUN_004d2d60(unsigned surface, const SBGeoBoundingBox2D &bounds, float scale,
         unsigned short layer, bool first, bool second, bool third);
+    void FUN_004d2db0(int unused, const SBGeoBoundingBox2D &bounds, float scale);
     void FUN_004c38d0(SBFile &file, unsigned *value);
     void FUN_004dee70(float *point);
     void FUN_004dce20(void *actor);
@@ -166,6 +186,7 @@ public:
     int FUN_004e3720(void *, int, unsigned short, void *, void *);
     unsigned FUN_004e4110(unsigned value);
     bool InitializeFromMission(RHMission *mission);
+    void FUN_004c3630(SBFile &file);
     bool FUN_004c4570(SBFile &file);
     void FUN_004c3740();
     bool FUN_004c6040(SBFile &file);
@@ -179,11 +200,12 @@ public:
     void FUN_004c94c0();
     bool FUN_004c9b30(unsigned long destination);
     unsigned FUN_004c7d50();
-    bool FUN_004c7d80(void *first, int second, void **result);
-    bool FUN_004c7e10(void *first, int second, void **result);
-    void FUN_004e3c20(void *point);
+    bool FUN_004c7d80(const SBGeoPoint2D &point, int focus, RHElement **result);
+    bool FUN_004c7e10(const SBGeoPoint2D &point, int focus, RHElementActorPC **result);
+    void FUN_004e3c20(const SBGeoPoint2D &point);
     void FUN_004d8fd0(RHPCDescription *description);
     void SelectFollowElement(RHElementActor *actor);
+    void SelectViewElement(RHElementActor *actor, bool flag);
     __forceinline RHElementActor *FollowedElement() const
     {
         return *(const char *)((const char *)this + 0x4719) == 1 ?
@@ -192,12 +214,14 @@ public:
     void FUN_004d9420();
     void DisplayNoises(const SBGeoBoundingBox2D &bounds, float scale);
     void DisplayNoise(RHnoise *noise, unsigned short startRadius, const SBGeoBoundingBox2D &bounds, float scale);
-    void FUN_004d52d0(void *first, void *second, float third);
+    void FUN_004d52d0(unsigned long surface, const SBGeoBoundingBox2D &bounds, float scale);
     void FUN_004d5320(const void *value);
     void FUN_004d53f0(void *surface, const SBGeoBoundingBox2D &bounds, float scale);
+    void DisplayActorInfo(unsigned long surface, const SBGeoBoundingBox2D &bounds, float scale);
     bool FUN_004c0040();
     bool FUN_004c02d0();
-    void FUN_004d3d00(void *first, const SBGeoBoundingBox2D &second, float third, unsigned fourth, unsigned fifth, unsigned sixth);
+    bool FUN_004c8380();
+    void DisplaySectors(unsigned long surface, const SBGeoBoundingBox2D &bounds, float scale, unsigned short layer, unsigned long mask, unsigned short color);
     void FUN_004d3e90(unsigned long surface, const SBGeoBoundingBox2D &bounds, float scale, unsigned fourth, unsigned fifth, unsigned sixth);
     void FUN_004d40a0(void *first, const SBGeoBoundingBox2D &second, unsigned third, unsigned fourth, unsigned fifth, unsigned short sixth);
     void FUN_004d4230(const SBGeoBoundingBox2D &bounds, unsigned second);
@@ -214,7 +238,7 @@ public:
     unsigned char FUN_004ded90(void *actor);
     void FUN_004e3d20(int index, int value);
     void FUN_004e3e70();
-    bool FUN_004c7eb0(void *first, int second, void **result);
+    bool FUN_004c7eb0(const SBGeoPoint2D &point, int focus, RHElementActorNPC **result);
     char FUN_004c7f50(void *actor);
     void FUN_004c7f60(const void *point);
     void FUN_004db7f0(SBGeoPoint2D &point);
@@ -233,6 +257,7 @@ public:
     bool FUN_004dbf20(void *actor, bool additive, bool notify);
     bool FUN_004dc190(void *actor);
     void FUN_004dc260(const void *event);
+    virtual void v00(RHMessage &message);
     void FUN_004de170(bool first, bool second, bool third);
     void FUN_004de1e0();
     void FUN_004de290();
@@ -245,10 +270,12 @@ public:
     void FUN_004c1df0(SBFile &file);
     void FUN_004c2150(SBFile &file);
     void FUN_004c2200(SBFile &file, std::vector<RHbeamMe> &beamMes);
-    void FUN_004c2720(SBFile &file);
+    void FUN_004c2720(std::vector<RHbeamMe> &beamMes);
     void FUN_004c28c0(const std::string &name);
-    int FUN_004cac00(const void *first, bool second, int third, char fourth);
-    unsigned short FUN_004cc100(void *first, void *second);
+    int PerformGroupMove(const SBGeoPoint2D &destination, bool queued, int animation, bool showMark);
+    unsigned short ChooseMousePointerForNoAction(bool &immediate, const SBGeoPoint2D &point);
+    void UpdateMouse(const SBGeoPoint2D &point);
+    bool IsValidTrajectory(const SBGeoPoint2D &point, const RHUnk00613e90 &position, RHElement *target);
     unsigned short FUN_004cc970(bool &first, const SBGeoPoint2D &second, RHSectorGateCalls *third);
     void FUN_004ccad0(const SBGeoPoint2D &first, bool second);
     void FUN_004cd400(void *first, void *second);
@@ -256,7 +283,7 @@ public:
     void FUN_004e2390(void *actor);
     void FUN_004e1fc0();
     bool FUN_004e21e0(void *actor);
-    void *FUN_004e2150(RHUnk0051e5e0 *target, const SBGeoPoint2D &point);
+    RHUnk0051e1e0 *FUN_004e2150(RHUnk0051e5e0 *target, const SBGeoPoint2D &point);
     void FUN_004cd600(const SBGeoPoint2D &a, bool b);
     bool FUN_004cdab0(const SBGeoPoint2D &destination);
     void FUN_004cdcc0();
@@ -269,6 +296,7 @@ public:
     void FUN_004d0400();
     void FUN_004d0a10(void *a);
     bool SerializeElementPointer(SBFile &file, RHElement *&element);
+    bool FUN_004c4110(SBFile &file, RHElementObject *&value);
     bool SerializeNestedB(SBFile &file, void *value);
     bool FUN_004c3af0(SBFile &file, void *&value);
     bool FUN_004c3bd0(SBFile &file, void *&value);
@@ -293,9 +321,10 @@ public:
     }
     void Emit(SBFile &file, void *&value);
 
-    undefined m_0000[0x68];
+    RHUnkEngineScriptRef m_script;
     RHMessenger *m_0068;
-    undefined m_006c[6];
+    bool m_mouseMessagesEnabled;
+    undefined m_006d[5];
     bool m_0072;
     bool m_0073;
     bool m_0074;
@@ -306,20 +335,40 @@ public:
     undefined m_008b;
     RHElement *m_008c;
     void *m_0090;
-    undefined m_0094[0x40];
+    undefined m_0094[0x30];
+    unsigned short m_moveLayer;
+    undefined m_00c6[2];
+    RHSector *m_moveSector;
+    RHPatch *m_movePatch;
+    undefined m_00d0;
+    bool m_00d1;
+    undefined m_00d2[2];
     RHElement *m_focusElement;
     undefined m_00d8[4];
     SBDrawManager *m_draw;
     undefined m_00e0[0x3c];
-    undefined m_011c[0x3e9c];
-    unsigned short m_3fb8;
-    undefined m_3fba[0x336];
+    RHFastFindGrid m_grid;
     RHFrameHolder *m_frameHolder;
     undefined m_42f4[0x104];
-    undefined m_43f8[0x1c0];
+    RHSequenceManager m_sequenceManager;
+    undefined m_45ac[0xc];
     RHPathFinder *m_pathFinder;
     SBList<RHpathRequest *> m_failedPathRequests;
-    undefined m_45e0[0x17c];
+    RHSound *m_45e0;
+    undefined m_45e4[0x40];
+    RHGroundMark m_groundMark;
+    undefined m_4664[4];
+    RHTitbits m_titbits;
+    bool m_4718;
+    bool m_4719;
+    bool m_trajectoryValid;
+    bool m_trajectoryObstructed;
+    undefined m_471c[8];
+    RHElementProjectile *m_projectilePreview;
+    SBGeoVector2D m_viewSize;
+    undefined m_4730[8];
+    SBGeoPoint2D m_viewOrigin;
+    undefined m_4740[0x1c];
     float m_475c;
     undefined m_4760[0x164];
     void *m_48c4;
@@ -339,11 +388,13 @@ public:
     char m_4a53;
     char m_4a54;
     char m_4a55;
-    undefined m_4a56[0x3e];
+    undefined m_4a56[2];
+    unsigned long m_debriefing;
+    undefined m_4a5c[0x38];
     unsigned m_frameCount;
     undefined m_4a98[0xe];
     unsigned short m_shadowColor;
-    char m_4aa8;
+    bool m_4aa8;
     undefined m_4aa9[3];
     SBListAutoDelete<RHUnk004e4660Entry *> m_4aac;
     undefined m_4ac4[0xc];
@@ -386,6 +437,9 @@ public:
     RHEngineElementArray<RHElementActorHuman> m_teamHumans[2];
     RHEngineElementArray<RHElementActorSoldier> m_teamSoldiers[2];
     RHEngineElementArray<RHElementActorSoldier> m_soldiers;
+    undefined m_4d68[0x1d];
+    bool m_4d85;
+    undefined m_4d86[0x16];
 };
 
 void *FUN_004d1630();
@@ -499,7 +553,6 @@ class RHReconnaissanceEngine
 {
 public:
     bool Unk004c3cb0(SBFile &file, void *&value);
-    bool Unk004c4110(SBFile &file, void *&value);
 };
 #endif
 
@@ -532,16 +585,6 @@ class RHUnk004a7d70
 {
 public:
     bool FUN_004a7d70(bool flag);
-};
-
-class RHUnk004a7ed0
-{
-public:
-    bool FUN_004a7ed0(bool flag);
-    int FUN_004a7f30();
-    void FUN_004a7f40(int first, int second, int third);
-    void FUN_004a7f50();
-    bool FUN_004a7f80();
 };
 
 #include "RHProjectileInitCalls.h"
