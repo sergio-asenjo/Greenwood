@@ -6,18 +6,7 @@
 
 class SBGeoVector2D;
 
-class SBGeoPoint2D
-{
-public:
-    SBGeoPoint2D();
-    SBGeoPoint2D(float, float);
-    ~SBGeoPoint2D();
-    SBGeoPoint2D &operator=(const SBGeoPoint2D &);
-    SBGeoPoint2D operator+(const SBGeoVector2D &) const;
-    SBGeoPoint2D Unk005fc190(const SBGeoPoint2D &) const;
-    float m_x; // +0x00
-    float m_y; // +0x04
-};
+#include "SBGeoPoint2D.h"
 
 class SBGeoVector2D : public SBGeoPoint2D
 {
@@ -33,23 +22,7 @@ public:
 
 SBGeoVector2D operator*(float, const SBGeoVector2D &);
 
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D();
-    ~SBGeoBoundingBox2D() {}
-    SBGeoBoundingBox2D &operator=(const SBGeoBoundingBox2D &);
-    SBGeoBoundingBox2D FUN_006090d0(const SBGeoVector2D &) const;
-    SBGeoBoundingBox2D &Translate(const SBGeoPoint2D &offset);
-    void UnkSecondPoint(const SBGeoPoint2D &point)
-    {
-        m_flag = true;
-        m_p1 = point;
-    }
-    SBGeoPoint2D m_p0; // +0x00
-    SBGeoPoint2D m_p1; // +0x08
-    bool m_flag; // +0x10; sizeof = 0x14
-};
+#include "SBGeoBoundingBox2DCore.h"
 
 class SBResourceManager
 {
@@ -63,8 +36,6 @@ public:
 
 #include "RHUnk00600820.h"
 
-#define SBGEO_POINT2D_VIEW
-#define SBGEO_BOUNDINGBOX2D_VIEW
 #include "SBDrawManagerCore.h"
 
 extern SBDrawManager *g_unk0x6c11d0;

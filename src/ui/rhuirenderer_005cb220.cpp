@@ -7,20 +7,12 @@ DECOMP_SIZE_ASSERT(RHGameRenderer0060da10, 0x4c)
 DECOMP_SIZE_ASSERT(RHGameRenderer005cb220, 0x50)
 
 // FUNCTION: GAME 0x005cb220
-RHGameRenderer005cb220::RHGameRenderer005cb220()
+RHGameRenderer005cb220::RHGameRenderer005cb220() : m_alternate(-1)
 {
-    m_alternate = -1;
-    *(unsigned *)this = 0x00679e8c;
 }
 
-// FUNCTION: GAME 0x005cb240
-void *RHGameRenderer005cb220::FUN_005cb240(unsigned flags)
-{
-    this->RHGameRenderer005cb220::~RHGameRenderer005cb220();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x005cb240
+// ??_GRHGameRenderer005cb220@@UAEPAXI@Z
 
 // SYNTHETIC: GAME 0x005cb260
 // ??1RHGameRenderer005cb220@@UAE@XZ
@@ -50,7 +42,7 @@ void RHGameRenderer005cb220::FUN_005cb2b0(int value)
         m_drawManager->FUN_005e57e0(value, (SBGeoVector2D &)size);
     else
         m_resources->FUN_006006f0(m_widgetResource, size);
-    m_position.SetMax(m_position.m_first.Unk005fc190(size));
+    m_position.SetMax(m_position.m_p0.Unk005fc190(size));
     m_surfaces.values[0] = -1;
     m_surfaces.values[1] = -1;
 }

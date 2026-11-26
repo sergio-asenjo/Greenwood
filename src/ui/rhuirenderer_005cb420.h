@@ -30,35 +30,7 @@ public:
 #endif
 
 #ifndef SBGEO_BOUNDINGBOX2D_VIEW
-#define SBGEO_BOUNDINGBOX2D_VIEW
-// SIZE 0x14
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D();
-    SBGeoBoundingBox2D(const SBGeoBoundingBox2D &other);
-    ~SBGeoBoundingBox2D() {}
-    SBGeoBoundingBox2D &FUN_00607da0(const SBGeoBoundingBox2D &other);
-    bool FUN_006083b0(const SBGeoPoint2D &point) const;
-    void SetMaxX(float x)
-    {
-        m_10 = true;
-        m_08.m_x = x;
-    }
-    void SetMinY(float y)
-    {
-        m_10 = true;
-        m_00.m_y = y;
-    }
-    void SetMaxY(float y)
-    {
-        m_10 = true;
-        m_08.m_y = y;
-    }
-    SBGeoPoint2D m_00; // 0x00
-    SBGeoPoint2D m_08; // 0x08
-    bool m_10;         // 0x10
-};
+#include "SBGeoBoundingBox2DCore.h"
 #endif
 
 #include "RHPortraitRenderer0060dab0.h"

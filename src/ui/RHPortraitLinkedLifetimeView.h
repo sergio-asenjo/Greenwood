@@ -8,8 +8,8 @@ class RHPortraitLinkedLifetime
 {
 public:
     RHPortraitLinkedLifetime();
-    ~RHPortraitLinkedLifetime();
-    undefined m_00[0xd8]; // 0x00
+    virtual ~RHPortraitLinkedLifetime();
+    undefined m_04[0xd4]; // 0x04
     bool m_selected; // 0xd8
     undefined m_d9[0x3b]; // 0xd9
 };

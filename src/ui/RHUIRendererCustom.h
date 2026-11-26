@@ -39,20 +39,7 @@
 // (0x5fc030), copy ctor (0x5fc3e0 -> 0x5fc030 + 0x5fc390), destructor
 // (0x5fc080) and operator= (0x5fc090) are already defined in
 // RHGroundMark_stubs.cpp; this TU only declares them.
-class SBGeoPoint2D
-{
-public:
-    SBGeoPoint2D();
-    SBGeoPoint2D(float x, float y);
-    SBGeoPoint2D(const SBGeoPoint2D &other);
-    ~SBGeoPoint2D();
-
-    SBGeoPoint2D &operator=(const SBGeoPoint2D &other);
-    SBGeoPoint2D FUN_005fc200(const SBGeoPoint2D &other) const;
-
-    float m_x; // +0
-    float m_y; // +4
-};
+#include "SBGeoPoint2D.h"
 
 class SBGeoVector2D : public SBGeoPoint2D
 {
@@ -68,22 +55,7 @@ public:
 // +0x10. The default ctor (0x6079c0) and operator= (0x607da0) are defined in
 // RHUIRendererShifting_stubs.cpp; operator+ (0x6090d0) likewise. operator-
 // (0x609200) is genuinely new and lives in RHUIRendererCustom_stubs.cpp.
-class SBGeoBoundingBox2D
-{
-public:
-    SBGeoBoundingBox2D();
-    SBGeoBoundingBox2D(const SBGeoPoint2D &p0, const SBGeoPoint2D &p1);
-    ~SBGeoBoundingBox2D() {}
-
-    SBGeoBoundingBox2D &operator=(const SBGeoBoundingBox2D &other);
-
-    SBGeoBoundingBox2D operator-(const SBGeoVector2D &vector) const;
-    SBGeoBoundingBox2D FUN_006090d0(const SBGeoVector2D &vector) const;
-
-    SBGeoPoint2D m_p0; // +0
-    SBGeoPoint2D m_p1; // +8
-    bool m_flag;       // +0x10
-};
+#include "SBGeoBoundingBox2DCore.h"
 
 // Target 0x00600820, __FILE__ 0x006bb368
 // ("P:\Robin Hood\SBLibNG\SBResourceManager.cpp"). Called as `mov ecx,[esi+4]`
@@ -97,8 +69,6 @@ public:
 
 #include "RHUnk00600820.h"
 
-#define SBGEO_POINT2D_VIEW
-#define SBGEO_BOUNDINGBOX2D_VIEW
 #include "SBDrawManagerCore.h"
 
 class RHUIRendererCustom

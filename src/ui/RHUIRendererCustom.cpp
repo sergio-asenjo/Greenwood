@@ -16,11 +16,7 @@
 #include "SBNullstr.h"
 #include "RHUIRendererCustom.h"
 
-class RHMobileUnk00607da0
-{
-public:
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &other);
-};
+#include "RHMobileUnk00607da0.h"
 
 // Parked: false-return cleanup/EH-tail sharing and state-store scheduling differ.
 // STUB: GAME 0x005ca340

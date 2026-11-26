@@ -8,45 +8,27 @@
 // STATUS: exact 100% — instruction-for-instruction identical to the original.
 
 #include "SBNullstr.h"
-// SIZE 0x14
-class RHMobileUnk00607da0
-{
-public:
-    void FUN_00607990(const RHMobileUnk00607da0 &other);
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &other);
-    unsigned char m_00[0x14]; // 0x00
-};
+#include "RHMobileUnk00607da0.h"
 #include "RHUIRendererShifting.h"
 #include "RHPortraitRenderer005cadc0.h"
 
 void EmitShiftingLifetime(RHUIRendererShifting *value, unsigned flags)
 {
     value->RHUIRendererShifting::RHUIRendererShifting();
-    value->FUN_005cbe30(flags);
 }
 
 // FUNCTION: GAME 0x005cbe10
 RHUIRendererShifting::RHUIRendererShifting()
 {
-    ((RHPortraitRenderer0060dab0 *)this)->RHPortraitRenderer0060dab0::RHPortraitRenderer0060dab0();
-    *(unsigned *)this = 0x00679ebc;
-    *(unsigned short *)((char *)this + 0x50) = 0;
+    m_counter = 0;
 }
 
-// FUNCTION: GAME 0x005cbe30
-void *RHUIRendererShifting::FUN_005cbe30(unsigned flags)
-{
-    this->~RHUIRendererShifting();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x005cbe30
+// ??_GRHUIRendererShifting@@UAEPAXI@Z
 
 // FUNCTION: GAME 0x005cbe50
 RHUIRendererShifting::~RHUIRendererShifting()
 {
-    *(unsigned *)this = 0x00679ebc;
-    ((RHPortraitRenderer0060dab0 *)this)->RHPortraitRenderer0060dab0::~RHPortraitRenderer0060dab0();
 }
 
 // FUNCTION: GAME 0x005cbe60

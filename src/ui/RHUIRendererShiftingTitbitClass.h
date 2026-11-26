@@ -3,12 +3,12 @@
 
 #include "RHUIRendererShiftingClass.h"
 
+// VTABLE: GAME 0x00679ecc
 class RHUIRendererShiftingTitbit : public RHUIRendererShifting
 {
 public:
     RHUIRendererShiftingTitbit();
     ~RHUIRendererShiftingTitbit();
-    void *FUN_005cc0f0(unsigned flags);
     bool Render(unsigned);
     void Emit();
     unsigned m_54;

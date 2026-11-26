@@ -1,4 +1,7 @@
 #include "RHSaveGameManager.h"
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHWidgetPortrait@@V?$allocator@PAVRHWidgetPortrait@@@std@@@std@@QAEXPAPAVRHWidgetPortrait@@IABQAV3@@Z
 #include "SBUI.h"
 #include <algorithm>
 #include <vector>
@@ -54,7 +57,7 @@ void RHPortraitBar::AddPortrait(RHWidgetPortrait *portrait)
     RHWidgetPortrait **position = std::find(additions.begin(), additions.end(), portrait);
     if (position == additions.end())
     {
-        ((SBArray<RHSaveGame *> *)&additions)->InsertLast((RHSaveGame *const &)portrait);
+        SBVectorAppend<RHWidgetPortrait *>(additions, portrait);
         RHPortraitField<bool>(portrait, 0xca9) = true;
     }
     position = std::find(removals.begin(), removals.end(), portrait);
@@ -132,7 +135,7 @@ void RHPortraitBar::MakeAllAdditions()
         RHWidgetPortrait *portrait = *it;
         if (GetPortraitIndex(portrait) == -1)
         {
-            ((SBArray<RHSaveGame *> *)&portraits)->Insert((RHSaveGame **)portraits.end(), 1, (RHSaveGame *const &)portrait);
+            SBVectorAppend<RHWidgetPortrait *>(portraits, portrait);
             ui->FUN_00619800((SBUIWindowView *)portrait);
         }
         ui->FUN_00619a00((SBUIWindowView *)g_unk0x6c0c50);
@@ -177,7 +180,7 @@ void RHPortraitBar::MakeAllRemovals()
         if (position != portraits.end())
         {
             ((std::vector<RHWidgetPortrait *> *)&portraits)->erase(position);
-            ((RHMapWindowPart *)ui)->FUN_00619ad0(*it);
+            ui->FUN_00619ad0(*it);
         }
     }
     ((std::vector<RHWidgetPortrait *> *)&removals)->erase(removals.begin(), removals.end());
@@ -219,7 +222,7 @@ void RHPortraitBar::RemovePortrait(RHWidgetPortrait *portrait)
     RHWidgetPortrait **position = std::find(removals.begin(), removals.end(), portrait);
     if (position == removals.end())
     {
-        ((SBArray<RHSaveGame *> *)&removals)->InsertLast((RHSaveGame *const &)portrait);
+        SBVectorAppend<RHWidgetPortrait *>(removals, portrait);
         RHPortraitField<bool>(portrait, 0xca9) = false;
     }
     position = std::find(additions.begin(), additions.end(), portrait);

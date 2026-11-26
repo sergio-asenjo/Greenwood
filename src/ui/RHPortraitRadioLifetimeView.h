@@ -8,8 +8,8 @@ class RHPortraitRadioLifetime
 {
 public:
     RHPortraitRadioLifetime();
-    ~RHPortraitRadioLifetime();
-    undefined m_00[0x110]; // 0x00
+    virtual ~RHPortraitRadioLifetime();
+    undefined m_04[0x10c]; // 0x04
 };
 
 #endif

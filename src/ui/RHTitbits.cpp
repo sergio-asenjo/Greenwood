@@ -5,6 +5,7 @@
 #include "SBGeoBoundingBox2DCore.h"
 #include "RHUnk005fc3b0.h"
 #include "RHSpriteCore.h"
+#include "SBDrawManagerCore.h"
 #include "RHMobileVectorArray.h"
 #include "RHFrameHolder.h"
 #include "RHCivilianSpriteView.h"
@@ -168,89 +169,89 @@ unsigned long RHTitbits::LoadFromResource()
     unsigned short count;
     SBResourceManager *resources = (SBResourceManager *)g_unk0x006c1840;
     m_sprite->FUN_005b73f0(0x26);
-    unsigned long first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xd, count, (SBArray<SBGeoVector2D> &)offsets);
+    unsigned long first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xd, count, offsets);
     m_sprite->FUN_005bb180(0, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xd, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xd, count, offsets);
     m_sprite->FUN_005bb180(1, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xc, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xc, count, offsets);
     m_sprite->FUN_005bb180(2, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xb, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xb, count, offsets);
     m_sprite->FUN_005bb180(3, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xa, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xa, count, offsets);
     m_sprite->FUN_005bb180(4, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 9, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 9, count, offsets);
     m_sprite->FUN_005bb180(5, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x10, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x10, count, offsets);
     m_sprite->FUN_005bb180(6, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xd, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xd, count, offsets);
     m_sprite->FUN_005bb180(7, first, count, 2, 0, &offsets);
     m_counts[0] = count;
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x20, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x20, count, offsets);
     m_sprite->FUN_005bb180(8, first, count, 2, 0, &offsets);
     m_counts[1] = count;
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x21, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x21, count, offsets);
     m_sprite->FUN_005bb180(9, first, count, 2, 0, &offsets);
     m_counts[2] = count;
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x21, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x21, count, offsets);
     m_sprite->FUN_005bb180(10, first, count, 2, 0, &offsets);
     m_counts[3] = count;
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x36, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x36, count, offsets);
     m_sprite->FUN_005bb180(11, first, count, 2, 0, &offsets);
     m_counts[4] = count;
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x37, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x37, count, offsets);
     m_sprite->FUN_005bb180(12, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x38, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x38, count, offsets);
     m_sprite->FUN_005bb180(13, first, count, 2, 0, &offsets);
     m_counts[5] = count;
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x39, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x39, count, offsets);
     m_sprite->FUN_005bb180(14, first, count, 2, 0, &offsets);
     m_counts[6] = count;
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x77, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x77, count, offsets);
     m_sprite->FUN_005bb180(15, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x78, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x78, count, offsets);
     m_sprite->FUN_005bb180(16, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x79, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x79, count, offsets);
     m_sprite->FUN_005bb180(17, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x7a, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x7a, count, offsets);
     m_sprite->FUN_005bb180(18, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x76, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x76, count, offsets);
     m_sprite->FUN_005bb180(19, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xc8, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xc8, count, offsets);
     m_sprite->FUN_005bb180(20, first, count, 2, 0, &offsets);
     m_counts[7] = count;
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xd0, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xd0, count, offsets);
     m_sprite->FUN_005bb180(21, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xdc, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xdc, count, offsets);
     m_sprite->FUN_005bb180(22, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xdd, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xdd, count, offsets);
     m_sprite->FUN_005bb180(23, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xf9, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xf9, count, offsets);
     m_sprite->FUN_005bb180(24, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xfa, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0xfa, count, offsets);
     m_sprite->FUN_005bb180(25, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x11c, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x11c, count, offsets);
     m_sprite->FUN_005bb180(26, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x11d, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x11d, count, offsets);
     m_sprite->FUN_005bb180(27, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x11e, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x11e, count, offsets);
     m_sprite->FUN_005bb180(28, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x11f, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x11f, count, offsets);
     m_sprite->FUN_005bb180(29, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x120, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x120, count, offsets);
     m_sprite->FUN_005bb180(30, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x121, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x121, count, offsets);
     m_sprite->FUN_005bb180(31, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x122, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x122, count, offsets);
     m_sprite->FUN_005bb180(32, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x123, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x123, count, offsets);
     m_sprite->FUN_005bb180(33, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x124, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x124, count, offsets);
     m_sprite->FUN_005bb180(34, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x125, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x125, count, offsets);
     m_sprite->FUN_005bb180(35, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x126, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x126, count, offsets);
     m_sprite->FUN_005bb180(36, first, count, 2, 0, &offsets);
-    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x127, count, (SBArray<SBGeoVector2D> &)offsets);
+    first = ((RHFrameHolder *)m_bank)->AddRowFromResource(resources, 0x127, count, offsets);
     m_sprite->FUN_005bb180(37, first, count, 2, 0, &offsets);
     m_surface = m_draw->Unk005e4ed0(
         ((RHCivilianSpriteView *)m_sprite)->FUN_005bdef0(), ((RHCivilianSpriteView *)m_sprite)->FUN_005bdf20(), 0, false);
@@ -629,6 +630,53 @@ void RHTitbits::FUN_005c72a0()
         }
     }
     m_list.Sort();
+}
+
+// FUNCTION: GAME 0x005c73e0
+bool RHTitbits::FUN_005c73e0(unsigned long destination, float scale, const SBGeoBoundingBox2D &view,
+    float depth)
+{
+    unsigned short count = m_list.size();
+    while (m_00 < count)
+    {
+        RHTitbit &entry = ((RHTitbitAccess *)&m_list)->Get(m_00);
+        if (*(float *)&entry.m_24 > depth)
+            break;
+        FUN_005c3fc0(destination, scale, view, m_00);
+        ++m_00;
+    }
+    return true;
+}
+
+// STUB: GAME 0x005c3fc0
+bool RHTitbits::FUN_005c3fc0(unsigned long destination, float scale,
+    const SBGeoBoundingBox2D &view, unsigned short index)
+{
+    RHTitbit &entry = m_list.Item(index);
+    if (entry.m_00 != 0)
+        return true;
+    m_sprite->FUN_005bd450();
+    m_sprite->m_184 = 0;
+    m_sprite->m_186 = entry.m_04;
+    RHPositionInterface *position = (RHPositionInterface *)((char *)m_sprite + 4);
+    position->m_c = entry.m_sub;
+    position->m_4 = 1;
+    position->MapFrom3D();
+    position->SpriteFromMap();
+    position->m_4 = 7;
+    if (m_sprite->FUN_005b9b60(view, scale) != 1)
+        return true;
+    RHspriteRenderingInfo info;
+    info.m_surface = m_surface;
+    info.m_masks = 1;
+    info.m_kind = entry.m_00;
+    m_sprite->CreateTargetSprite(info);
+    SBGeoBoundingBox2D source;
+    SBGeoBoundingBox2D destinationBox;
+    if (!m_sprite->FUN_005ba130(view, scale, source, destinationBox))
+        return true;
+    m_draw->BlitAlpha(m_surface, &source, destination, &destinationBox, m_surface, 0x101);
+    return true;
 }
 
 // STUB: GAME 0x005c7560

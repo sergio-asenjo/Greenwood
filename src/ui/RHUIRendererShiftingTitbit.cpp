@@ -1,42 +1,26 @@
 #include "SBNullstr.h"
-// SIZE 0x14
-class RHMobileUnk00607da0
-{
-public:
-    void FUN_00607990(const RHMobileUnk00607da0 &other);
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &other);
-    unsigned char m_00[0x14]; // 0x00
-};
+#include "RHMobileUnk00607da0.h"
 #include "RHUIRendererShiftingTitbit.h"
 
 void EmitShiftingTitbitLifetime(RHUIRendererShiftingTitbit *value, unsigned flags)
 {
     value->RHUIRendererShiftingTitbit::RHUIRendererShiftingTitbit();
-    value->FUN_005cc0f0(flags);
 }
 
 // FUNCTION: GAME 0x005cc0c0
 RHUIRendererShiftingTitbit::RHUIRendererShiftingTitbit()
 {
-    *(unsigned *)this = 0x00679ecc;
     m_54 = 0xffffffff;
     m_59 = false;
     m_58 = true;
 }
 
-// FUNCTION: GAME 0x005cc0f0
-void *RHUIRendererShiftingTitbit::FUN_005cc0f0(unsigned flags)
-{
-    this->~RHUIRendererShiftingTitbit();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x005cc0f0
+// RHUIRendererShiftingTitbit::`scalar deleting destructor'
 
 // FUNCTION: GAME 0x005cc110
 RHUIRendererShiftingTitbit::~RHUIRendererShiftingTitbit()
 {
-    *(unsigned *)this = 0x00679ecc;
 }
 
 class TitbitVectorCopy : public SBGeoVector2D
@@ -68,7 +52,7 @@ bool RHUIRendererShiftingTitbit::Render(unsigned id)
         SBDrawManager *draw = g_unk0x6c11d0;
         draw->FUN_005e57e0(surface, surfaceSize);
             box.Translate(0.5f * TitbitVectorCopy(bankSize.Unk005fc190(-surfaceSize)));
-        box.UnkSecondPoint(box.m_p0.Unk005fc190(surfaceSize));
+        box.SetMax(box.m_p0.Unk005fc190(surfaceSize));
         ((SBDrawManager *)draw)->BlitAlphaKeying(surface, 0, TitbitBlitArg, &box, TitbitWord4c, TitbitWord4e, 1);
         if (m_59)
         {

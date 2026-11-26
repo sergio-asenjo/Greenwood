@@ -51,11 +51,11 @@ bool RHPortraitRenderer005cadc0::FUN_005cafa0(unsigned id)
         SBFontUnk0061e840 *font = id ? m_enabled : m_disabled;
         if (font)
         {
-            float height = box.m_08.m_y - box.m_00.m_y;
-            float top = box.m_00.m_y;
+            float height = box.m_p1.m_y - box.m_p0.m_y;
+            float top = box.m_p0.m_y;
             float y = (height - (unsigned int)font->GetHeight()) * 0.5f + top;
-            box.SetMinY(y);
-            box.SetMaxY((unsigned int)font->GetHeight() + y);
+            box.SetValue4(y);
+            box.SetValueC((unsigned int)font->GetHeight() + y);
         }
         drawer.FUN_00614230(font, *(std::wstring *)((char *)this + 0x28), box, 2, 0, 1);
         return true;

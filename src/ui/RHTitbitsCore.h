@@ -90,6 +90,10 @@ public:
     bool RenderText(const std::wstring &text, const SBGeoBoundingBox2D &box, unsigned long flags) const;
 
     void FUN_005c72a0();
+    bool FUN_005c73e0(unsigned long destination, float scale, const SBGeoBoundingBox2D &view,
+        float depth);
+    bool FUN_005c3fc0(unsigned long destination, float scale, const SBGeoBoundingBox2D &view,
+        unsigned short index);
     bool RefreshTitbitChain(RHElementActorPC *actor);
     void Update();
     void SetBlinking(RHElementActorPC *actor, unsigned short action, bool blinking);
@@ -97,7 +101,7 @@ public:
 
     void Emit(SBFile &file);
 
-    short m_00;          // [0x00]
+    unsigned short m_00; // [0x00]
     char m_pad0[2];
     RHSprite *m_sprite;
     unsigned long m_surface;

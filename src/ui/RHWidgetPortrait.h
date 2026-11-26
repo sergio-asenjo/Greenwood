@@ -219,7 +219,7 @@ public:
         m_state = 0;
     }
     ~RHPortraitUnk005cf570() {}
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
     virtual void DrawWidget();
     bool FUN_005d0000(const std::wstring &text, const SBGeoBoundingBox2D &box,
         unsigned long flags, long resource);
@@ -280,7 +280,7 @@ public:
         position.node->value.second = 0;
     }
     ~RHPortraitUnk005d0180() {}
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
     RHPortraitWidgetEvent *FUN_005d0340(const RHPortraitWidgetInput &input);
     bool m_1f8;
     bool m_1f9;

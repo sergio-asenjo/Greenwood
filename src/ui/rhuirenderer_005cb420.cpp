@@ -1,12 +1,5 @@
 #include "SBNullstr.h"
-// SIZE 0x14
-class RHMobileUnk00607da0
-{
-public:
-    void FUN_00607990(const RHMobileUnk00607da0 &other);
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &other);
-    unsigned char m_00[0x14]; // 0x00
-};
+#include "RHMobileUnk00607da0.h"
 #include "rhuirenderer_005cb420.h"
 
 DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
@@ -61,17 +54,17 @@ SBGeoBoundingBox2D RHUnk005cba10::FUN_005cb550(SBFontUnk0061e840 *font, bool cli
         lines = count + 1;
     if (clip)
     {
-        float shift = Min(box.m_08.m_x - box.m_00.m_x, m_dropped.m_x);
-        box.SetMaxX(box.m_08.m_x - shift);
-        float top = box.m_00.m_y;
+        float shift = Min(box.Width(), m_dropped.m_x);
+        box.SetValue8(box.m_p1.m_x - shift);
+        float top = box.m_p0.m_y;
         int pad = m_64;
-        box.SetMaxY((unsigned int)(font->GetHeight() - pad) * lines + pad + top);
+        box.SetValueC((unsigned int)(font->GetHeight() - pad) * lines + pad + top);
     }
     else
     {
-        float top = box.m_00.m_y;
+        float top = box.m_p0.m_y;
         int pad = m_64;
-        box.SetMinY((unsigned int)(font->GetHeight() - pad) * lines + pad + top);
+        box.SetValue4((unsigned int)(font->GetHeight() - pad) * lines + pad + top);
     }
     return box;
 }
@@ -100,7 +93,7 @@ void RHUnk005cba10::FUN_005cb700(SBFontUnk0061e840 *font)
     std::wstring &rest = drawer.FUN_00613e90();
     (text.*assign)(rest, 0, std::wstring::npos);
     ((RHMobileUnk00607da0 *)&box)->FUN_00607da0((const RHMobileUnk00607da0 &)FUN_005cb550(font, false));
-    box.SetMinY(box.m_00.m_y - m_64);
+    box.SetValue4(box.m_p0.m_y - m_64);
     m_lines += drawer.FUN_00614230(font, text, box, m_60, m_64, 1);
     m_characters += drawer.FUN_00613e80();
     std::wstring &remaining = drawer.FUN_00613e90();
@@ -145,7 +138,7 @@ bool RHUnk005cba10::FUN_005cba10(unsigned id)
     }
     if (font)
     {
-        if (m_box.m_08.m_x - m_box.m_00.m_x > 0.0f)
+        if (m_box.Width() > 0.0f)
         {
             FUN_005cb700(font);
             return true;

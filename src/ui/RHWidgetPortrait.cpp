@@ -520,7 +520,7 @@ RHMenuShortcutsList::RHMenuShortcutsList()
 // FUNCTION: GAME 0x005cce20
 void *RHMenuShortcutsList::FUN_005dee10(unsigned flags)
 {
-    this->~RHMenuShortcutsList();
+    this->RHMenuShortcutsList::~RHMenuShortcutsList();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -540,7 +540,7 @@ void RHPortraitInputField::FUN_005cf300()
 }
 
 // SYNTHETIC: GAME 0x005cf320
-// ??1RHPortraitInputWidget@@QAE@XZ
+// ??1RHPortraitInputWidget@@UAE@XZ
 
 // FUNCTION: GAME 0x005cf380
 void RHPortraitInputField::FUN_005cf380()
@@ -766,7 +766,7 @@ int RHPortraitInputCalls::FUN_005cfc30(const void *input)
 }
 
 // STUB: GAME 0x005d0180 SYMBOL
-// ??1RHPortraitUnk005d0180@@QAE@XZ
+// ??1RHPortraitUnk005d0180@@UAE@XZ
 
 // Parked: the key-event register and the keyboard state-3 scroll tail differ.
 // STUB: GAME 0x005d0340
@@ -932,10 +932,10 @@ bool RHPortraitUnk005cf570::FUN_005d0000(const std::wstring &text, const SBGeoBo
     renderer.AssignName(text);
     if (m_30.Width() == 0.0f) {
         const SBGeoBoundingBox2D &position = *renderer.FUN_0060d690();
-        m_30.m_10 = position.m_10;
-        if (position.m_10) {
-            m_30.m_first = position.m_first;
-            m_30.m_second = position.m_second;
+        m_30.m_flag = position.m_flag;
+        if (position.m_flag) {
+            m_30.m_p0 = position.m_p0;
+            m_30.m_p1 = position.m_p1;
         }
     }
     return true;
@@ -980,7 +980,7 @@ void EmitRHPortraitUnk005d06d0(RHPortraitUnk005d06d0 *strategy)
 // FUNCTION: GAME 0x005d09b0
 void *RHPortraitInputWidget::FUN_005d09b0(unsigned flags)
 {
-    this->~RHPortraitInputWidget();
+    this->RHPortraitInputWidget::~RHPortraitInputWidget();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -989,7 +989,7 @@ void *RHPortraitInputWidget::FUN_005d09b0(unsigned flags)
 // FUNCTION: GAME 0x005d09d0
 void *RHPortraitUnk005cf570::FUN_005dee10(unsigned flags)
 {
-    this->~RHPortraitUnk005cf570();
+    this->RHPortraitUnk005cf570::~RHPortraitUnk005cf570();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -998,7 +998,7 @@ void *RHPortraitUnk005cf570::FUN_005dee10(unsigned flags)
 // FUNCTION: GAME 0x005d09f0
 void *RHPortraitUnk005d0180::FUN_005dee10(unsigned flags)
 {
-    this->~RHPortraitUnk005d0180();
+    this->RHPortraitUnk005d0180::~RHPortraitUnk005d0180();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -1192,7 +1192,7 @@ RHPortraitWidgetEvent *RHPortraitInputField::FUN_005d0d00(const RHPortraitWidget
     }
     else if (input.flags & 1)
     {
-        if (input.point.m_y < renderer.FUN_0061d620().m_first.m_y && m_18c > 0)
+        if (input.point.m_y < renderer.FUN_0061d620().m_p0.m_y && m_18c > 0)
         {
             --m_18c;
             renderer.FUN_0061d570(m_18c, m_13c);
@@ -1203,7 +1203,7 @@ RHPortraitWidgetEvent *RHPortraitInputField::FUN_005d0d00(const RHPortraitWidget
             m_event.next = 0;
             result->type = 13;
         }
-        else if (input.point.m_y > renderer.FUN_0061d620().m_second.m_y)
+        else if (input.point.m_y > renderer.FUN_0061d620().m_p1.m_y)
         {
             unsigned limit = m_13c;
             unsigned short line = m_18c;
@@ -1650,7 +1650,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHPortraitUnk005d0180, m_event) == 0x1fc)
 DECOMP_STATIC_ASSERT(offsetof(RHMenuShortcutsList, m_20c) == 0x20c)
 
 // STUB: GAME 0x005cf570 SYMBOL
-// ??1RHPortraitUnk005cf570@@QAE@XZ
+// ??1RHPortraitUnk005cf570@@UAE@XZ
 
 // FUNCTION: GAME 0x005d1aa0
 RHPortraitTextLines::RHPortraitTextLines()
@@ -1797,9 +1797,9 @@ bool RHPortraitInputRendererMember::RefreshItem(const std::wstring &text, unsign
     std::wstring binding;
     SBUIInputFieldDrawUnk drawer;
     line = FUN_0061d3f0(m_7e, flags);
-    descriptionBox.FUN_00609050(line.m_first, line.m_first.Unk005fc190(
+    descriptionBox.FUN_00609050(line.m_p0, line.m_p0.Unk005fc190(
         SBGeoVector2D(line.Width() * 0.7f, line.Height())));
-    bindingBox.FUN_00609050(line.m_first.Unk005fc190(SBGeoVector2D(line.Width() * 0.7f, 0.0f)), line.Max());
+    bindingBox.FUN_00609050(line.m_p0.Unk005fc190(SBGeoVector2D(line.Width() * 0.7f, 0.0f)), line.Max());
     const wchar_t separator = L'|';
     unsigned int split = text.find(&separator, 0, 1);
     if (split != std::wstring::npos)
@@ -1904,7 +1904,7 @@ RHPortraitButton::RHPortraitButton() : RHPortraitAnimated(2), m_f8(0), m_fc(0)
 // FUNCTION: GAME 0x005d1ce0
 void *RHPortraitButton::FUN_005d1ce0(unsigned flags)
 {
-    this->~RHPortraitButton();
+    this->RHPortraitButton::~RHPortraitButton();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -1947,7 +1947,7 @@ bool RHPortraitButton::FUN_005d1e30(int mode, const std::wstring &text, int reso
         *(int *)((char *)this + 0xa4) = 0;
         RHPortraitAssignWideText((char *)this + 0xa8, text);
         SBGeoBoundingBox2D &bounds = Box();
-        if (bounds.m_second.m_x - bounds.m_first.m_x == 0.0f)
+        if (bounds.Width() == 0.0f)
             ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0(*(RHMobileUnk00607da0 *)((SBUIUnk0060d530 *)renderer)->FUN_0060d690());
     }
     ((RHPortraitRenderer005cadc0 *)((char *)this + 0x80))->FUN_005cae10(mode);
@@ -2026,7 +2026,7 @@ RHPortraitWidgetEvent *RHPortraitButton::FUN_005d2120(const RHPortraitWidgetInpu
     RHPortraitWidgetEvent *result = 0;
     SBGeoBoundingBox2D &box = Box();
     if (box.FUN_006083b0(input.point) &&
-        m_renderer.FUN_0060d890(input.point.Unk005fc110(box.m_first)))
+        m_renderer.FUN_0060d890(input.point.Unk005fc110(box.m_p0)))
     {
         if (input.flags & 0x40)
         {
@@ -2053,7 +2053,7 @@ RHPortraitWidgetEvent *RHPortraitButton::FUN_005d21f0(const RHPortraitWidgetInpu
     RHPortraitWidgetEvent *result = 0;
     SBGeoBoundingBox2D &box = Box();
     if (box.FUN_006083b0(input.point) &&
-        m_renderer.FUN_0060d890(input.point.Unk005fc110(box.m_first)))
+        m_renderer.FUN_0060d890(input.point.Unk005fc110(box.m_p0)))
     {
         if ((input.flags & 1) || (input.flags & 8))
         {
@@ -2133,7 +2133,7 @@ int RHPortraitButton::FUN_005d23f0()
 }
 
 // SYNTHETIC: GAME 0x005d2460
-// ??1RHPortraitButtonBase@@QAE@XZ
+// ??1RHPortraitButtonBase@@UAE@XZ
 
 // FUNCTION: GAME 0x005d24c0
 void RHPortraitButtonBase::FUN_005d24c0()
@@ -2152,7 +2152,7 @@ void RHPortraitButtonBase::FUN_005d24e0()
 // FUNCTION: GAME 0x005d24f0
 void *RHPortraitButtonBase::FUN_005d24f0(unsigned flags)
 {
-    this->~RHPortraitButtonBase();
+    this->RHPortraitButtonBase::~RHPortraitButtonBase();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -2177,7 +2177,7 @@ RHPortraitEditableWidget::RHPortraitEditableWidget() : RHPortraitAnimated(42)
 // FUNCTION: GAME 0x005d26f0
 void *RHPortraitEditableWidget::FUN_005d26f0(unsigned flags)
 {
-    this->~RHPortraitEditableWidget();
+    this->RHPortraitEditableWidget::~RHPortraitEditableWidget();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -2207,7 +2207,7 @@ bool RHPortraitEditableWidget::FUN_005d2810(const SBGeoPoint2D &point, RHPortrai
         *(int *)((char *)this + 0xa4) = 0;
         RHPortraitAssignWideText((char *)this + 0xa8, text);
         SBGeoBoundingBox2D &bounds = *(SBGeoBoundingBox2D *)((char *)this + 0x30);
-        if (bounds.m_second.m_x - bounds.m_first.m_x == 0.0f)
+        if (bounds.Width() == 0.0f)
             ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0(*(RHMobileUnk00607da0 *)((SBUIUnk0060d530 *)renderer)->FUN_0060d690());
     }
     *(void **)((char *)this + 0x124) = resource;
@@ -2355,7 +2355,7 @@ void RHPortraitTextWidget::FUN_005d2cf0(const std::wstring &text)
 }
 
 // SYNTHETIC: GAME 0x005d2e60
-// ??1RHPortraitTextWidgetBase@@QAE@XZ
+// ??1RHPortraitTextWidgetBase@@UAE@XZ
 
 // FUNCTION: GAME 0x005d2ec0
 void RHPortraitTextWidgetBase::FUN_005d2ec0()
@@ -2569,7 +2569,7 @@ void RHPortraitTextWidget::FUN_005d3360()
 // FUNCTION: GAME 0x005d3390
 void *RHPortraitTextWidgetBase::FUN_005d3390(unsigned flags)
 {
-    this->~RHPortraitTextWidgetBase();
+    this->RHPortraitTextWidgetBase::~RHPortraitTextWidgetBase();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -2579,7 +2579,7 @@ void *RHPortraitTextWidgetBase::FUN_005d3390(unsigned flags)
 // FUNCTION: GAME 0x005d33b0
 void *RHPortraitTextWidget::FUN_005d33b0(unsigned flags)
 {
-    this->~RHPortraitTextWidget();
+    this->RHPortraitTextWidget::~RHPortraitTextWidget();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -2595,7 +2595,7 @@ RHPortraitWidgetEvent *RHPortraitTextWidget::FUN_005d33d0(const RHPortraitWidget
     SBUIInputFieldTextUnk &text = *(SBUIInputFieldTextUnk *)&m_text;
     SBUIInputFieldUnk00621440 &textCalls = *(SBUIInputFieldUnk00621440 *)&m_text;
     if (!(box.FUN_006083b0(input.point) &&
-          ((RHGameWidgetRendererCalls *)&m_renderer)->FUN_0060d890(input.point.Unk005fc110(box.m_first))) &&
+          ((RHGameWidgetRendererCalls *)&m_renderer)->FUN_0060d890(input.point.Unk005fc110(box.m_p0))) &&
         (input.flags & 0x40))
     {
         if (m_linked)
@@ -2745,7 +2745,7 @@ RHPortraitLinkedLifetime::RHPortraitLinkedLifetime() : m_linked(0)
 // FUNCTION: GAME 0x005d39d0
 void *RHPortraitLinkedLifetime::FUN_005d39d0(unsigned flags)
 {
-    this->~RHPortraitLinkedLifetime();
+    this->RHPortraitLinkedLifetime::~RHPortraitLinkedLifetime();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -2866,7 +2866,7 @@ RHPortraitGroupLifetime::RHPortraitGroupLifetime() : RHPortraitAnimated(11)
 // FUNCTION: GAME 0x005d3dc0
 void *RHPortraitGroupLifetime::FUN_005d3dc0(unsigned flags)
 {
-    this->~RHPortraitGroupLifetime();
+    this->RHPortraitGroupLifetime::~RHPortraitGroupLifetime();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -2974,7 +2974,7 @@ RHPortraitWidgetEvent *RHPortraitUnk005d3fe0::FUN_005d4240(const RHPortraitWidge
 // FUNCTION: GAME 0x005d4280
 void RHPortraitUnk005d3fe0::FUN_005d4280(const SBGeoPoint2D &point)
 {
-    SBGeoVector2D displacement = point.Unk005fc110(m_box.m_first);
+    SBGeoVector2D displacement = point.Unk005fc110(m_box.m_p0);
     for (unsigned i = 0; i < m_count; ++i)
     {
         SBGeoPoint2D position(*(SBGeoPoint2D *)((char *)&m_widgets[i] + 0x30));
@@ -2988,7 +2988,7 @@ void RHPortraitUnk005d3fe0::FUN_005d4280(const SBGeoPoint2D &point)
 void RHPortraitUnk005d3fe0::FUN_005d4360(const SBGeoPoint2D &point)
 {
     SBGeoBoundingBox2D box(m_box);
-    SBGeoVector2D displacement = point.Unk005fc110(m_box.m_first);
+    SBGeoVector2D displacement = point.Unk005fc110(m_box.m_p0);
     box.Translate(displacement);
     ((RHPortraitWidgetStrategy *)this)->v7(box);
 }
@@ -2996,7 +2996,7 @@ void RHPortraitUnk005d3fe0::FUN_005d4360(const SBGeoPoint2D &point)
 // FUNCTION: GAME 0x005d4410
 void *RHPortraitGroupLifetimeBase::FUN_005d4410(unsigned flags)
 {
-    this->~RHPortraitGroupLifetimeBase();
+    this->RHPortraitGroupLifetimeBase::~RHPortraitGroupLifetimeBase();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3022,8 +3022,8 @@ RHPortraitWidgetEvent *RHPortraitUnk005d3fe0::FUN_005d4480(const RHPortraitWidge
         if (m_count)
         {
             SBGeoBoundingBox2D &box = *(SBGeoBoundingBox2D *)((char *)m_widgets + 0x30);
-            unsigned width = (unsigned)(box.m_second.m_x - box.m_first.m_x);
-            float left = m_box.m_first.m_x;
+            unsigned width = (unsigned)box.Width();
+            float left = m_box.m_p0.m_x;
             m_index = (int)((input.point.m_x - left) / width);
         }
         BeginEvent().type = 0;
@@ -3058,8 +3058,8 @@ RHPortraitWidgetEvent *RHPortraitUnk005d3fe0::FUN_005d45a0(const RHPortraitWidge
     if (m_count)
     {
         SBGeoBoundingBox2D &box = *(SBGeoBoundingBox2D *)((char *)m_widgets + 0x30);
-        unsigned width = (unsigned)(box.m_second.m_x - box.m_first.m_x);
-        float left = m_box.m_first.m_x;
+        unsigned width = (unsigned)box.Width();
+        float left = m_box.m_p0.m_x;
         m_index = (int)((input.point.m_x - left) / width);
     }
     if (previous != m_index)
@@ -3095,32 +3095,32 @@ RHPortraitWidgetEvent *RHPortraitUnk005d3fe0::FUN_005d46e0(const RHPortraitWidge
     }
     memcpy(&local, &input, sizeof(local));
     local.flags &= 0xff7d;
-    if (m_box.m_second.m_x <= input.point.m_x)
+    if (m_box.m_p1.m_x <= input.point.m_x)
     {
         SBGeoBoundingBox2D &box = *(SBGeoBoundingBox2D *)((char *)&m_widgets[m_count - 1] + 0x30);
-        float right = m_box.m_second.m_x;
-        float position = right - (box.m_second.m_x - box.m_first.m_x) * 0.5f;
+        float right = m_box.m_p1.m_x;
+        float position = right - box.Width() * 0.5f;
         local.point.m_x = position;
     }
-    else if (m_box.m_first.m_x >= input.point.m_x)
+    else if (m_box.m_p0.m_x >= input.point.m_x)
     {
         SBGeoBoundingBox2D &box = *(SBGeoBoundingBox2D *)((char *)m_widgets + 0x30);
-        float left = m_box.m_first.m_x;
-        float position = left + (box.m_second.m_x - box.m_first.m_x) * 0.5f;
+        float left = m_box.m_p0.m_x;
+        float position = left + box.Width() * 0.5f;
         local.point.m_x = position;
     }
     else
         local.point.m_x = input.point.m_x;
-    if (m_box.m_second.m_y <= input.point.m_y)
+    if (m_box.m_p1.m_y <= input.point.m_y)
     {
-        float bottom = m_box.m_second.m_y;
-        float position = bottom - (*(volatile float *)&m_box.m_second.m_y - m_box.m_first.m_y) * 0.5f;
+        float bottom = m_box.m_p1.m_y;
+        float position = bottom - (*(volatile float *)&m_box.m_p1.m_y - m_box.m_p0.m_y) * 0.5f;
         local.point.m_y = position;
     }
-    else if (m_box.m_first.m_y >= input.point.m_y)
+    else if (m_box.m_p0.m_y >= input.point.m_y)
     {
-        float top = *(volatile float *)&m_box.m_first.m_y;
-        float position = top + (m_box.m_second.m_y - m_box.m_first.m_y) * 0.5f;
+        float top = *(volatile float *)&m_box.m_p0.m_y;
+        float position = top + m_box.Height() * 0.5f;
         local.point.m_y = position;
     }
     else
@@ -3131,8 +3131,8 @@ RHPortraitWidgetEvent *RHPortraitUnk005d3fe0::FUN_005d46e0(const RHPortraitWidge
     if (m_count)
     {
         SBGeoBoundingBox2D &box = *(SBGeoBoundingBox2D *)((char *)m_widgets + 0x30);
-        unsigned width = (unsigned)(box.m_second.m_x - box.m_first.m_x);
-        float left = m_box.m_first.m_x;
+        unsigned width = (unsigned)box.Width();
+        float left = m_box.m_p0.m_x;
         m_index = (int)((local.point.m_x - left) / width);
     }
     if (previous != m_index)
@@ -3158,7 +3158,7 @@ RHPortraitRadioLifetime::RHPortraitRadioLifetime() : RHPortraitAnimated(2), m_10
 // FUNCTION: GAME 0x005d4ab0
 void *RHPortraitRadioLifetime::FUN_005d4ab0(unsigned flags)
 {
-    this->~RHPortraitRadioLifetime();
+    this->RHPortraitRadioLifetime::~RHPortraitRadioLifetime();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3185,7 +3185,7 @@ bool RHPortraitUnk005d3880::FUN_005d4bb0(int mode, const std::wstring &text, con
         *(int *)((char *)this + 0xa4) = 0;
         RHPortraitAssignWideText((char *)this + 0xa8, text);
         SBGeoBoundingBox2D &bounds = *(SBGeoBoundingBox2D *)((char *)this + 0x30);
-        if (bounds.m_second.m_x - bounds.m_first.m_x == 0.0f)
+        if (bounds.Width() == 0.0f)
             ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0(*(RHMobileUnk00607da0 *)((SBUIUnk0060d530 *)renderer)->FUN_0060d690());
     }
     ((RHPortraitRenderer005cadc0 *)((char *)this + 0x80))->FUN_005cae10(mode);
@@ -3477,7 +3477,7 @@ int RHPortraitUnk005d3880::FUN_005d52d0()
 }
 
 // SYNTHETIC: GAME 0x005d5350
-// ??1RHPortraitLifetime005d5350@@QAE@XZ
+// ??1RHPortraitLifetime005d5350@@UAE@XZ
 
 // FUNCTION: GAME 0x005d53b0
 RHPortraitWidgetEvent *RHPortraitUnk005d3880::FUN_005d53b0(const RHPortraitWidgetInput &input)
@@ -3582,7 +3582,7 @@ RHPortraitWidgetEvent *RHPortraitUnk005d3880::FUN_005d53b0(const RHPortraitWidge
 // FUNCTION: GAME 0x005d55f0
 void *RHPortraitLifetime005d5350::FUN_005d55f0(unsigned flags)
 {
-    this->~RHPortraitLifetime005d5350();
+    this->RHPortraitLifetime005d5350::~RHPortraitLifetime005d5350();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3782,13 +3782,13 @@ void *RHPortraitFullLifetime::FUN_005d61e0(unsigned flags)
 }
 
 // SYNTHETIC: GAME 0x005d6200
-// ??1RHPortraitLifetime005d6200@@QAE@XZ
+// ??1RHPortraitLifetime005d6200@@UAE@XZ
 
 // SYNTHETIC: GAME 0x005d6260
-// ??1RHPortraitLifetime005d6260@@QAE@XZ
+// ??1RHPortraitLifetime005d6260@@UAE@XZ
 
 // SYNTHETIC: GAME 0x005d62c0
-// ??1RHPortraitLifetime005d62c0@@QAE@XZ
+// ??1RHPortraitLifetime005d62c0@@UAE@XZ
 
 DECOMP_SIZE_ASSERT(RHUIRendererShiftingTitbit, 0x5c)
 DECOMP_SIZE_ASSERT(RHPortraitLifetime005db5a0, 0xdc)
@@ -3798,10 +3798,10 @@ DECOMP_STATIC_ASSERT(offsetof(RHPortraitLifetime005d63b0, m_messages) == 0xdc)
 DECOMP_STATIC_ASSERT(offsetof(RHPortraitLifetime005d6320, m_box) == 0xf0)
 
 // SYNTHETIC: GAME 0x005d6320
-// ??1RHPortraitLifetime005d6320@@QAE@XZ
+// ??1RHPortraitLifetime005d6320@@UAE@XZ
 
 // SYNTHETIC: GAME 0x005d63b0
-// ??1RHPortraitLifetime005d63b0@@QAE@XZ
+// ??1RHPortraitLifetime005d63b0@@UAE@XZ
 
 // Parked: Shared bitmap destructors remain out of line and alter EH cleanup states.
 // STUB: GAME 0x005d6410
@@ -3872,11 +3872,11 @@ void EmitPortraitWidgetBatch99(RHPortraitUnk005d3880 *widget, RHPortraitUnk005d3
     ((RHPortraitGroupLifetime *)group)->FUN_005d3dc0(0);
     ((RHPortraitGroupLifetimeBase *)group)->FUN_005d4410(0);
     ((RHPortraitLifetime005d5350 *)widget)->FUN_005d55f0(0);
-    ((RHPortraitLifetime005d6200 *)widget)->~RHPortraitLifetime005d6200();
-    ((RHPortraitLifetime005d6260 *)widget)->~RHPortraitLifetime005d6260();
-    ((RHPortraitLifetime005d62c0 *)widget)->~RHPortraitLifetime005d62c0();
-    ((RHPortraitLifetime005d6320 *)widget)->~RHPortraitLifetime005d6320();
-    ((RHPortraitLifetime005d63b0 *)widget)->~RHPortraitLifetime005d63b0();
+    ((RHPortraitLifetime005d6200 *)widget)->RHPortraitLifetime005d6200::~RHPortraitLifetime005d6200();
+    ((RHPortraitLifetime005d6260 *)widget)->RHPortraitLifetime005d6260::~RHPortraitLifetime005d6260();
+    ((RHPortraitLifetime005d62c0 *)widget)->RHPortraitLifetime005d62c0::~RHPortraitLifetime005d62c0();
+    ((RHPortraitLifetime005d6320 *)widget)->RHPortraitLifetime005d6320::~RHPortraitLifetime005d6320();
+    ((RHPortraitLifetime005d63b0 *)widget)->RHPortraitLifetime005d63b0::~RHPortraitLifetime005d63b0();
     ((RHPortraitFullLifetime *)widget)->RHPortraitFullLifetime::RHPortraitFullLifetime(0, (RHPortraitActorCalls *)group);
     ((RHPortraitFullLifetime *)widget)->FUN_005d61e0(0);
 }
@@ -3917,11 +3917,6 @@ void RHGameWidgetLifetimeBase::AttachWidget(unsigned int display)
 void RHGameWidgetLifetimeBase::ReleaseWidget()
 {
     BitmapRenderer().FUN_0060d520();
-}
-
-void RHGameWidgetLifetimeBase::DrawWidget()
-{
-    BitmapRenderer().FUN_0060da20(WidgetState());
 }
 
 void RHGameWidgetLifetimeBase::ResetWidget()
@@ -3999,7 +3994,7 @@ bool RHGameWidgetLifetimeBase::ContainsWidgetPoint(const SBGeoPoint2D &point)
 {
     SBGeoBoundingBox2D &box = WidgetBounds();
     return box.FUN_006083b0(point) &&
-        ((RHGameWidgetRendererCalls *)&BitmapRenderer())->FUN_0060d890(point.Unk005fc110(box.m_first));
+        ((RHGameWidgetRendererCalls *)&BitmapRenderer())->FUN_0060d890(point.Unk005fc110(box.m_p0));
 }
 
 RHPortraitWidgetEvent *RHGameWidgetLifetimeBase::MakeWidgetEvent(int type)
@@ -4166,8 +4161,8 @@ RHPortraitWidgetEvent *RHWidgetPortrait::FUN_005d7ea0(const RHPortraitWidgetInpu
                 (!((SBGeoBoundingBox2D *)((char *)this + 0xd0))->FUN_006083b0(input.point) ||
                  ((RHGameWidgetRendererCalls *)((char *)this + 0x120))->FUN_0060d890(input.point.Unk005fc110(P(0xd0)))))
             {
-                bool handled = FUN_005d9f00(6, 13, input.flags, !*((char *)g_pEngine + 0x4d85));
-                handled |= FUN_005d9f00(7, 13, input.flags, !*((char *)g_pEngine + 0x4d85));
+                bool handled = FUN_005d9f00(6, 13, input.flags, !g_pEngine->m_4d85);
+                handled |= FUN_005d9f00(7, 13, input.flags, !g_pEngine->m_4d85);
                 handled |= FUN_005d9f00(16, 11, input.flags, false);
                 if (handled)
                     return result;
@@ -5759,8 +5754,8 @@ void RHPortraitWidget005dafd0::FUN_005db350()
 {
     SBGeoBoundingBox2D &bounds = m_box;
     if (bounds.Unk00608f30() &&
-        bounds.m_second.m_x - bounds.m_first.m_x > 0.0f &&
-        bounds.m_second.m_y - bounds.m_first.m_y > 0.0f)
+        bounds.Width() > 0.0f &&
+        bounds.Height() > 0.0f)
         ((RHMobileUnk00607da0 *)((char *)this + 0x30))->FUN_00607da0((const RHMobileUnk00607da0 &)
             bounds.FUN_006090d0(SBGeoVector2D((float)m_ec, 0.0f)));
     if (m_ec)
@@ -5807,13 +5802,13 @@ typedef RHPortraitRenderer0060dab0 RHPortraitRenderer0060dad0;
 #include "RHPortraitRenderer0060d470.h"
 
 // SYNTHETIC: GAME 0x005dae40
-// ??1RHPortraitLifetime005dae40@@QAE@XZ
+// ??1RHPortraitLifetime005dae40@@UAE@XZ
 
 #pragma inline_depth(1)
 // FUNCTION: GAME 0x005db480
 void *RHPortraitLifetime005db4a0::FUN_005db480(unsigned flags)
 {
-    this->~RHPortraitLifetime005db4a0();
+    this->RHPortraitLifetime005db4a0::~RHPortraitLifetime005db4a0();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -5821,14 +5816,14 @@ void *RHPortraitLifetime005db4a0::FUN_005db480(unsigned flags)
 #pragma inline_depth()
 
 // SYNTHETIC: GAME 0x005db4a0
-// ??1RHPortraitLifetime005db4a0@@QAE@XZ
+// ??1RHPortraitLifetime005db4a0@@UAE@XZ
 
 #pragma inline_depth(1)
 // FUNCTION: GAME 0x005db500
 void *RHPortraitDeleting::FUN_005db500(unsigned flags)
 {
     RHPortraitLifetime005d6200 *self = (RHPortraitLifetime005d6200 *)this;
-    self->~RHPortraitLifetime005d6200();
+    self->RHPortraitLifetime005d6200::~RHPortraitLifetime005d6200();
     if (flags & 1)
         operator delete(self);
     return self;
@@ -5840,7 +5835,7 @@ void *RHPortraitDeleting::FUN_005db500(unsigned flags)
 void *RHPortraitDeleting::FUN_005db520(unsigned flags)
 {
     RHPortraitLifetime005d6260 *self = (RHPortraitLifetime005d6260 *)this;
-    self->~RHPortraitLifetime005d6260();
+    self->RHPortraitLifetime005d6260::~RHPortraitLifetime005d6260();
     if (flags & 1)
         operator delete(self);
     return self;
@@ -5852,7 +5847,7 @@ void *RHPortraitDeleting::FUN_005db520(unsigned flags)
 void *RHPortraitDeleting::FUN_005db540(unsigned flags)
 {
     RHPortraitLifetime005d62c0 *self = (RHPortraitLifetime005d62c0 *)this;
-    self->~RHPortraitLifetime005d62c0();
+    self->RHPortraitLifetime005d62c0::~RHPortraitLifetime005d62c0();
     if (flags & 1)
         operator delete(self);
     return self;
@@ -5863,7 +5858,7 @@ void *RHPortraitDeleting::FUN_005db540(unsigned flags)
 // FUNCTION: GAME 0x005db560
 void *RHPortraitLifetime005dae40::FUN_005db560(unsigned flags)
 {
-    this->~RHPortraitLifetime005dae40();
+    this->RHPortraitLifetime005dae40::~RHPortraitLifetime005dae40();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -5874,7 +5869,7 @@ void *RHPortraitLifetime005dae40::FUN_005db560(unsigned flags)
 // FUNCTION: GAME 0x005db580
 void *RHPortraitLifetime005db5a0::FUN_005db580(unsigned flags)
 {
-    this->~RHPortraitLifetime005db5a0();
+    this->RHPortraitLifetime005db5a0::~RHPortraitLifetime005db5a0();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -5882,14 +5877,14 @@ void *RHPortraitLifetime005db5a0::FUN_005db580(unsigned flags)
 #pragma inline_depth()
 
 // SYNTHETIC: GAME 0x005db5a0
-// ??1RHPortraitLifetime005db5a0@@QAE@XZ
+// ??1RHPortraitLifetime005db5a0@@UAE@XZ
 
 #pragma inline_depth(1)
 // FUNCTION: GAME 0x005db600
 void *RHPortraitDeleting::FUN_005db600(unsigned flags)
 {
     RHPortraitLifetime005d6320 *self = (RHPortraitLifetime005d6320 *)this;
-    self->~RHPortraitLifetime005d6320();
+    self->RHPortraitLifetime005d6320::~RHPortraitLifetime005d6320();
     if (flags & 1)
         operator delete(self);
     return self;
@@ -5917,7 +5912,7 @@ void RHActorPCWidgetState::FUN_005db620(RHActorPCWidgetState *state)
 void *RHPortraitDeleting::FUN_005db690(unsigned flags)
 {
     RHPortraitLifetime005d63b0 *self = (RHPortraitLifetime005d63b0 *)this;
-    self->~RHPortraitLifetime005d63b0();
+    self->RHPortraitLifetime005d63b0::~RHPortraitLifetime005d63b0();
     if (flags & 1)
         operator delete(self);
     return self;
@@ -6005,7 +6000,7 @@ bool RHUnk005db7e0::FUN_005db920(RHMission *mission)
         *(const std::vector<RHaction> *)&profile->m_84);
     unsigned characters = profile->m_74.GetSize();
     unsigned actionCount = actions.size();
-    unsigned optional = *(unsigned short *)(profile->m_38 + 0x3a) - characters;
+    unsigned optional = profile->m_72 - characters;
     m_entries.resize(optional + actionCount + characters);
 
     RHPortraitQuickEntry *cursor = m_entries.begin();
@@ -6016,7 +6011,7 @@ bool RHUnk005db7e0::FUN_005db920(RHMission *mission)
         RHPortraitQuickEntry &entry = *cursor;
         float left = (float)(index * 50 + 5);
         entry.m_00 = 0;
-        entry.m_04 = (int)profile->m_74.m_first[i];
+        entry.m_04 = (int)profile->m_74[i];
 
         {
             std::wstring label(L"Required character");
@@ -6117,7 +6112,7 @@ void RHUnk005db7e0::FUN_005dc690(const SBGeoBoundingBox2D &bounds)
     SBGeoPoint2D position;
     RHPortraitRootLifetime::FUN_0061ad20(bounds);
     unsigned width = m_entries.size() * 50 - 10;
-    position = bounds.m_first;
+    position = bounds.m_p0;
     position.FUN_005fc1e0(SBGeoVector2D(bounds.Width() * 0.5f - (width >> 1), 0.0f));
     for (std::vector<RHPortraitQuickEntry>::iterator entry = m_entries.begin(); entry != m_entries.end(); ++entry)
     {
@@ -6214,7 +6209,7 @@ RHPortraitRecord005dec40 &RHPortraitRecord005dec40::operator=(const RHPortraitRe
 void *RHGameWidgetLifetimeBase::FUN_005dee10(unsigned flags)
 {
     RHGameWidgetLifetimeBase *self = this;
-    self->~RHGameWidgetLifetimeBase();
+    self->RHGameWidgetLifetimeBase::~RHGameWidgetLifetimeBase();
     if (flags & 1)
         operator delete(self);
     return self;
@@ -6253,18 +6248,17 @@ void *RHPortraitDeleting::FUN_005df010(unsigned flags)
 // FUNCTION: GAME 0x005df0e0
 RHPortraitRootList::~RHPortraitRootList()
 {
-    *(unsigned *)this = 0x00678ea8;
 }
 
 DECOMP_SIZE_ASSERT(RHPortraitRootList, 0xb0)
 DECOMP_STATIC_ASSERT(offsetof(RHPortraitRootList, m_items) == 0xa0)
 
 // FUNCTION: GAME 0x005df120
-bool RHPortraitRootList::FUN_005df120(RHUnk005d92c0Sub *widget)
+bool RHPortraitRootList::FUN_0061a800(void *widget)
 {
     if (RHPortraitRootLifetime::FUN_0061a800(widget))
     {
-        m_items.push_back(widget);
+        m_items.push_back(reinterpret_cast<RHUnk005d92c0Sub *const &>(widget));
         return true;
     }
     return false;
@@ -6432,14 +6426,14 @@ bool RHPortraitQuickList::FUN_005dd1d0(RHPortraitPCList &list)
             {
                 list.FUN_005c8e40(i);
                 char *actor = list.m_0c->m_actor;
-                if (((RHElementActorPC *)actor)->FUN_0049d4f0(action) || ((RHScriptBatchCalls *)actor)->Unk0049d560(action))
+                if (((RHElementActorPC *)actor)->FUN_0049d4f0(action) || ((RHElementActorPC *)actor)->HasContextualAction(action))
                 {
                     enabled = true;
                     break;
                 }
                 if (action == 25)
                 {
-                    if (((RHScriptBatchCalls *)actor)->Unk0049d560(26))
+                    if (((RHElementActorPC *)actor)->HasContextualAction(26))
                     {
                         enabled = true;
                         break;
@@ -6447,7 +6441,7 @@ bool RHPortraitQuickList::FUN_005dd1d0(RHPortraitPCList &list)
                 }
                 else if (action == 26)
                 {
-                    if (((RHScriptBatchCalls *)actor)->Unk0049d560(25))
+                    if (((RHElementActorPC *)actor)->HasContextualAction(25))
                     {
                         enabled = true;
                         break;
@@ -6532,14 +6526,14 @@ void RHWidgetPortrait::FUN_005d9c30()
     SBGeoBoundingBox2D bounds(P(0xd0), P(0x1c4));
     ((RHMobileUnk00607da0 *)&frame)->FUN_00607da0(*(RHMobileUnk00607da0 *)((char *)this + 0x62c));
     {
-        SBGeoVector2D origin(*(SBGeoVector2D *)&bounds.m_first);
+        SBGeoVector2D origin(bounds.m_p0);
         W(0x5fc).v08(SBGeoPoint2D((bounds.Width() - frame.Width()) * 0.5f,
                                   (bounds.Height() - frame.Height()) * 0.5f)
                           .Unk005fc190(origin));
     }
     ((RHMobileUnk00607da0 *)&frame)->FUN_00607da0(*(RHMobileUnk00607da0 *)((char *)this + 0x6f8));
     {
-        SBGeoVector2D origin(*(SBGeoVector2D *)&bounds.m_first);
+        SBGeoVector2D origin(bounds.m_p0);
         W(0x6c8).v08(SBGeoPoint2D((bounds.Width() - frame.Width()) * 0.5f,
                                   (bounds.Height() - frame.Height()) * 0.5f)
                           .Unk005fc190(origin));
@@ -6567,7 +6561,7 @@ void RHWidgetPortrait::FUN_005da1f0()
     SBGeoBoundingBox2D frame;
     SBGeoBoundingBox2D bounds(P(0xd0), P(0x1c4));
     ((RHMobileUnk00607da0 *)&frame)->FUN_00607da0(*(RHMobileUnk00607da0 *)((char *)this + 0x7ec));
-    SBGeoVector2D origin(*(SBGeoVector2D *)&bounds.m_first);
+    SBGeoVector2D origin(bounds.m_p0);
     W(0x7bc).v08(SBGeoPoint2D((bounds.Width() - frame.Width()) * 0.5f,
                               (bounds.Height() - frame.Height()) * 0.5f)
                       .Unk005fc190(origin));
@@ -6928,7 +6922,7 @@ SBGeoBoundingBox2D RHPortraitInputRenderer::FUN_0061d3f0(unsigned short line, in
 {
     SBGeoBoundingBox2D box;
     SBGeoBoundingBox2D &bounds = m_position;
-    float width = bounds.m_second.m_x - bounds.m_first.m_x;
+    float width = bounds.Width();
     unsigned index = line;
     ((RHMobileUnk00607da0 *)&box)->FUN_00607da0((const RHMobileUnk00607da0 &)RHMapBox(
         0.0f, (float)((unsigned)m_4c->GetHeight() * index),
@@ -6936,10 +6930,10 @@ SBGeoBoundingBox2D RHPortraitInputRenderer::FUN_0061d3f0(unsigned short line, in
         (float)((unsigned)m_4c->GetHeight() * (index + 1))));
     if (value & 0x1000)
     {
-        box.m_10 = true;
-        box.m_first.m_x += m_82;
+        box.m_flag = true;
+        box.m_p0.m_x += m_82;
     }
-    return box.FUN_006090d0(bounds.m_first);
+    return box.FUN_006090d0(bounds.m_p0);
 }
 
 // FUNCTION: GAME 0x0061d570
@@ -6966,14 +6960,14 @@ bool RHPortraitInputRenderer::FUN_0061d570(unsigned short position, int value)
 SBGeoBoundingBox2D RHPortraitInputRenderer::FUN_0061d620()
 {
     SBGeoBoundingBox2D box;
-    float height = m_position.m_second.m_y - m_position.m_first.m_y;
+    float height = m_position.Height();
     ((RHMobileUnk00607da0 *)&box)->FUN_00607da0((const RHMobileUnk00607da0 &)RHMapBox(
         0.0f, (height - 2.0f) * *(float *)((char *)this + 0x78),
         ((SBDrawManager *)m_drawManager)->FUN_005e56c0(m_64),
-        (m_position.m_second.m_y - m_position.m_first.m_y - 2.0f) *
+        (m_position.Height() - 2.0f) *
         (*(float *)((char *)this + 0x74) + *(float *)((char *)this + 0x78))));
-    float right = m_position.m_second.m_x;
-    float top = m_position.m_first.m_y + 1.0f;
+    float right = m_position.m_p1.m_x;
+    float top = m_position.m_p0.m_y + 1.0f;
     right -= 1.0f;
     ((RHMobileUnk00607da0 *)&box)->FUN_00607da0((const RHMobileUnk00607da0 &)box.FUN_006090d0(
         SBGeoVector2D(right - ((SBDrawManager *)m_drawManager)->FUN_005e56c0(m_64), top)));
@@ -6988,9 +6982,9 @@ SBGeoBoundingBox2D RHPortraitInputRenderer::FUN_0061d7c0()
         return SBGeoBoundingBox2D(0.0f, 0.0f, 0.0f, 0.0f);
     ((RHMobileUnk00607da0 *)&box)->FUN_00607da0((const RHMobileUnk00607da0 &)RHMapBox(
         0.0f, 0.0f, ((SBDrawManager *)m_drawManager)->FUN_005e56c0(m_68),
-        m_position.m_second.m_y - m_position.m_first.m_y));
-    float top = m_position.m_first.m_y;
-    float right = m_position.m_second.m_x;
+        m_position.Height()));
+    float top = m_position.m_p0.m_y;
+    float right = m_position.m_p1.m_x;
     ((RHMobileUnk00607da0 *)&box)->FUN_00607da0((const RHMobileUnk00607da0 &)box.FUN_006090d0(
         SBGeoVector2D(right - ((SBDrawManager *)m_drawManager)->FUN_005e56c0(m_68), top)));
     return box;
