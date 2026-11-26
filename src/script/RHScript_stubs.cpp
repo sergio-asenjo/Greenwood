@@ -11,6 +11,7 @@
 
 #include "SBNullstr.h"
 #include "RHScript.h"
+#include "RHRepulsivePoint.h"
 #include "RHPathCore.h"
 #include "RHCampaignCore.h"
 #include "RHHikingGuideStorage.h"
@@ -105,6 +106,23 @@ void RHUnk0044e2e0::Unk(const unsigned long &value)
     }
 }
 
+// TEMPLATE: GAME 0x0044e8b0 FOLDED
+// ?EraseRange@RHUnk0046eb30@@QAE?AURHScriptIter@@U2@0@Z
+RHScriptIter RHUnk0046eb30::EraseRange(RHScriptIter first, RHScriptIter last)
+{
+    RHScriptNode *node = first.node;
+    while (node != last.node)
+    {
+        RHScriptNode *erased = node;
+        node = node->next;
+        erased->prev->next = erased->next;
+        erased->next->prev = erased->prev;
+        operator delete(erased);
+        --count;
+    }
+    return RHScriptIter(node);
+}
+
 // FUNCTION: GAME 0x0044eab0
 void RHUnk0046eb30::Unk0044eab0(RHUnk0046eb30 &source)
 {
@@ -186,7 +204,7 @@ int RHUnk004b9f30::Get()
 // FUNCTION: GAME 0x00522470
 RHUnk00522470::RHUnk00522470()
 {
-    ((RHScriptBatchCalls *)this)->FUN_005209b0();
+    ((RHUnk005209d0 *)this)->RHUnk005209d0::RHUnk005209d0();
     *(unsigned *)this = 0x67913c;
     *(bool *)((char *)this + 0x14) = false;
     *(int *)((char *)this + 0x18) = 0;
@@ -197,7 +215,7 @@ RHUnk00522470::RHUnk00522470()
 RHUnk00522470::~RHUnk00522470()
 {
     *(unsigned *)this = 0x67913c;
-    ((RHScriptBatchCalls *)this)->FUN_00520a70();
+    ((RHUnk005209d0 *)this)->RHUnk005209d0::~RHUnk005209d0();
 }
 
 
@@ -261,29 +279,7 @@ RHScriptActionCursor RHScriptActionCursor::operator++(int)
     return previous;
 }
 
-struct RHUnk005209b0Layout
-{
-    unsigned int m_vptr;
-    SBGeoPoint2D m_04;
-    int m_c;
-    unsigned char m_10;
-};
-
-// FUNCTION: GAME 0x005209b0
-RHScriptBatchCalls *RHScriptBatchCalls::FUN_005209b0()
-{
-    RHUnk005209b0Layout *self = (RHUnk005209b0Layout *)this;
-    ((SBGeoPoint2D *)&self->m_04)->SBGeoPoint2D::SBGeoPoint2D();
-    self->m_vptr = 0x678b58;
-    self->m_c = 0;
-    self->m_10 = 1;
-    return this;
-}
-
-void RHScriptBatchCalls::FUN_00520a70() {}
 void RHScriptBatchCalls::FUN_00549090() {}
-
-void RHScriptAIStateCalls::FUN_0043a220(RHMalignityPosition, int, int, int) {}
 
 // FUNCTION: GAME 0x00550fa0
 void RHPath::FUN_00550fa0(void *value)

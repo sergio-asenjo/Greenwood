@@ -29,12 +29,12 @@
 #include "RHScript.h"
 #include "RHElementActorNPC.h"
 #include "RHElementActorPC.h"
+#include "RHSpriteCore.h"
 #include "RHElementMobileCore.h"
 #include "RHSectorBuilding.h"
 #include "RHGame.h"
 #include "RHEngine.h"
 #include "RHScriptLists.h"
-#include "RHSequenceCancellationCalls.h"
 #include <list>
 #include <algorithm>
 #include <string>
@@ -43,7 +43,6 @@
 #include "RHHumanStatus.h"
 #include "RHGenericMap.h"
 #include "RHMalignityActorCalls.h"
-#include "RHGameActionCalls.h"
 #include "RHGameSyncCalls.h"
 #include "SBDrawManagerCore.h"
 #include "RHCampaignCore.h"
@@ -59,6 +58,7 @@ extern RHEngine *g_pEngine;
 #include "RHHikingGuideStorage.h"
 #include "RHSequenceManager.h"
 #include "RHArtificialIntelligenceCore.h"
+#include "RHArtificialMalignityCore.h"
 #include "RHPathCore.h"
 #include "RHPositionInterfaceCore.h"
 struct RHUnk579e80State
@@ -222,7 +222,7 @@ void RHUnk004169c0::Unk(int state, int value)
         stimulus.m_type = 0;
         RHArtificialIntelligence *intelligence = (RHArtificialIntelligence *)this;
         intelligence->AcceptStimulus(stimulus);
-        ((RHScriptAIStateCalls *)((char *)*(void **)((char *)this + 4) + 0x6e8))->FUN_0043a220(
+        ((RHArtificialMalignity *)((char *)*(void **)((char *)this + 4) + 0x6e8))->FUN_0043a220(
             ((RHArtificialIntelligence *)this)->FUN_004165e0(*(void **)((char *)this + 4), true), 300, 0, 0x29a);
         intelligence->FinishStimulus();
         break;
@@ -361,8 +361,8 @@ void RHUnk00418b80::Unk(bool value)
     if (value)
         *(volatile bool *)((char *)this + 0x1c5) = value;
     void *actor = *(void **)((char *)this + 4);
-    if (((RHUnk0046bd20 *)actor)->FUN_0046bd20() != 0x7f)
-        ((RHUnk0046bcb0 *)*(void **)((char *)this + 4))->Unk(8);
+    if (((RHElementActor *)actor)->FUN_0046bd20() != 0x7f)
+        (*(RHElementActor **)((char *)this + 4))->FUN_0046bcb0(8);
     ((RHArtificialIntelligence *)this)->Unk00410600();
 }
 
@@ -454,19 +454,12 @@ bool RHScriptBatchCalls::Unk00456ce0(void *type)
 }
 
 // FUNCTION: GAME 0x0046bcb0
-void RHUnk0046bcb0::Unk(int value)
+void RHElementActor::FUN_0046bcb0(int value)
 {
     RHUnk0046bcb0Dispatch *order = *(RHUnk0046bcb0Dispatch **)((char *)this + 0x130);
     if (order && order != *(RHUnk0046bcb0Dispatch **)((char *)this + 0x138))
         order->v04(value);
-    ((RHSequenceCancellationCalls *)g_unk0x6c1040)->FUN_0058bbe0(this, value);
-}
-
-// FUNCTION: GAME 0x0046bcf0
-void RHScriptBatchCalls::Unk0046bcf0(int state, int value)
-{
-    ((RHUnk00570e70Vtbl *)this)->v17(state);
-    *(int *)((char *)this + 0x144) = value;
+    RHSequenceManager::Instance()->FUN_0058bbe0(this, value);
 }
 
 // FUNCTION: GAME 0x0046bd10
@@ -518,9 +511,9 @@ bool RHElementActorPC::FUN_0049d4f0(int value) const
 }
 
 // FUNCTION: GAME 0x0049d560
-bool RHScriptBatchCalls::Unk0049d560(int action)
+bool RHElementActorPC::HasContextualAction(int action) const
 {
-    int *entry = *(int **)((char *)this + 0x5fc);
+    const int *entry = static_cast<const int *>(m_5fc);
     bool found = false;
     unsigned int index = 0;
     entry += 0x5c / 4;
@@ -632,22 +625,22 @@ RHUnk00564020 RHScriptStaticStorage::mlistLocationStorage;
 RHUnk00564020 RHScriptStaticStorage::mlistUnk6c0f80;
 
 // SYNTHETIC: GAME 0x00570650
-// $E33
+// $E36
 
 // SYNTHETIC: GAME 0x005706a0
-// $E39
+// $E42
 
 // SYNTHETIC: GAME 0x005706f0
-// $E44
+// $E47
 
 // SYNTHETIC: GAME 0x00570740
-// $E49
+// $E52
 
 // SYNTHETIC: GAME 0x00570790
-// $E54
+// $E57
 
 // SYNTHETIC: GAME 0x005707e0
-// $E59
+// $E62
 
 #define g_unk0x6c0fe8 RHScriptStaticStorage::mlistUnk6c0fe8
 #define g_unk0x6c0f50 (*(RHUnk0046eb30 *)&RHScriptStaticStorage::mlistUnk6c0f50)
@@ -1614,7 +1607,7 @@ bool RHScript::SetActorLocation(void *actor, void *location)
         if (RHScriptAreaBit1(area) && RHScriptAreaBit0(area))
         {
             RHBonusProjection *projection = ((RHUnk0057d490 *)area)->FUN_0057d800(point);
-            ((RHBonusInfoBase *)(*(char **)((char *)actor + 0x50) + 4))->FUN_0055fa20(projection);
+            static_cast<RHElementActor *>(actor)->m_50->SetProjection(projection);
             ((RHBonusInfoBase *)(*(char **)((char *)actor + 0x50) + 4))->FUN_0055f290();
             ((RHBonusInfo *)*(void **)((char *)actor + 0x50))->FUN_005bd560(0, true);
         }
@@ -1683,7 +1676,7 @@ bool RHScript::StopActor(void *actor)
                  "Script Error: Trying to stop an 'actor' who has no legs.");
         return false;
     }
-    ((RHUnk0046bcb0 *)actor)->Unk(6);
+    ((RHElementActor *)actor)->FUN_0046bcb0(6);
     return true;
 }
 
@@ -3639,12 +3632,12 @@ bool RHScript::SetActionAvailable(void *actor, int action, bool available)
     }
     if (available)
     {
-        RHUnk00546050()->RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(29, actor, action));
+        RHUnk00546050()->RHUnk005460c0(RHUnk00549250(29, actor, action));
         return true;
     }
     else
     {
-        RHUnk00546050()->RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(28, actor, action));
+        RHUnk00546050()->RHUnk005460c0(RHUnk00549250(28, actor, action));
         return true;
     }
 }
@@ -4163,7 +4156,7 @@ void RHScript::SetActorPosture(void *actor, int posture)
         ((RHScriptBatchCalls *)actor)->Unk00464630();
         return;
     case 17:
-        ((RHUnk0046bcb0 *)actor)->Unk(5);
+        ((RHElementActor *)actor)->FUN_0046bcb0(5);
         ((RHUnk00570e70Vtbl *)actor)->v17(3);
         ((RHUnk00570e70Vtbl *)actor)->v55(300, 0, true);
         if ((*(unsigned int *)((char *)actor + 4) & 15) == 4)
@@ -4175,11 +4168,11 @@ void RHScript::SetActorPosture(void *actor, int posture)
         return;
     case 15:
         ((RHUnk00570e70Vtbl *)actor)->v53(0, 0, true);
-        ((RHScriptBatchCalls *)actor)->Unk0046bcf0(12, 0);
+        static_cast<RHElementActor *>(actor)->Unk0046bcf0(12, 0);
         ((RHScriptBatchCalls *)actor)->Unk00464630();
         return;
     case 100:
-        ((RHScriptBatchCalls *)actor)->Unk0046bcf0(23, 0);
+        static_cast<RHElementActor *>(actor)->Unk0046bcf0(23, 0);
         {
             RHUnk00613e90 effectPosition;
             ((RHTitbits *)g_unk0x6c10e8)->AddTitbit(effectPosition, 0, (RHtitbitKind)15, (RHElement *)actor, 0, 0, false, -1);
@@ -4187,7 +4180,7 @@ void RHScript::SetActorPosture(void *actor, int posture)
         ((RHScriptBatchCalls *)actor)->Unk00464630();
         return;
     case 10:
-        ((RHScriptBatchCalls *)actor)->Unk0046bcf0(10, 0);
+        static_cast<RHElementActor *>(actor)->Unk0046bcf0(10, 0);
         ((RHScriptBatchCalls *)actor)->Unk00464630();
         return;
     default:
@@ -5083,7 +5076,7 @@ void RHScript::EnableViewCone(void *actor)
         SBAssert(0, "P:\\Robin Hood\\RHScript.cpp", 6551,
                  // STRING: GAME 0x006b5990
                  "Script Error: Trying to enable the view cone of an element which is not a NPC.");
-    ((RHScriptBatchCalls *)g_pEngine)->Unk004d9330(actor, false);
+    g_pEngine->SelectViewElement(static_cast<RHElementActor *>(actor), false);
 }
 
 // FUNCTION: GAME 0x00578710
@@ -5393,7 +5386,7 @@ void RHScript::AddPCToMissionTeam(void *actor)
     if ((*(unsigned int *)((char *)actor + 4) & 15) == 12)
     {
         ((RHCampaign *)g_unk0x6c07fc)->FUN_00455400(*(RHPCDescription **)((char *)actor + 0x5f8));
-        ((RHGameSyncCalls *)g_unk0x6c0b3c)->FUN_00514670();
+        ((RHGame *)g_unk0x6c0b3c)->FUN_00514670();
         *(char *)((char *)actor + 0x92) = 1;
         *(int *)((char *)actor + 0xa0) = 0;
         *(short *)((char *)actor + 0xa4) = 2;
@@ -5410,7 +5403,7 @@ void RHScript::RemovePCFromMissionTeam(void *actor)
     if ((*(unsigned int *)((char *)actor + 4) & 15) == 12)
     {
         ((RHCampaign *)g_unk0x6c07fc)->FUN_004555f0(*(RHPCDescription **)((char *)actor + 0x5f8));
-        ((RHGameSyncCalls *)g_unk0x6c0b3c)->FUN_00514670();
+        ((RHGame *)g_unk0x6c0b3c)->FUN_00514670();
         return;
     }
     SBAssert(0, "P:\\Robin Hood\\RHScript.cpp", 7115,
@@ -6076,7 +6069,7 @@ bool RHScript::HasPCAction(void *actor, int action)
                  "Script Error: Trying to call HasPCAction with bad action ID.");
         return false;
     }
-    return ((RHElementActorPC *)actor)->FUN_0049d4f0(type) || ((RHScriptBatchCalls *)actor)->Unk0049d560(type);
+    return ((RHElementActorPC *)actor)->FUN_0049d4f0(type) || ((RHElementActorPC *)actor)->HasContextualAction(type);
 }
 
 // FUNCTION: GAME 0x0057a4c0
@@ -6096,7 +6089,7 @@ bool RHScript::HasAnyPCAction(int action)
     for (unsigned short i = 0; i < count; ++i)
     {
         void *actor = ((RHScriptPCArray *)g_pEngine)->Get((unsigned char)i);
-        if (((RHElementActorPC *)actor)->FUN_0049d4f0(type) || ((RHScriptBatchCalls *)actor)->Unk0049d560(type))
+        if (((RHElementActorPC *)actor)->FUN_0049d4f0(type) || ((RHElementActorPC *)actor)->HasContextualAction(type))
             return true;
     }
     return false;
@@ -6119,7 +6112,7 @@ bool RHScript::HasAnyActivePCAction(int action)
     {
         void *actor = ((RHScriptPCArray *)g_pEngine)->Get((unsigned char)i);
         if (*(char *)((char *)actor + 0x4e8) &&
-            (((RHElementActorPC *)actor)->FUN_0049d4f0(type) || ((RHScriptBatchCalls *)actor)->Unk0049d560(type)))
+            (((RHElementActorPC *)actor)->FUN_0049d4f0(type) || ((RHElementActorPC *)actor)->HasContextualAction(type)))
             return true;
     }
     return false;
@@ -6688,7 +6681,7 @@ bool RHScript::HasAnyPCActionWhoIsInThisLevelOrCouldMaybeComeFromSherwood(int ac
     for (unsigned short i = 0; i < count; ++i)
     {
         void *actor = ((RHScriptPCArray *)g_pEngine)->Get((unsigned char)i);
-        if (((RHElementActorPC *)actor)->FUN_0049d4f0(type) || ((RHScriptBatchCalls *)actor)->Unk0049d560(type))
+        if (((RHElementActorPC *)actor)->FUN_0049d4f0(type) || ((RHElementActorPC *)actor)->HasContextualAction(type))
         {
             if (!((RHUnk00570e70Vtbl *)actor)->v18())
                 return true;
@@ -7075,7 +7068,7 @@ SBGeoPoint2D &SBGeoPoint2D::operator=(const SBGeoPoint2D &other)
 }
 
 // FUNCTION: GAME 0x005fc6a0
-float RHUnk005fc3b0::Unk005fc6a0(float value)
+float SBGeoVector2D::Unk005fc6a0(float value) const
 {
     float y;
     if (value != 1.0f)

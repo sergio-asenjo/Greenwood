@@ -66,7 +66,6 @@ class SBGeoPoint2D;
 
 #include "RHArtificialIntelligenceCore.h"
 
-#include "RHUnk0046bd20.h"
 
 class RHSoundSource;
 class SBGeoPoint2D;
@@ -397,12 +396,12 @@ public:
 
 #include "RHActorPositionCalls.h"
 
-struct RHBonusProjection;
+class RHUnk005a3450;
+typedef RHUnk005a3450 RHBonusProjection;
 class RHBonusInfoBase
 {
 public:
     void FUN_0055f290();
-    void FUN_0055fa20(RHBonusProjection *projection);
 };
 
 class RHBonusInfo
@@ -465,12 +464,6 @@ public:
 
 #include "RHMalignityPosition.h"
 
-class RHScriptAIStateCalls
-{
-public:
-    void FUN_0043a220(RHMalignityPosition position, int first, int second, int third);
-};
-
 // SIZE 0x04
 class RHUnk004169c0
 {
@@ -531,10 +524,8 @@ public:
     bool Unk004e3e30(int index);
     void Unk004e3e00(int index, int value);
     int Unk004e3e20(int index);
-    void Unk0046bcf0(int state, int value);
     bool Unk00489e80(void *target);
     void Unk0048ec00(void *scroll);
-    void Unk004d9330(void *actor, bool flag);
     void Unk0057ff70(float height);
     void Unk004520e0(int index, int value);
     void Unk004e3220(int value);
@@ -546,13 +537,10 @@ public:
     void Unk00485220(int index, int value);
     unsigned int Unk004baea0();
     void Unk0046b9e0();
-    bool Unk0049d560(int action);
     bool Unk00456ce0(void *type);
     void Unk00419fd0(int value, int duration);
     float FUN_00489680(void *target);
     void FUN_00456d20();
-    RHScriptBatchCalls *FUN_005209b0();
-    void FUN_00520a70();
     void FUN_00549090();
 };
 
@@ -645,14 +633,7 @@ public:
     static void Unk00588190(RHUnk00571160Position *destination, const RHUnk00571160Position *source);
 };
 
-class RHUnk00549250 : public RHUnk5490f0
-{
-public:
-    RHUnk00549250(int command, void *actor);
-    RHUnk00549250(int command, void *actor, int action);
-    ~RHUnk00549250();
-    char data[4];
-};
+#include "RHActorMessage.h"
 
 #include "SBDrawManagerCore.h"
 
