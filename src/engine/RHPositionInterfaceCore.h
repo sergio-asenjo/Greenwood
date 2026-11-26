@@ -3,26 +3,7 @@
 
 #include "SB.h"
 
-#ifndef SBGEO_POINT2D_VIEW
-#define SBGEO_POINT2D_VIEW
-class SBGeoVector2D;
-
-class SBGeoPoint2D
-{
-public:
-    SBGeoPoint2D();
-    ~SBGeoPoint2D();
-    SBGeoPoint2D &operator=(const SBGeoPoint2D &other);
-    SBGeoPoint2D Unk005fc190(const SBGeoPoint2D &other) const;
-    SBGeoPoint2D FUN_005fc200(const SBGeoPoint2D &other) const;
-    SBGeoPoint2D &FUN_005fc1e0(const SBGeoPoint2D &other);
-    SBGeoVector2D Unk005fc110(const SBGeoPoint2D &other) const;
-    float FUN_005fc700(float scale) const;
-    bool Serialize(SBFile &file);
-    float m_x;
-    float m_y;
-};
-#endif
+#include "SBGeoPoint2D.h"
 #ifndef SBGEO_VECTOR2D_VIEW
 #include "SBGeoVector2D.h"
 #endif

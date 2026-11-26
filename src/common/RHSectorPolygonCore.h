@@ -1,7 +1,7 @@
 #ifndef RHSECTORPOLYGONCORE_H
 #define RHSECTORPOLYGONCORE_H
 
-#include "sbgeo_00610600.h"
+#include "RHMobileUnk00611360.h"
 
 class SBGeoBoundingBox2D;
 class SBGeoPoint2D;
