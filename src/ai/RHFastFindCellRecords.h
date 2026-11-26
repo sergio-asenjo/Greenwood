@@ -30,4 +30,6 @@ public:
     RHUnk004fda20 &operator=(const RHUnk004fda20 &other);
 };
 
+template<> class SBArray<RHUnk004fda20>;
+
 #endif

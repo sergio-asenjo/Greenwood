@@ -59,4 +59,6 @@ public:
     RHFastFindLayerPaths m_paths;
 };
 
+template<> class SBArray<RHUnk004fd7f0>;
+
 #endif
