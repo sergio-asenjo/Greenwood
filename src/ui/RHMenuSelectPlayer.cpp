@@ -116,7 +116,7 @@ std::wstring FUN_005e23d0(unsigned long);
 
 inline void RHSelectPlayerInsert(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
 // FUNCTION: GAME 0x0053e9e0

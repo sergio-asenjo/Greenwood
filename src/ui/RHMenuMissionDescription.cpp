@@ -110,7 +110,7 @@ std::wstring FUN_005e23d0(unsigned long);
 
 inline void RHMissionDescriptionInsert(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
 inline void RHMissionDescriptionSetText(RHPortraitButton &button, const std::wstring &text)

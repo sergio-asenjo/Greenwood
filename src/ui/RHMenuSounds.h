@@ -75,8 +75,8 @@ class RHPortraitGroupLifetime
 {
 public:
     RHPortraitGroupLifetime();
-    ~RHPortraitGroupLifetime();
-    undefined m_00[0xcc];
+    virtual ~RHPortraitGroupLifetime();
+    undefined m_04[0xc8];
 };
 
 typedef RHGameLifetime00525560 RHMenuSoundsTitle;

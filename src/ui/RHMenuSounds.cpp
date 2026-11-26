@@ -17,7 +17,7 @@ RHMenuSoundsSlider *EmitRHMenuSoundsSliderArray(unsigned count)
 }
 
 // SYNTHETIC: GAME 0x00543a90
-// ??_ERHMenuSoundsSlider@@QAEPAXI@Z
+// ??_ERHMenuSoundsSlider@@UAEPAXI@Z
 
 // FUNCTION: GAME 0x00541370
 void RHMenuSounds::FUN_00541370(RHMenuEvent *event)
@@ -112,7 +112,7 @@ static inline T &RHSoundsField(void *object, unsigned offset)
 
 static inline void RHSoundsInsert(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
 class RHSoundsWidgetVector : public std::vector<void *>
@@ -139,7 +139,7 @@ static __forceinline bool RHSoundsCreateGroup(RHMenuSounds &menu, const std::wst
     for (int i = 0; i < 10 && created; ++i)
     {
         created = ((RHMapWidget *)&RHSoundsField<RHMenuSoundsSlider *>(&menu, Offset + 0x80)[i])->V30(name,
-            RHMapBox(box.m_first.Unk005fc190(SBGeoVector2D((const SBGeoVector2D &)SBGeoPoint2D((float)width, 0.0f)))), 0, 0xd2);
+            RHMapBox(box.m_p0.Unk005fc190(SBGeoVector2D((const SBGeoVector2D &)SBGeoPoint2D((float)width, 0.0f)))), 0, 0xd2);
         RHMenuSoundsSlider *sliders = RHSoundsField<RHMenuSoundsSlider *>(&menu, Offset + 0x80);
         width += RHSoundsField<SBGeoBoundingBox2D>(&sliders[i], 0x30).Width();
         sliders[i].m_parent = &sliders[(unsigned(i) + 1) % 10];
@@ -331,7 +331,7 @@ RHMenuSoundsSlider::RHMenuSoundsSlider() : m_highlighted(false)
 }
 
 // SYNTHETIC: GAME 0x00543b50
-// ??1RHMenuSoundsSlider@@QAE@XZ
+// ??1RHMenuSoundsSlider@@UAE@XZ
 
 // STUB: GAME 0x00543bb0
 RHMenuSoundsEvent *RHMenuSoundsSlider::FUN_00543bb0(const RHMenuSoundsInput &input)

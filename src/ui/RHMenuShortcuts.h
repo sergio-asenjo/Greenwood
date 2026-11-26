@@ -52,7 +52,7 @@ public:
     RHMenuShortcuts(void *screen);
     ~RHMenuShortcuts();
     void *FUN_0053fca0(unsigned flags);
-    void FUN_0053fdd0();
+    bool FUN_0053fdd0();
     static void FUN_00540480(void *ui);
     void FUN_0053fae0(RHMenuEvent *event);
     bool FUN_0053fb00(RHMenuEvent *event);

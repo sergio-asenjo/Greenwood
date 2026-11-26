@@ -15,46 +15,11 @@
 #include "SBList.h"
 #include "RHPortraitAnimated.h"
 #include "RHPortraitUnk005d3880.h"
+#include "RHPortraitTextWidget.h"
+#include "RHGameLifetime0050e6c0.h"
 
-// SIZE 0x8c8
-class RHMenuLoadSave : public RHMenuWindowFocus
-{
-public:
-    ~RHMenuLoadSave();
-    void FUN_00530180(RHMenuEvent *event);
-    bool FUN_005301a0(RHMenuEvent *event);
-    void *FUN_005304f0(unsigned flags);
-    RHMenuLoadSave(RHMenuScreenView *screen, bool save);
-    bool FUN_005307d0();
-    static RHMenuLoadSaveResult FUN_00531110(RHMenuWindowUI *ui, bool save);
-    int FUN_00531220();
-    int FUN_00531230();
-    void FUN_00531240();
-    void PopulateSaveGameList();
-    void FUN_00531a80();
-    void FUN_00531bd0();
-    bool FUN_00463d80(int msg, void *widget, void *data);
-    bool FUN_005314d0(int msg, void *widget, void *data);
-    bool FUN_005316a0(int msg, void *widget, void *data);
-    bool FUN_00531710(int msg, void *widget, void *data);
-    bool FUN_00531720(int msg, void *widget, void *data);
-    bool FUN_00531740(int msg, void *widget, void *data);
-
-    RHPortraitButton m_accept;
-    RHPortraitButton m_remove;
-    RHPortraitButton m_cancel;
-    undefined m_440[0x7c];
-    int m_fieldState; // 0x4bc
-    undefined m_4c0[0x40]; // 0x4c0
-    int m_500; // 0x500
-    int m_504; // 0x504
-    undefined m_508[0x48]; // 0x508
-    undefined m_field[0x48]; // 0x550
-    int m_598; // 0x598
-    undefined m_59c[0x31c];
-    bool m_load;
-    undefined m_8b9[0xf];
-};
+class RHSaveGame;
+class RHSaveGameManager;
 
 class RHMenuLoadSaveListBase
 {
@@ -133,14 +98,22 @@ public:
 
 typedef SBWidgetListBox<RHPortraitInputRenderer, unsigned long> RHMenuLoadSaveSlots;
 
-// VTABLE: GAME 0x006795d0
+// VTABLE: GAME 0x006795d0 SBWidgetListBox<RHPortraitInputRenderer, unsigned long>
 // VTABLE: GAME 0x006795c8 RHUnk005cca80
 // SIZE 0x200
 class RHMenuLoadSaveList : public RHMenuLoadSaveSlots, public RHPortraitAnimated, public RHUnk005cca80
 {
 public:
+    RHMenuLoadSaveList() : RHPortraitAnimated(20), m_1ec(false), m_1ed(true)
+    {
+        m_map.FUN_00514ff0(RHUnk00514e10::Value(14, 0)).first.node->value.second = 1;
+        m_map.FUN_00514ff0(RHUnk00514e10::Value(15, 0)).first.node->value.second = 1;
+        m_map.FUN_00514ff0(RHUnk00514e10::Value(2, 0)).first.node->value.second = 0;
+    }
     // STUB: GAME 0x00532710
     ~RHMenuLoadSaveList() {}
+    virtual void *V00();
+    virtual RHPortraitWidgetEvent *V04(bool enabled);
     RHPortraitWidgetEvent *ProcessInput(const RHPortraitWidgetInput &input);
     void *FUN_00532d10(unsigned flags);
     void RemoveAll();
@@ -149,6 +122,44 @@ public:
     bool m_1ed;
     undefined m_1ee[2];
     RHPortraitWidgetEvent m_keyEvent;
+};
+
+// VTABLE: GAME 0x00679570
+// SIZE 0x8c8
+class RHMenuLoadSave : public RHMenuWindowFocus
+{
+public:
+    ~RHMenuLoadSave();
+    virtual void FUN_00530180(RHMenuEvent *event);
+    bool FUN_005301a0(RHMenuEvent *event);
+    void *FUN_005304f0(unsigned flags);
+    RHMenuLoadSave(RHMenuScreenView *screen, bool save);
+    bool FUN_005307d0();
+    static RHMenuLoadSaveResult FUN_00531110(RHMenuWindowUI *ui, bool save);
+    int FUN_00531220();
+    int FUN_00531230();
+    void FUN_00531240();
+    void PopulateSaveGameList();
+    void FUN_00531a80();
+    void FUN_00531bd0();
+    bool FUN_00463d80(int msg, void *widget, void *data);
+    bool FUN_005314d0(int msg, void *widget, void *data);
+    bool FUN_005316a0(int msg, void *widget, void *data);
+    bool FUN_00531710(int msg, void *widget, void *data);
+    bool FUN_00531720(int msg, void *widget, void *data);
+    bool FUN_00531740(int msg, void *widget, void *data);
+
+    RHPortraitButton m_accept; // 0x140
+    RHPortraitButton m_remove; // 0x240
+    RHPortraitButton m_cancel; // 0x340
+    RHPortraitEditableWidget m_text; // 0x440
+    RHMenuLoadSaveList m_slots; // 0x5e4
+    RHGameLifetime0050e6c0 m_picture; // 0x7e4
+    RHSaveGameManager *m_manager; // 0x8b4
+    bool m_load; // 0x8b8
+    int m_result; // 0x8bc
+    RHSaveGame *m_save; // 0x8c0
+    int m_surface; // 0x8c4
 };
 
 #endif

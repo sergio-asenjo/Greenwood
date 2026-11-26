@@ -17,9 +17,7 @@
 #include <stddef.h>
 #include "RHShortMissionUpdateCalls.h"
 #include "SBThreadedInput.h"
-#include "RHGameActionCalls.h"
 
-void *FUN_005104c0();
 
 #include "RHMenuWindowClass.h"
 #include "RHUnk00528400.h"
@@ -92,6 +90,73 @@ void RHMapCampaign::FUN_004577b0()
 
 // LIBRARY: GAME 0x00525430
 // ?append@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@PBGI@Z
+
+extern wchar_t g_unk0x006c0b50[1];
+
+// STUB: GAME 0x00525de0
+RHMenuCampaignMap::RHMenuCampaignMap(RHMenuWindow *parent, RHMenuWindowScreen *screen)
+    : RHMenuWindow(parent, screen, 0x7b, false),
+      m_font(screen->FUN_0053be80(std::string("Default"))),
+      m_description(screen),
+      m_label(RHGameLifetime00525560::SeparateBase),
+      m_26fc(unsigned(-1)),
+      m_2700(unsigned(-1))
+{
+    SBFontUnk0061e840 *font = m_font;
+    SBGeoBoundingBox2D bounds0;
+    SBGeoBoundingBox2D bounds1;
+    RHGameLifetime00525560 &label = m_label;
+    RHMenuShortMissionDescription &description = m_description;
+    description.Create();
+    m_locations[1].m_location.Create(g_unk0x006c0b50, RHMapBox(214.0f, 145.0f, 214.0f, 145.0f), 0, 0x82);
+    m_locations[2].m_location.Create(g_unk0x006c0b50, RHMapBox(240.0f, 298.0f, 240.0f, 298.0f), 0, 0x83);
+    m_locations[3].m_location.Create(g_unk0x006c0b50, RHMapBox(349.0f, 137.0f, 349.0f, 137.0f), 0, 0x84);
+    m_locations[4].m_location.Create(g_unk0x006c0b50, RHMapBox(70.0f, 198.0f, 70.0f, 198.0f), 0, 0x80);
+    m_locations[5].m_location.Create(g_unk0x006c0b50, RHMapBox(413.0f, 339.0f, 413.0f, 339.0f), 0, 0x81);
+    m_locations[6].m_location.Create(g_unk0x006c0b50, RHMapBox(427.0f, 57.0f, 427.0f, 57.0f), 0, 0x7e);
+    m_locations[7].m_location.Create(g_unk0x006c0b50, RHMapBox(307.0f, 238.0f, 307.0f, 238.0f), 0, 0x7f);
+    {
+        std::wstring text;
+        text.assign(g_unk0x006c0b50, wcslen(g_unk0x006c0b50));
+        m_locations[9].m_location.Create(text, RHMapBox(126.0f, 48.0f, 126.0f, 48.0f), 0, 0x7d);
+    }
+    *(void **)((char *)&m_locations[1] + 0xd8) = &m_locations[1].m_1ac;
+    *(void **)((char *)&m_locations[2] + 0xd8) = &m_locations[2].m_1ac;
+    *(void **)((char *)&m_locations[3] + 0xd8) = &m_locations[3].m_1ac;
+    *(void **)((char *)&m_locations[4] + 0xd8) = &m_locations[4].m_1ac;
+    *(void **)((char *)&m_locations[5] + 0xd8) = &m_locations[5].m_1ac;
+    *(void **)((char *)&m_locations[6] + 0xd8) = &m_locations[6].m_1ac;
+    *(void **)((char *)&m_locations[7] + 0xd8) = &m_locations[7].m_1ac;
+    *(void **)((char *)&m_locations[9] + 0xd8) = &m_locations[9].m_1ac;
+    m_locations[1].m_1ac.Create(g_unk0x006c0b50, RHMapBox(220.0f, 178.0f, 220.0f, 178.0f), 0, 0xee);
+    m_locations[2].m_1ac.Create(g_unk0x006c0b50, RHMapBox(246.0f, 331.0f, 246.0f, 331.0f), 0, 0xee);
+    m_locations[3].m_1ac.Create(g_unk0x006c0b50, RHMapBox(355.0f, 170.0f, 355.0f, 170.0f), 0, 0xee);
+    m_locations[4].m_1ac.Create(g_unk0x006c0b50, RHMapBox(102.0f, 260.0f, 102.0f, 260.0f), 0, 0xef);
+    m_locations[5].m_1ac.Create(g_unk0x006c0b50, RHMapBox(443.0f, 369.0f, 443.0f, 369.0f), 0, 0xef);
+    m_locations[6].m_1ac.Create(g_unk0x006c0b50, RHMapBox(474.0f, 106.0f, 474.0f, 106.0f), 0, 0xef);
+    m_locations[7].m_1ac.Create(g_unk0x006c0b50, RHMapBox(349.0f, 299.0f, 349.0f, 299.0f), 0, 0xef);
+    m_locations[9].m_1ac.Create(g_unk0x006c0b50, RHMapBox(171.0f, 89.0f, 171.0f, 89.0f), 0, 0xef);
+    m_locations[4].m_e0.Create(g_unk0x006c0b50, RHMapBox(109.0f, 176.0f, 109.0f, 176.0f), 0, 0xe1);
+    m_locations[5].m_e0.Create(g_unk0x006c0b50, RHMapBox(452.0f, 316.0f, 452.0f, 316.0f), 0, 0xe1);
+    m_locations[6].m_e0.Create(g_unk0x006c0b50, RHMapBox(486.0f, 33.0f, 486.0f, 33.0f), 0, 0xe1);
+    m_locations[7].m_e0.Create(g_unk0x006c0b50, RHMapBox(319.0f, 217.0f, 319.0f, 217.0f), 0, 0xe1);
+    m_locations[9].m_e0.Create(g_unk0x006c0b50, RHMapBox(173.0f, 33.0f, 173.0f, 33.0f), 0, 0xe1);
+    m_arrows[0].Create(g_unk0x006c0b50, RHMapBox(0.0f, 0.0f, 0.0f, 0.0f), 0, 0xeb);
+    m_arrows[1].Create(g_unk0x006c0b50, RHMapBox(144.0f, 173.0f, 144.0f, 173.0f), 0, 0xe3);
+    m_arrows[2].Create(g_unk0x006c0b50, RHMapBox(493.0f, 159.0f, 493.0f, 159.0f), 0, 0xe4);
+    m_arrows[3].Create(g_unk0x006c0b50, RHMapBox(255.0f, 26.0f, 255.0f, 26.0f), 0, 0xe5);
+    m_arrows[4].Create(g_unk0x006c0b50, RHMapBox(141.0f, 322.0f, 141.0f, 322.0f), 0, 0xe6);
+    m_arrows[5].Create(g_unk0x006c0b50, RHMapBox(65.0f, 106.0f, 65.0f, 106.0f), 0, 0xe7);
+    m_arrows[6].Create(g_unk0x006c0b50, RHMapBox(77.0f, 24.0f, 77.0f, 24.0f), 0, 0xe8);
+    m_arrows[7].Create(g_unk0x006c0b50, RHMapBox(250.0f, 123.0f, 250.0f, 123.0f), 0, 0xe9);
+    m_arrows[8].Create(g_unk0x006c0b50, RHMapBox(179.0f, 115.0f, 179.0f, 115.0f), 0, 0xea);
+    m_arrows[9].Create(g_unk0x006c0b50, RHMapBox(0.0f, 0.0f, 0.0f, 0.0f), 0, 0xec);
+    label.Create(
+        // STRING: GAME 0x006b096c
+        L"MoneyScoreWarCrimes", RHMapBox(100.0f, 460.0f, 540.0f, 480.0f), 0, unsigned(-1));
+    ((RHPopupRenderer0060dbc0 *)&label.m_renderer)->FUN_0060e0d0(font, font, font, font);
+    *(bool *)((char *)&label + 0xf8) = true;
+}
 
 // FUNCTION: GAME 0x00525a00
 void RHMenuCampaignMap::RouteEvent(RHMenuEvent *event)
@@ -497,11 +562,7 @@ void RHMenuCampaignMap::FUN_00528a60()
 
 typedef RHPortraitRenderer0060d470 SBUIUnk0060da20;
 
-class RHMobileUnk00607da0
-{
-public:
-    RHMobileUnk00607da0 &FUN_00607da0(const RHMobileUnk00607da0 &);
-};
+#include "RHMobileUnk00607da0.h"
 
 template<class T>
 static T &RHMapWidgetField(void *object, unsigned offset)
@@ -675,25 +736,25 @@ void RHUnk005254f0::FUN_00525840()
 }
 
 // SYNTHETIC: GAME 0x00525560
-// ??1RHGameLifetime00525560@@QAE@XZ
+// ??1RHGameLifetime00525560@@UAE@XZ
 
 #pragma inline_depth(1)
 // FUNCTION: GAME 0x00525860
 void *RHGameLifetime00525880::FUN_005dee10(unsigned flags)
 {
-    this->~RHGameLifetime00525880();
+    this->RHGameLifetime00525880::~RHGameLifetime00525880();
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 // SYNTHETIC: GAME 0x00525880
-// ??1RHGameLifetime00525880@@QAE@XZ
+// ??1RHGameLifetime00525880@@UAE@XZ
 
 // FUNCTION: GAME 0x005258e0
 void *RHGameLifetime00525560::FUN_005dee10(unsigned flags)
 {
-    this->~RHGameLifetime00525560();
+    this->RHGameLifetime00525560::~RHGameLifetime00525560();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -801,13 +862,13 @@ RHUnk005276d0::~RHUnk005276d0()
 }
 
 // SYNTHETIC: GAME 0x00527870
-// ??1RHUnk00527870@@QAE@XZ
+// ??1RHUnk00527870@@UAE@XZ
 
 #pragma inline_depth(1)
 // FUNCTION: GAME 0x00528c70
 void *RHUnk00527870::FUN_005dee10(unsigned flags)
 {
-    this->~RHUnk00527870();
+    this->RHUnk00527870::~RHUnk00527870();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -1415,11 +1476,7 @@ inline RHMapScreenTree::~RHMapScreenTree()
 
 extern SBDrawManager *g_unk0x6c11d0;
 
-class RHGame
-{
-public:
-    void FUN_005105d0(unsigned char first, char second);
-};
+#include "RHGame.h"
 
 class RHUnk0048a970;
 extern RHUnk0048a970 *g_unk0x6c0b3c;
@@ -1437,8 +1494,8 @@ RHMenuScreenView::~RHMenuScreenView()
     if (m_ui)
     {
         m_input->CleanUpInputs();
-        ((RHGameActionCalls *)m_ui)->FUN_005104d0(*(SBGeoPoint2D *)FUN_005104c0());
-        ((RHGameActionCalls *)m_ui)->FUN_00510550(*(SBGeoVector2D *)m_input->FUN_005104b0());
+        ((SBUI *)m_ui)->FUN_005104d0(FUN_005104c0());
+        ((SBUI *)m_ui)->FUN_00510550(m_input->FUN_005104b0());
     }
 }
 
@@ -1580,7 +1637,7 @@ unsigned long RHMapWindow::FUN_0053b6b0(unsigned long source, bool colorize, boo
 {
     SBDrawManager *draw = g_unk0x6c11d0;
     if (g_unk0x6c0b3c && pause == true)
-        ((RHGame *)g_unk0x6c0b3c)->FUN_005105d0(0, 0);
+        ((RHGame *)g_unk0x6c0b3c)->Refresh(false, false);
     unsigned long surface = draw->Unk005e4ed0(
         draw->FUN_005e56c0(0), draw->FUN_005e5750(0), 0, false);
     ((SBDrawManager *)draw)->FUN_005e6440(source, 0, surface, 0, 0);
@@ -1671,7 +1728,7 @@ void RHMapWindow::FUN_0053bbe0()
     {
         std::vector<RHMenuWindow *> &widgets = m_191c.back();
         for (std::vector<RHMenuWindow *>::iterator it = widgets.begin(); it != widgets.end(); ++it)
-            ((RHMapWindowPart *)((char *)this + 0x10))->FUN_00619ad0(*it);
+            ((SBUI *)((char *)this + 0x10))->FUN_00619ad0(*it);
         m_191c.pop_back();
     }
     *((bool *)this + 0x197c) = true;
@@ -1784,7 +1841,7 @@ void RHMenuScreenView::FUN_0053c140(unsigned long flags)
     ui.InputLoop(m_mouse, m_keyboard, true);
     m_input->CleanUpInputs();
     m_input->ClearBackgroundStack();
-    ((RHGameActionCalls *)&ui)->FUN_005104d0(*(SBGeoPoint2D *)FUN_005104c0());
+    ui.FUN_005104d0(FUN_005104c0());
     m_197d = g_instantRefresh;
     m_197e = g_mouseEnabled;
     SBThreadedInput::SetInstantRefreshMode(false);
@@ -1821,11 +1878,11 @@ struct RHMenuScreenTimerEvent
     RHMenuScreenTimerEvent *next;
 };
 
-#include "ToolboxMouseState.h"
+#include "SBInputMouseState.h"
 
 extern unsigned char g_unk0x006a6d27;
 unsigned long FUN_005f0ce0();
-bool FUN_005f1150(ToolboxMouseState &mouse, unsigned char *keyboard);
+bool FUN_005f1150(SBInputMouseState &mouse, unsigned char *keyboard);
 bool FUN_005e17a0(unsigned char *keyboard);
 void FUN_005e1380();
 void FUN_005e1400();
@@ -1849,14 +1906,14 @@ void RHMenuScreenView::FUN_0053c390()
             while (m_191c.size() == level && (FUN_005f0ce0() > 0 || !processed))
             {
                 if (FUN_005f0ce0() > 0)
-                    FUN_005f1150((ToolboxMouseState &)m_mouse, m_keyboard.m_keys);
+                    FUN_005f1150(m_mouse, m_keyboard.m_keys);
                 if (m_04 && ((RHGameInputTranslator *)m_04)->TranslateKeyboardInput(m_keyboard, m_08))
                 {
                     redraw = true;
                     unsigned state = *(unsigned *)((char *)g_unk0x6c0b3c + 0x3550);
                     m_input->CleanUpInputs();
-                    ((RHGameActionCalls *)&m_sbui)->FUN_005104d0(*(SBGeoPoint2D *)FUN_005104c0());
-                    ((RHGameActionCalls *)&m_sbui)->FUN_00510550(*(SBGeoVector2D *)m_input->FUN_005104b0());
+                    m_sbui.FUN_005104d0(FUN_005104c0());
+                    m_sbui.FUN_00510550(m_input->FUN_005104b0());
                     if (state == 7 || state == 6 || state == 5)
                         ((RHMapWindow *)this)->FUN_0053bbe0();
                 }
@@ -1995,7 +2052,7 @@ void RHMenuScreenView::FUN_0053c650(RHMenuWindow *window, bool display)
         if (std::find(windows.begin(), windows.end(), window) == windows.end())
             (windows.*insert)(windows.end(), 1, window);
     }
-    ((RHMapWindowPart *)&m_sbui)->FUN_00619800((SBUIWindowView *)window);
+    m_sbui.FUN_00619800((SBUIWindowView *)window);
 }
 
 // FUNCTION: GAME 0x0053c870
@@ -2007,7 +2064,7 @@ void RHMenuScreenView::FUN_0053c870(RHMenuWindow *window)
     if (window == (m_191c.end().*subtract)(1)->front())
     {
         for (unsigned i = 0; i < windows.size(); ++i)
-            ((RHMapWindowPart *)&m_sbui)->FUN_00619ad0(windows.at(i));
+            m_sbui.FUN_00619ad0(windows.at(i));
         typedef std::deque<std::vector<RHMenuWindow *> > Frames;
         void (Frames::*pop)() = &Frames::pop_back;
         (m_191c.*pop)();
@@ -2016,7 +2073,7 @@ void RHMenuScreenView::FUN_0053c870(RHMenuWindow *window)
     }
     else
     {
-        ((RHMapWindowPart *)&m_sbui)->FUN_00619ad0(window);
+        m_sbui.FUN_00619ad0(window);
         windows.erase(std::remove(windows.begin(), windows.end(), window), windows.end());
     }
 }

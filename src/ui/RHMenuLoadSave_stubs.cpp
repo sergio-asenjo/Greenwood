@@ -6,9 +6,6 @@
 #include "SBNullstr.h"
 #include "RHMenuLoadSave.h"
 
-// Target 0x00530510, __thiscall.
-RHMenuLoadSave::~RHMenuLoadSave() {}
-
 // FUNCTION: GAME 0x00463d80
 bool RHMenuLoadSave::FUN_00463d80(int, void *, void *) { return false; }
 
@@ -19,8 +16,6 @@ bool RHMenuLoadSave::FUN_00463d80(int, void *, void *) { return false; }
 
 
 
-// Target 0x00530320, __thiscall, ret 8.
-RHMenuLoadSave::RHMenuLoadSave(RHMenuScreenView *, bool) : RHMenuWindowFocus(0, 0, 0, false) {}
 
 
 // FUNCTION: GAME 0x00459bc0

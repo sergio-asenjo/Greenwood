@@ -110,7 +110,6 @@ RHFocusManager::RHFocusManager(int orientation)
 #define m_shortcutFirst (*(unsigned short **)((char *)this + 0x58))
 #define m_shortcutLast (*(unsigned short **)((char *)this + 0x5c))
 #define m_shortcutEnd (*(unsigned short **)((char *)this + 0x60))
-#define m_position ((float *)((char *)this + 0x64))
 
 // FUNCTION: GAME 0x004ffc20
 void RHFocusManager::FUN_004ffc20(RHFocusFocusableView *widget)
@@ -485,7 +484,7 @@ RHFocusEvent *RHFocusManager::FUN_005002a0(RHFocusEvent *events, const void *inp
                     typedef RHFocusEvent *(RHFocusManager::*Reset)();
                     Reset reset = &RHFocusManager::FUN_005006a0;
                     (this->*reset)();
-                    *(SBGeoPoint2D *)m_position = position;
+                    *(SBGeoPoint2D *)((char *)this + 0x64) = position;
                     break;
                 }
             }

@@ -6,18 +6,11 @@
 #include "SBInputMouseState.h"
 #include "SBInputKeyboardState.h"
 #include "SBUIUnkSurface.h"
+#include "SBUIBase.h"
 #include <deque>
 #include <vector>
 #include <list>
 #include <string>
-
-class SBUILifetime
-{
-public:
-    SBUILifetime();
-    ~SBUILifetime();
-    undefined m_00[0x17f8];
-};
 
 class SBThreadedInput;
 class RHMenuWindow;
@@ -89,7 +82,7 @@ public:
     unsigned long m_04;
     unsigned long m_08;
     void *m_background;
-    SBUILifetime m_sbui;
+    SBUI m_sbui;
     SBInputMouseState m_mouse;
     SBInputKeyboardState m_keyboard;
     unsigned long m_1914;

@@ -213,23 +213,18 @@ RHMenuDialogue::~RHMenuDialogue()
     ((RHMapWindow *)m_screen)->FUN_0053bb30(m_timer);
 }
 
-class RHSaveGame;
-
-template<class T>
-class SBArray
-{
-public:
-    int m_grow;
-    T *m_first;
-    T *m_last;
-    T *m_end;
-    void Insert(T *position, unsigned count, const T &value);
-};
-
 inline void RHDialogueInsert(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    typedef std::vector<void *> Widgets;
+    void (Widgets::*insert)(void **, unsigned, void *const &) = &Widgets::insert;
+    (widgets.*insert)(widgets.end(), 1, widget);
 }
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAXV?$allocator@PAX@std@@@std@@QAEXPAPAXIABQAX@Z
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@KV?$allocator@K@std@@@std@@QAEXPAKIABK@Z
 
 inline void RHDialogueSetText(RHPortraitButton &button, const std::wstring &text)
 {
@@ -320,8 +315,9 @@ void RHMenuDialogue::DisplayAll()
     std::vector<unsigned long> ids;
     for (unsigned long id = 0; id != (unsigned)(set->m_pDialoguesBegin == 0 ? 0 : set->m_pDialoguesEnd - set->m_pDialoguesBegin); ++id)
     {
-        SBArray<RHSaveGame *> &array = (SBArray<RHSaveGame *> &)ids;
-        array.Insert(array.m_last, 1, (RHSaveGame *const &)id);
+        typedef std::vector<unsigned long> Ids;
+        void (Ids::*insert)(unsigned long *, unsigned, const unsigned long &) = &Ids::insert;
+        (ids.*insert)(ids.end(), 1, id);
     }
     Display(ids);
 }
@@ -734,16 +730,16 @@ unsigned RHUnk0052bd70::FUN_0052bd70()
 }
 
 // SYNTHETIC: GAME 0x0052b890
-// ??1RHMissionDescriptionText@@QAE@XZ
+// ??1RHMissionDescriptionText@@UAE@XZ
 
 // SYNTHETIC: GAME 0x0052be10
-// ??1RHMissionDescriptionTextBase@@QAE@XZ
+// ??1RHMissionDescriptionTextBase@@UAE@XZ
 
 #pragma inline_depth(1)
 // FUNCTION: GAME 0x0052bdf0
 void *RHMissionDescriptionTextBase::FUN_0052bdf0(unsigned flags)
 {
-    this->~RHMissionDescriptionTextBase();
+    this->RHMissionDescriptionTextBase::~RHMissionDescriptionTextBase();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -752,7 +748,7 @@ void *RHMissionDescriptionTextBase::FUN_0052bdf0(unsigned flags)
 // FUNCTION: GAME 0x0052bec0
 void *RHMissionDescriptionText::FUN_0052bec0(unsigned flags)
 {
-    this->~RHMissionDescriptionText();
+    this->RHMissionDescriptionText::~RHMissionDescriptionText();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -760,16 +756,16 @@ void *RHMissionDescriptionText::FUN_0052bec0(unsigned flags)
 #pragma inline_depth()
 
 // SYNTHETIC: GAME 0x0052bd90
-// ??1RHDialogueLifetime0052bd90@@QAE@XZ
+// ??1RHDialogueLifetime0052bd90@@UAE@XZ
 
 // SYNTHETIC: GAME 0x0052bf00
-// ??1RHDialogueLifetime0052bf00@@QAE@XZ
+// ??1RHDialogueLifetime0052bf00@@UAE@XZ
 
 #pragma inline_depth(1)
 // FUNCTION: GAME 0x0052bee0
 void *RHDialogueLifetime0052bf00::FUN_0052bee0(unsigned flags)
 {
-    this->~RHDialogueLifetime0052bf00();
+    this->RHDialogueLifetime0052bf00::~RHDialogueLifetime0052bf00();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -778,7 +774,7 @@ void *RHDialogueLifetime0052bf00::FUN_0052bee0(unsigned flags)
 // FUNCTION: GAME 0x0052bf60
 void *RHDialogueLifetime0052bd90::FUN_0052bf60(unsigned flags)
 {
-    this->~RHDialogueLifetime0052bd90();
+    this->RHDialogueLifetime0052bd90::~RHDialogueLifetime0052bd90();
     if (flags & 1)
         operator delete(this);
     return this;

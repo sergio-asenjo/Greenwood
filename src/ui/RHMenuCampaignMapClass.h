@@ -18,6 +18,7 @@ struct RHMapByte
 class RHMenuCampaignMap : public RHMenuWindow
 {
 public:
+    RHMenuCampaignMap(RHMenuWindow *parent, RHMenuWindowScreen *screen);
     virtual ~RHMenuCampaignMap();
     virtual void RouteEvent(struct RHMenuEvent *event);
     virtual void FUN_00528a60();

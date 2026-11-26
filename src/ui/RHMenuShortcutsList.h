@@ -13,7 +13,7 @@ class RHMenuShortcutsList : public RHPortraitUnk005d0180
 public:
     RHMenuShortcutsList();
     ~RHMenuShortcutsList();
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
     bool FUN_005cd010(unsigned short key, std::wstring &text);
     char FUN_005ce660(unsigned short key) const;
     RHPortraitWidgetEvent *FUN_005ce6b0(const RHPortraitWidgetInput &input);

@@ -93,7 +93,7 @@ extern wchar_t g_unk0x006c0b50[1];
 
 inline void RHYesNoInsert(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
 // FUNCTION: GAME 0x00545710

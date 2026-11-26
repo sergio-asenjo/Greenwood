@@ -19,12 +19,6 @@ RHMenuShortcutsKeys &RHMenuShortcutsKeys::FUN_0051ebf0(const RHKeyConfig &other)
 }
 
 
-// Target 0x0053fdd0, __thiscall.
-void RHMenuShortcuts::FUN_0053fdd0()
-{
-    m_list.FUN_005cf1c0(&m_keys);
-}
-
 std::wstring FUN_005e23d0(unsigned long);
 int FUN_005fb030(unsigned scanCode, unsigned short *output, int capacity, int mode);
 

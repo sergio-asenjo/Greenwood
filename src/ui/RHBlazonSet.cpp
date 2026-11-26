@@ -41,7 +41,7 @@ void EmitRHBlazonSetConstructor(void *mission, void *parent)
 }
 
 // SYNTHETIC: GAME 0x0044ee50
-// ??_ERHGameLifetime0044fe90@@QAEPAXI@Z
+// ??_ERHGameLifetime0044fe90@@UAEPAXI@Z
 
 // LIBRARY: GAME 0x00642cba
 // ??_M@YGXPAXIHP6EX0@Z@Z
@@ -49,20 +49,13 @@ void EmitRHBlazonSetConstructor(void *mission, void *parent)
 
 
 
-class RHBlazonWidgetDeletionCalls
-{
-public:
-    virtual void Delete(unsigned flags) = 0;
-};
-
 // FUNCTION: GAME 0x0044eeb0
 RHMenuShortMissionBlazons::~RHMenuShortMissionBlazons()
 {
     if (m_widgets) {
         for (unsigned long index = 0; index < m_count; ++index)
             ((RHBriefingWindowCalls *)m_parent)->V34((char *)m_widgets + index * 0xd0);
-        if (m_widgets)
-            ((RHBlazonWidgetDeletionCalls *)m_widgets)->Delete(3);
+        delete[] m_widgets;
     }
 }
 

@@ -27,7 +27,7 @@ class RHMenuOptions : public RHMenuWindowFocus
 public:
     RHMenuOptions(RHMenuScreenView *screen);
     ~RHMenuOptions();
-    void FUN_00538860();
+    bool FUN_00538860();
     static bool FUN_00538e80(RHMenuWindowUI *ui);
     static bool bReDisplay;
     void FUN_00538540(RHMenuEvent *event);

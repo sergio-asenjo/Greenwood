@@ -61,13 +61,13 @@ RHMenuIntro::~RHMenuIntro()
 }
 
 #include "RHMapWidget.h"
-#include "RHSaveGameManager.h"
+#include "SBVectorInsert.h"
 
 extern wchar_t g_unk0x006c0b50[1];
 
 inline void RHIntroInsert(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
 // STUB: GAME 0x0052e4b0
@@ -298,11 +298,10 @@ void RHMenuIntro::UpdatePlayerProfile()
 #include "RHMobileUnk00607da0.h"
 
 extern RHMapResources *g_unk0x006c1840;
-extern float g_unk0x006775d8;
 
-#include "ToolboxMouseState.h"
+#include "SBInputMouseState.h"
 
-bool FUN_005f1150(ToolboxMouseState &mouse, unsigned char *keyboard);
+bool FUN_005f1150(SBInputMouseState &mouse, unsigned char *keyboard);
 bool FUN_005e17a0(unsigned char *keyboard);
 void FUN_005e1400();
 
@@ -320,7 +319,7 @@ void RHMenuIntro::FUN_0052f540()
     int textureWidth = draw->FUN_005e56c0(texture);
     int left = ((int)width - textureWidth) / 2;
     unsigned long buffer = draw->Unk005e4ed0(width, height, 0, false);
-    ToolboxMouseState mouse;
+    SBInputMouseState mouse;
     unsigned char keyboard[256];
     memset(&mouse, 0, sizeof(mouse));
     memset(keyboard, 0, sizeof(keyboard));
@@ -330,7 +329,7 @@ void RHMenuIntro::FUN_0052f540()
         while (FUN_005f0ce0() > 0)
         {
             FUN_005f1150(mouse, keyboard);
-            if ((unsigned char)mouse.m_buttons == 1 || keyboard[1])
+            if (mouse.m_left == 1 || keyboard[1])
                 finished = true;
         }
         FUN_005e17a0(keyboard);
@@ -399,13 +398,13 @@ unsigned long RHMenuIntro::CreateBkgndTextured(long resource, unsigned short col
     ((SBDrawManager *)draw)->FUN_005e61e0(surface, &destination, color, 0);
     ((RHMobileUnk00607da0 *)&source)->FUN_00607da0((const RHMobileUnk00607da0 &)source.FUN_006092c0(destination));
     ((RHMobileUnk00607da0 *)&destination)->FUN_00607da0((const RHMobileUnk00607da0 &)source.FUN_006090d0(SBGeoVector2D(
-        (destination.Width() - source.Width()) * g_unk0x006775d8,
-        (destination.Height() - source.Height()) * g_unk0x006775d8)));
+        (destination.Width() - source.Width()) * 0.5f,
+        (destination.Height() - source.Height()) * 0.5f)));
     float height = source.Height();
     float width = source.Width();
     ((RHMobileUnk00607da0 *)&source)->FUN_00607da0((const RHMobileUnk00607da0 &)source.FUN_006090d0(SBGeoVector2D(
-        ((float)draw->FUN_005e56c0(texture) - width) * g_unk0x006775d8,
-        ((float)draw->FUN_005e5750(texture) - height) * g_unk0x006775d8)));
+        ((float)draw->FUN_005e56c0(texture) - width) * 0.5f,
+        ((float)draw->FUN_005e5750(texture) - height) * 0.5f)));
     ((SBDrawManager *)draw)->FUN_005e6440(texture, &source, surface, &destination, 0);
     ((SBUIUnk005fd4a0 *)g_unk0x006c1840)->FUN_005fd4a0(resource);
     return surface;
@@ -414,4 +413,4 @@ unsigned long RHMenuIntro::CreateBkgndTextured(long resource, unsigned short col
 DECOMP_SIZE_ASSERT(SBGeoPoint2D, 0x08)
 DECOMP_SIZE_ASSERT(SBGeoVector2D, 0x08)
 DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
-DECOMP_SIZE_ASSERT(ToolboxMouseState, 0x0a)
+DECOMP_SIZE_ASSERT(SBInputMouseState, 0x0a)

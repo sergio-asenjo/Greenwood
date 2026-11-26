@@ -77,7 +77,7 @@ extern RHUnk00452030 *g_unk0x6c07fc;
 
 inline void RHIngameInsert(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
 // FUNCTION: GAME 0x0052d750

@@ -2,11 +2,7 @@
 #include "RHFastFindGrid.h"
 #include "RHMalignityActorCalls.h"
 
-class RHScriptBatchCalls
-{
-public:
-    bool Unk0049d560(int action);
-};
+#include "RHElementActorPC.h"
 
 #include "RHSectorGateCalls.h"
 
@@ -107,7 +103,7 @@ bool RHUnk0051aa00::FUN_0051abe0(bool first, RHElementActor *actor, bool, bool, 
         {
             if (m_8c[0])
             {
-                if (!((RHScriptBatchCalls *)actor)->Unk0049d560(0x1c))
+                if (!static_cast<RHElementActorPC *>(actor)->HasContextualAction(0x1c))
                     goto fail;
                 return *(bool *)&m_8c[3];
             }
@@ -131,7 +127,7 @@ bool RHUnk0051aa00::FUN_0051abe0(bool first, RHElementActor *actor, bool, bool, 
         {
             if (m_8c[0])
             {
-                if (!((RHScriptBatchCalls *)actor)->Unk0049d560(0x1c))
+                if (!static_cast<RHElementActorPC *>(actor)->HasContextualAction(0x1c))
                     goto fail;
                 return *(bool *)&m_8c[3];
             }
@@ -160,7 +156,7 @@ bool RHUnk0051aa00::FUN_0051abe0(bool first, RHElementActor *actor, bool, bool, 
         {
             if (m_8c[0])
             {
-                if (!((RHScriptBatchCalls *)actor)->Unk0049d560(0x1c))
+                if (!static_cast<RHElementActorPC *>(actor)->HasContextualAction(0x1c))
                     goto fail;
                 return *(bool *)&m_8c[3];
             }
@@ -326,7 +322,7 @@ void RHUnk0051aa00::Unk0051b2a0(SBFile &file, RHSectorBuilding *building)
     highestLayer = layer;
     m_18.Set(x, y);
     m_14 = (unsigned short)layer;
-    m_0c = (RHSector *)grid.m_sectors.m_first[(unsigned short)sector];
+    m_0c = (RHSector *)grid.m_sectors.First()[(unsigned short)sector];
     ((RHUnk0057d490 *)m_0c)->FUN_0057d760(this, true);
     file.Access(&x, 2);
     file.Access(&y, 2);
@@ -342,7 +338,7 @@ void RHUnk0051aa00::Unk0051b2a0(SBFile &file, RHSectorBuilding *building)
     if (!building)
     {
         m_16 = (unsigned short)layer;
-        m_10 = (RHSector *)grid.m_sectors.m_first[(unsigned short)sector];
+        m_10 = (RHSector *)grid.m_sectors.First()[(unsigned short)sector];
     }
     else
     {

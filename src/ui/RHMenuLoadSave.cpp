@@ -1,6 +1,7 @@
 // RHMenuLoadSave.cpp — menu TU (code 0x00530180..). See RHMenuLoadSave.h for the binding evidence.
 
 #include "SBNullstr.h"
+#include "SBGeoVector2D.h"
 #include "RHMenuCancelCalls.h"
 #include "RHMenuLoadSave.h"
 #include <list>
@@ -18,6 +19,7 @@
 #include "RHPortraitWidgetInput.h"
 #include "RHPortraitTextWidget.h"
 
+#include "RHPlayerProfile.h"
 #include "RHPlayerProfileManagerStorage.h"
 extern wchar_t g_unk0x006c0b50[1];
 extern SBDrawManager *g_unk0x6c11d0;
@@ -64,6 +66,14 @@ bool RHMenuLoadSave::FUN_005301a0(RHMenuEvent *event)
     return handled;
 }
 
+// STUB: GAME 0x00530320
+RHMenuLoadSave::RHMenuLoadSave(RHMenuScreenView *screen, bool save)
+    : RHMenuWindowFocus(0, screen, 0, false),
+      m_manager(reinterpret_cast<RHPlayerProfile *>(RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0())), m_load(save),
+      m_result(2), m_save(0), m_surface(-1)
+{
+}
+
 // FUNCTION: GAME 0x005304f0
 void *RHMenuLoadSave::FUN_005304f0(unsigned flags)
 {
@@ -73,18 +83,37 @@ void *RHMenuLoadSave::FUN_005304f0(unsigned flags)
     return this;
 }
 
+// STUB: GAME 0x00530510
+RHMenuLoadSave::~RHMenuLoadSave()
+{
+    RHPortraitRootList::FUN_005df300(&m_accept);
+    RHPortraitRootList::FUN_005df300(&m_remove);
+    RHPortraitRootList::FUN_005df300(&m_cancel);
+    RHPortraitRootList::FUN_005df300(&m_slots);
+    RHPortraitRootList::FUN_005df300(&m_picture);
+    if (!m_load)
+        RHPortraitRootList::FUN_005df300(&m_text);
+    if (m_surface != -1)
+        g_unk0x6c11d0->FUN_005e5160(m_surface);
+}
+
 inline void RHLoadSaveInsertWidget(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
 DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_accept) == 0x140)
 DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_remove) == 0x240)
 DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_cancel) == 0x340)
+DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_text) == 0x440)
+DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_slots) == 0x5e4)
+DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_picture) == 0x7e4)
+DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_manager) == 0x8b4)
 DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_load) == 0x8b8)
-#define m_picture (*(RHMapWidget *)((char *)this + 0x7e4))
-#define m_slots (*(RHMenuLoadSaveList *)((char *)this + 0x5e4))
-#define m_text (*(RHPortraitEditableWidget *)((char *)this + 0x440))
+DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_result) == 0x8bc)
+DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_save) == 0x8c0)
+DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_surface) == 0x8c4)
+DECOMP_SIZE_ASSERT(RHMenuLoadSave, 0x8c8)
 
 // STUB: GAME 0x005307d0
 bool RHMenuLoadSave::FUN_005307d0()
@@ -125,7 +154,8 @@ bool RHMenuLoadSave::FUN_005307d0()
         m_remove.m_04 = false;
         {
             std::wstring text(g_unk0x006c0b50);
-            m_picture.V30(text, RHMapBox(460.0f, 0.0f, 460.0f, 0.0f), 0, 0xa4);
+            RHGameWidgetLifetimeBase &picture = m_picture;
+            picture.Create(text, RHMapBox(460.0f, 0.0f, 460.0f, 0.0f), 0, 0xa4);
         }
         frame.FUN_0061a800(&m_picture);
         RHLoadSaveInsertWidget(widgets, &m_picture);
@@ -159,9 +189,6 @@ bool RHMenuLoadSave::FUN_005307d0()
     return false;
 }
 
-#undef m_picture
-#undef m_slots
-#undef m_text
 
 // FUNCTION: GAME 0x00531110
 RHMenuLoadSaveResult RHMenuLoadSave::FUN_00531110(RHMenuWindowUI *ui, bool save)
@@ -220,7 +247,7 @@ void RHMenuLoadSave::FUN_00531240()
         else
         {
             std::wstring &name = *(std::wstring *)((char *)this + 0x450);
-            name = ((SBUIInputFieldUnk00621440 *)m_field)->FUN_0061df60();
+            name = ((SBUIInputFieldUnk00621440 *)&m_text.m_text)->FUN_0061df60();
             std::wstring text(name);
             text = Toolbox::TrimWideString(text);
             if (text.size())
@@ -335,13 +362,13 @@ bool RHMenuLoadSave::FUN_005314d0(int, void *, void *)
 // FUNCTION: GAME 0x005316a0
 bool RHMenuLoadSave::FUN_005316a0(int, void *, void *)
 {
-    if (m_fieldState == 13)
+    if (m_text.RHPortraitTextWidget::m_state == 13)
     {
         RHMenuWindowUI *ui = m_screen->FUN_0053bf30();
-        m_fieldState = m_598 ? 2 : 0;
-        ((SBUIInputFieldTextUnk *)m_field)->FUN_0061e320(0);
-        m_500 = -1;
-        m_504 = -1;
+        m_text.RHPortraitTextWidget::m_state = m_text.m_linked ? 2 : 0;
+        ((SBUIInputFieldTextUnk *)&m_text.m_text)->FUN_0061e320(0);
+        m_text.m_renderer.m_surfaces[0] = -1;
+        m_text.m_renderer.m_surfaces[1] = -1;
         ui->m_17f0 = 0;
         ui->m_17f4 = 0;
     }
@@ -371,7 +398,7 @@ bool RHMenuLoadSave::FUN_00531740(int, void *, void *)
     {
         std::wstring &name = *(std::wstring *)((char *)this + 0x450);
         {
-            std::wstring text = ((SBUIInputFieldUnk00621440 *)m_field)->FUN_0061df60();
+            std::wstring text = ((SBUIInputFieldUnk00621440 *)&m_text.m_text)->FUN_0061df60();
             typedef std::wstring &(std::wstring::*Assign)(const std::wstring &, unsigned, unsigned);
             Assign assign = &std::wstring::assign;
             (name.*assign)((const std::wstring &)text, 0, std::wstring::npos);
@@ -720,48 +747,7 @@ void *SBWidgetListBox<Renderer, Item>::FUN_00532140(const RHPortraitWidgetInput 
     return 0;
 }
 
-template<class T> inline void SBList<T>::GoToForTraversal(int wanted)
-{
-    int count = _Size;
-    if (m_dirty)
-    {
-        if (wanted <= (count + 1) / 2)
-        {
-            m_current = begin();
-            std::advance(m_current, wanted);
-        }
-        else
-        {
-            m_current = end();
-            std::advance(m_current, wanted - count);
-        }
-        m_dirty = false;
-    }
-    else
-    {
-        int previous = m_index;
-        if (wanted == previous)
-            return;
-        if (wanted < previous)
-        {
-            if (wanted < (previous + 1) / 2)
-            {
-                m_current = begin();
-                std::advance(m_current, wanted);
-            }
-            else
-                std::advance(m_current, wanted - previous);
-        }
-        else if (wanted < (previous + count) / 2)
-            std::advance(m_current, wanted - previous);
-        else
-        {
-            m_current = end();
-            std::advance(m_current, wanted - count);
-        }
-    }
-    m_index = wanted;
-}
+#include "SBListTraversal.h"
 
 template<class T> inline T &SBList<T>::GetForTraversal(int wanted)
 {
@@ -982,46 +968,33 @@ RHPortraitWidgetEvent *RHMenuLoadSaveList::ProcessInput(const RHPortraitWidgetIn
     return result;
 }
 
-class RHMenuLoadSaveUnk00532c50
-{
-public:
-    void *FUN_00532c50();
-    RHMenuEvent *FUN_00532c60(bool enabled);
-};
-
 // FUNCTION: GAME 0x00532c50
-void *RHMenuLoadSaveUnk00532c50::FUN_00532c50()
+void *RHMenuLoadSaveList::V00()
 {
-    return (void *)((char *)this - 0x1c8);
+    return this;
 }
 
 // FUNCTION: GAME 0x00532c60
-RHMenuEvent *RHMenuLoadSaveUnk00532c50::FUN_00532c60(bool enabled)
+RHPortraitWidgetEvent *RHMenuLoadSaveList::V04(bool enabled)
 {
-    RHMenuEvent *event = 0;
-    unsigned short &selected = *(unsigned short *)((char *)this - 0x4c);
-    if (enabled && selected == 0xffff && *(unsigned short *)((char *)this - 0xbc) > 0)
+    RHPortraitWidgetEvent *event = 0;
+    unsigned short &selected = m_17c;
+    if (enabled && selected == 0xffff && (unsigned short)m_104.size() > 0)
     {
-        unsigned short value = *(unsigned short *)((char *)this - 0x4a);
+        unsigned short value = m_17e;
         if (value == 0xffff)
-            value = *(unsigned short *)((char *)this - 0x48);
+            value = m_180;
         selected = value;
-        *(void **)((char *)this + 0x2c) = (char *)this - 0x1c8;
-        int &eventType = *(int *)((char *)this + 0x28);
+        m_keyEvent.widget = this;
+        int &eventType = m_keyEvent.type;
         eventType = 15;
-        *(int *)((char *)this + 0x30) = selected;
-        *(void **)((char *)this + 0x34) = 0;
-        event = (RHMenuEvent *)&eventType;
+        m_keyEvent.value = selected;
+        m_keyEvent.next = 0;
+        event = (RHPortraitWidgetEvent *)&eventType;
     }
-    *(bool *)((char *)this + 0x24) = enabled;
-    ((RHPortraitAnimated *)((char *)this + 8))->FUN_005d5790(event, *(int *)((char *)this - 0x14c), false);
+    m_1ec = enabled;
+    FUN_005d5790(event, RHMenuLoadSaveSlots::m_state, false);
     return event;
-}
-
-void EmitRHMenuLoadSaveUnk00532c50(RHMenuLoadSaveUnk00532c50 *a)
-{
-    a->FUN_00532c50();
-    a->FUN_00532c60(false);
 }
 
 #pragma inline_depth(1)
@@ -1038,7 +1011,7 @@ void *RHMenuLoadSaveText::FUN_00532cd0(unsigned flags)
 // FUNCTION: GAME 0x00532cf0
 template<class Renderer, class Item> void *SBWidgetListBox<Renderer, Item>::FUN_00532cf0(unsigned flags)
 {
-    this->~SBWidgetListBox();
+    this->SBWidgetListBox<Renderer, Item>::~SBWidgetListBox();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -1248,7 +1221,7 @@ RHMenuEvent *SBWidgetListBox<Renderer, Item>::FUN_00533020(const SBGeoPoint2D &i
     }
     else if (*(const unsigned short *)((const char *)&input + 0xa) & 1)
     {
-        if (input.m_y < renderer.FUN_0061d620().m_first.m_y &&
+        if (input.m_y < renderer.FUN_0061d620().m_p0.m_y &&
             *(unsigned short *)((char *)this + 0x180) > 0)
         {
             --*(unsigned short *)((char *)this + 0x180);
@@ -1260,7 +1233,7 @@ RHMenuEvent *SBWidgetListBox<Renderer, Item>::FUN_00533020(const SBGeoPoint2D &i
             *(void **)((char *)this + 0x54) = 0;
             result->m_type = 13;
         }
-        else if (input.m_y > renderer.FUN_0061d620().m_second.m_y)
+        else if (input.m_y > renderer.FUN_0061d620().m_p1.m_y)
         {
             unsigned limit = *(unsigned *)((char *)this + 0x130);
             unsigned short line = *(unsigned short *)((char *)this + 0x180);
@@ -1396,7 +1369,7 @@ RHMenuEvent *SBWidgetListBox<Renderer, Item>::FUN_00533590(const SBGeoPoint2D &i
         bool moved;
         {
             SBGeoVector2D difference = m_198.Unk005fc110(input);
-            float distance = ((RHUnk005fc3b0 *)&difference)->Unk005fc6a0(1.0f);
+            float distance = difference.Unk005fc6a0(1.0f);
             moved = ((RHMenuLoadSaveText *)this)->m_renderer.FUN_0061d950() < distance;
         }
         if (moved)

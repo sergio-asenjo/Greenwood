@@ -80,7 +80,7 @@ inline void RHPopupScrollSetText(RHPortraitButton &button, const std::wstring &t
 
 inline void RHPopupScrollInsert(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
 // FUNCTION: GAME 0x00539b30
@@ -196,7 +196,7 @@ void RHMenuPopupScroll::FUN_0053a2d0()
     RHPopupScrollSet *set = (RHPopupScrollSet *)g_pEngine->GetDynResources(0);
     std::vector<int> ids;
     for (int id = 0; id != (set->m_first == 0 ? 0 : set->m_last - set->m_first); ++id)
-        ((SBArray<RHSaveGame *> *)&ids)->Insert((RHSaveGame **)ids.end(), 1, (RHSaveGame *const &)id);
+        SBVectorInsert(ids, ids.end(), 1, id);
     FUN_0053a1d0(ids);
 }
 

@@ -137,9 +137,9 @@ void RHMenuWindow::FUN_00544600(const std::vector<void *> &widgets, unsigned spa
         if (box.Width() > width)
             width = box.Width();
     }
-    float right = ((RHMapWidget *)this)->V24().m_second.m_x;
+    float right = ((RHMapWidget *)this)->V24().m_p1.m_x;
     position.m_x = right - width;
-    position.m_y = ((RHMapWidget *)this)->V24().m_first.m_y;
+    position.m_y = ((RHMapWidget *)this)->V24().m_p0.m_y;
     for (it = widgets.begin(); it != widgets.end(); ++it)
     {
         SBGeoPoint2D current(position);
@@ -158,7 +158,7 @@ unsigned RHMenuWindow::FUN_00544800(const std::vector<void *> &widgets, unsigned
     unsigned width;
     if (widgets.size() >= 1)
     {
-        position = ((SBGeoBoundingBox2D *)((char *)widgets.front() + 0x30))->m_first;
+        position = ((SBGeoBoundingBox2D *)((char *)widgets.front() + 0x30))->m_p0;
         width = ((SBGeoBoundingBox2D *)((char *)widgets.front() + 0x30))->Width();
     }
     else
@@ -189,7 +189,7 @@ void RHMenuWindow::FUN_005449e0(const std::vector<void *> &widgets, unsigned spa
     width += (widgets.size() - 1) * spacing;
     position.m_x = (((RHMapWidget *)this)->V24().Width() - width) * 0.5f;
     it = widgets.begin();
-    position.m_y = ((SBGeoBoundingBox2D *)((char *)*it + 0x30))->m_first.m_y;
+    position.m_y = ((SBGeoBoundingBox2D *)((char *)*it + 0x30))->m_p0.m_y;
     for (; it != widgets.end(); ++it)
     {
         ((RHUnk005d92c0Sub *)*it)->v08(position);

@@ -4,6 +4,64 @@
 #include "SBNullstr.h"
 #include "RHMenuCancelCalls.h"
 #include "RHMenuShortcuts.h"
+#include "RHMapBox.h"
+#include <string>
+#include <vector>
+
+extern wchar_t g_unk0x006c0b50[1];
+std::wstring FUN_005e23d0(unsigned long);
+
+inline void RHShortcutsInsert(std::vector<void *> &widgets, void *const &widget)
+{
+    widgets.insert(widgets.end(), 1, widget);
+}
+
+// STUB: GAME 0x0053fdd0
+bool RHMenuShortcuts::FUN_0053fdd0()
+{
+    bool created;
+    {
+        std::wstring title(g_unk0x006c0b50);
+        created = RHMenuWindow::FUN_0061a1e0(title, RHMapBox(0.0f, 0.0f, 640.0f, 480.0f), 0);
+    }
+    if (created)
+    {
+        std::vector<void *> widgets;
+        RHPortraitRootLifetime &frame = *this;
+        SBFontUnk0061e840 *normal = m_screen->FUN_0053be80(std::string("ListDefault"));
+        SBFontUnk0061e840 *focused = m_screen->FUN_0053be80(std::string("ListFocused"));
+        SBFontUnk0061e840 *selected = m_screen->FUN_0053be80(std::string("ListSelected"));
+        m_button140.FUN_005d1e30((int)m_screen, FUN_005e23d0(0xf), 0xbe);
+        m_button240.FUN_005d1e30((int)m_screen, FUN_005e23d0(0x15), 0xbe);
+        m_button340.FUN_005d1e30((int)m_screen, FUN_005e23d0(0x16), 0xbe);
+        m_button440.FUN_005d1e30((int)m_screen, FUN_005e23d0(0x17), 0xbe);
+        m_button540.FUN_005d1e30((int)m_screen, FUN_005e23d0(0x10), 0xbe);
+        RHShortcutsInsert(widgets, &m_button140);
+        RHShortcutsInsert(widgets, &m_button240);
+        RHShortcutsInsert(widgets, &m_button340);
+        RHShortcutsInsert(widgets, &m_button440);
+        RHShortcutsInsert(widgets, &m_button540);
+        frame.FUN_0061a800(&m_button140);
+        frame.FUN_0061a800(&m_button240);
+        frame.FUN_0061a800(&m_button340);
+        frame.FUN_0061a800(&m_button440);
+        frame.FUN_0061a800(&m_button540);
+        FUN_00544380(widgets, 2);
+        m_list.Create(g_unk0x006c0b50, RHMapBox(30.0f, 10.0f, 450.0f, 460.0f), 0, 0xc9);
+        m_list.m_renderer.FUN_0061d980(normal, focused, selected, false);
+        m_list.FUN_005cf1c0(&m_keys);
+        m_list.FUN_005ced90();
+        frame.FUN_0061a800(&m_list);
+        m_focus.FUN_004ffc20((RHFocusFocusableView *)(RHPortraitUnk005d06d0 *)&m_list);
+        m_focus.FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_button140, true);
+        m_focus.FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_button240, true);
+        m_focus.FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_button340, true);
+        m_focus.FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_button440, true);
+        m_focus.FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_button540, true);
+        return true;
+    }
+    return false;
+}
 
 // FUNCTION: GAME 0x0053fae0
 void RHMenuShortcuts::FUN_0053fae0(RHMenuEvent *event)

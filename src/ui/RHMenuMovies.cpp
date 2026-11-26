@@ -66,7 +66,7 @@ std::wstring FUN_005e23d0(unsigned long);
 
 inline void RHMoviesInsert(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
 // Parked: inline budget differs, so zero stays register-cached and the frame is 8 bytes larger.
@@ -141,7 +141,6 @@ bool RHMenuMovies::FUN_00537370(int, void *, void *)
 
 #include "SBThreadedInput.h"
 #include "SBDrawManager.h"
-#include "RHGameActionCalls.h"
 
 class RHArtificialIntelligenceSoundCalls;
 extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;

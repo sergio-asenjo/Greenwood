@@ -6,6 +6,7 @@
 #include "RHMapWidget.h"
 #include "RHFocusManager.h"
 #include "RHSaveGameManager.h"
+#include "RHPlayerProfile.h"
 #include "SBUIRenderer.h"
 
 // GLOBAL: GAME 0x006c0be8
@@ -98,7 +99,7 @@ inline void RHDebriefingSetText(RHPortraitButton &button, const std::wstring &te
 
 inline void RHDebriefingInsert(std::vector<void *> &widgets, void *const &widget)
 {
-    ((SBArray<RHSaveGame *> *)&widgets)->Insert((RHSaveGame **)widgets.end(), 1, (RHSaveGame *const &)widget);
+    SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
 // FUNCTION: GAME 0x005294c0
@@ -184,12 +185,9 @@ void RHMenuDebriefing::Display(const std::vector<unsigned long> &ids, bool won, 
     }
 }
 
-class RHSaveGame;
-
 inline void RHDebriefingAppend(std::vector<unsigned long> &ids, const unsigned long &id)
 {
-    SBArray<RHSaveGame *> &array = (SBArray<RHSaveGame *> &)ids;
-    array.Insert(array.m_last, 1, (RHSaveGame *const &)id);
+    SBVectorAppend(ids, id);
 }
 
 // FUNCTION: GAME 0x00529d60
@@ -314,8 +312,9 @@ bool RHMenuDebriefing::OnOK(int, void *, void *)
 // FUNCTION: GAME 0x0052a550
 bool RHMenuDebriefing::OnRestart(int, void *, void *)
 {
-    RHUnk0056fb70 *profile = (RHUnk0056fb70 *)((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0();
-    gameOperation.m_slot = (int)profile->FUN_0056fb70(&RHSaveGameManager::sSaveGameFileRestart);
+    RHSaveGameManager *profile = reinterpret_cast<RHPlayerProfile *>(
+        RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
+    gameOperation.m_slot = (int)profile->FUN_0056fb70(RHSaveGameManager::sSaveGameFileRestart);
     if (gameOperation.m_slot)
     {
         gameOperation.m_choice = 7;
