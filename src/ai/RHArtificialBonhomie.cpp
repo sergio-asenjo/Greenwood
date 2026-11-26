@@ -6,7 +6,6 @@
 #include "RHArtificialIntelligenceCore.h"
 #include "RHAIStateCalls.h"
 #include "RHActorScriptContext.h"
-#include "RHUnk0046bd20.h"
 #include "RHUnk005fc3b0.h"
 #include "RHUnk00571160Position.h"
 #include "RHMalignityPosition.h"
@@ -46,8 +45,29 @@ RHArtificialBonhomie::~RHArtificialBonhomie()
 {
 }
 
+// SYNTHETIC: GAME 0x0040ead0
+// ?V00@RHArtificialBonhomie@@$4PPPPPPPM@A@AEXH@Z
+
+// SYNTHETIC: GAME 0x0040eae0
+// ?V08@RHArtificialBonhomie@@$4PPPPPPPM@A@AE_NAAVSBFile@@@Z
+
+// SYNTHETIC: GAME 0x0040eaf0
+// ?V0c@RHArtificialBonhomie@@$4PPPPPPPM@A@AEHAAVSBFile@@@Z
+
+// SYNTHETIC: GAME 0x0040eb00
+// ?V10@RHArtificialBonhomie@@$4PPPPPPPM@A@AEXHH@Z
+
+// SYNTHETIC: GAME 0x0040eb10
+// ?V14@RHArtificialBonhomie@@$4PPPPPPPM@A@AEXXZ
+
+// SYNTHETIC: GAME 0x0040eb20
+// ?V18@RHArtificialBonhomie@@$4PPPPPPPM@A@AEXE@Z
+
 // SYNTHETIC: GAME 0x0040eb40
 // RHArtificialBonhomie::`scalar deleting destructor'
+
+// SYNTHETIC: GAME 0x0040eb70
+// ?V24@RHArtificialBonhomie@@$4PPPPPPPM@A@AE_NPAURHMalignityStimulus@@@Z
 
 void RHArtificialBonhomie::V30(void *, bool)
 {
@@ -138,7 +158,7 @@ void RHArtificialBonhomie::V18(unsigned char frame)
     case 0xe2:
     case 0xe4:
     case 0xee:
-        if (reinterpret_cast<RHUnk0046bd20 *>(m_npcActor)->FUN_0046bd20() != 0xa1)
+        if (m_npcActor->FUN_0046bd20() != 0xa1)
             return;
         if (!RHSequenceManager::Instance()->FUN_0058bd70(m_npcActor, 0))
         {
@@ -147,8 +167,8 @@ void RHArtificialBonhomie::V18(unsigned char frame)
                 ++m_38a;
                 return;
             }
-            if (m_380)
-                Unk00412240(*reinterpret_cast<RHUnk00571160Position *>(m_378), m_388, 1.0f);
+            if (m_378.area)
+                Unk00412240(m_378, m_388, 1.0f);
             else
                 RHBonhomieInterface(this)->DispatchWorldEvent(4);
             m_38a = 0;

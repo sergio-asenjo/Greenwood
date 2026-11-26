@@ -35,7 +35,7 @@ void RHArtificialBonhomie::V14()
         if ((flags & 7) == 4 && ((flags & 0xf) == 0xc ||
             (flags & 0x1f) == 0x14 && other->V130() == 0 &&
             reinterpret_cast<RHMalignityActorCalls *>(m_npcActor)->V130() == 1))
-            reinterpret_cast<RHMalignityActorCalls *>(m_npcActor)->FUN_0048c700(other, 0);
+            m_npcActor->FUN_0048c700(other, 0);
     }
     bool activate = InitState() && !m_1c4 && !(m_174 > 0);
     actor = m_npcActor;
@@ -400,7 +400,7 @@ bool RHArtificialBonhomie::FUN_0040e290(RHMalignityPosition position, int mode)
             RHMalignityField<unsigned char>(actor, (*(int **)((char *)actor + 0x49c))[1] + 0x660))
             continue;
         if (!(mode & 1))
-            ((RHMalignityActorCalls *)RHMalignityField<void *>((char *)this + (*(int **)this)[1], 4))->FUN_0048c700(actor, 3);
+            m_npcActor->FUN_0048c700(actor, 3);
         int state = RHMalignityField<int>(actor, (*(int **)((char *)actor + 0x49c))[1] + 0x4a8);
         if (state == 1)
         {
@@ -440,7 +440,7 @@ bool RHArtificialBonhomie::FUN_0040e290(RHMalignityPosition position, int mode)
             }
         }
         else if (state > 3 && state <= 6 &&
-            ((RHMalignityActorCalls *)RHMalignityField<void *>((char *)this + (*(int **)this)[1], 4))->FUN_0048a130(actor))
+            m_npcActor->FUN_0048a130(actor))
         {
             RHBonhomieClearMessages(RHMalignityField<void *>((char *)this + (*(int **)this)[1], 4));
             return false;

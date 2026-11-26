@@ -8,8 +8,20 @@
 #include "RHArtificialMalignityCore.h"
 #include "RHSpriteListStorage.h"
 #include "SBList.h"
+#include "SBListTraversal.h"
+#include "RHElementObject.h"
+#include "RHEngine.h"
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
+#include <wchar.h>
+#include "RHPlayerProfileManagerStorage.h"
+#include "RHPlayerProfileAccess.h"
+#include "RHTitbitsCore.h"
+#include "SBListCursor.h"
+
+extern char g_consoleBabylon;
+extern RHTitbits *g_unk0x6c10e8;
 
 DECOMP_SIZE_ASSERT(RHArtificialIntelligenceActor, 0x54)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligenceActor, m_flags) == 4)
@@ -290,6 +302,58 @@ RHUnk004241a0List::~RHUnk004241a0List()
     Destroy();
 }
 
+// STUB: GAME 0x00419640
+void FUN_00419640()
+{
+    if (!g_consoleBabylon)
+        return;
+
+    unsigned y = 0x1e;
+    unsigned short index;
+    unsigned short count;
+    wchar_t buffer[256];
+    int right = (int)(*(float *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x54) - 30.0f);
+    count = RHArtificialIntelligence::mlistScreenRemarks.Count();
+    index = 0;
+
+    while ((unsigned short)index < (unsigned short)count)
+    {
+        RHUnk004241a0List &list = RHArtificialIntelligence::mlistScreenRemarks;
+        ((RHSectorActorList *)&list)->Unk005c8e40((unsigned short)index);
+        RHArtificialIntelligenceRemarkEntry *entry = *list.m_current;
+        if (entry->m_command-- == 0)
+        {
+            ((RHSectorActorList *)&list)->Unk005c8e40((unsigned short)index);
+            entry = *list.m_current;
+            if (entry)
+                delete entry;
+            typedef std::list<RHArtificialIntelligenceRemarkEntry *> RemarkList;
+            typedef RemarkList::iterator (RemarkList::*Erase)(RemarkList::iterator);
+            Erase erase = &RemarkList::erase;
+            (list.*erase)(list.m_current);
+            list.m_dirty = true;
+            --index;
+            --count;
+        }
+        else
+        {
+            // STRING: GAME 0x006a7ac0
+            swprintf(buffer, L"(%S) %S", entry->m_name.c_str(),
+                FUN_00420d40(entry->m_remark).c_str());
+            std::wstring text;
+            unsigned length = (unsigned)wcslen(buffer);
+            text.assign(buffer, length);
+            SBGeoPoint2D second((float)(int)((unsigned short)right - 0x14),
+                (float)(int)((unsigned short)y + 0x14));
+            SBGeoPoint2D first(20.0f, (float)(int)(unsigned short)y);
+            SBGeoBoundingBox2D box(first, second);
+            g_unk0x6c10e8->RenderText(text, box, 2);
+            y += 0x10;
+        }
+        ++index;
+    }
+}
+
 // TEMPLATE: GAME 0x0046eb30 FOLDED
 // ?erase@?$list@PAURHArtificialIntelligenceRemarkEntry@@V?$allocator@PAURHArtificialIntelligenceRemarkEntry@@@std@@@std@@QAE?AViterator@12@V312@@Z
 
@@ -311,25 +375,25 @@ DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligenceRemarkEntry, m_name) == 4)
 RHUnk00424060List RHArtificialIntelligence::mlistForbiddenRemarks;
 
 // SYNTHETIC: GAME 0x0040ee10
-// $E22
+// $E24
 
 // SYNTHETIC: GAME 0x0040eeb0
-// $E28
+// $E30
 
 // SYNTHETIC: GAME 0x0040ef00
-// $E33
+// $E35
 
 // SYNTHETIC: GAME 0x0040ef50
-// $E39
+// $E41
 
 // SYNTHETIC: GAME 0x0040efa0
-// $E45
+// $E47
 
 // SYNTHETIC: GAME 0x0040eff0
-// $E51
+// $E53
 
 // SYNTHETIC: GAME 0x0040f040
-// $E57
+// $E59
 
 #define g_unk0x006c07b8 (*(RHArtificialIntelligenceList *)&RHArtificialIntelligence::mlistForbiddenRemarks)
 #define g_unk0x006c0758 (*(RHArtificialIntelligenceList *)&RHArtificialIntelligence::mlistHouses)
@@ -594,10 +658,10 @@ RHArtificialIntelligence::RHArtificialIntelligence()
     m_348 = false;
     m_2ad = false;
     m_2b0 = 0;
-    m_24 = false;
+    m_24 = 0;
     m_344 = false;
     m_346 = 0;
-    m_380 = 0;
+    m_378.area = 0;
     m_388 = 0;
     m_38a = 0;
 }
@@ -1163,7 +1227,6 @@ RHSeekPoint *RHArtificialIntelligence::FUN_004137a0()
 #include "RHSequenceElementGeneric.h"
 #include "RHSequenceMovementConstruction.h"
 #include "RHMalignityStimulus.h"
-#include "RHUnk0046bd20.h"
 #include "RHWaypoint.h"
 #include "RHMalignityActorCalls.h"
 #include "RHAIStateCalls.h"
@@ -1172,7 +1235,7 @@ DECOMP_SIZE_ASSERT(RHUnk005866a0, 0x74)
 DECOMP_SIZE_ASSERT(RHUnk00588530, 0x9c)
 DECOMP_SIZE_ASSERT(RHPositionInterface, 0x140)
 DECOMP_SIZE_ASSERT(RHWaypoint, 0x7c)
-DECOMP_SIZE_ASSERT(RHPathObstacleGrid, 0x3e98)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_width) == 0x3e98)
 DECOMP_STATIC_ASSERT(offsetof(RHSequence, m_elements) == 0x08)
 DECOMP_STATIC_ASSERT(offsetof(RHSequenceElementList, m_cursor) == 0x0c)
 DECOMP_STATIC_ASSERT(offsetof(RHSequenceElementList, m_dirty) == 0x10)
@@ -1200,7 +1263,7 @@ void RHArtificialIntelligence::FUN_00411a00(unsigned flags)
         RHAIField<int>(this, 0x88) = 0;
     if (RHAIField<RHMalignityActorCalls *>(this, 0x2b0) &&
         RHAIField<RHMalignityActorCalls *>(this, 0x2b0)->V11c() &&
-        ((RHMalignityActorCalls *)m_actor)->FUN_0048a130(RHAIField<RHMalignityActorCalls *>(this, 0x2b0)))
+        m_npcActor->FUN_0048a130(RHAIField<void *>(this, 0x2b0)))
     {
         V10(1, 239);
         FUN_00412cf0(FUN_004165e0(RHAIField<void *>(this, 0x2b0), true), 70, 0);
@@ -1664,8 +1727,8 @@ bool RHArtificialIntelligence::Unk00412240(const RHUnk00571160Position &position
             RHSequenceManager::Instance()->Launch("", 0, sequence);
         else if (sequence)
             delete sequence;
-        if (((RHUnk0046bd20 *)m_actor)->FUN_0046bd20() == 23)
-            ((RHArtificialIntelligenceActorCalls *)m_actor)->Unk0048d020();
+        if (m_npcActor->FUN_0046bd20() == 23)
+            m_npcActor->FUN_0048d020();
         return true;
     }
 failed:
@@ -1684,7 +1747,7 @@ bool RHArtificialIntelligence::Unk00412f70(unsigned short direction, int mode)
         RHAIField<char>(this, 0x16e) = 1;
         return true;
     }
-    ((RHArtificialIntelligenceActorCalls *)actor)->Unk0048d020();
+    m_npcActor->FUN_0048d020();
     RHSequence *sequence = new RHSequence;
     RHUnk005866a0 *command = new RHUnk005866a0(1, (unsigned char)mode ? 28 : 26, m_actor);
     command->Unk00586e90(0, direction);
@@ -1751,40 +1814,40 @@ bool RHArtificialIntelligence::InitState()
         case 45:
             V10(0, 1);
             m_actor->Vc4(0);
-            ((RHScriptBatchCalls *)m_actor)->Unk0046bcf0(13, 0);
+            m_npcActor->Unk0046bcf0(13, 0);
             ((RHScriptBatchCalls *)m_actor)->Unk00464630();
             *((char *)m_actor + 0x490) = done;
             break;
         case 47:
             V10(0, 1);
             m_actor->Vc4(0);
-            ((RHScriptBatchCalls *)m_actor)->Unk0046bcf0(12, 0);
+            m_npcActor->Unk0046bcf0(12, 0);
             ((RHScriptBatchCalls *)m_actor)->Unk00464630();
             *((char *)m_actor + 0x490) = done;
             break;
         case 48:
             V10(0, 2);
             m_actor->Vdc(300, 0, 0);
-            ((RHScriptBatchCalls *)m_actor)->Unk0046bcf0(3, 0);
+            m_npcActor->Unk0046bcf0(3, 0);
             ((RHScriptBatchCalls *)m_actor)->Unk00464630();
             break;
         case 270:
             V10(1, 11);
-            ((RHScriptBatchCalls *)m_actor)->Unk0046bcf0(24, 0);
+            m_npcActor->Unk0046bcf0(24, 0);
             ((RHScriptBatchCalls *)m_actor)->Unk00464630();
             m_170 = done;
             break;
         case 162:
             V10(0, 3);
             ((RHArtificialIntelligence *)m_actor)->Unk00486f60();
-            ((RHScriptBatchCalls *)m_actor)->Unk0046bcf0(1, 16);
+            m_npcActor->Unk0046bcf0(1, 16);
             ((RHScriptBatchCalls *)m_actor)->Unk00464630();
             SetReactionState(4);
             break;
         case 159:
             V10(1, 11);
             Unk00416710(Unk0041a420());
-            ((RHScriptBatchCalls *)m_actor)->Unk0046bcf0(8, 0);
+            m_npcActor->Unk0046bcf0(8, 0);
             ((RHScriptBatchCalls *)m_actor)->Unk00464630();
             m_16f = done;
             break;
@@ -1983,6 +2046,10 @@ DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligence, m_124) == 0x124)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligence, m_148) == 0x148)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligence, m_178) == 0x178)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligence, m_1d4) == 0x1d4)
+DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligence, m_1f8) == 0x1f8)
+DECOMP_STATIC_ASSERT(sizeof(SBList<RHElementObject *>) == 0x24)
+DECOMP_STATIC_ASSERT(offsetof(SBList<RHElementObject *>, m_current) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(SBList<RHElementObject *>, m_found) == 0x1c)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligence, m_208) == 0x208)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligence, m_230) == 0x230)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligence, m_26c) == 0x26c)
@@ -2210,8 +2277,8 @@ bool RHArtificialIntelligence::Unk00414be0(SBFile &file)
     RHAI_LOCAL_FIELD(0x1c8, 4, 0x1003)
     RHAI_LOCAL_FIELD(0x1cc, 4, 0x1004)
     RHAI_LOCAL_CHECK(((RHUnkPathGeometry *)g_unk0x6c0a9c)->Unk004fc030(file, RHAIField<void *>(this, 0x1d0)), 0x1006)
-    RHAI_LOCAL_CHECK(SerializeListOfPointersToObjects(RHAIField<RHArtificialIntelligenceList>(this, 0x1d4), file), 0x1008)
-    RHAI_LOCAL_CHECK(((RHReconnaissanceEngine *)g_pEngine)->Unk004c4110(file, RHAIField<void *>(this, 0x1f8)), 0x1009)
+    RHAI_LOCAL_CHECK(SerializeListOfPointersToObjects(m_1d4, file), 0x1008)
+    RHAI_LOCAL_CHECK(g_pEngine->FUN_004c4110(file, m_1f8), 0x1009)
     RHAI_LOCAL_CHECK(((RHReconnaissanceEngine *)g_pEngine)->Unk004c3cb0(file, RHAIField<void *>(this, 0x1fc)), 0x100a)
     RHAI_LOCAL_CHECK(((RHReconnaissanceEngine *)g_pEngine)->Unk004c3cb0(file, RHAIField<void *>(this, 0x200)), 0x100b)
     RHAI_LOCAL_FIELD(0x204, 1, 0x100c)
@@ -2539,17 +2606,89 @@ bool RHArtificialIntelligence::SerializeListOfPointersToHumans(RHArtificialIntel
     return true;
 }
 
-// New probe: marker flip leaves dirty-end/cursor scheduling at 92.76% and creates an effective row.
+template<> inline void SBList<RHElementObject *>::InsertLast(RHElementObject *const &value)
+{
+    _Nodeptr (SBList::*allocate)(_Nodeptr, _Nodeptr) = &SBList::_Buynode;
+    void (__cdecl *construct)(RHElementObject **, RHElementObject *const &) = std::_Construct;
+    _Nodeptr position = _Head;
+    _Acc::_Prev(position) = (this->*allocate)(position, _Acc::_Prev(position));
+    position = _Acc::_Prev(position);
+    _Acc::_Next(_Acc::_Prev(position)) = position;
+    construct(&_Acc::_Value(position), value);
+    ++_Size;
+    m_dirty = true;
+}
+
+template<> inline void SBList<RHElementObject *>::GoToForTraversal(int wanted)
+{
+    int count = _Size;
+    std::list<RHElementObject *>::iterator &current = m_current;
+    if (m_dirty)
+    {
+        if (wanted <= (count + 1) / 2)
+        {
+            current = begin();
+            std::advance(current, wanted);
+            m_dirty = false;
+        }
+        else
+        {
+            current = end();
+            std::advance(current, wanted - count);
+            m_dirty = false;
+        }
+    }
+    else
+    {
+        int previous = m_index;
+        if (wanted == previous)
+            return;
+        if (wanted < previous)
+        {
+            if (wanted < (previous + 1) / 2)
+            {
+                current = begin();
+                std::advance(current, wanted);
+            }
+            else
+                std::advance(current, wanted - previous);
+        }
+        else if (wanted < (previous + count) / 2)
+            std::advance(current, wanted - previous);
+        else
+        {
+            current = end();
+            int distance = wanted - count;
+            for (; distance > 0; --distance)
+                ++current;
+            for (; distance < 0; ++distance)
+                --current;
+        }
+    }
+    m_index = wanted;
+}
+
+// TEMPLATE: GAME 0x0044e8b0 FOLDED
+// ?erase@?$list@PAVRHElementObject@@V?$allocator@PAVRHElementObject@@@std@@@std@@QAE?AViterator@12@V312@0@Z
+// TEMPLATE: GAME 0x004e52a0 FOLDED
+// ??1?$list@PAVRHElementObject@@V?$allocator@PAVRHElementObject@@@std@@@std@@QAE@XZ
+// TEMPLATE: GAME 0x0059f720 FOLDED
+// ?_Buynode@?$list@PAVRHElementObject@@V?$allocator@PAVRHElementObject@@@std@@@std@@IAEPAU_Node@12@PAU312@0@Z
+// TEMPLATE: GAME 0x0059fb00 FOLDED
+// ?_Construct@std@@YAXPAPAVRHElementObject@@ABQAV2@@Z
+// TEMPLATE: GAME 0x005c9010 FOLDED
+// ?_Advance@std@@YAXAAViterator@?$list@PAVRHElementObject@@V?$allocator@PAVRHElementObject@@@std@@@1@HUbidirectional_iterator_tag@1@@Z
+
 // STUB: GAME 0x004171f0
-bool RHArtificialIntelligence::SerializeListOfPointersToObjects(RHArtificialIntelligenceList &list, SBFile &file)
+bool RHArtificialIntelligence::SerializeListOfPointersToObjects(SBList<RHElementObject *> &list, SBFile &file)
 {
     // STRING: GAME 0x006a7800
     RHSerializeName(file, "ListOfPointerToObjects");
     unsigned count;
-    RHArtificialIntelligenceElement *element;
+    void *element;
     if (file.m_bLoading)
     {
-        list.clear();
+        list.RemoveAll();
         if (file.Access(&count, 4) < 0)
         {
             SBString *err = file.GetError();
@@ -2560,22 +2699,26 @@ bool RHArtificialIntelligence::SerializeListOfPointersToObjects(RHArtificialInte
         }
         for (unsigned i = 0; i < count; ++i)
         {
-            if (!FUN_00416b30((void *&)element, file))
+            if (!FUN_00416b30(element, file))
             {
                 SBAssert(1, "P:\\Robin Hood\\RHartificialintelligence.cpp", 5115, "Serialization failed");
                 return false;
             }
             if (element)
             {
-                unsigned type = element->m_flags & 3;
+                RHElement *candidate = static_cast<RHElement *>(element);
+                unsigned type = candidate->m_04 & 3;
                 if (type == 3)
-                    list.InsertLast((void *)element);
+                {
+                    RHElementObject *object = static_cast<RHElementObject *>(candidate);
+                    list.InsertLast(object);
+                }
             }
         }
     }
     else
     {
-        count = list.m_count;
+        count = list.Count();
         if (file.Access(&count, 4) < 0)
         {
             SBString *err = file.GetError();
@@ -2586,8 +2729,9 @@ bool RHArtificialIntelligence::SerializeListOfPointersToObjects(RHArtificialInte
         }
         for (unsigned i = 0; i < count; ++i)
         {
-            element = list[i];
-            if (!FUN_00416b30((void *&)element, file))
+            list.GoToForTraversal(i);
+            element = *list.m_current;
+            if (!FUN_00416b30(element, file))
             {
                 SBAssert(1, "P:\\Robin Hood\\RHartificialintelligence.cpp", 5140, "Serialization failed");
                 return false;
@@ -3516,7 +3660,7 @@ void RHArtificialIntelligence::FUN_0041a140(RHMalignityPosition position, unsign
             previous = opponents.m_current.m_node->m_data;
             if (categories[RHAIField<int>(RHAIField<void *>(previous, 0xa1c), 0x58)] == true)
             {
-                ((RHMalignityActorCalls *)m_actor)->FUN_0048c700(previous, 3);
+                m_npcActor->FUN_0048c700(previous, 3);
                 goto selected;
             }
         }
@@ -3532,7 +3676,7 @@ selected:
         {
             void *actor = RHAIField<RHArtificialIntelligencePointerArray>(g_pEngine, 0x4d08 + team * 0x20)[index];
             if (categories[RHAIField<int>(RHAIField<void *>(actor, 0xa1c), 0x58)] == true && actor != previous)
-                ((RHMalignityActorCalls *)m_actor)->FUN_0048c700(actor, 3);
+                m_npcActor->FUN_0048c700(actor, 3);
             ++index;
         } while (--remaining);
     }
@@ -3669,8 +3813,8 @@ void RHArtificialIntelligence::FUN_0041a490()
                 (RHAIField<int>(object, 0xb0) == 3 ||
                  RHAIField<int>(object, 0xb0) == 8 && !RHAIField<bool>(this, 0x2ac)))
             {
-                if (!((RHMalignityActorCalls *)m_actor)->FUN_0048c8e0(object, 2))
-                    ((RHMalignityActorCalls *)m_actor)->FUN_0048c700(object, 2);
+                if (!m_npcActor->FUN_0048c8e0(object, 2))
+                    m_npcActor->FUN_0048c700(object, 2);
             }
             offset += 4;
         } while (--remaining);
@@ -3858,7 +4002,7 @@ void RHArtificialIntelligence::FUN_004235a0()
             struct Kind5 { unsigned value : 5; };
             if (((Kind5 *)((char *)actor + 4))->value == 4 &&
                 bounds.FUN_00608400(((RHElement *)actor)->FUN_004237d0()) &&
-                ((RHMalignityActorCalls *)actor)->FUN_0048a130(m_actor))
+                actor->FUN_0048a130(m_actor))
             {
                 RHArtificialIntelligence *ai = (RHArtificialIntelligence *)((char *)actor +
                     RHAIField<int>(RHAIField<void *>(actor, 0x49c), 4) + 0x49c);
@@ -4106,7 +4250,7 @@ void RHElementActorNPC::Unk0048b4e0(int mode)
 
 RHArtificialMalignity &RHElementActorSoldier::Malignity()
 {
-    return RHAIField<RHArtificialMalignity>(this, 0x6e8);
+    return *this;
 }
 
 // FUNCTION: GAME 0x005505b0
@@ -4230,7 +4374,7 @@ void RHArtificialIntelligence::Emit(SBFile &file, RHArtificialIntelligencePositi
     RHArtificialIntelligenceList list;
     SerializeListOfPointersToHumans(list, file);
     SerializeListOfPointersToActorsNPC(list, file);
-    SerializeListOfPointersToObjects(list, file);
+    SerializeListOfPointersToObjects(m_1d4, file);
     Unk00418600(0);
     Unk00410010(false);
     Unk00418c40(0, 0);

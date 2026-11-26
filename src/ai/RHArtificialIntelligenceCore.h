@@ -11,12 +11,15 @@
 #include "RHArtificialIntelligenceCachedList.h"
 #include "RHMalignityPosition.h"
 #include "RHMalignityStimulus.h"
+#include "RHUnk00571160Position.h"
+#include "SBList.h"
 
 class SBFile;
 class SBGeoPoint2D;
 class RHUnk005fc3b0;
 class RHArtificialIntelligenceActor;
 class RHElementActorNPC;
+class RHElementObject;
 class RHArtificialIntelligenceList;
 class RHSeekPoint;
 struct RHArtificialIntelligencePosition;
@@ -94,7 +97,7 @@ public:
     static bool SerializeAllAI(SBFile &file);
     static bool SerializeListOfPointersToActorsNPC(RHArtificialIntelligenceList &list, SBFile &file);
     static bool SerializeListOfPointersToHumans(RHArtificialIntelligenceList &list, SBFile &file);
-    static bool SerializeListOfPointersToObjects(RHArtificialIntelligenceList &list, SBFile &file);
+    static bool SerializeListOfPointersToObjects(SBList<RHElementObject *> &list, SBFile &file);
     static bool SerializePosition(RHArtificialIntelligencePosition &position, SBFile &file);
     void Emit(SBFile &file, RHArtificialIntelligencePosition &position);
     void Unk00410010(bool mode);
@@ -102,6 +105,9 @@ public:
     bool Unk00418600(unsigned short path);
     void *FUN_00417ed0(SBGeoPoint2D *position, bool active);
     void Unk00418c40(int remark, unsigned flags);
+    std::string FUN_0041c130(int substate);
+    std::string FUN_0041f540(int stimulus);
+    std::string FUN_004207f0(int decision);
     void Unk00410600();
     void FUN_004121a0();
     void FUN_00411a00(unsigned flags);
@@ -133,6 +139,7 @@ public:
     RHMalignityPosition FUN_004165e0(void *actor, bool mode);
     SBGeoPoint2D FUN_0040cbf0(const RHMalignityPosition &position);
     void FUN_0041a300(void *actor);
+    void FUN_0041a3e0();
     void FUN_0041be60(const RHMalignityPosition &position);
     void FUN_0041ab30();
     void FUN_004235a0();
@@ -157,7 +164,7 @@ public:
     int m_18;
     int m_1c;
     int m_20;
-    bool m_24;
+    unsigned char m_24;
     char m_25[3];
     int m_initialAction;
     char m_2c[4];
@@ -176,7 +183,7 @@ public:
     RHElement *m_80;
     unsigned long m_84;
     unsigned long m_88;
-    unsigned long m_8c;
+    RHElement *m_8c;
     union
     {
         unsigned long m_90;
@@ -236,8 +243,8 @@ public:
     unsigned m_1c8;
     int m_1cc;
     void *m_1d0;
-    RHArtificialIntelligenceCachedList<void *> m_1d4;
-    void *m_1f8;
+    SBList<RHElementObject *> m_1d4;
+    RHElementObject *m_1f8;
     void *m_1fc;
     void *m_200;
     bool m_204;
@@ -270,9 +277,7 @@ public:
     bool m_348;
     char m_349[3];
     RHArtificialIntelligenceCachedList<RHArtificialIntelligenceTriple> m_34c;
-    char m_378[8];
-    unsigned long m_380;
-    char m_384[4];
+    RHUnk00571160Position m_378;
     unsigned short m_388;
     unsigned short m_38a;
 };

@@ -80,18 +80,18 @@ public:
     virtual void V114() = 0;
     virtual void V118() = 0;
     virtual bool V11c() = 0; // vtable+0x11c
-    virtual void V120() = 0;
+    virtual bool V120() = 0;
     virtual unsigned short V124() = 0;
     virtual void V128() = 0;
     virtual unsigned short V12c() = 0;
     virtual int V130() = 0; // vtable+0x130
     virtual void V134() = 0;
-    virtual void V138() = 0;
+    virtual void *V138() = 0;
     virtual void V13c() = 0;
     virtual void V140() = 0;
     virtual void V144() = 0;
-    virtual void V148() = 0;
-    virtual void V14c() = 0;
+    virtual void V148(int value) = 0;
+    virtual void V14c(int value) = 0;
     virtual void V150() = 0;
     virtual void V154(void *value) = 0; // vtable+0x154
     virtual void V158() = 0;
@@ -113,11 +113,8 @@ public:
     bool FUN_0048e670(void *actor);
     void FUN_0048e870(void *actor);
     void FUN_0048ebe0();
-    void FUN_0048c700(void *actor, unsigned mode);
     unsigned char FUN_0048ca20(void *actor, unsigned mode);
     void FUN_0048cb90(void *actor);
-    unsigned char FUN_0048c8e0(void *actor, unsigned mode);
-    bool FUN_0048a130(void *actor);
     bool FUN_0048a350(void *actor);
     void *FUN_0048ee90(unsigned short index);
 };

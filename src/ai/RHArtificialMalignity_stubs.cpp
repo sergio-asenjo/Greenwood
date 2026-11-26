@@ -8,10 +8,10 @@
 
 
 // FUNCTION: GAME 0x004135b0
-SBGeoVector2D RHElementActor::FUN_004135b0()
+SBGeoVector2D RHElement::FUN_004135b0() const
 {
     RHUnk005fc3b0 direction;
-    direction.Unk005fcd40(RHMalignityHeading(this), 0.57357645f);
+    direction.Unk005fcd40(RHMalignityHeading(const_cast<RHElement *>(this)), 0.57357645f);
     return direction;
 }
 
@@ -39,7 +39,6 @@ public:
     virtual void V1c() = 0;
     virtual void V20() = 0;
     virtual void V24(RHMalignityStimulus *stimulus) = 0;
-    void FUN_0041a3e0();
 };
 
 SBGeoVector2D FUN_0040ec60(const RHMalignityPosition &first, SBGeoPoint2D second);
@@ -65,8 +64,8 @@ void RHArtificialIntelligence::FUN_00412d60(RHMalignityPosition position, short 
     }
     Unk00412f40((RHUnk005fc3b0 *)&direction, mode);
 }
-void RHArtificialMalignity::FUN_0043b1b0(RHMalignityPosition, int) {}
-void RHArtificialMalignity::FUN_0043c960(RHMalignityPosition, int) {}
+void RHArtificialMalignity::FUN_0043a220(RHMalignityPosition, int, int, int) {}
+bool RHArtificialMalignity::FUN_0043b1b0(RHMalignityPosition, int) { return false; }
 
 static inline RHUnk00613e90 &RHMalignityScaleHeight(RHUnk00613e90 &vector)
 {
@@ -221,13 +220,50 @@ void RHMalignityGuardCalls::FUN_0049fbb0(void *actor)
 {
     *(void **)((char *)this + 0x5e8) = actor;
 }
-void *RHArtificialMalignity::FUN_00445d40() { return 0; }
 void RHArtificialMalignity::FUN_004303e0() {}
 bool RHMalignityActorCalls::FUN_0048a350(void *) { return false; }
 
-void RHArtificialMalignity::FUN_00430300(int) {}
+// STUB: GAME 0x0044b940
+char RHArtificialMalignity::FUN_0044b940()
+{
+    void *target = RHMalignityField<void *>(&VirtualBase(), 0x80);
+    if (target == 0)
+    {
+        RHMalignityList &list = RHMalignityField<RHMalignityList>(this, 0x2e4);
+        unsigned short count = (unsigned short)list.m_count;
+        for (unsigned short index = 0; index < count; ++index)
+        {
+            list.FUN_005c8e40(index);
+            void *actor = list.m_current->value;
+            if (actor != 0)
+            {
+                target = actor;
+                RHMalignityField<void *>(&VirtualBase(), 0x80) = target;
+                break;
+            }
+        }
+    }
+    if (target == 0)
+        return 0;
+    RHMalignityPosition position = VirtualBase().FUN_004165e0(target, true);
+    *(RHMalignityPosition *)((char *)&VirtualBase() + 0xd0) = position;
+    VirtualBase().V10(4, 0xd0);
+    return 1;
+}
 
-void RHArtificialMalignity::FUN_0044a830(void *) {}
+// STUB: GAME 0x0042ef80
+void RHArtificialMalignity::FUN_0042ef80(char mode)
+{
+    if (RHMalignityField<void *>(VirtualBase().m_actor, 0x268) != 0)
+    {
+        VirtualBase().V10(4, 0xa0);
+        VirtualBase().Unk00416710(0x1e);
+        return;
+    }
+    VirtualBase().V10(4, 0x9b);
+    VirtualBase().Unk00416710(10);
+}
+
 
 
 class RHMalignityDirection : public RHUnk005fc3b0

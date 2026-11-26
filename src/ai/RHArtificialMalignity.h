@@ -131,19 +131,11 @@ public:
 #include "RHPathCore.h"
 
 #include "RHMalignityAlertCalls.h"
-#include "RHMalignityOwnerCalls.h"
 
 // SIZE 0x14
 #ifndef SBGEO_BOUNDINGBOX2D_VIEW
-#define SBGEO_BOUNDINGBOX2D_VIEW
-class SBGeoBoundingBox2D
-{
-public:
-    undefined m_00[0x14]; // 0x00
-    SBGeoPoint2D FUN_00608f40() const;
-};
+#include "SBGeoBoundingBox2DCore.h"
 #endif
-#include "RHPathActorInfo.h"
 
 #include "RHUnk00608f10.h"
 
@@ -266,7 +258,6 @@ public:
 class RHMalignityGridCalls
 {
 public:
-    bool FUN_004f5e50(SBGeoBoundingBox2D &box, const SBGeoPoint2D &point, unsigned short layer);
     void FUN_004ed370(RHMalignityQueryList &list, unsigned short layer, const RHMalignitySegment &segment, unsigned mask);
     void FUN_004ed070(RHMalignityQueryList &list, unsigned short layer, const SBGeoBoundingBox2D &box, unsigned mask);
 };
@@ -278,18 +269,7 @@ RHMalignityPosition FUN_0040ece0(const RHMalignityPosition &position, SBGeoPoint
 
 #include "RHFastFindAmbushArray.h"
 
-class RHSaveGame;
-template <class T>
-class SBArray
-{
-public:
-    int m_grow;
-    T *m_first;
-    T *m_last;
-    T *m_end;
-    void Insert(T *position, unsigned count, const T &value);
-};
-typedef SBArray<RHSaveGame *> RHMalignityResetArray;
+#include "SBArray.h"
 extern unsigned *g_unk0x006c08a4;
 
 template <class T>

@@ -26,6 +26,54 @@ public:
     {
         return *reinterpret_cast<iterator *>(&cursor);
     }
+    void AdvanceCursor(iterator position, int distance)
+    {
+        std::advance(position, distance);
+        cursor = position._Mynode();
+    }
+    T SeekCursor(int wanted)
+    {
+        int count = _Size;
+        if (dirty)
+        {
+            if (wanted <= (count + 1) / 2)
+            {
+                AdvanceCursor(iterator(_Head->_Next), wanted);
+            }
+            else
+            {
+                AdvanceCursor(iterator(_Head), wanted - count);
+            }
+            dirty = false;
+            index = wanted;
+        }
+        else
+        {
+            int previous = index;
+            if (wanted != previous)
+            {
+                if (wanted < previous)
+                {
+                    if (wanted < (previous + 1) / 2)
+                    {
+                        typedef std::list<T> Storage;
+                        iterator (Storage::*first)() = &Storage::begin;
+                        AdvanceCursor((this->*first)(), wanted);
+                    }
+                    else
+                        AdvanceCursor(iterator(static_cast<_Nodeptr>(cursor)), wanted - previous);
+                }
+                else if (wanted < (previous + count) / 2)
+                    AdvanceCursor(iterator(static_cast<_Nodeptr>(cursor)), wanted - previous);
+                else
+                {
+                    AdvanceCursor(iterator(_Head), wanted - count);
+                }
+                index = wanted;
+            }
+        }
+        return *iterator(static_cast<_Nodeptr>(cursor));
+    }
     iterator Seek(int wanted)
     {
         typedef typename std::list<T>::_Nodeptr Node;

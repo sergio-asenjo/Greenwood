@@ -21,12 +21,7 @@ bool FUN_00416b30(void *&value, SBFile &file);
 #include "RHSectorActorIterator.h"
 
 class RHSequenceElement;
-class RHSeqList
-{
-public:
-    static void CopyData(RHSequenceElement **dst, RHSequenceElement *const *src);
-    __forceinline void GoTo(int index) { ((RHSectorActorList *)this)->Unk005c8e40(index); }
-};
+#include "RHSeqList.h"
 struct RHTitbitNode;
 #include "RHTitbitsCore.h"
 struct RHUnk005c9010Iterator;
@@ -261,7 +256,6 @@ class RHReconnaissanceEngine
 {
 public:
     bool Unk004c3cb0(SBFile &file, void *&value);
-    bool Unk004c4110(SBFile &file, void *&value);
 };
 #endif
 
@@ -278,10 +272,8 @@ struct RHArtificialIntelligenceInitialEntry
 class RHScriptBatchCalls
 {
 public:
-    bool Unk0049d560(int action);
     void Unk00486f50(void *target, bool flag);
     void Unk00464630();
-    void Unk0046bcf0(int first, int second);
     void Unk00418bc0();
 };
 
