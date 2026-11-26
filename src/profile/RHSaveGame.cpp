@@ -1,5 +1,10 @@
 #include "SBNullstr.h"
 #include "RHSaveGame.h"
+
+unsigned long RHSaveGame::GetMissionID() const
+{
+    return m_04;
+}
 #include <string.h>
 #include "RHGameSaveCalls.h"
 #include "RHSaveGameManager.h"

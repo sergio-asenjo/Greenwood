@@ -2,6 +2,8 @@
 #define RHPROFILEMANAGERCORE_H
 
 #include <list>
+#include <vector>
+#include "RHProfileArrayStorage.h"
 #include <string>
 #include "RHBow.h"
 
@@ -13,41 +15,30 @@ class RHSoldierProfile;
 struct RHCivilianProfile;
 
 template <class T>
-struct RHProfileArray
+struct RHProfileArray : public RHProfileArrayStorage<T>
 {
     explicit RHProfileArray(const std::allocator<T> &allocator = std::allocator<T>())
-        : m_allocator(allocator), m_first(0), m_last(0), m_end(0) {}
+        : RHProfileArrayStorage<T>(allocator) {}
     ~RHProfileArray()
     {
-        Destroy(m_first, m_last);
+        DestroyRange(m_first, m_last);
         m_allocator.deallocate(m_first, m_first == 0 ? 0 : m_end - m_first);
         m_first = 0;
         m_last = 0;
         m_end = 0;
     }
-    void Destroy(T *first, T *last)
-    {
-        for (; first != last; ++first)
-            m_allocator.destroy(first);
-    }
-    std::allocator<T> m_allocator;
-    T *m_first;
-    T *m_last;
-    T *m_end;
-
-    unsigned int GetSize() const { return m_first == 0 ? 0 : m_last - m_first; }
-    T *begin() { return m_first; }
-    T *end() { return m_last; }
     void RemoveAll();
     void InsertLast(const T &value);
 };
 
+// VTABLE: GAME 0x00679be0
 class RHProfileManager
 {
 public:
+    RHProfileManager();
     explicit RHProfileManager(const char *directory);
-    ~RHProfileManager();
-    void *FUN_00564560(unsigned flags);
+    virtual ~RHProfileManager();
+    RHCharacterProfile *FUN_0056d5d0(const std::string &name);
     bool SerializeShootWeapon(SBFile &file);
     void AddWarning(char *format, ...);
     void FUN_00564bf0(const char *name);
@@ -78,7 +69,6 @@ public:
 
     void Emit(SBFile &file);
 
-    unsigned m_vptr;
     std::list<std::string> m_warnings;
     RHProfileArray<RHCharacterProfile *> m_characters;
     RHProfileArray<RHSoldierProfile *> m_soldiers;
@@ -87,5 +77,7 @@ public:
     RHProfileArray<RHMissionProfile *> m_missions;
     RHProfileArray<RHCivilianProfile *> m_civilians;
 };
+
+extern RHProfileManager *g_unk0x6c0e84;
 
 #endif

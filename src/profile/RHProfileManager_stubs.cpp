@@ -5,17 +5,66 @@
 #include "RHProfileFile.h"
 #include <algorithm>
 
+template<class T>
+void RHProfileArrayStorage<T>::Insert(T *position, unsigned count, const T &value)
+{
+    if ((unsigned)(m_end - m_last) < count) {
+        unsigned capacity = GetSize() + (count < GetSize() ? GetSize() : count);
+        T *storage = m_allocator.allocate(capacity, (void *)0);
+        T *destination = RHProfileConstructCopy(m_first, position, storage);
+        RHProfileConstructFill(destination, count, value);
+        RHProfileConstructCopy(position, m_last, destination + count);
+        RHProfileDestroy(m_first, m_last);
+        m_allocator.deallocate(m_first, m_end - m_first);
+        m_end = storage + capacity;
+        m_last = storage + GetSize() + count;
+        m_first = storage;
+    } else if ((unsigned)(m_last - position) < count) {
+        RHProfileConstructCopy(position, m_last, position + count);
+        RHProfileConstructFill(m_last, count - (m_last - position), value);
+        std::fill(position, m_last, value);
+        m_last += count;
+    } else if (count > 0) {
+        RHProfileConstructCopy(m_last - count, m_last, m_last);
+        std::copy_backward(position, m_last - count, m_last);
+        std::fill(position, position + count, value);
+        m_last += count;
+    }
+}
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?Insert@?$RHProfileArrayStorage@K@@QAEXPAKIABK@Z
+template class RHProfileArrayStorage<unsigned long>;
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?Insert@?$RHProfileArrayStorage@PAVRHCharacterProfile@@@@QAEXPAPAVRHCharacterProfile@@IABQAV2@@Z
+template class RHProfileArrayStorage<RHCharacterProfile *>;
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?Insert@?$RHProfileArrayStorage@PAVRHSoldierProfile@@@@QAEXPAPAVRHSoldierProfile@@IABQAV2@@Z
+template class RHProfileArrayStorage<RHSoldierProfile *>;
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?Insert@?$RHProfileArrayStorage@PAVRHHtHWeaponProfile@@@@QAEXPAPAVRHHtHWeaponProfile@@IABQAV2@@Z
+template class RHProfileArrayStorage<RHHtHWeaponProfile *>;
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?Insert@?$RHProfileArrayStorage@PAUProfile@RHBow@@@@QAEXPAPAUProfile@RHBow@@IABQAU23@@Z
+template class RHProfileArrayStorage<RHBow::Profile *>;
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?Insert@?$RHProfileArrayStorage@PAVRHMissionProfile@@@@QAEXPAPAVRHMissionProfile@@IABQAV2@@Z
+template class RHProfileArrayStorage<RHMissionProfile *>;
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?Insert@?$RHProfileArrayStorage@PAURHCivilianProfile@@@@QAEXPAPAURHCivilianProfile@@IABQAU2@@Z
+template class RHProfileArrayStorage<RHCivilianProfile *>;
+
 // TEMPLATE: GAME 0x0059fba0 FOLDED
 // ??0?$RHMissionArray@PAVRHCharacterProfile@@@@QAE@ABV?$allocator@PAVRHCharacterProfile@@@std@@@Z
 template<> RHMissionArray<RHCharacterProfile *>::RHMissionArray(const std::allocator<RHCharacterProfile *> &allocator)
-    : m_allocator(allocator), m_first(0), m_last(0), m_end(0)
+    : RHProfileArrayStorage<RHCharacterProfile *>(allocator)
 {
 }
 
 // TEMPLATE: GAME 0x0059fba0 FOLDED
 // ??0?$RHMissionArray@K@@QAE@ABV?$allocator@K@std@@@Z
 template<> RHMissionArray<unsigned long>::RHMissionArray(const std::allocator<unsigned long> &allocator)
-    : m_allocator(allocator), m_first(0), m_last(0), m_end(0)
+    : RHProfileArrayStorage<unsigned long>(allocator)
 {
 }
 

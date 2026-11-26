@@ -14,9 +14,6 @@
 #include "RHSoundCacheString.h"
 #include <stddef.h>
 
-class RHCampaignProfiles;
-extern RHCampaignProfiles *g_unk0x6c0e84;
-
 DECOMP_SIZE_ASSERT(RHCivilianProfileText, 0x10)
 DECOMP_SIZE_ASSERT(RHCivilianProfile, 0x3c)
 DECOMP_SIZE_ASSERT(RHMissionProfile, 0xf4)
@@ -34,18 +31,17 @@ DECOMP_SIZE_ASSERT(std::string, 0x10)
 DECOMP_SIZE_ASSERT(RHProfileManager, 0x70)
 DECOMP_SIZE_ASSERT(RHUnk00401490, 0x14)
 DECOMP_SIZE_ASSERT(RHProfileArray<RHCivilianProfile *>, 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHProfileArray<RHCivilianProfile *>, m_first) == 0x04)
+DECOMP_STATIC_ASSERT(offsetof(RHProfileArray<RHCivilianProfile *>, m_last) == 0x08)
+DECOMP_STATIC_ASSERT(offsetof(RHProfileArray<RHCivilianProfile *>, m_end) == 0x0c)
 DECOMP_SIZE_ASSERT(RHProfileArray<RHCharacterProfile *>, 0x10)
 DECOMP_SIZE_ASSERT(RHUnk005f4fc0, 0x58)
-DECOMP_STATIC_ASSERT(offsetof(RHProfileManager, m_vptr) == 0x00)
 DECOMP_STATIC_ASSERT(offsetof(RHProfileManager, m_warnings) == 0x04)
 DECOMP_STATIC_ASSERT(offsetof(RHProfileManager, m_characters) == 0x10)
 DECOMP_STATIC_ASSERT(offsetof(RHProfileManager, m_soldiers) == 0x20)
 DECOMP_STATIC_ASSERT(offsetof(RHProfileManager, m_handToHand) == 0x30)
 DECOMP_STATIC_ASSERT(offsetof(RHProfileManager, m_shoot) == 0x40)
 DECOMP_STATIC_ASSERT(offsetof(RHProfileManager, m_missions) == 0x50)
-DECOMP_STATIC_ASSERT(offsetof(RHProfileArray<RHCivilianProfile *>, m_first) == 0x04)
-DECOMP_STATIC_ASSERT(offsetof(RHProfileArray<RHCivilianProfile *>, m_last) == 0x08)
-DECOMP_STATIC_ASSERT(offsetof(RHProfileArray<RHCivilianProfile *>, m_end) == 0x0c)
 DECOMP_STATIC_ASSERT(offsetof(RHProfileManager, m_civilians) == 0x60)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00401490, m_4) == 0x04)
 DECOMP_STATIC_ASSERT(offsetof(RHCivilianProfile, m_00) == 0x00)
@@ -208,19 +204,18 @@ void EmitRHProfilePointerList(RHProfilePointerList *list, const RHProfilePointer
     list->FUN_00564390(other);
 }
 
-// FUNCTION: GAME 0x00564560
-void *RHProfileManager::FUN_00564560(unsigned flags)
+// FUNCTION: GAME 0x005644c0
+RHProfileManager::RHProfileManager()
 {
-    this->RHProfileManager::~RHProfileManager();
-    if (flags & 1)
-        operator delete(this);
-    return this;
+    g_unk0x6c0e84 = this;
 }
+
+// SYNTHETIC: GAME 0x00564560
+// RHProfileManager::`scalar deleting destructor'
 
 // FUNCTION: GAME 0x00564580
 RHProfileManager::RHProfileManager(const char *directory)
 {
-    m_vptr = 0x00679be0;
     RHUnk005f4fc0 file;
     // STRING: GAME 0x006b1968
     std::string path = directory + std::string("\\profile.cpf");
@@ -236,7 +231,7 @@ RHProfileManager::RHProfileManager(const char *directory)
         FUN_00564e60(file);
     }
     file.FUN_005f5290();
-    g_unk0x6c0e84 = (RHCampaignProfiles *)this;
+    g_unk0x6c0e84 = this;
 }
 
 void EmitRHProfileManager(const char *directory)
@@ -247,7 +242,6 @@ void EmitRHProfileManager(const char *directory)
 // STUB: GAME 0x005647c0
 RHProfileManager::~RHProfileManager()
 {
-    m_vptr = 0x00679be0;
     for (RHCharacterProfile **character = m_characters.begin(); character != m_characters.end(); ++character)
         delete *character;
     for (RHCivilianProfile **civilian = m_civilians.begin(); civilian != m_civilians.end(); ++civilian)
@@ -444,18 +438,16 @@ static inline void RHProfileImportAssign(std::string &destination, const std::st
     (destination.*assign)(value, 0, std::string::npos);
 }
 
+// VTABLE: GAME 0x00679be4
 class RHProfileStringVectors
 {
 public:
     RHProfileStringVectors(const RHProfileText &text, const RHProfileText &delimiters)
     {
-        vptr = 0x00679be4;
         FUN_0056d890(text, delimiters);
     }
-    ~RHProfileStringVectors();
+    virtual ~RHProfileStringVectors();
     void FUN_0056d890(const RHProfileText &text, const RHProfileText &delimiters);
-    void *FUN_0056d870(unsigned flags);
-    unsigned vptr;
     std::vector<std::string> first;
     std::vector<std::string> second;
 };
@@ -1305,35 +1297,35 @@ int RHProfileManagerParseCalls::FUN_0056ce70(void *profile)
 }
 
 // TEMPLATE: GAME 0x004582d0 FOLDED
-// ?Insert@?$SBArray@PAVRHSaveGame@@@@QAEXPAPAVRHSaveGame@@IABQAV2@@Z
-void SBArray<RHSaveGame *>::Insert(RHSaveGame **position, unsigned int count, RHSaveGame *const &value)
+// ?insert@?$vector@PAVRHSaveGame@@V?$allocator@PAVRHSaveGame@@@std@@@std@@QAEXPAPAVRHSaveGame@@IABQAV3@@Z
+template<> void std::vector<RHSaveGame *>::insert(RHSaveGame **position, unsigned int count, RHSaveGame *const &value)
 {
-    if ((unsigned int)(m_end - m_last) < count)
+    if ((unsigned int)(_End - _Last) < count)
     {
-        unsigned int capacity = GetSize() + (count < GetSize() ? GetSize() : count);
+        unsigned int capacity = size() + (count < size() ? size() : count);
         RHSaveGame **storage = std::_Allocate((int)capacity, (RHSaveGame **)0);
-        RHSaveGame **destination = RHProfileConstructCopy(m_first, position, storage);
+        RHSaveGame **destination = RHProfileConstructCopy(_First, position, storage);
         RHProfileConstructFill(destination, count, value);
-        RHProfileConstructCopy(position, m_last, destination + count);
-        RHProfileDestroy(m_first, m_last);
-        std::allocator<RHSaveGame *>().deallocate(m_first, m_end - m_first);
-        m_end = storage + capacity;
-        m_last = storage + GetSize() + count;
-        m_first = storage;
+        RHProfileConstructCopy(position, _Last, destination + count);
+        RHProfileDestroy(_First, _Last);
+        allocator.deallocate(_First, _End - _First);
+        _End = storage + capacity;
+        _Last = storage + size() + count;
+        _First = storage;
     }
-    else if ((unsigned int)(m_last - position) < count)
+    else if ((unsigned int)(_Last - position) < count)
     {
-        RHProfileConstructCopy(position, m_last, position + count);
-        RHProfileConstructFill(m_last, count - (m_last - position), value);
-        std::fill(position, m_last, value);
-        m_last += count;
+        RHProfileConstructCopy(position, _Last, position + count);
+        RHProfileConstructFill(_Last, count - (_Last - position), value);
+        std::fill(position, _Last, value);
+        _Last += count;
     }
     else if (count > 0)
     {
-        RHProfileConstructCopy(m_last - count, m_last, m_last);
-        std::copy_backward(position, m_last - count, m_last);
+        RHProfileConstructCopy(_Last - count, _Last, _Last);
+        std::copy_backward(position, _Last - count, _Last);
         std::fill(position, position + count, value);
-        m_last += count;
+        _Last += count;
     }
 }
 
@@ -1364,6 +1356,12 @@ int RHProfileText::FUN_00460900(unsigned int first, unsigned int count, const ch
 
 // TEMPLATE: GAME 0x005008e0 FOLDED
 // ?_Destroy@?$vector@KV?$allocator@K@std@@@std@@IAEXPAK0@Z
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?DestroyRange@?$RHProfileArrayStorage@PAVRHHtHWeaponProfile@@@@QAEXPAPAVRHHtHWeaponProfile@@0@Z
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?DestroyRange@?$RHProfileArrayStorage@PAUProfile@RHBow@@@@QAEXPAPAUProfile@RHBow@@0@Z
 
 // TEMPLATE: GAME 0x005008e0 FOLDED
 // ?_Destroy@?$vector@PAVRHPCDescription@@V?$allocator@PAVRHPCDescription@@@std@@@std@@IAEXPAPAVRHPCDescription@@0@Z
@@ -1398,7 +1396,6 @@ void RHScriptFXArray::Unk005008e0(void **, void **) {}
 
 void RHProfileManager::Emit(SBFile &file)
 {
-    FUN_00564560(0);
     FUN_00564bf0("");
     SerializeCivilians(file);
     SerializeCharacters(file);
@@ -1497,7 +1494,7 @@ bool RHProfileManager::SerializeCivilians(SBFile &file)
         RHCivilianProfile **last = (RHCivilianProfile **)FUN_004598e0(
             (void **)profiles.end(), (void **)profiles.end(), (void **)profiles.begin());
         ((RHScriptFXArray *)&profiles)->Unk005008e0((void **)last, (void **)profiles.end());
-        profiles.m_last = last;
+        profiles.Last() = last;
         RH_PROFILE_CIVILIAN_ACCESS(&count, 4, 0xd4);
         for (unsigned int i = 0; i < count; ++i)
             profiles.InsertLast(new RHCivilianProfile);
@@ -1562,7 +1559,7 @@ bool RHProfileManager::SerializeCharacters(SBFile &file)
         RHProfileArray<RHCharacterProfile *> &profiles = m_characters;
         RHCharacterProfile **last = copy(profiles.end(), profiles.end(), profiles.begin());
         ((RHScriptFXArray *)&profiles)->Unk005008e0((void **)last, (void **)profiles.end());
-        profiles.m_last = last;
+        profiles.Last() = last;
         RH_PROFILE_ACCESS(&count, 4, 0x120);
         for (unsigned int i = 0; i < count; ++i)
             profiles.InsertLast(new RHCharacterProfile);
@@ -1648,7 +1645,7 @@ bool RHProfileManager::SerializeMissions(SBFile &file)
         RHMissionProfile **last = (RHMissionProfile **)FUN_004598e0(
             (void **)profiles.end(), (void **)profiles.end(), (void **)profiles.begin());
         ((RHScriptFXArray *)&profiles)->Unk005008e0((void **)last, (void **)profiles.end());
-        profiles.m_last = last;
+        profiles.Last() = last;
         RH_PROFILE_ACCESS(&count, 4, 0x1b3);
         for (unsigned int i = 0; i < count; ++i)
             profiles.InsertLast(new RHMissionProfile);
@@ -1692,7 +1689,7 @@ bool RHProfileManager::SerializeMissions(SBFile &file)
             {
                 int index;
                 RH_PROFILE_ACCESS(&index, 4, 0x1e8);
-                profile->m_74.InsertLast(m_characters.m_first[index]);
+                profile->m_74.InsertLast(m_characters[index]);
             }
         }
         RH_PROFILE_ACCESS(profile->m_38 + 28, 1, 0x1f2);
@@ -1747,7 +1744,7 @@ RHMissionProfile *RHProfileManager::AddForcedMission(const std::string &first, c
         profile->m_38[41] = 11;
     }
     m_missions.InsertLast(profile);
-    return m_missions.m_last[-1];
+    return m_missions.back();
 }
 
 // FUNCTION: GAME 0x00568e00
@@ -1863,7 +1860,7 @@ bool RHProfileManager::SerializeSoldiers(SBFile &file)
         RHSoldierProfile **last = (RHSoldierProfile **)FUN_004598e0(
             (void **)profiles.end(), (void **)profiles.end(), (void **)profiles.begin());
         ((RHScriptFXArray *)&profiles)->Unk005008e0((void **)last, (void **)profiles.end());
-        profiles.m_last = last;
+        profiles.Last() = last;
         RH_PROFILE_ACCESS(&count, 4, 0x48f);
         for (unsigned int i = 0; i < count; ++i)
             profiles.InsertLast(new RHSoldierProfile);
@@ -1946,7 +1943,7 @@ void RHProfileManager::ImportBeamMes(RHMissionProfile *profile)
                         FUN_005e1d50(file, 0x53434f54, 4);
                         unsigned short actors;
                         file.Access(&actors, 2);
-                        *(unsigned short *)(profile->m_38 + 58) = actors;
+                        profile->m_72 = actors;
                         for (unsigned int actor = 0; (unsigned short)actor < actors; ++actor)
                         {
                             file.FUN_005f5370(0x16, 1);
@@ -1984,7 +1981,7 @@ void RHProfileManager::ImportBeamMes(RHMissionProfile *profile)
                         SBAssert(0, "P:\\Robin Hood\\RHProfileManager.cpp", 0x576,
                             // STRING: GAME 0x006b1b34
                             "Warning: A mission in the missions list is not up to date.");
-                        *(unsigned short *)(profile->m_38 + 58) = 5;
+                        profile->m_72 = 5;
                         FUN_005e2300(file);
                     }
                 }
@@ -1994,7 +1991,7 @@ void RHProfileManager::ImportBeamMes(RHMissionProfile *profile)
         else
         {
             SBAssert(0, "P:\\Robin Hood\\RHProfileManager.cpp", 0x588, "Warning: A mission in the missions list is not up to date.");
-            *(unsigned short *)(profile->m_38 + 58) = 5;
+            profile->m_72 = 5;
             FUN_005e2300(file);
         }
     }
@@ -2005,7 +2002,7 @@ void RHProfileManager::ImportBeamMes(RHMissionProfile *profile)
 int RHProfileManager::FUN_0056cef0(const RHCharacterProfile *profile) const
 {
     int index = 0;
-    for (RHCharacterProfile **it = m_characters.m_first; it != m_characters.m_last; ++it, ++index)
+    for (RHCharacterProfile *const *it = m_characters.begin(); it != m_characters.end(); ++it, ++index)
     {
         if (*it == profile)
             return index;
@@ -2033,10 +2030,10 @@ void RHProfileManager::AddWarning(char *format, ...)
 int RHProfileManager::GetProfileIndex(const RHHtHWeaponProfile *profile) const
 {
     int index = -1;
-    RHHtHWeaponProfile **last = m_handToHand.m_last;
-    RHHtHWeaponProfile **it = std::find(m_handToHand.m_first, last, profile);
-    if (it != m_handToHand.m_last)
-        index = it - m_handToHand.m_first;
+    RHHtHWeaponProfile **last = m_handToHand.end();
+    RHHtHWeaponProfile **it = std::find(m_handToHand.begin(), last, profile);
+    if (it != m_handToHand.end())
+        index = it - m_handToHand.begin();
     return index;
 }
 
@@ -2044,10 +2041,10 @@ int RHProfileManager::GetProfileIndex(const RHHtHWeaponProfile *profile) const
 int RHProfileManager::GetProfileIndex(const RHBow::Profile *profile) const
 {
     int index = -1;
-    RHBow::Profile **last = m_shoot.m_last;
-    RHBow::Profile **it = std::find(m_shoot.m_first, last, profile);
-    if (it != m_shoot.m_last)
-        index = it - m_shoot.m_first;
+    RHBow::Profile **last = m_shoot.end();
+    RHBow::Profile **it = std::find(m_shoot.begin(), last, profile);
+    if (it != m_shoot.end())
+        index = it - m_shoot.begin();
     return index;
 }
 
@@ -2055,10 +2052,10 @@ int RHProfileManager::GetProfileIndex(const RHBow::Profile *profile) const
 int RHProfileManager::GetProfileIndex(const RHCharacterProfile *profile) const
 {
     int index = -1;
-    RHCharacterProfile **last = m_characters.m_last;
-    RHCharacterProfile **it = std::find(m_characters.m_first, last, profile);
-    if (it != m_characters.m_last)
-        index = it - m_characters.m_first;
+    RHCharacterProfile **last = m_characters.end();
+    RHCharacterProfile **it = std::find(m_characters.begin(), last, profile);
+    if (it != m_characters.end())
+        index = it - m_characters.begin();
     return index;
 }
 
@@ -2066,10 +2063,10 @@ int RHProfileManager::GetProfileIndex(const RHCharacterProfile *profile) const
 int RHProfileManager::GetProfileIndex(const RHMissionProfile *profile) const
 {
     int index = -1;
-    RHMissionProfile **last = m_missions.m_last;
-    RHMissionProfile **it = std::find(m_missions.m_first, last, profile);
-    if (it != m_missions.m_last)
-        index = it - m_missions.m_first;
+    RHMissionProfile **last = m_missions.end();
+    RHMissionProfile **it = std::find(m_missions.begin(), last, profile);
+    if (it != m_missions.end())
+        index = it - m_missions.begin();
     return index;
 }
 
@@ -2117,7 +2114,7 @@ bool RHProfileManager::SerializeProfilePointer(SBFile &file, const RHHtHWeaponPr
             profile = 0;
             return true;
         }
-        profile = m_handToHand.m_first[index];
+        profile = m_handToHand[index];
     }
     return true;
 }
@@ -2165,7 +2162,7 @@ bool RHProfileManager::SerializeProfilePointer(SBFile &file, RHMissionProfile *&
             profile = 0;
             return true;
         }
-        profile = m_missions.m_first[index];
+        profile = m_missions[index];
     }
     return true;
 }
@@ -2213,7 +2210,7 @@ bool RHProfileManager::SerializeProfilePointer(SBFile &file, const RHBow::Profil
             profile = 0;
             return true;
         }
-        profile = m_shoot.m_first[index];
+        profile = m_shoot[index];
     }
     return true;
 }
@@ -2261,7 +2258,7 @@ bool RHProfileManager::SerializeProfilePointer(SBFile &file, const RHCharacterPr
             profile = 0;
             return true;
         }
-        profile = m_characters.m_first[index];
+        profile = m_characters[index];
     }
     return true;
 }
@@ -2269,17 +2266,10 @@ bool RHProfileManager::SerializeProfilePointer(SBFile &file, const RHCharacterPr
 // FUNCTION: GAME 0x0056d7b0
 RHProfileStringVectors::~RHProfileStringVectors()
 {
-    vptr = 0x00679be4;
 }
 
-// FUNCTION: GAME 0x0056d870
-void *RHProfileStringVectors::FUN_0056d870(unsigned flags)
-{
-    this->RHProfileStringVectors::~RHProfileStringVectors();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x0056d870
+// ??_GRHProfileStringVectors@@UAEPAXI@Z
 
 // Parked at 0.6648: array-reference registers, string boundaries and slot colouring.
 // STUB: GAME 0x0056d890

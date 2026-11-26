@@ -58,14 +58,15 @@ template <class T>
 inline void RHProfileArray<T>::RemoveAll()
 {
     T *last = copy(end(), end(), begin());
-    ((RHScriptFXArray *)this)->Unk005008e0((void **)last, (void **)m_last);
+    void (RHProfileArrayStorage<T>::*destroy)(T *, T *) = &RHProfileArrayStorage<T>::DestroyRange;
+    (this->*destroy)(last, m_last);
     m_last = last;
 }
 
 template <class T>
 inline void RHProfileArray<T>::InsertLast(const T &value)
 {
-    ((SBArray<RHSaveGame *> *)this)->Insert((RHSaveGame **)m_last, 1, (RHSaveGame *const &)value);
+    Insert(m_last, 1, value);
 }
 
 #endif

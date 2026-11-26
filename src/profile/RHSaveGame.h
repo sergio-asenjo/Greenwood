@@ -24,6 +24,7 @@ public:
     RHSaveGame(RHSaveGameManager *mgr, const std::string &fileName, const std::wstring &name);
     ~RHSaveGame();
     bool Serialize(SBFile &file);
+    unsigned long GetMissionID() const;
     std::string FUN_0056e5d0() const;
     static bool SerializeHeader(SBFile &file, Header &header);
     void SynchronizeWithFile();

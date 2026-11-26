@@ -2,6 +2,7 @@
 #define RHSAVEGAMEMANAGER_H
 
 #include "RHSaveGame.h"
+#include "SBVectorInsert.h"
 
 template <class T>
 T *copy(T *first, T *last, T *dest)
@@ -11,34 +12,9 @@ T *copy(T *first, T *last, T *dest)
     return dest;
 }
 
-template <class T>
-class SBArray
-{
-public:
-    SBArray(const std::allocator<T> &allocator = std::allocator<T>())
-        : m_allocator(allocator), m_first(0), m_last(0), m_end(0)
-    {
-    }
-    ~SBArray();
-
-    std::allocator<T> m_allocator;
-    T *m_first;
-    T *m_last;
-    T *m_end;
-
-    unsigned int GetSize() const
-    {
-        return (m_first == 0 ? 0 : (m_last - m_first));
-    }
-
-    T *begin() { return m_first; }
-    T *end() { return m_last; }
-
-    void Insert(T *pos, unsigned int count, const T &value);
-    void InsertLast(const T &value) { Insert(m_last, 1, value); }
-    void RemoveAll() { m_last = copy(end(), end(), begin()); }
-    void Remove(unsigned long index);
-};
+namespace std {
+template<> void vector<RHSaveGame *>::insert(RHSaveGame **, unsigned, RHSaveGame *const &);
+}
 
 // VTABLE: GAME 0x00679be8
 class RHSaveGameManager
@@ -51,7 +27,7 @@ public:
     void Emit(SBFile &file);
 
     int m_04;
-    SBArray<RHSaveGame *> m_saveGames;
+    std::vector<RHSaveGame *> m_saveGames;
 
     std::string GetNextSaveGameFileName();
     unsigned long CreateSaveGame(const std::wstring &name);
@@ -60,6 +36,9 @@ public:
     void RemoveSaveGame(unsigned long index);
     void RemoveSaveGameFile(const RHSaveGame *saveGame);
     void SortSaveGames();
+    void FUN_0056f700(RHSaveGame *source, RHSaveGame *target, const std::wstring &text);
+    RHSaveGame *FUN_0056f730(const std::wstring &text, const std::string &fileName);
+    RHSaveGame *FUN_0056fb70(const std::string &fileName);
 
     static std::string sSaveGameFileContinue;
     static std::string sSaveGameFileExQuick;

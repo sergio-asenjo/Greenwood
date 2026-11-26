@@ -10,7 +10,7 @@
 //       * the first act writes the tag "RHSaveGameManager" (string 0x006b2374)
 //         via RHSerializeName;
 //       * a __thiscall(SBFile&) with an EH frame (new/delete below);
-//       * the body drives an SBArray<RHSaveGame*> at this+0x8: it deletes every
+//       * the body drives a vector<RHSaveGame*> at this+0x8: it deletes every
 //         element, clears the array (inlined erase/copy), reads a count and
 //         re-creates that many RHSaveGame objects on load, then serialises every
 //         element through RHSaveGame::Serialize.
@@ -20,31 +20,9 @@
 #include <vector>
 #include <algorithm>
 
-template <class T>
-inline SBArray<T>::~SBArray()
-{
-    typedef std::vector<T> Vector;
-    ((Vector *)this)->~Vector();
-}
-
-template <class T>
-inline void SBArray<T>::Remove(unsigned long index)
-{
-    ((std::vector<T> *)this)->erase(begin() + index);
-}
-
 extern "C" __declspec(dllimport) int __stdcall DeleteFileA(const char *);
 
 #include "RHGameSaveCalls.h"
-
-class RHGameContinueCalls
-{
-public:
-    void FUN_0056f700(RHSaveGame *source, RHSaveGame *target, const std::wstring &text);
-    RHSaveGame *FUN_0056f730(const std::wstring &text, const std::string &fileName);
-};
-
-#include "RHUnk0056fb70.h"
 
 // SIZE 0x48
 struct RHSaveGameStrings
@@ -77,25 +55,24 @@ RHSaveGameManager::~RHSaveGameManager()
     RHSaveGame **it;
     for (it = m_saveGames.begin(); it != m_saveGames.end(); ++it)
         delete (RHSaveGameStrings *)*it;
-    ((std::vector<RHSaveGame *> *)&m_saveGames)->erase(m_saveGames.begin(), m_saveGames.end());
+    m_saveGames.erase(m_saveGames.begin(), m_saveGames.end());
 }
 
 // FUNCTION: GAME 0x0056f700
-void RHGameContinueCalls::FUN_0056f700(RHSaveGame *source, RHSaveGame *target, const std::wstring &text)
+void RHSaveGameManager::FUN_0056f700(RHSaveGame *source, RHSaveGame *target, const std::wstring &text)
 {
     target->CopyFiles(source);
     target->SetText(text);
 }
 
 // FUNCTION: GAME 0x0056f730
-RHSaveGame *RHGameContinueCalls::FUN_0056f730(const std::wstring &text, const std::string &fileName)
+RHSaveGame *RHSaveGameManager::FUN_0056f730(const std::wstring &text, const std::string &fileName)
 {
-    RHSaveGameManager *manager = (RHSaveGameManager *)this;
-    RHSaveGame *saveGame = (RHSaveGame *)((RHUnk0056fb70 *)this)->FUN_0056fb70(&fileName);
+    RHSaveGame *saveGame = FUN_0056fb70(fileName);
     if (!saveGame)
     {
-        saveGame = new RHSaveGame(manager, fileName, text);
-        ((std::vector<RHSaveGame *> *)&manager->m_saveGames)->push_back(saveGame);
+        saveGame = new RHSaveGame(this, fileName, text);
+        m_saveGames.push_back(saveGame);
     }
     saveGame->SetText(text);
     return saveGame;
@@ -105,8 +82,8 @@ RHSaveGame *RHGameContinueCalls::FUN_0056f730(const std::wstring &text, const st
 unsigned long RHSaveGameManager::CreateSaveGame(const std::wstring &name)
 {
     RHSaveGame *saveGame = new RHSaveGame(this, GetNextSaveGameFileName(), name);
-    m_saveGames.InsertLast(saveGame);
-    return m_saveGames.GetSize() - 1;
+    SBVectorAppend(m_saveGames, saveGame);
+    return m_saveGames.size() - 1;
 }
 
 // FUNCTION: GAME 0x0056fa30
@@ -122,18 +99,16 @@ std::string RHSaveGameManager::GetNextSaveGameFileName()
 // FUNCTION: GAME 0x0056fb30
 RHSaveGame *RHSaveGameManager::GetSaveGame(unsigned long index) const
 {
-    return ((const std::vector<RHSaveGame *> &)m_saveGames).at(index);
+    return m_saveGames.at(index);
 }
 
 // FUNCTION: GAME 0x0056fb70
-void *RHUnk0056fb70::FUN_0056fb70(const void *value)
+RHSaveGame *RHSaveGameManager::FUN_0056fb70(const std::string &fileName)
 {
-    const std::string &fileName = *(const std::string *)value;
-    RHSaveGameManager *manager = (RHSaveGameManager *)this;
     RHSaveGame *saveGame = 0;
-    std::string path = manager->GetSaveGameDirectory() + "\\" + fileName;
+    std::string path = GetSaveGameDirectory() + "\\" + fileName;
     RHSaveGame **it;
-    for (it = manager->m_saveGames.begin(); it != manager->m_saveGames.end(); ++it)
+    for (it = m_saveGames.begin(); it != m_saveGames.end(); ++it)
     {
         if ((*it)->FUN_0056e5d0() == path)
         {
@@ -147,17 +122,17 @@ void *RHUnk0056fb70::FUN_0056fb70(const void *value)
 // FUNCTION: GAME 0x0056fd00
 unsigned long RHSaveGameManager::GetSaveGameCount() const
 {
-    return m_saveGames.GetSize();
+    return m_saveGames.size();
 }
 
 // Parked: carried index and receiver use different registers from the target.
 // STUB: GAME 0x0056fd20
 void RHSaveGameManager::RemoveSaveGame(unsigned long index)
 {
-    SBArray<RHSaveGame *> &games = m_saveGames;
+    std::vector<RHSaveGame *> &games = m_saveGames;
     RemoveSaveGameFile(*(index + games.begin()));
     delete *(index + games.begin());
-    games.Remove(index);
+    games.erase(games.begin() + index);
 }
 
 // FUNCTION: GAME 0x0056fe30
@@ -172,8 +147,8 @@ void RHSaveGameManager::RemoveSaveGameFile(const RHSaveGame *saveGame)
 // FUNCTION: GAME 0x0056ff10
 bool RHSaveGameManager::Serialize(SBFile &file)
 {
-    SBArray<RHSaveGame *> &list = m_saveGames;
-    unsigned int count = list.GetSize();
+    std::vector<RHSaveGame *> &list = m_saveGames;
+    unsigned int count = list.size();
 
     // STRING: GAME 0x6b2374
     RHSerializeName(file, "RHSaveGameManager");
@@ -211,10 +186,10 @@ bool RHSaveGameManager::Serialize(SBFile &file)
             if (p)
                 delete p;
         }
-        ((std::vector<RHSaveGame *> *)&list)->erase(list.begin(), list.end());
+        list.erase(list.begin(), list.end());
         while (count != 0)
         {
-            list.InsertLast(new RHSaveGame(this));
+            SBVectorAppend(list, new RHSaveGame(this));
             --count;
         }
     }
