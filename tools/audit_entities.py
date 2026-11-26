@@ -163,37 +163,84 @@ def audit(compare, requested):
     return results, unplaced
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Read-only original/PDB entity-ownership audit."
-    )
-    add_scope(parser)
-    args = parse_scope(parser)
-    target = load_target()
-    context = provenance(target)
-    compare = DiagnosticCompare.from_target(target)
-    rows, unplaced = audit(compare, None if args.all else set(args.addresses))
-    receipts = getattr(compare, "direct_call_receipts", {})
+def image_address(value):
+    return type(value) is int and 0 < value <= 0xFFFFFFFF
+
+
+def direct_call_scope(db, receipts):
+    if not receipts:
+        raise ValueError(
+            "no GAME direct-call receipts; check the reviewed comparator, "
+            "tools/game_direct_call_proof.json and RECCMP_DISABLE_GAME_CALL_PROOF"
+        )
+    if not isinstance(receipts, dict):
+        raise ValueError(
+            "GAME direct-call receipts: expected an owner-to-receipt mapping"
+        )
     scope = []
     for orig, receipt in receipts.items():
+        if not image_address(orig):
+            raise ValueError(
+                f"invalid direct-call owner {orig!r}: expected a 32-bit address"
+            )
+        label = f"direct-call owner {orig:#010x}"
+        if not isinstance(receipt, dict):
+            raise ValueError(f"{label}: expected a receipt mapping")
+        canonical = receipt.get("canonical")
+        if not image_address(canonical):
+            raise ValueError(
+                f"{label}: canonical must be a nonzero 32-bit address, got {canonical!r}"
+            )
+        members = receipt.get("members")
+        if not isinstance(members, dict) or not members:
+            raise ValueError(
+                f"{label}: members must be a nonempty symbol-to-address mapping"
+            )
+        for symbol, member in members.items():
+            if not isinstance(symbol, str) or not symbol or not image_address(member):
+                raise ValueError(
+                    f"{label}: invalid members entry {symbol!r}: {member!r}"
+                )
+        if canonical not in members.values():
+            raise ValueError(
+                f"{label}: canonical {canonical:#010x} is absent from members"
+            )
+        owner = db.get_one_match(orig)
+        if owner is None or owner.recomp_addr != canonical:
+            raise ValueError(f"{label}: expected a match at {canonical:#010x}")
         if "edges" not in receipt:
             continue
-        for symbol, member in receipt["members"].items():
-            if member == receipt["canonical"]:
+        edges = receipt["edges"]
+        if not isinstance(edges, dict) or edges.keys() != members.keys():
+            raise ValueError(
+                f"{label}: edges must be a mapping keyed by the member symbols"
+            )
+        for symbol, member in members.items():
+            if member == canonical:
                 continue
-            entity = compare._db.get(ImageId.RECOMP, member, exact=True)
+            entity = db.get(ImageId.RECOMP, member, exact=True)
+            context_label = (
+                f"direct-call owner {orig:#010x}, member {symbol} at {member:#010x}"
+            )
+            if entity is None:
+                raise ValueError(f"{context_label}: no rebuilt entity")
             ordinary = reference_identity(
-                compare._db, ImageId.RECOMP, lambda _: None, member, (True, False)
+                db, ImageId.RECOMP, lambda _: None, member, (True, False)
             )
             if (
                 entity.matched
                 or ordinary is not None
-                or entity.match_name() == compare._db.get_one_match(orig).match_name()
-                or entity.get("folded_library_orig")
-                or entity.get("equivalent_folded_orig")
+                or (
+                    owner.match_name() is not None
+                    and entity.match_name() == owner.match_name()
+                )
+                or entity.get("folded_library_orig") is not None
+                or entity.get("equivalent_folded_orig") is not None
             ):
                 raise ValueError(
-                    f"nonempty ordinary state for {symbol}: matched={entity.matched}, identity={ordinary}, name={entity.get('computed_name')!r}, library={entity.get('folded_library_orig')}, template={entity.get('equivalent_folded_orig')}"
+                    f"{context_label}: unexpected ordinary binding: matched={entity.matched}, "
+                    f"identity={ordinary}, name={entity.match_name()!r}, "
+                    f"library={entity.get('folded_library_orig')}, template={entity.get('equivalent_folded_orig')}"
                 )
             scope.append(
                 {
@@ -204,6 +251,21 @@ def main():
                     "ordinary_name": entity.match_name(),
                 }
             )
+    return scope
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Read-only original/PDB entity-ownership audit."
+    )
+    add_scope(parser)
+    args = parse_scope(parser)
+    target = load_target()
+    context = provenance(target)
+    compare = DiagnosticCompare.from_target(target)
+    receipts = getattr(compare, "direct_call_receipts", None)
+    scope = direct_call_scope(compare.function_comparator.db, receipts)
+    rows, unplaced = audit(compare, None if args.all else set(args.addresses))
     verify_inputs(context, target)
     flagged = sum(bool(row["issues"]) for row in rows)
     emit(
