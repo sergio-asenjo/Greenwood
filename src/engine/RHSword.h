@@ -19,6 +19,9 @@ public:
     unsigned short GetRange(int index) const;
     int FUN_005c2130(float value, int first, int second);
     char FUN_005c1b60() const;
+    int GetStrikeKind(int index) const;
+    unsigned short GetStrikeMaximalDistance(int index) const;
+    unsigned short GetStrikeCuttingEffect(int index, void *actor) const;
     unsigned short FUN_005c1f90(int index) const;
     unsigned short FUN_005c1fb0(int index) const;
 

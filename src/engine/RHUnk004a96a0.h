@@ -2,6 +2,7 @@
 #define RHUNK004A96A0_H
 
 #include "SBNullstr.h"
+#include "Decomp.h"
 
 // SIZE 0x1c
 struct RHShadowPolygonActorPosition

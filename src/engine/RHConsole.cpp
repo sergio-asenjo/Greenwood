@@ -84,7 +84,6 @@ class RHScriptBatchCalls
 public:
     void Unk004e3220(int);
     void Unk004520e0(int, int);
-    void Unk004d9330(void *, bool);
 };
 
 #include "RHSequenceGenericCalls.h"
@@ -596,8 +595,8 @@ void RHConsole::FUN_0045cc60(unsigned, char **)
 
 #include "RHCampaignPointerArray.h"
 #include "RHCampaignProfiles.h"
-DECOMP_SIZE_ASSERT(RHCampaignProfiles, 0x70)
-DECOMP_STATIC_ASSERT(offsetof(RHCampaignProfiles, m_characters) == 0x10)
+DECOMP_SIZE_ASSERT(RHProfileManager, 0x70)
+DECOMP_STATIC_ASSERT(offsetof(RHProfileManager, m_characters) == 0x10)
 
 class RHUnk00597a70;
 void FUN_0059fb00(RHUnk00597a70 **destination, RHUnk00597a70 *const &value);
@@ -1120,7 +1119,7 @@ void RHConsole::FUN_0045d920(unsigned, char **)
             g_consoleHonolulu = RHConsoleField<RHConsoleActor *>(m_engine, 0xd4);
             RHConsoleField<char>(g_consoleHonolulu, 0x12) = 0;
             RHConsoleHumanBase(g_consoleHonolulu)->v15(4);
-            ((RHScriptBatchCalls *)m_engine)->Unk004d9330(0, false);
+            m_engine->SelectViewElement(0, false);
             // STRING: GAME 0x006ad280
             output(m_engine->m_draw, "Bye, I'm on holiday.");
         }
@@ -1598,7 +1597,7 @@ void RHConsole::FUN_0045e6f0(unsigned, char **)
         actor->v17(3);
         RHUnk00584d60 *element = new RHUnk00584d60(1, 0xa1, actor);
         RHSequenceManager::Instance()->Unk0058a940("", 0, element);
-        ((RHScriptBatchCalls *)m_engine)->Unk004d9330(0, false);
+        m_engine->SelectViewElement(0, false);
         // STRING: GAME 0x006ad974
         FUN_005edae0(m_engine->m_draw, "Sleep well...");
     }
@@ -1618,7 +1617,7 @@ void RHConsole::FUN_0045e7e0(unsigned, char **)
         actor->v17(12);
         RHUnk00584d60 *element = new RHUnk00584d60(1, 0xa1, actor);
         RHSequenceManager::Instance()->Unk0058a940("", 0, element);
-        ((RHScriptBatchCalls *)m_engine)->Unk004d9330(0, false);
+        m_engine->SelectViewElement(0, false);
         // STRING: GAME 0x006ad984
         FUN_005edae0(m_engine->m_draw, "Sleep well... forever!");
     }
@@ -1940,10 +1939,10 @@ RHElementActorPC *RHConsole::FUN_0045f670(char *name)
     return RHConsoleField<RHConsoleActorSearch>(m_engine, 0x4938).find((RHConsoleActor *)actor) == -1 ? 0 : actor;
 }
 
-static inline RHCampaignProfiles *ConsoleProfiles()
+static inline RHProfileManager *ConsoleProfiles()
 {
     if (!g_unk0x6c0e84)
-        g_unk0x6c0e84 = new RHCampaignProfiles;
+        g_unk0x6c0e84 = new RHProfileManager;
     return g_unk0x6c0e84;
 }
 

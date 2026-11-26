@@ -38,6 +38,14 @@ char RHSword::FUN_005c1b60() const
     return m_profile->m_16;
 }
 
+// FUNCTION: GAME 0x005c1d50
+int RHSword::GetStrikeKind(int index) const
+{
+    if (index < 10)
+        return m_profile->m_1c[index].m_04;
+    return 0;
+}
+
 // FUNCTION: GAME 0x005c1d70
 unsigned RHHumanWeaponCalls::FUN_005c1d70(int index)
 {
@@ -68,11 +76,11 @@ unsigned short RHHumanWeaponCalls::FUN_005c1e80(int index)
 }
 
 // FUNCTION: GAME 0x005c1ea0
-unsigned short RHHumanWeaponCalls::FUN_005c1ea0(int index)
+unsigned short RHSword::GetStrikeMaximalDistance(int index) const
 {
     if (index < 10)
-        return *(const unsigned short *)(*(const char *const *)((const char *)this + 4) + index * 32 + 0x2e);
-    return (*(const unsigned short *const *)((const char *)this + 4))[2];
+        return m_profile->m_1c[index].m_12;
+    return m_profile->m_ranges[2];
 }
 
 // FUNCTION: GAME 0x005c1ed0

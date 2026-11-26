@@ -106,7 +106,7 @@ unsigned long RHGroundMark::LoadFromResource()
     unsigned short count;
     unsigned long first = ((RHFrameHolder *)m_spriteBank)->AddRowFromResource(
         (SBResourceManager *)g_unk0x006c1840, 0x44, count,
-        (SBArray<SBGeoVector2D> &)offsets);
+        offsets);
     m_sprite->FUN_005bad10(first, 6, 2, 0, &offsets);
     m_surface = m_drawManager->Unk005e4ed0(
         m_sprite->FUN_005bdd50(), m_sprite->FUN_005bdd70(), 0, false);

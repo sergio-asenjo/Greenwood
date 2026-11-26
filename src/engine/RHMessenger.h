@@ -41,12 +41,6 @@ public:
     int m_unk0c; // 0x0c
 };
 
-class RHReceiverInterface
-{
-public:
-    virtual void v00(RHMessage &message) = 0;
-};
-
 class SBGeoPoint2D;
 class SBGeoVector2D;
 class SBDrawViewport;
@@ -141,7 +135,13 @@ public:
     virtual void *FUN_00545ed0(unsigned flags);
     bool Serialize(SBFile &file);
     bool SpriteMaskMode() const { return m_flag17; }
+    bool ShowInfo() const { return m_flag1c; }
+    bool DisplaySuppressed() const { return m_flag1b; }
     bool Flag20() const { return m_flag20; }
+    bool SlowFrame() const { return m_flag18; }
+    bool CanAdvanceSequence() const { return m_flag1f; }
+    bool CanCapture() const { return m_flag22; }
+    bool UserLocked() const { return m_flag23; }
     unsigned short Value26() const { return m_value26; }
 
     // Target 0x00547460 (__FILE__ rhmessenger.cpp). On the loading path it

@@ -6,6 +6,7 @@
 class __declspec(novtable) RHUnk0060f8a0
 {
 public:
+    RHUnk0060f8a0();
     void *FUN_0060f880(unsigned flags);
     virtual ~RHUnk0060f8a0();
     std::string FUN_0045caf0() const;

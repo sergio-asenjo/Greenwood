@@ -16,7 +16,9 @@
 #include "RHSectorActorList.h"
 #include <memory>
 
+#ifndef SBGEO_POINT2D_VIEW
 #include "SBGeoPoint2D.h"
+#endif
 
 #include "RHGroundInfo.h"
 

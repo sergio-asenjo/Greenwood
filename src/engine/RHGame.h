@@ -12,17 +12,68 @@ class RHGameBlazonWidget;
 class RHUnk005db7e0;
 class RHSaveGame;
 class RHUnk00536360;
+class RHGameInputTranslator;
 
-// SIZE 0x357c
-class RHGame
+#include "SBGeoPoint2D.h"
+#include "SBGeoBoundingBox2DCore.h"
+#include "SBUIBase.h"
+#include "RHMenuScreenView.h"
+#include "RHMessenger.h"
+#include "RHPortraitRootLifetime.h"
+#include "RHGameWidgetLifetime.h"
+#include "RHUnk0051d790.h"
+#include "RHDrawManagerCore.h"
+#include "RHMinimapCore.h"
+#include "RHWidgetStateMap.h"
+#include "RHPortraitAnimated.h"
+#include "SBInputMouseState.h"
+#include "SBInputKeyboardState.h"
+
+class SBThreadedInput;
+class SBDrawManager;
+class RHMapResources;
+class RHEngine;
+class RHSound;
+class RHPortraitBar;
+
+// SIZE 0xfc
+class RHGameLifetime00517630Area : public RHGameLifetime00517630
 {
 public:
+    unsigned short m_e4;
+    unsigned short m_e6;
+    SBGeoBoundingBox2D m_e8;
+};
+
+// VTABLE: GAME 0x00678da0
+// SIZE 0xec
+class RHGameLifetime00515d30State : public RHGameLifetime00515d30
+{
+public:
+    RHPortraitAnimated m_animated;
+};
+
+// VTABLE: GAME 0x00678ca0
+// SIZE 0x357c
+class RHGame : public RHReceiverInterface
+{
+public:
+    virtual ~RHGame();
+    virtual void v00(RHMessage &message);
+    int GameLoop();
+    void FUN_0050f010();
+    bool FUN_00514970();
+    void Process_MSG_SELECT_ACTION(RHMessage *message);
+    void Process_MSG_FOCUS_ACTION(RHMessage *message);
+    void Process_MSG_SWITCH_MASKED_DISPLAY(RHMessage *message);
     bool Serialize(SBFile &file);
     bool Serialize(unsigned long mode, RHSaveGame *saveGame, bool loading);
     void DisplayLostLeicester();
     void UpdateBlazons(RHMenuCampaignMap *map, RHMenuMissionDescription *description, RHMenuBuyBlazons *buy, bool flag);
     void FUN_0050e850();
     void FUN_0050e860();
+    void DisplayCampaignMap();
+    void DisplayInfo();
     void FUN_0050ea80(const std::wstring &text, int message, char mission);
     void FUN_0050eb80(bool value);
     void FUN_0050ebe0(char value);
@@ -32,15 +83,15 @@ public:
     void FUN_0050a670(int width, int height);
     void FUN_0050ec40(char value);
     void FUN_0050e800();
-    int FUN_0050e7d0();
+    unsigned long GetCurrentPlayingTime();
     void FUN_0050e7b0();
     void FUN_00512310();
     void FUN_0050f1a0(RHSaveGame *saveGame);
     bool FUN_0050f2d0(bool loading);
     bool SerializeForSherwood();
-    void FUN_005105d0(unsigned char first, char second);
+    void Refresh(bool mouseEnabled, bool flip);
     bool FUN_00510750();
-    bool FUN_005107a0(int *event);
+    bool FUN_005107a0(RHPortraitWidgetEvent *event);
     void FUN_00514140();
     void FUN_00513d00(void *);
     void FUN_00512c90(void *);
@@ -66,7 +117,12 @@ public:
     void FUN_00513df0(void *event);
     void FUN_00513150(void *);
     void FUN_005140b0();
-    static void FUN_005145b0();
+    void FUN_0050eff0();
+    void FUN_00510fc0(unsigned short value);
+    void FUN_005110e0(unsigned value);
+    void FUN_00511210(unsigned value);
+    void FUN_005145b0();
+    void FUN_00514670();
     static void GenerateDeadZoneForMouseInput();
     void FUN_00512be0(void *);
     void FUN_00513ff0();
@@ -77,16 +133,25 @@ public:
     void FUN_00513e60();
     unsigned FUN_00514470();
     void FUN_00512eb0(void *);
-    void FUN_00513b00(int value);
+    void FUN_00513b00(void *event);
     void FUN_00512cb0(void *event);
     void FUN_00513670(void *event);
     void FUN_00514c50();
     void Emit(SBFile &file);
 
 private:
-    undefined m_opaque00[0x18]; // 0x00
-    void *m_18; // 0x18
-    undefined m_opaque1c[0x54 - 0x1c]; // 0x1c
+    unsigned short m_04;
+    unsigned short m_06;
+    undefined m_08[0x04];
+    SBThreadedInput *m_0c;
+    SBDrawManager *m_10;
+    RHMapResources *m_14;
+    RHEngine *m_18;
+    RHSound *m_1c;
+    RHDrawManager *m_20;
+    RHGameInputTranslator *m_24;
+    unsigned long m_frameTimes[10];
+    unsigned long m_frameStart;
     char m_54; // 0x54
     char m_55; // 0x55
     char m_56; // 0x56
@@ -102,19 +167,52 @@ private:
     char m_60; // 0x60
     char m_61; // 0x61
     char m_62; // 0x62
-    undefined m_opaque63[0x29a8 - 0x63];
+    char m_63;
+    char m_64;
+    undefined m_65[3];
+    SBUI m_68;
+    SBInputKeyboardState m_keyboard;
+    SBInputMouseState m_mouse;
+    RHPortraitBar *m_196c;
+    RHPortraitRootLifetime m_1970;
+    RHPortraitRootLifetime m_1a10;
+    RHGameLifetime00516430 m_1ab0;
+    RHGameLifetime00516430 m_1b7c;
+    RHGameLifetime00516430 m_1c48;
+    RHGameLifetime00516430 m_1d14;
+    RHGameLifetime00516430 m_1de0;
+    RHGameLifetime00516430 m_1eac;
+    int m_1f78;
+    RHGameLifetime00516430 m_1f7c;
+    int m_2048;
+    RHGameLifetime00516430 m_204c;
+    RHGameLifetime00516430 m_2118;
+    RHGameLifetime00516430 m_21e4;
+    RHGameLifetime00516c50 m_22b0;
+    RHGameLifetime00517630Area m_23a4;
+    RHGameLifetime00515f00 m_24a0;
+    RHGameLifetime00515f00 m_256c;
+    RHGameLifetime00515f00 m_2638;
+    RHGameLifetime00515f00 m_2704;
+    RHGameLifetime00515d30State m_27d0;
+    RHGameLifetime00515d30State m_28bc;
     RHUnk00536360 *m_resultMenu;
     RHUnk005db7e0 *m_29ac;
     RHGameBlazonWidget *m_29b0; // 0x29b0
-    undefined m_opaque29b4[0x3558 - 0x29b4]; // 0x29b4
+    RHUnk0051d790 m_29b4;
+    RHMinimap m_3424;
+    unsigned m_3550;
+    RHSaveGame *m_3554;
     char m_3558; // 0x3558
     char m_3559; // 0x3559
     char m_355a; // 0x355a
     char m_355b; // 0x355b
-    undefined m_opaque355c[4]; // 0x355c
+    unsigned short m_355c;
+    undefined m_355e[2];
     unsigned m_3560; // 0x3560
-    undefined m_opaque3564[0x3578 - 0x3564]; // 0x3564
-    void *m_3578; // 0x3578
+    std::wstring m_3564;
+    unsigned m_3574;
+    RHMenuCampaignMap *m_3578; // 0x3578
 };
 
 #endif

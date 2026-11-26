@@ -46,15 +46,7 @@ public:
 
 typedef RHUIRendererShifting RHGameRenderer005cbe50;
 
-// VTABLE: GAME 0x00678ef8
-class RHGameLifetime00517300 : public RHGameWidgetLifetimeBase
-{
-public:
-    RHGameLifetime00517300() {}
-    ~RHGameLifetime00517300() {}
-    void *FUN_005172e0(unsigned flags);
-    RHGameRenderer005cb220 m_renderer;
-};
+#include "RHGameLifetime0050e6c0.h"
 
 // VTABLE: GAME 0x00678f90
 class RHGameLifetime00515fd0 : public RHGameLifetime00517300
@@ -63,42 +55,6 @@ public:
     RHGameLifetime00515fd0() {}
     ~RHGameLifetime00515fd0() {}
     void *FUN_00517360(unsigned flags);
-};
-
-// VTABLE: GAME 0x00678d68
-class RHGameLifetime0050e6c0 : public RHGameLifetime00517300
-{
-public:
-    RHGameLifetime0050e6c0() {}
-    ~RHGameLifetime0050e6c0() {}
-    void *FUN_0050e790(unsigned flags);
-};
-
-// VTABLE: GAME 0x00678ca8
-class RHGameLifetime005174a0 : public RHGameWidgetLifetimeBase
-{
-public:
-    RHGameLifetime005174a0() {}
-    ~RHGameLifetime005174a0() {}
-    void *FUN_00517480(unsigned flags);
-    RHGameRenderer005cbe50 m_renderer;
-};
-
-class RHGameLifetime00516e20 : public RHGameLifetime005174a0
-{
-public:
-    ~RHGameLifetime00516e20();
-};
-
-// VTABLE: GAME 0x00679038
-class RHGameLifetime00517630 : public RHGameLifetime005174a0
-{
-public:
-    RHGameLifetime00517630();
-    unsigned m_d4;
-    unsigned m_d8;
-    unsigned m_dc;
-    unsigned m_e0;
 };
 
 class RHGameLifetimeDeleteCalls
@@ -153,7 +109,6 @@ class RHScriptBatchCalls
 public:
     void Unk004520e0(int index, int value);
     void Unk004e3220(int value);
-    bool Unk0049d560(int action);
     RHScriptBatchCalls *Unk004e3cc0();
 };
 
@@ -250,23 +205,9 @@ public:
 
 #include "RHPlayerProfileManager.h"
 
-class RHGameContinueCalls
-{
-public:
-    RHSaveGame *FUN_0056f730(const std::wstring &, const std::string &);
-    void FUN_0056f700(RHSaveGame *, RHSaveGame *, const std::wstring &);
-};
-
 #include "RHPlayerProfileManagerStorage.h"
 
-class RHUnk00549250 : public RHUnk5490f0
-{
-public:
-    RHUnk00549250(int command, void *actor);
-    RHUnk00549250(int command, void *actor, int action);
-    ~RHUnk00549250();
-    char m_data[4]; // 0x10
-};
+#include "RHActorMessage.h"
 
 class RHGamePortraitCalls
 {
@@ -345,8 +286,6 @@ public:
 
 extern unsigned char g_unk0x006a6d27;
 extern unsigned char g_unk0x006c12b6;
-
-#include "RHGameActionCalls.h"
 
 #include "RHSectorActorList.h"
 

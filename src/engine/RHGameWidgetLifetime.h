@@ -3,6 +3,7 @@
 
 #include "Decomp.h"
 #include "RHPortraitRenderer0060dab0.h"
+#include "RHUIRendererShiftingClass.h"
 #include <string>
 #include <map>
 #include "RHPortraitUnk005d3880.h"
@@ -17,9 +18,9 @@ class RHGameWidgetLifetimeBase
 public:
     RHGameWidgetLifetimeBase();
     RHGameWidgetLifetimeBase(const RHGameWidgetLifetimeBase &other);
-    ~RHGameWidgetLifetimeBase();
+    virtual ~RHGameWidgetLifetimeBase();
     RHGameWidgetLifetimeBase &operator=(const RHGameWidgetLifetimeBase &other);
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
     virtual void AttachWidget(unsigned int display);
     virtual void ReleaseWidget();
     virtual void DrawWidget();
@@ -39,6 +40,23 @@ public:
     unsigned long *MakeWidgetFrame(unsigned index);
     bool ContainsWidgetPoint(const SBGeoPoint2D &point);
     RHPortraitWidgetEvent *MakeWidgetEvent(int type);
+    RHPortraitWidgetEvent *MakeButtonRelease(const RHPortraitWidgetInput &input);
+    bool ApplyButtonEnable(bool enabled)
+    {
+        if (enabled == 1)
+        {
+            if (!m_04)
+            {
+                m_state = 0;
+                m_04 = enabled;
+                return enabled;
+            }
+        }
+        else if (!enabled)
+            m_event.type = 4;
+        m_04 = enabled;
+        return true;
+    }
     void SetScrollFirst(int value) { *(int *)((char *)this + 0xd4) = value; }
     void SetScrollSecond(int value) { *(int *)((char *)this + 0xd8) = value; }
     void SetQuickActionFirst(int value) { *(int *)((char *)this + 0xdc) = value; }
@@ -143,7 +161,7 @@ public:
     ~RHGameLifetime00515b40() {}
     RHGameLifetime00515b40 &operator=(const RHGameLifetime00515b40 &other);
     RHGameLifetime00515b40 &Assign(const RHGameLifetime00515b40 &other);
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
     virtual void DrawWidget();
     virtual unsigned SelectWidgetResource(unsigned id);
     RHGameRenderer0060dad0 m_renderer;
@@ -155,7 +173,7 @@ class RHGameLifetime00515d30 : public RHGameLifetime00515b40
 public:
     RHGameLifetime00515d30() { m_state = 0; }
     ~RHGameLifetime00515d30() {}
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
     virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
     virtual int WidgetState();
     virtual void SetWidgetResource(long id);
@@ -187,7 +205,7 @@ public:
     ~RHGameLifetime00517590() {}
     RHGameLifetime00517590 &operator=(const RHGameLifetime00517590 &other);
     RHGameLifetime00517590 &Assign(const RHGameLifetime00517590 &other);
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
     RHGameRenderer0060da10 m_renderer;
 };
 
@@ -198,22 +216,22 @@ public:
     RHGameLifetime00515f00() {}
     ~RHGameLifetime00515f00() {}
     RHGameLifetime00515f00 &operator=(const RHGameLifetime00515f00 &other);
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
     virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
     virtual int WidgetState();
 };
 
+// VTABLE: GAME 0x006775e4
 class RHGameLifetime0044fe90 : public RHGameLifetime00515f00
 {
 public:
     // FUNCTION: GAME 0x0044fca0
-    RHGameLifetime0044fe90()
-    {
-        *(unsigned *)this = 0x006775e4;
-        m_cc = 0;
-    }
+    RHGameLifetime0044fe90() { m_cc = 0; }
     ~RHGameLifetime0044fe90() {}
     RHGameLifetime0044fe90 &operator=(const RHGameLifetime0044fe90 &other);
+    virtual int WidgetState();
+    virtual void SetBlazon(int value);
+    virtual int GetBlazon();
     int m_cc;
 };
 
@@ -223,7 +241,15 @@ class RHGameLifetime00516430 : public RHGameLifetime00517590
 public:
     RHGameLifetime00516430() { m_state = 0; }
     ~RHGameLifetime00516430() {}
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
+    virtual RHPortraitWidgetEvent *LeaveWidget(const RHPortraitWidgetInput &) { return MakeWidgetEvent(1); }
+    virtual RHPortraitWidgetEvent *EnterWidget(const RHPortraitWidgetInput &) { return MakeWidgetEvent(0); }
+    virtual RHPortraitWidgetEvent *ReleaseWidgetButton(const RHPortraitWidgetInput &input) { return MakeButtonRelease(input); }
+    virtual RHPortraitWidgetEvent *PressWidgetButton(const RHPortraitWidgetInput &) { return MakeWidgetEvent(0); }
+    virtual RHPortraitWidgetEvent *OtherWidgetButton(const RHPortraitWidgetInput &) { return MakeWidgetEvent(4); }
+    virtual int HitTestButton(const SBGeoPoint2D &point);
+    virtual long WidgetResource() { return m_renderer.m_widgetResource; }
+    virtual bool SetWidgetEnabled(bool enabled) { return ApplyButtonEnable(enabled); }
 };
 
 // VTABLE: GAME 0x00678e50
@@ -253,6 +279,41 @@ class RHGameLifetime00516c50 : public RHGameLifetime00516a60
 public:
     ~RHGameLifetime00516c50() {}
     void *FUN_00517460(unsigned flags);
+    virtual RHPortraitWidgetEvent *LeaveWidget(const RHPortraitWidgetInput &) { return MakeWidgetEvent(1); }
+    virtual RHPortraitWidgetEvent *EnterWidget(const RHPortraitWidgetInput &) { return MakeWidgetEvent(0); }
+    virtual RHPortraitWidgetEvent *ReleaseWidgetButton(const RHPortraitWidgetInput &input) { return MakeButtonRelease(input); }
+    virtual RHPortraitWidgetEvent *PressWidgetButton(const RHPortraitWidgetInput &) { return MakeWidgetEvent(0); }
+    virtual RHPortraitWidgetEvent *OtherWidgetButton(const RHPortraitWidgetInput &) { return MakeWidgetEvent(4); }
+    virtual int HitTestButton(const SBGeoPoint2D &point);
+    virtual long WidgetResource() { return m_renderer.m_widgetResource; }
+    virtual bool SetWidgetEnabled(bool enabled) { return ApplyButtonEnable(enabled); }
+};
+
+// VTABLE: GAME 0x00678ca8
+class RHGameLifetime005174a0 : public RHGameWidgetLifetimeBase
+{
+public:
+    RHGameLifetime005174a0() {}
+    ~RHGameLifetime005174a0() {}
+    void *FUN_00517480(unsigned flags);
+    RHUIRendererShifting m_renderer;
+};
+
+class RHGameLifetime00516e20 : public RHGameLifetime005174a0
+{
+public:
+    ~RHGameLifetime00516e20();
+};
+
+// VTABLE: GAME 0x00679038
+class RHGameLifetime00517630 : public RHGameLifetime005174a0
+{
+public:
+    RHGameLifetime00517630();
+    unsigned m_d4;
+    unsigned m_d8;
+    unsigned m_dc;
+    unsigned m_e0;
 };
 
 // VTABLE: GAME 0x006791e0
@@ -263,7 +324,7 @@ public:
     enum BaseExpansion { InlineBase };
     explicit RHGameLifetime00525880(BaseExpansion) {}
     ~RHGameLifetime00525880() {}
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
     virtual void DrawWidget();
     virtual unsigned SelectWidgetResource(unsigned id);
     RHGameRenderer0060dbc0 m_renderer;
@@ -285,7 +346,7 @@ public:
         m_fd = true;
     }
     ~RHGameLifetime00525560() {}
-    virtual void *FUN_005dee10(unsigned flags);
+    void *FUN_005dee10(unsigned flags);
     virtual void ResetWidget();
     virtual unsigned long *UpdateWidget(unsigned index);
     virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);

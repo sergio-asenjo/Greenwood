@@ -1,6 +1,9 @@
 #include "SBWideStringConstructor.h"
 #include "RHMobileUnk00607da0.h"
 #include "SBGeoVector2D.h"
+#include "RHGamePad.h"
+#include <windows.h>
+#undef SendMessage
 #include "RHGame_calls.h"
 #include "RHMenuCampaignMapClass.h"
 #include "SBThreadedInput.h"
@@ -63,12 +66,12 @@ public:
 class RHArtificialIntelligenceSoundCalls;
 extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
 
-class RHSound
-{
-public:
-    void PlayJingle(int jingle);
-    void FUN_005a7b40(int);
-};
+#include "RHSoundCore.h"
+#include "RHUnk00408f50.h"
+#include "RHTitbitsCore.h"
+extern RHTitbits *g_unk0x6c10e8;
+extern char g_unk0x006c0685;
+void FUN_00419640();
 #include <vector>
 #include <algorithm>
 #include <memory.h>
@@ -79,7 +82,7 @@ DECOMP_SIZE_ASSERT(RHGameMission, 0x0c)
 DECOMP_SIZE_ASSERT(RHGameCampaignView, 0x184)
 DECOMP_SIZE_ASSERT(RHGameBlazonWidget, 0xb4)
 DECOMP_SIZE_ASSERT(RHGameSaveHeader, 0x0c)
-DECOMP_SIZE_ASSERT(SBArray<RHSaveGame *>, 0x10)
+DECOMP_SIZE_ASSERT(std::vector<RHSaveGame *>, 0x10)
 DECOMP_SIZE_ASSERT(RHGameSaveOwner, 0x04)
 DECOMP_SIZE_ASSERT(RHMapDescription::Entry, 0x48)
 DECOMP_SIZE_ASSERT(RHUnk006114c0, 0x38)
@@ -97,6 +100,142 @@ unsigned char g_unk0x006c12b6;
     }
 
 #include "RHElementActorPC.h"
+#include "RHGameInputTranslator.h"
+#include "../ui/RHMissionResultMenu.h"
+#include "../script/RHSpriteScriptor.h"
+#include "RHConsole.h"
+#include "SCQuad.h"
+#include "SBSimpleVirtualMachineCore.h"
+
+// STUB: GAME 0x00512580
+void RHGame::v00(RHMessage &message)
+{
+    switch (message.m_type)
+    {
+    case 2:
+        switch (static_cast<RHUnk00549250 &>(message).m_0c)
+        {
+        case 41: FUN_00512be0(&message); break;
+        case 42: FUN_00512c90(&message); break;
+        case 8: FUN_00513360(&message); break;
+        case 11: FUN_00513ae0(&message); break;
+        case 12: FUN_00513ac0(&message); break;
+        case 30: FUN_00513d10(&message); break;
+        case 31: FUN_00513d30(&message); break;
+        case 26: FUN_00513d70(&message); break;
+        case 27: FUN_00513da0(&message); break;
+        case 13:
+        case 15: FUN_00513520(&message); break;
+        case 14:
+        case 16: FUN_00513620(&message); break;
+        case 18: FUN_005134c0(&message); break;
+        case 9: FUN_00513110(&message); break;
+        case 22:
+        case 25: Process_MSG_SELECT_ACTION(&message); break;
+        case 24: Process_MSG_FOCUS_ACTION(&message); break;
+        case 5: FUN_005130c0(&message); break;
+        case 6: FUN_00513150(&message); break;
+        case 7: FUN_005131d0(&message); break;
+        case 1: FUN_00513210(&message); break;
+        case 2: FUN_00513490(&message); break;
+        case 3:
+        case 4: FUN_00513390(&message); break;
+        case 37:
+            if (!message.m_value)
+                m_61 = 1;
+            else
+                m_62 = 1;
+            break;
+        }
+        break;
+    case 0:
+        switch (static_cast<RHUnk5490f0 &>(message).m_unk0c)
+        {
+        case 38: FUN_00513090(&message); break;
+        case 36: FUN_005138b0(&message); break;
+        case 37: FUN_005139b0(&message); break;
+        case 35: FUN_00513670(&message); break;
+        case 40: FUN_00513070(&message); break;
+        case 39: Process_MSG_SWITCH_MASKED_DISPLAY(&message); break;
+        case 9: FUN_005139e0(&message); break;
+        case 10: FUN_00513a20(&message); break;
+        case 11: FUN_00512cb0(&message); break;
+        case 12: FUN_00512eb0(&message); break;
+        case 33: FUN_00513b00(&message); break;
+        case 34: FUN_00513d00(&message); break;
+        case 29: FUN_00513df0(&message); break;
+        case 46: FUN_00513a60(&message); break;
+        case 7: m_5f = 1; break;
+        case 8: m_60 = 1; break;
+        case 28:
+            m_0c->SetMouseEnabled(false);
+            m_1970.m_visible = false;
+            if (!m_5a)
+                m_3424.m_visible = false;
+            break;
+        case 41:
+        {
+            RHCampaign *campaign = (RHCampaign *)g_unk0x6c07fc;
+            FUN_00514670();
+            if (m_57)
+            {
+                RHUnk00546050()->RHUnk005460c0(RHUnk00549250(18, 0));
+                FUN_005145b0();
+                UpdateBlazons(0, 0, 0, false);
+                DisplayCampaignMap();
+            }
+            else
+            {
+                campaign->FUN_004560d0(0);
+                campaign->FUN_00456a70();
+                m_3550 = 4;
+            }
+            break;
+        }
+        case 44: DisplayCampaignMap(); break;
+        }
+        break;
+    }
+}
+
+void RHGame::Process_MSG_SELECT_ACTION(RHMessage *) {}
+void RHGame::Process_MSG_FOCUS_ACTION(RHMessage *) {}
+void RHGame::Process_MSG_SWITCH_MASKED_DISPLAY(RHMessage *) {}
+
+// STUB: GAME 0x0050a020
+RHGame::~RHGame()
+{
+    if (!m_5a)
+        ((RHCampaign *)g_unk0x6c07fc)->FUN_004559f0();
+    if (m_resultMenu)
+    {
+        m_68.FUN_00619ad0(m_resultMenu);
+        delete m_resultMenu;
+    }
+    RHUnk00546050()->Unsubscribe(this);
+    if (m_18)
+    {
+        m_1c->FUN_005a79f0(true);
+        m_18->TurnPathFinderOff();
+        m_18->Destroy();
+        delete (RHScript *)m_18;
+        delete m_20;
+        delete m_24;
+    }
+    delete m_196c;
+    m_10->m_48 = 0;
+    m_10->m_4c = 0;
+    {
+        RHMessenger *messenger = RHUnk00546050();
+        if (messenger)
+            messenger->FUN_00545ed0(1);
+    }
+    delete RHConsole::GetInstance();
+    delete RHSpriteScriptor::GetInstance();
+}
+
+// SYNTHETIC: GAME 0x0050a440
+// ??_GRHGame@@UAEPAXI@Z
 
 class RHGameWidgetVisibilityCalls
 {
@@ -226,19 +365,12 @@ void *RHUnk005069a0::FUN_00509c10(unsigned flags)
     return this;
 }
 
-// FUNCTION: GAME 0x0050e770
-void *RHPortraitRootList::FUN_0050e770(unsigned flags)
-{
-    this->RHPortraitRootList::~RHPortraitRootList();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x0050e770
+// RHPortraitRootList::`scalar deleting destructor'
 
 void RHGameTailEmit(void *object, unsigned flags)
 {
     ((RHUnk005069a0 *)object)->FUN_00509c10(flags);
-    ((RHPortraitRootList *)object)->FUN_0050e770(flags);
 }
 
 // FUNCTION: GAME 0x0050e530
@@ -296,23 +428,6 @@ char RHPortraitRootLifetime::FUN_0050e5e0()
     return *(char *)&m_tooltipEnabled;
 }
 
-// VTABLE: GAME 0x00678d18
-class RHUnk0051d790 : public RHPortraitRootList
-{
-public:
-    ~RHUnk0051d790();
-    void *FUN_0050e660(unsigned flags);
-    bool FUN_0051d8a0();
-    void FUN_0051dba0(RHGameLifetime005161a0 *widgets, const SBGeoPoint2D &position, int style);
-    void FUN_0051dd10(RHGameLifetime005161a0 *widgets);
-    void FUN_0051dd40(const SBGeoPoint2D &position);
-    void FUN_0051ddb0(const SBGeoBoundingBox2D &bounds);
-    RHGameLifetime00517300 m_b0;
-    RHGameLifetime00517300 m_180;
-    RHGameLifetime005161a0 m_250[5];
-    RHGameLifetime005161a0 m_660[5];
-};
-
 // FUNCTION: GAME 0x0050e660
 void *RHUnk0051d790::FUN_0050e660(unsigned flags)
 {
@@ -329,12 +444,12 @@ void *RHUnk0051d790::FUN_0050e660(unsigned flags)
 // ??0RHGameLifetime0050e6c0@@QAE@XZ
 
 // SYNTHETIC: GAME 0x0050e710
-// ??1RHGameLifetime0050e6c0@@QAE@XZ
+// ??1RHGameLifetime0050e6c0@@UAE@XZ
 
 // FUNCTION: GAME 0x0050e790
 void *RHGameLifetime0050e6c0::FUN_0050e790(unsigned flags)
 {
-    this->~RHGameLifetime0050e6c0();
+    this->RHGameLifetime0050e6c0::~RHGameLifetime0050e6c0();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -350,9 +465,9 @@ void RHGame::FUN_0050e7b0()
 }
 
 // FUNCTION: GAME 0x0050e7d0
-int RHGame::FUN_0050e7d0()
+unsigned long RHGame::GetCurrentPlayingTime()
 {
-    int elapsed = g_unk0x6c07fc->Get(6);
+    unsigned long elapsed = g_unk0x6c07fc->Get(6);
     if (m_3560)
         elapsed += GetTickCount() - m_3560;
     return elapsed;
@@ -383,6 +498,43 @@ void RHGame::FUN_0050e860()
         ((RHGameMenuCalls *)m_3578)->FUN_00544b30();
         m_56 = 1;
     }
+}
+
+// FUNCTION: GAME 0x0050e880
+void RHGame::DisplayCampaignMap()
+{
+    m_54 = 1;
+    m_55 = 1;
+    bool keep;
+    do
+    {
+        RHMenuScreenView screen(0, 0, true, true, &m_68);
+        RHMenuCampaignMap map(0, &screen);
+        m_3578 = &map;
+        m_56 = 0;
+        screen.FUN_0053be40(7);
+        map.Create();
+        map.FUN_00544b80(true, true);
+        if (!m_56 || m_3550)
+        {
+            if (!((RHCampaign *)g_unk0x6c07fc)->m_100)
+                m_3550 = 6;
+            keep = screen.FUN_0053cd20();
+            break;
+        }
+    } while (true);
+    FUN_0050eb80(true);
+    RHGameLifetime00516c50 *blinking = &m_22b0;
+    blinking->SetWidgetEnabled(false);
+    RHGameLifetime00516430 *button = &m_21e4;
+    button->SetWidgetEnabled(true);
+    FUN_0050ed40();
+    FUN_00514670();
+    m_54 = 0;
+    m_3578 = 0;
+    m_56 = 0;
+    if (!keep)
+        m_55 = 0;
 }
 
 class RHGameToggleWidget
@@ -447,11 +599,11 @@ void RHGame::FUN_0050ea80(const std::wstring &text, int message, char mission)
             m_resultMenu = new RHUnk00536360;
             m_resultMenu->FUN_00536140();
             m_resultMenu->FUN_0061a350(0);
-            reinterpret_cast<SBUI *>(m_opaque63 + (0x68 - 0x63))->FUN_00619800(m_resultMenu);
+            m_68.FUN_00619800(m_resultMenu);
         }
-        RHGameWidgetLifetimeBase *source = reinterpret_cast<RHGameWidgetLifetimeBase *>(m_opaque63 + (0x27d0 - 0x63));
+        RHGameWidgetLifetimeBase *source = &m_27d0;
         if (!mission)
-            source = reinterpret_cast<RHGameWidgetLifetimeBase *>(m_opaque63 + (0x28bc - 0x63));
+            source = &m_28bc;
         RHUnk00536360 *menu = m_resultMenu;
         menu->m_c0 = mission;
         menu->m_c4 = source;
@@ -528,8 +680,23 @@ void RHGame::FUN_0050ed10(bool value)
 }
 
 #include "RHUnk005db7e0.h"
-#include "RHMapWindowPart.h"
 #include "RHMission.h"
+#include "RHMissionProfile.h"
+#include "RHPlayerProfile.h"
+#include "RHUIMouse.h"
+#include "RHMouseMessage.h"
+#include "SBPictureTargaCore.h"
+#include "RHMenuDebriefing.h"
+#include "RHUnk005e05e0.h"
+#include "RHPortraitUnk005d3880.h"
+
+extern unsigned char g_launcherQuitRequested;
+extern bool g_unk0x006c0692;
+extern bool g_unk0x006c0699;
+extern bool g_unk0x006c069a;
+extern char g_unk0x6c0691;
+void FUN_005e1380();
+void FUN_005e1400();
 
 // STUB: GAME 0x0050ed40
 void RHGame::FUN_0050ed40()
@@ -538,13 +705,13 @@ void RHGame::FUN_0050ed40()
 
     if (m_29ac)
     {
-        ((RHMapWindowPart *)((char *)this + 0x68))->FUN_00619ad0(m_29ac);
+        m_68.FUN_00619ad0(m_29ac);
         delete m_29ac;
         m_29ac = 0;
     }
     if (m_29b0)
     {
-        ((RHMapWindowPart *)((char *)this + 0x68))->FUN_00619ad0(m_29b0);
+        m_68.FUN_00619ad0(m_29b0);
         delete m_29b0;
         m_29b0 = 0;
     }
@@ -555,14 +722,14 @@ void RHGame::FUN_0050ed40()
             (float)(*(SBDrawManager **)((char *)this + 0x10))->FUN_005e56c0(0), 150.0f);
         m_29b0->FUN_005cc680(bounds);
         m_29b0->FUN_005cc900(0);
-        ((RHMapWindowPart *)((char *)this + 0x68))->FUN_00619800((SBUIWindowView *)m_29b0);
+        m_68.FUN_00619800((SBUIWindowView *)m_29b0);
     }
     else if (m_5a && ((RHGameCampaignView *)g_unk0x6c07fc)->m_17c &&
              ((RHGameCampaignView *)g_unk0x6c07fc)->m_17c->m_profile->m_34 != 5)
     {
         m_29ac = new RHUnk005db7e0;
         m_29ac->FUN_005db920((RHMission *)((RHGameCampaignView *)g_unk0x6c07fc)->m_17c);
-        ((RHMapWindowPart *)((char *)this + 0x68))->FUN_00619800((SBUIWindowView *)m_29ac);
+        m_68.FUN_00619800((SBUIWindowView *)m_29ac);
     }
 
     float height = *(float *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x58);
@@ -577,18 +744,16 @@ void RHGame::FUN_0050a670(int width, int height)
     SBGeoVector2D size;
     *(short *)((char *)this + 4) = (short)width;
     *(short *)((char *)this + 6) = (short)height;
-    ((RHMapWindowPart *)((char *)this + 0x68))->FUN_00619c20(0);
+    m_68.FUN_00619c20(0);
 
-    size = SBGeoVector2D((float)width, 80.0f);
-    SBGeoPoint2D origin = SBGeoPoint2D(0.0f, (float)height - 80.0f);
-    bounds = RHMapBox(origin, origin.Unk005fc190(size));
-    ((RHGameToggleFrame *)((char *)this + 0x1970))->V2c(bounds);
-
-    RHMapBox frame;
-    SBGeoPoint2D bottom = SBGeoPoint2D((float)width, (float)height);
-    SBGeoPoint2D top = SBGeoPoint2D(0.0f, (float)height - 80.0f);
-    frame = RHMapBox(top, bottom);
-    ((RHGameToggleFrame *)((char *)this + 0x1a10))->V2c(frame);
+    float top = (float)((unsigned short)height - 80);
+    ((RHGameToggleFrame *)((char *)this + 0x1970))->V2c(
+        RHMapBox(SBGeoPoint2D(0.0f, top),
+                 SBGeoPoint2D(0.0f, top).Unk005fc190(SBGeoVector2D((float)(unsigned short)width, 80.0f))));
+    const unsigned short &frameWidth = *(unsigned short *)((char *)this + 4);
+    const unsigned short &frameHeight = *(unsigned short *)((char *)this + 6);
+    ((RHGameToggleFrame *)((char *)this + 0x1a10))->V2c(
+        RHMapBox(SBGeoPoint2D(0.0f, (float)(frameHeight - 80)), SBGeoPoint2D((float)frameWidth, (float)frameHeight)));
 }
 
 // FUNCTION: GAME 0x0050ef90
@@ -610,9 +775,44 @@ void RHEngineWidenedCalls::FUN_0050efd0(void *portrait)
 }
 
 // FUNCTION: GAME 0x0050eff0
-void RHGameActionCalls::FUN_0050eff0()
+void RHGame::FUN_0050eff0()
 {
     (*(RHPortraitBar **)((char *)this + 0x196c))->RemoveAllPortraits();
+}
+
+// FUNCTION: GAME 0x0050f010
+void RHGame::FUN_0050f010()
+{
+    m_196c->FUN_0055eda0();
+    if (m_5a)
+    {
+        RHCampaign *campaign = reinterpret_cast<RHCampaign *>(g_unk0x6c07fc);
+        unsigned count = m_196c->FUN_0055e880();
+        if (count > 5)
+        {
+            m_1970.FUN_0061aa30(&m_1f7c);
+            m_1970.FUN_0061aa30(&m_1eac);
+            m_1c48.SetWidgetEnabled(true);
+            m_1d14.SetWidgetEnabled(true);
+        }
+        else
+        {
+            m_1970.FUN_0061ab10(&m_1f7c);
+            m_1970.FUN_0061ab10(&m_1eac);
+            m_1c48.SetWidgetEnabled(false);
+            m_1d14.SetWidgetEnabled(false);
+        }
+        RHMission *mission = campaign->m_17c;
+        if (mission)
+            m_21e4.SetWidgetEnabled(
+                count != 0 &&
+                (count <= mission->m_profile->m_72 || m_57 == 1) &&
+                !FUN_00514970());
+        if (count)
+            m_1970.FUN_0061aa30(&m_1de0);
+        else
+            m_1970.FUN_0061ab10(&m_1de0);
+    }
 }
 
 // FUNCTION: GAME 0x0050f140
@@ -638,8 +838,8 @@ void RHGame::FUN_0050f1a0(RHSaveGame *saveGame)
     RHGameSaveCalls *save = (RHGameSaveCalls *)saveGame;
     if (!save->FUN_0056e790() && !save->FUN_0056e7f0())
     {
-        RHGameContinueCalls *manager = (RHGameContinueCalls *)
-            ((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0();
+        RHSaveGameManager *manager = reinterpret_cast<RHPlayerProfile *>(
+            RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
         RHSaveGame *continued = manager->FUN_0056f730(FUN_005e23d0(246), RHSaveGameManager::sSaveGameFileContinue);
         if (continued != saveGame)
         {
@@ -649,24 +849,22 @@ void RHGame::FUN_0050f1a0(RHSaveGame *saveGame)
     }
 }
 
-#include "RHUnk0056fb70.h"
-
 // FUNCTION: GAME 0x0050f2d0
 bool RHGame::FUN_0050f2d0(bool loading)
 {
     if (!m_5a)
     {
-        RHGameContinueCalls *profile = (RHGameContinueCalls *)
-            ((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0();
+        RHSaveGameManager *profile = reinterpret_cast<RHPlayerProfile *>(
+            RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
         RHGameMission *mission = ((RHGameCampaignView *)g_unk0x6c07fc)->m_178;
         RHSaveGame *saveGame;
         if (loading)
         {
             saveGame = profile->FUN_0056f730(FUN_005e23d0(247), RHSaveGameManager::sSaveGameFileRestart);
-            ((RHGameActionCalls *)m_18)->FUN_004da2f0();
+            m_18->FUN_004da2f0();
         }
         else
-            saveGame = (RHSaveGame *)((RHUnk0056fb70 *)profile)->FUN_0056fb70(&RHSaveGameManager::sSaveGameFileRestart);
+            saveGame = profile->FUN_0056fb70(RHSaveGameManager::sSaveGameFileRestart);
         return Serialize(**(unsigned long **)mission, saveGame, loading);
     }
     return true;
@@ -677,13 +875,13 @@ bool RHGame::SerializeForSherwood()
 {
     if (m_5a == 1)
     {
-        RHGameContinueCalls *profile = (RHGameContinueCalls *)
-            ((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0();
+        RHSaveGameManager *profile = reinterpret_cast<RHPlayerProfile *>(
+            RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
         RHGameMission *mission = ((RHGameCampaignView *)g_unk0x6c07fc)->m_178;
         RHSaveGame *saveGame = profile->FUN_0056f730(
             // STRING: GAME 0x006b0430
             L"Sherwood", RHSaveGameManager::sSaveGameFileSherwood);
-        ((RHGameActionCalls *)m_18)->FUN_004da2f0();
+        m_18->FUN_004da2f0();
         return Serialize(**(unsigned long **)mission, saveGame, true);
     }
     return true;
@@ -716,20 +914,366 @@ void RHGame::DisplayLostLeicester()
     FUN_00529e60((RHMapWindow *)&dialog, message, false, 0);
 }
 
-// FUNCTION: GAME 0x005104b0
-unsigned SBThreadedInput::FUN_005104b0()
+// STUB: GAME 0x0050f710
+int RHGame::GameLoop()
 {
-    return (unsigned)&g_hotSpot;
+    typedef char InputLayout[
+        offsetof(RHGame, m_63) == 0x63 &&
+        offsetof(RHGame, m_64) == 0x64 &&
+        offsetof(RHGame, m_68) == 0x68 &&
+        offsetof(RHGame, m_keyboard) == 0x1860 &&
+        offsetof(RHGame, m_mouse) == 0x1960 ? 1 : -1];
+    SBPictureTarga picture;
+    SBGeoBoundingBox2D bounds;
+    bool wasActive = true;
+    RHMessenger *messenger = RHUnk00546050();
+    RHGameInputTranslator *translator = RHGameInputTranslator::mpInstance;
+    RHGamePad *gamePad = 0;
+    bool soundActivated = false;
+
+    FUN_00510750();
+    SBThreadedInput::SetInstantRefreshMode(!g_unk0x006c0692);
+    memset(&m_mouse, 0, sizeof(m_mouse));
+    memset(m_keyboard.m_keys, 0, sizeof(m_keyboard.m_keys));
+    if (g_unk0x006c069a == true)
+        gamePad = new RHGamePad;
+
+    translator->TranslateKeyboardInput(m_keyboard, 15);
+    m_68.InputLoop(m_mouse, m_keyboard, true);
+    m_68.FUN_005104d0(FUN_005104c0());
+    m_0c->CleanUpInputs();
+    m_68.FUN_00510550(m_0c->FUN_005104b0());
+    RHEngine *engine = m_18;
+    RHConsole::GetInstance()->m_engine = engine;
+    m_18->FUN_004c3740();
+
+    if (!reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->m_100)
+    {
+        reinterpret_cast<RHGame *>(g_unk0x6c0b3c)->DisplayLostLeicester();
+        return 6;
+    }
+
+    FUN_0050e7b0();
+    FUN_0050ed40();
+    reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->CreateBackup();
+    FUN_0050f2d0(true);
+    if (m_3550 != 7 && m_5a)
+    {
+        RHScript::SendMessage(0, 1001);
+        reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->FUN_00456a40();
+    }
+
+    m_68.FUN_005104d0(FUN_005104c0());
+    m_0c->CleanUpInputs();
+
+    if (!g_launcherQuitRequested)
+    {
+    nextFrame:
+        m_frameStart = GetTickCount();
+        if (IsIconic(m_10->GetWindow()))
+            g_unk0x006a6d27 = 0;
+        else if (!g_unk0x006a6d27)
+        {
+            if (wasActive != true)
+                goto inactive;
+            wasActive = false;
+            FUN_00513070(0);
+        }
+        if (static_cast<const volatile unsigned char &>(g_unk0x006a6d27) != 1)
+            goto inactive;
+
+        RECT window;
+        unsigned long start;
+        bool processed;
+        wasActive = true;
+        GetWindowRect(m_10->GetWindow(), &window);
+        SetCursorPos((window.left + window.right) / 2, (window.top + window.bottom) / 2);
+        start = GetTickCount();
+        processed = false;
+        if (gamePad)
+            gamePad->ProcessGamepadInput();
+        while (FUN_005f0ce0() > 0 || !processed)
+        {
+            processed = true;
+            if (FUN_005f0ce0() > 0)
+                FUN_005f1150(m_mouse, m_keyboard.m_keys);
+            if (messenger->UserLocked())
+            {
+                m_mouse.m_x = 0;
+                m_mouse.m_y = 0;
+                m_mouse.m_wheel = 0;
+                m_mouse.m_left = 0;
+                m_mouse.m_right = 0;
+                m_mouse.m_middle = 0;
+            }
+            SBInputKeyboardState &keyboard = m_keyboard;
+            translator->TranslateKeyboardInput(keyboard, 15);
+            SBUI &ui = m_68;
+            translator->TranslateMouseInput(ui.m_tooltip ? ui.m_tooltip->m_position : ui.m_176c, m_mouse.m_wheel);
+
+            RHPortraitWidgetEvent *event;
+            if (!m_mouse.m_left && ui.m_tooltip && ui.m_tooltip->m_events == 64 &&
+                ((m_18->m_0072 | m_18->m_0073) || (messenger->CanAdvanceSequence() && m_18->FUN_004e1890())))
+            {
+                event = 0;
+                ui.InputLoop(m_mouse, keyboard, true);
+            }
+            else
+                event = ui.InputLoop(m_mouse, keyboard, m_18->m_0072 | m_18->m_0073);
+            FUN_005107a0(event);
+
+            if (g_inputAlternate == true)
+            {
+                int direction = SBThreadedInput::GetDirection();
+                if (direction != 2)
+                    messenger->RHUnk005460c0(RHUnk00549120(2,
+                        ui.m_tooltip ? ui.m_tooltip->m_position : ui.m_176c, direction));
+            }
+            if (m_mouse.m_x || m_mouse.m_y)
+            {
+                messenger->RHUnk005460c0(RHUnk00549120(1,
+                    ui.m_tooltip ? ui.m_tooltip->m_position : ui.m_176c));
+                m_mouse.m_x = 0;
+                m_mouse.m_y = 0;
+                m_5c = 1;
+            }
+            else
+                m_5c = 0;
+            RHUnk006279d0 *mouse = ui.m_tooltip;
+            if (mouse && mouse->m_events != 0 && !event)
+            {
+                unsigned short events = mouse ? mouse->m_events : 0;
+                messenger->RHUnk005460c0(RHUnk00549120(3,
+                    ui.m_tooltip ? ui.m_tooltip->m_position : ui.m_176c, events));
+            }
+            m_mouse.m_wheel = 0;
+        }
+
+        if (m_5b)
+        {
+            m_5b = 0;
+            m_5e = 1;
+            m_1c->FUN_005a7b40(2);
+            FUN_00512310();
+        }
+        else if (m_54)
+            DisplayCampaignMap();
+
+        if (!soundActivated)
+        {
+            bool flag = m_18->m_4aa8;
+            RHCampaign *campaign = reinterpret_cast<RHCampaign *>(g_unk0x6c07fc);
+            m_1c->Activate(campaign->m_178->m_profile, flag);
+            m_18->FUN_004db880();
+            soundActivated = true;
+        }
+
+        switch (m_3550)
+        {
+        case 7:
+            if (FUN_005f6400(m_3554->FUN_0056e5d0()) == true)
+            {
+                RHMission *mission = reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->m_178;
+                if (m_3554->GetMissionID() != (unsigned long)mission->m_profile->m_00)
+                    return 7;
+                Serialize(m_3554->GetMissionID(), m_3554, false);
+                m_3550 = 0;
+                if (m_5a)
+                    RHScript::SendMessage(0, 1001);
+            }
+            else
+                m_3550 = 0;
+            break;
+        case 8:
+        {
+            RHCampaign *campaign = reinterpret_cast<RHCampaign *>(g_unk0x6c07fc);
+            RHSaveGame *save = m_3554;
+            Serialize(campaign->m_178->m_profile->m_00, save, true);
+            m_3550 = 0;
+            break;
+        }
+        case 5:
+            FUN_0050f2d0(false);
+            m_3550 = 0;
+            break;
+        case 2:
+        {
+            RHPlayerProfile *profile = reinterpret_cast<RHPlayerProfile *>(
+                RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
+            FUN_0050e800();
+            profile->SynchronizeWithCampaign();
+            m_18->m_45e0->PlayJingle(1);
+            if (reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->m_100 < 10)
+            {
+                unsigned long debriefing = m_18->m_debriefing;
+                RHMenuDebriefing::Display(debriefing, true, true);
+            }
+            m_1c->FUN_005a7b40(2);
+            if (!RHMenuDebriefing::IsLoadingRequested())
+                goto debriefSuccess;
+            {
+                const RHMenuLoadSaveResult &operation = RHMenuDebriefing::GetGameOperation();
+                int choice = operation.m_choice;
+                RHSaveGame *save = reinterpret_cast<RHSaveGame *>(operation.m_slot);
+                if (choice == 7)
+                {
+                    m_3550 = choice;
+                    m_3554 = save;
+                }
+            }
+            goto resumeDebriefing;
+        }
+        case 1:
+        case 3:
+        {
+            RHPlayerProfile *profile = reinterpret_cast<RHPlayerProfile *>(
+                RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
+            FUN_0050e800();
+            profile->SynchronizeWithCampaign();
+            m_18->m_45e0->PlayJingle(2);
+            if (reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->m_100 < 10)
+            {
+                unsigned long debriefing = m_18->m_debriefing;
+                RHMenuDebriefing::Display(debriefing, false, true);
+            }
+            m_1c->FUN_005a7b40(2);
+            if (!RHMenuDebriefing::IsLoadingRequested())
+                goto debriefFailure;
+            {
+                const RHMenuLoadSaveResult &operation = RHMenuDebriefing::GetGameOperation();
+                int choice = operation.m_choice;
+                RHSaveGame *save = reinterpret_cast<RHSaveGame *>(operation.m_slot);
+                if (choice == 7)
+                {
+                    m_3550 = choice;
+                    m_3554 = save;
+                }
+            }
+            goto resumeDebriefing;
+        }
+        case 6:
+        {
+            RHPlayerProfile *profile = reinterpret_cast<RHPlayerProfile *>(
+                RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
+            RHSaveGame *save = profile->FUN_0056f730(FUN_005e23d0(246), RHSaveGameManager::sSaveGameFileContinue);
+            unsigned long mission = reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->m_178->m_profile->m_00;
+            FUN_0050e800();
+            profile->SynchronizeWithCampaign();
+            Serialize(mission, save, true);
+            RHPlayerProfileManagerStorage::mInstance.Save();
+            if (g_unk0x006c0682)
+                g_unk0x006c06a4->FUN_005e05e0();
+            return 6;
+        }
+        case 4:
+            m_1c->FUN_005a7b40(2);
+            m_0c->SetMouseEnabled(true);
+            SBThreadedInput::SetCursor(17, true);
+            if (g_unk0x006c0682)
+                g_unk0x006c06a4->FUN_005e05e0();
+            return 4;
+        }
+        goto finishFrame;
+
+    resumeDebriefing:
+        FUN_0050e7b0();
+        m_1c->FUN_005a7b40(3);
+    finishFrame:
+        if (!messenger->DisplaySuppressed() && (!m_resultMenu || !m_resultMenu->m_c8) &&
+            m_3550 != 4 && m_3550 != 7)
+            m_3550 = m_18->FUN_004c6ef0();
+        FUN_00513e60();
+        FUN_0050f010();
+        Refresh(true, true);
+        if (m_5e == 1)
+        {
+            RHGameInputTranslator::mpInstance->ResetState();
+            memset(m_keyboard.m_keys, 0, sizeof(m_keyboard.m_keys) - 1);
+            m_5e = 0;
+            m_1c->FUN_005a7b40(3);
+        }
+        m_1c->FUN_005a9420();
+        if (g_unk0x6c0691 && !m_58)
+        {
+            m_58 = 1;
+            bool found;
+            {
+                std::string function("PostInitialize");
+                found = static_cast<unsigned char>(m_18->FUN_00639340(&function)) != 0;
+            }
+            if (found)
+                m_18->m_script.FUN_00404570();
+        }
+        if (g_unk0x006c0699 && messenger->CanCapture())
+            FUN_00513670(0);
+        if (g_unk0x006c0682 && messenger->CanCapture() &&
+            m_18->m_frameCount % g_unk0x006c0580.m_captureInterval == 0)
+        {
+            if (!g_unk0x006c0683)
+                g_unk0x006c06a4->FUN_005e0630();
+            else
+                g_unk0x006c06a4->FUN_005e08a0();
+        }
+        if (!messenger->DisplaySuppressed() && !m_18->m_00d1)
+        {
+            if (messenger->SlowFrame())
+                while (GetTickCount() - start < 400) {}
+            else
+                while (GetTickCount() - start < 40) {}
+        }
+        messenger->FUN_00547280();
+        ShowCursor(FALSE);
+        FUN_005e1380();
+        if (m_63 && m_18->FUN_004c7c90())
+        {
+            messenger->RHUnk005460c0(RHUnk5490f0(12));
+            m_63 = 0;
+        }
+        if (m_64 && m_18->FUN_004c7c90())
+        {
+            messenger->RHUnk005460c0(RHUnk5490f0(11));
+            m_64 = 0;
+        }
+        goto checkQuit;
+    inactive:
+        FUN_005e1400();
+    checkQuit:
+        if (!g_launcherQuitRequested)
+            goto nextFrame;
+    }
+    return 6;
+
+debriefSuccess:
+    if (g_unk0x006c0682)
+        g_unk0x006c06a4->FUN_005e05e0();
+    return m_3550;
+
+debriefFailure:
+    if (m_3550 == 3)
+    {
+        if (g_unk0x006c0682)
+            g_unk0x006c06a4->FUN_005e05e0();
+        return m_3550;
+    }
+    if (g_unk0x006c0682)
+        g_unk0x006c06a4->FUN_005e05e0();
+    return 6;
+}
+
+// FUNCTION: GAME 0x005104b0
+const SBGeoVector2D &SBThreadedInput::FUN_005104b0()
+{
+    return g_hotSpot;
 }
 
 // FUNCTION: GAME 0x005104c0
-void *FUN_005104c0()
+const SBGeoPoint2D &FUN_005104c0()
 {
-    return &g_inputPosition;
+    return g_inputPosition;
 }
 
 // FUNCTION: GAME 0x005104d0
-bool RHGameActionCalls::FUN_005104d0(SBGeoPoint2D point)
+bool SBUI::FUN_005104d0(SBGeoPoint2D point)
 {
     char *target = *(char **)((char *)this + 0x1758);
     if (target)
@@ -741,7 +1285,7 @@ bool RHGameActionCalls::FUN_005104d0(SBGeoPoint2D point)
 }
 
 // FUNCTION: GAME 0x00510550
-bool RHGameActionCalls::FUN_00510550(SBGeoVector2D point)
+bool SBUI::FUN_00510550(SBGeoVector2D point)
 {
     char *target = *(char **)((char *)this + 0x1758);
     if (target)
@@ -752,24 +1296,33 @@ bool RHGameActionCalls::FUN_00510550(SBGeoVector2D point)
     return false;
 }
 
-// Parked: The display timer and input critical-section helpers are only partially recovered.
-// STUB: GAME 0x005105d0
-void RHGame::FUN_005105d0(unsigned char first, char second)
+// FUNCTION: GAME 0x005105d0
+void RHGame::Refresh(bool mouseEnabled, bool flip)
 {
-    if (*((char *)this + 0x5a) != 0)
+    if (RHUnk00546050()->DisplaySuppressed())
         return;
-    FUN_0050ed40();
-    if (*(unsigned *)((char *)this + 0x3574) != 0)
-        --*(unsigned *)((char *)this + 0x3574);
-    if (*(char *)((char *)this + 0x18 + 0xd1) == 0 &&
-        *(unsigned *)((char *)this + 0x3550) != 1 &&
-        *(unsigned *)((char *)this + 0x3550) != 2 &&
-        *(unsigned *)((char *)this + 0x3550) != 3)
+    m_18->FUN_004c8380();
+    m_196c->UpdateBlinkings();
+    m_68.FUN_006189e0(0);
+    m_18->FUN_004c8140();
+    if (m_3574 > 0)
     {
-        ((RHGameActionCalls *)((char *)this + 0x0c))->FUN_005f4900(first & *(unsigned char *)0x006c12ac);
-        if (second)
-            (*(SBDrawManager **)((char *)this + 0x10))->FUN_005e5260();
-        ((RHGameActionCalls *)((char *)this + 0x0c))->FUN_005f4900(*(unsigned char *)0x006c12ac);
+        SBGeoBoundingBox2D box(0, m_06 - 160, m_04, m_06);
+        g_unk0x6c10e8->RenderText(m_3564, box, 2);
+        --m_3574;
+    }
+    DisplayInfo();
+    if (!m_18->m_00d1 && m_3550 != 2 && m_3550 != 1 && m_3550 != 3)
+    {
+        bool enabled = g_mouseEnabled;
+        SBThreadedInput::FUN_005f1a90();
+        EnterCriticalSection(g_screenCriticalSection);
+        m_0c->SetMouseEnabled(enabled & mouseEnabled);
+        SBThreadedInput::Refresh(false);
+        if (flip)
+            m_10->FUN_005e5260();
+        m_0c->SetMouseEnabled(enabled);
+        LeaveCriticalSection(g_screenCriticalSection);
     }
 }
 
@@ -787,71 +1340,68 @@ bool RHGame::FUN_00510750()
 
 // Parked: Event actions, message lifetimes, and per-widget updates are only partially recovered.
 // STUB: GAME 0x005107a0
-bool RHGame::FUN_005107a0(int *event)
+bool RHGame::FUN_005107a0(RHPortraitWidgetEvent *event)
 {
     if (!event)
         return false;
-    for (int *current = event; current; current = (int *)current[3])
+    for (RHPortraitWidgetEvent *current = event; current; current = current->next)
     {
-        if (current[0] == 2 && current[1] == (int)((char *)this + 0x23a4) && !*((char *)this + 0x59))
-            ((RHGameActionCalls *)this)->FUN_005140b0();
-        if (current[0] == 3 && current[1] == (int)((char *)this + 0x1c48))
-            ((RHGameActionCalls *)((char *)this + 0x0c))->FUN_005f4900(0);
+        if (current->type == 2 && current->widget == &m_23a4 && !m_59)
+            FUN_005140b0();
+        if (current->type == 3 && current->widget == &m_1c48)
+            m_0c->FUN_005f4900(0);
     }
     return true;
 }
 
 // FUNCTION: GAME 0x00510fc0
-void RHGameActionCalls::FUN_00510fc0(unsigned short value)
+void RHGame::FUN_00510fc0(unsigned short value)
 {
-    RHGame *game = (RHGame *)this;
     unsigned count = (unsigned char)g_pEngine->m_pcs.size();
     for (unsigned index = 0; index < count; ++index)
     {
         RHElementActorPC *actor = g_pEngine->m_pcs[(unsigned char)index];
-        RHEngine *engine = *(RHEngine **)((char *)game + 0x18);
+        RHEngine *engine = *(RHEngine **)((char *)this + 0x18);
         bool selected = engine->FUN_0049b590(actor);
         if (selected)
         {
-            RHGamePortraitCalls *portrait = ((RHGameSyncCalls *)game)->FUN_0050f140(actor);
+            RHGamePortraitCalls *portrait = ((RHGameSyncCalls *)this)->FUN_0050f140(actor);
             portrait->FUN_005d8f20(value);
         }
     }
 }
 
 // FUNCTION: GAME 0x005110e0
-void RHGameActionCalls::FUN_005110e0(unsigned value)
+void RHGame::FUN_005110e0(unsigned value)
 {
-    RHGame *game = (RHGame *)this;
     unsigned count = (unsigned char)g_pEngine->m_pcs.size();
     for (unsigned index = 0; index < count; ++index)
     {
         RHElementActorPC *actor = g_pEngine->m_pcs[(unsigned char)index];
-        RHEngine *engine = *(RHEngine **)((char *)game + 0x18);
+        RHEngine *engine = *(RHEngine **)((char *)this + 0x18);
         bool selected = engine->FUN_0049b590(actor);
         if (selected)
         {
-            RHGamePortraitCalls *portrait = ((RHGameSyncCalls *)game)->FUN_0050f140(actor);
-            portrait->FUN_005d8fa0(value, (*(RHEngineActionCalls **)((char *)game + 0x18))->FUN_004d2300(actor, value));
+            RHGamePortraitCalls *portrait = ((RHGameSyncCalls *)this)->FUN_0050f140(actor);
+            portrait->FUN_005d8fa0(value, (*(RHEngineActionCalls **)((char *)this + 0x18))->FUN_004d2300(actor, value));
         }
     }
 }
 
 // FUNCTION: GAME 0x00511210
-void RHGameActionCalls::FUN_00511210(unsigned value)
+void RHGame::FUN_00511210(unsigned value)
 {
-    RHGame *game = (RHGame *)this;
     unsigned count = (unsigned char)g_pEngine->m_pcs.size();
     for (unsigned index = 0; index < count; ++index)
     {
         RHElementActorPC *actor = g_pEngine->m_pcs[(unsigned char)index];
-        RHEngine *engine = *(RHEngine **)((char *)game + 0x18);
+        RHEngine *engine = *(RHEngine **)((char *)this + 0x18);
         bool selected = engine->FUN_0049b590(actor);
         if (!selected)
         {
-            RHGamePortraitCalls *portrait = ((RHGameSyncCalls *)game)->FUN_0050f140(actor);
+            RHGamePortraitCalls *portrait = ((RHGameSyncCalls *)this)->FUN_0050f140(actor);
             if (portrait)
-                portrait->FUN_005d8fa0(value, (*(RHEngineActionCalls **)((char *)game + 0x18))->FUN_004d2300(actor, value));
+                portrait->FUN_005d8fa0(value, (*(RHEngineActionCalls **)((char *)this + 0x18))->FUN_004d2300(actor, value));
         }
     }
 }
@@ -996,6 +1546,107 @@ void RHGame::GenerateDeadZoneForMouseInput()
     translator->AddToDeadZone(first, second);
 }
 
+// STUB: GAME 0x00511b90
+void RHGame::DisplayInfo()
+{
+    // GLOBAL: GAME 0x006c0b44
+    static int iMaxPendingSounds;
+    if (RHUnk00546050()->ShowInfo() == true)
+    {
+        unsigned long average = 0;
+        unsigned short seconds = GetCurrentPlayingTime() / 1000;
+        unsigned short minutes = seconds / 60;
+        seconds %= 60;
+        unsigned short width = m_10->FUN_005e56c0(0);
+        unsigned short height = m_10->FUN_005e5750(0);
+        m_10->PrintNice(width - 140, height - 32, "v%d.%d.%03d (%s)",
+            g_unk0x006c0580.m_00, g_unk0x006c0580.m_02, g_unk0x006c0580.m_04,
+            g_unk0x006c0580.m_versionText.c_str());
+        unsigned short timeX = width - 200;
+        m_10->PrintNice(timeX, 8,
+            // STRING: GAME 0x006b0534
+            "%02d:%02d", minutes, seconds);
+        for (unsigned short index = 0; index < 9; ++index)
+            m_frameTimes[index] = m_frameTimes[index + 1];
+        m_frameTimes[9] = GetTickCount() - m_frameStart;
+        for (int sample = 0; sample < 10; ++sample)
+            average += m_frameTimes[sample];
+        average /= 10;
+        m_10->PrintNice(timeX, 16,
+            // STRING: GAME 0x006b051c
+            "Time %03d -> FPS %02d", static_cast<int>(average), static_cast<int>(1000 / average));
+        if (g_unk0x006c0685)
+        {
+            SBGeoBoundingBox2D box;
+            unsigned short x = width - 160;
+            unsigned short y = height - 200;
+            m_10->PrintNice(x, y - 12,
+                // STRING: GAME 0x006b0510
+                "Music mode");
+            box.SetBounds(x, y, x + 129, y + 33);
+            m_10->FUN_005ecdc0(0, box, 0xffff, 0);
+            box.SetBounds(x + 1, y + 3, x + 1 + (unsigned short)(128.0 * (float)(m_1c->m_288 / 256.0)), y + 11);
+            m_10->FUN_005e61e0(0, &box, m_10->m_depth == 16 ? 0x97cc : 0x4bec, 0);
+            box.SetBounds(x + 1, y + 13, x + 1 + (unsigned short)(128.0 * (float)(m_1c->m_28c / 256.0)), y + 21);
+            m_10->FUN_005e61e0(0, &box, m_10->m_depth == 16 ? 0xfe40 : 0x7f20, 0);
+            box.SetBounds(x + 1, y + 23, x + 1 + (unsigned short)(128.0 * (float)(m_1c->m_290 / 256.0)), y + 31);
+            unsigned short color = m_10->m_depth == 16 ? 0xfa80 : 0x7540;
+            m_10->FUN_005e61e0(0, &box, color, 0);
+            x += 96;
+            y -= 12;
+            box.SetBounds(x - 12, y + 4, x, y + 8);
+            m_10->PrintNice(x, y,
+                // STRING: GAME 0x006b0508
+                "%d%%", m_1c->GetStreamRelativePosition());
+            if (m_1c->m_27b)
+                color = m_20->GetPackedColor(0x007fff);
+            else
+            {
+                switch (m_1c->m_280)
+                {
+                case 0: color = m_20->GetPackedColor(0x00ff7f); break;
+                case 1: color = m_20->GetPackedColor(0xff7f00); break;
+                case 2: color = m_20->GetPackedColor(0xff007f); break;
+                }
+                m_10->FUN_005e61e0(0, &box, 0x1f, 0);
+            }
+            m_10->FUN_005e61e0(0, &box, color, 0);
+
+            RHsampleCacheStats stats[4];
+            int pending;
+            m_1c->GetCacheStats(stats, pending);
+            box.SetMin(SBGeoPoint2D(x - 120, y + 100));
+            box.SetMax(SBGeoPoint2D(x + 60, y + 142));
+            color = m_20->GetPackedColor(0x7f7fa0);
+            m_10->FUN_005e61e0(0, &box, color, 0);
+            m_10->PrintNice(x - 120, y + 100,
+                // STRING: GAME 0x006b04ec
+                "H %06d M %06d S: %05d Kb FX", static_cast<int>(stats[0].m_values[0]), static_cast<int>(stats[0].m_values[1]), static_cast<int>(stats[0].m_values[2] >> 10));
+            m_10->PrintNice(x - 120, y + 110,
+                // STRING: GAME 0x006b04d0
+                "H %06d M %06d S: %05d Kb SR", static_cast<int>(stats[1].m_values[0]), static_cast<int>(stats[1].m_values[1]), static_cast<int>(stats[1].m_values[2] >> 10));
+            m_10->PrintNice(x - 120, y + 120,
+                // STRING: GAME 0x006b04b4
+                "H %06d M %06d S: %05d Kb SP", static_cast<int>(stats[2].m_values[0]), static_cast<int>(stats[2].m_values[1]), static_cast<int>(stats[2].m_values[2] >> 10));
+            m_10->PrintNice(x - 120, y + 130,
+                // STRING: GAME 0x006b0498
+                "H %06d M %06d S: %05d Kb GL", static_cast<int>(stats[3].m_values[0]), static_cast<int>(stats[3].m_values[1]), static_cast<int>(stats[3].m_values[2] >> 10));
+            if (pending > iMaxPendingSounds)
+                iMaxPendingSounds = pending;
+            box.SetMin(SBGeoPoint2D(x - 120, y + 60));
+            box.SetMax(SBGeoPoint2D(x + 60, y + 72));
+            color = m_20->GetPackedColor(0x208040);
+            m_10->FUN_005e61e0(0, &box, color, 0);
+            m_10->PrintNice(x - 120, y + 60,
+                // STRING: GAME 0x006b0484
+                "PS: %4d MAX: %4d", pending, iMaxPendingSounds);
+        }
+    }
+    else
+        iMaxPendingSounds = 0;
+    FUN_00419640();
+}
+
 // FUNCTION: GAME 0x00512c90
 void RHGame::FUN_00512c90(void *value)
 {
@@ -1100,10 +1751,9 @@ void RHGame::FUN_00513620(void *event)
 // FUNCTION: GAME 0x00513110
 void RHGame::FUN_00513110(void *event)
 {
-    RHGameActionCalls *calls = (RHGameActionCalls *)this;
-    calls->FUN_005110e0(*(unsigned short *)((char *)this + 0x355c));
+    FUN_005110e0(*(unsigned short *)((char *)this + 0x355c));
     unsigned value = *(unsigned *)((char *)event + 0x08);
-    calls->FUN_00510fc0((unsigned short)value);
+    FUN_00510fc0((unsigned short)value);
     unsigned stored = *(unsigned *)((char *)event + 0x08);
     *(unsigned short *)((char *)this + 0x355c) = (unsigned short)stored;
 }
@@ -1113,9 +1763,8 @@ void RHGame::FUN_005131d0(void *)
 {
     if (m_59)
     {
-        RHGameActionCalls *calls = (RHGameActionCalls *)this;
-        calls->FUN_00511210(*(unsigned short *)((char *)this + 0x355c));
-        calls->FUN_00510fc0(*(unsigned short *)((char *)this + 0x355c));
+        FUN_00511210(*(unsigned short *)((char *)this + 0x355c));
+        FUN_00510fc0(*(unsigned short *)((char *)this + 0x355c));
         FUN_005140b0();
     }
 }
@@ -1166,49 +1815,37 @@ void RHGame::FUN_00512be0(void *event)
 // FUNCTION: GAME 0x00512cb0
 void RHGame::FUN_00512cb0(void *)
 {
-    RHGameContinueCalls *profile = (RHGameContinueCalls *)
-        ((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0();
+    RHSaveGameManager *profile = reinterpret_cast<RHPlayerProfile *>(
+        RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
     if (!((RHEngine *)m_18)->FUN_004c7c90())
     {
         *(char *)((char *)this + 0x64) = 1;
         return;
     }
-    RHSaveGame *saveGame = (RHSaveGame *)((RHUnk0056fb70 *)profile)->FUN_0056fb70(&RHSaveGameManager::sSaveGameFileQuick);
+    RHSaveGame *saveGame = profile->FUN_0056fb70(RHSaveGameManager::sSaveGameFileQuick);
     if (!saveGame)
         saveGame = profile->FUN_0056f730(FUN_005e23d0(248), RHSaveGameManager::sSaveGameFileQuick);
     else
     {
-        RHSaveGame *backup = (RHSaveGame *)((RHUnk0056fb70 *)profile)->FUN_0056fb70(&RHSaveGameManager::sSaveGameFileExQuick);
+        RHSaveGame *backup = profile->FUN_0056fb70(RHSaveGameManager::sSaveGameFileExQuick);
         if (!backup)
             backup = profile->FUN_0056f730(FUN_005e23d0(249), RHSaveGameManager::sSaveGameFileExQuick);
         profile->FUN_0056f700(saveGame, backup, FUN_005e23d0(249));
     }
-    ((RHGameActionCalls *)m_18)->FUN_004da2f0();
+    m_18->FUN_004da2f0();
     RHGameMission *mission = ((RHGameCampaignView *)g_unk0x6c07fc)->m_178;
     Serialize(**(unsigned long **)mission, saveGame, true);
     ((RHPlayerProfileManager *)g_unk0x006c0e48)->Save();
-    ((RHGameActionCalls *)((char *)this + 0x68))->FUN_005104d0(*(SBGeoPoint2D *)FUN_005104c0());
+    m_68.FUN_005104d0(FUN_005104c0());
     (*(SBThreadedInput **)((char *)this + 0x0c))->CleanUpInputs();
 }
-
-class RHMenuYesNo
-{
-public:
-    static bool AskForConfirmation(RHMenuWindowScreen *screen, const std::wstring &text);
-};
-
-class RHUnk0063a1d0
-{
-public:
-    unsigned FUN_0063a1d0();
-};
 
 // Parked: the early-return string cleanup is merged with the final cleanup instead of retaining both copies.
 // STUB: GAME 0x00512eb0
 void RHGame::FUN_00512eb0(void *)
 {
-    RHGameContinueCalls *profile = (RHGameContinueCalls *)
-        ((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0();
+    RHSaveGameManager *profile = reinterpret_cast<RHPlayerProfile *>(
+        RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
     RHGameMission *mission = ((RHGameCampaignView *)g_unk0x6c07fc)->m_178;
     std::string name;
     if (((RHEngine *)m_18)->FUN_004c7c90() == false)
@@ -1220,7 +1857,7 @@ void RHGame::FUN_00512eb0(void *)
         name = RHSaveGameManager::sSaveGameFileExQuick;
     else
         name = RHSaveGameManager::sSaveGameFileQuick;
-    RHSaveGame *saveGame = (RHSaveGame *)((RHUnk0056fb70 *)profile)->FUN_0056fb70(&name);
+    RHSaveGame *saveGame = profile->FUN_0056fb70(name);
     if (saveGame)
     {
         if (((RHUnk0063a1d0 *)saveGame)->FUN_0063a1d0() != **(unsigned long **)mission)
@@ -1272,7 +1909,7 @@ void RHGame::FUN_00513390(void *event)
             if (portrait)
                 ((RHWidgetPortrait *)portrait)->FUN_005d9090(action);
         }
-        RHUnk00546050()->RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(8, 0, action));
+        RHUnk00546050()->RHUnk005460c0(RHUnk00549250(8, 0, action));
     }
     else
     {
@@ -1284,7 +1921,7 @@ void RHGame::FUN_00513390(void *event)
 }
 
 // FUNCTION: GAME 0x00513b00
-void RHGame::FUN_00513b00(int value)
+void RHGame::FUN_00513b00(void *event)
 {
     switch (((RHEngine *)m_18)->FUN_004ded90(0) & 0xff)
     {
@@ -1347,7 +1984,7 @@ void RHGame::FUN_005134c0(void *event)
     }
     else
     {
-        ((RHGameActionCalls *)this)->FUN_0050eff0();
+        FUN_0050eff0();
         ((RHGameSyncCalls *)this)->FUN_005146f0();
     }
 }
@@ -1453,7 +2090,7 @@ void RHGame::FUN_00513210(void *event)
                 keep = 0;
         }
         if (keep)
-            RHUnk00546050()->RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(8, 0, action));
+            RHUnk00546050()->RHUnk005460c0(RHUnk00549250(8, 0, action));
     }
     else
     {
@@ -1539,14 +2176,14 @@ void RHGame::FUN_00513ff0()
     {
         unsigned short action = FUN_00514470();
         *(unsigned short *)((char *)this + 0x355c) = action;
-        messenger->RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(5, 0, action));
+        messenger->RHUnk005460c0(RHUnk00549250(5, 0, action));
     }
     else
     {
         unsigned short action = *(unsigned short *)((char *)this + 0x355c) + 1;
         if (action == 3)
             action = 0;
-        messenger->RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(9, 0, action));
+        messenger->RHUnk005460c0(RHUnk00549250(9, 0, action));
     }
 }
 
@@ -1567,10 +2204,10 @@ void RHGame::FUN_00513da0(void *event)
 void RHGame::FUN_00513df0(void *)
 {
     (*(SBThreadedInput **)((char *)this + 0x0c))->SetMouseEnabled(true);
-    ((RHGameActionCalls *)((char *)this + 0x68))->FUN_005104d0(*(SBGeoPoint2D *)FUN_005104c0());
+    m_68.FUN_005104d0(FUN_005104c0());
     (*(SBThreadedInput **)((char *)this + 0x0c))->CleanUpInputs();
-    ((RHGameActionCalls *)((char *)this + 0x68))->FUN_00510550(
-        SBGeoVector2D(*(SBGeoVector2D *)(*(SBThreadedInput **)((char *)this + 0x0c))->FUN_005104b0()));
+    m_68.FUN_00510550(
+        SBGeoVector2D(m_0c->FUN_005104b0()));
     *(char *)((char *)this + 0x19cd) = 1;
     if (!*(volatile char *)((char *)this + 0x5a))
         *(char *)((char *)this + 0x3481) = 1;
@@ -1578,11 +2215,45 @@ void RHGame::FUN_00513df0(void *)
 
 #include "SBPictureTargaCore.h"
 
-class RHGameScreenshotCalls
+// STUB: GAME 0x004da390
+void RHEngine::FUN_004da390(SBPicture &picture)
 {
-public:
-    void FUN_004da390(SBPicture &picture);
-};
+    SBGeoPoint2D origin;
+    SBGeoBoundingBox2D tile;
+    SBGeoBoundingBox2D view;
+    volatile float width = *(float *)((char *)this + 0x4730);
+    unsigned long surface = m_draw->Unk005e4ed0(
+        (int)width, (int)*(float *)((char *)this + 0x4734), 0, false);
+    SBGeoPoint2D &camera = *(SBGeoPoint2D *)((char *)this + 0x4738);
+    camera = origin;
+    float zoom = m_475c;
+    m_475c = 1.0f;
+    for (float y = 0.0f; *(float *)((char *)this + 0x4734) > y;)
+    {
+        for (float x = 0.0f; *(float *)((char *)this + 0x4730) > x;)
+        {
+            camera.m_x = x;
+            camera.m_y = y;
+            FUN_004c0340(camera);
+            *(bool *)((char *)this + 0x48d0) = false;
+            FUN_004c8380();
+            ((RHMobileUnk00607da0 *)&tile)->FUN_00607da0((const RHMobileUnk00607da0 &)
+                SBGeoBoundingBox2D(SBGeoPoint2D(),
+                    ((SBGeoPoint2D *)((char *)this + 0x4728))->Unk005fc190(SBGeoVector2D(0.0f, -80.0f))));
+            ((RHMobileUnk00607da0 *)&view)->FUN_00607da0((const RHMobileUnk00607da0 &)
+                SBGeoBoundingBox2D(camera, camera.Unk005fc190(SBGeoVector2D(
+                    ((SBGeoPoint2D *)((char *)this + 0x4728))->Unk005fc190(SBGeoVector2D(0.0f, -80.0f))))));
+            m_draw->FUN_005e6440(0, &view, surface, &tile, 0);
+            x += *(float *)((char *)this + 0x4728);
+        }
+        y = *(float *)((char *)this + 0x472c) + SBGeoVector2D(0.0f, -80.0f).m_y + y;
+    }
+    camera = origin;
+    m_475c = zoom;
+    *(bool *)((char *)this + 0x48d0) = false;
+    picture.FUN_00611c80((SBPictureUnkDrawManager *)m_draw, surface);
+    m_draw->FUN_005e5160(surface);
+}
 
 extern "C" int sprintf(char *, const char *, ...);
 bool FUN_005f6400(const std::string &name);
@@ -1593,7 +2264,7 @@ void RHGame::FUN_00513670(void *)
     SBPictureTarga picture;
     char capture = *((char *)RHUnk00546050() + 0x16);
     if (capture)
-        ((RHGameScreenshotCalls *)m_18)->FUN_004da390(picture);
+        m_18->FUN_004da390(picture);
     else
     {
         picture.FUN_00611c80(*(SBPictureUnkDrawManager **)((char *)this + 0x10), 0);
@@ -1622,17 +2293,15 @@ void RHGame::FUN_00513a60(void *)
 {
     memset((char *)this + 0x1960, 0, 10);
     memset((char *)this + 0x1860, 0, 0x100);
-    RHGameActionCalls *calls = (RHGameActionCalls *)((char *)this + 0x68);
-    calls->FUN_00619cc0();
-    calls->FUN_005104d0(*(SBGeoPoint2D *)FUN_005104c0());
+    m_68.FUN_00619cc0();
+    m_68.FUN_005104d0(FUN_005104c0());
     ((SBThreadedInput *)*(void **)((char *)this + 0x0c))->CleanUpInputs();
 }
 
 // FUNCTION: GAME 0x00513090
 void RHGame::FUN_00513090(void *)
 {
-    RHGameActionCalls *calls = (RHGameActionCalls *)*(void **)((char *)this + 0x18);
-    calls->FUN_004da2f0();
+    m_18->FUN_004da2f0();
     ((RHSound *)*(void **)((char *)this + 0x1c))->FUN_005a7b40(2);
     m_5e = 1;
     FUN_00512310();
@@ -1641,12 +2310,11 @@ void RHGame::FUN_00513090(void *)
 // FUNCTION: GAME 0x005130c0
 void RHGame::FUN_005130c0(void *event)
 {
-    RHGameActionCalls *calls = (RHGameActionCalls *)this;
     m_59 = 1;
     g_unk0x006c12b6 = 1;
     void *actor = *(void **)((char *)event + 0x10);
     if (actor == 0)
-        calls->FUN_00510fc0(*(unsigned short *)((char *)this + 0x355c));
+        FUN_00510fc0(*(unsigned short *)((char *)this + 0x355c));
     else
     {
         RHGamePortraitCalls *portrait = ((RHGameSyncCalls *)this)->FUN_0050f140(actor);
@@ -1658,12 +2326,11 @@ void RHGame::FUN_005130c0(void *event)
 // FUNCTION: GAME 0x00513150
 void RHGame::FUN_00513150(void *event)
 {
-    RHGameActionCalls *calls = (RHGameActionCalls *)this;
     m_59 = 0;
     g_unk0x006c12b6 = 0;
     void *actor = *(void **)((char *)event + 0x10);
     if (!actor)
-        calls->FUN_005110e0(*(unsigned short *)((char *)this + 0x355c));
+        FUN_005110e0(*(unsigned short *)((char *)this + 0x355c));
     else
     {
         RHGamePortraitCalls *portrait = ((RHGameSyncCalls *)this)->FUN_0050f140(actor);
@@ -1737,8 +2404,11 @@ void RHGame::FUN_00514140()
         }
     }
     ((RHGameMenuText *)((char *)this + 0x23a4))->v21(any);
-    game->FUN_00513b00(0);
-    game->FUN_0048a970(RHUnk00549250(22, 0, *(unsigned short *)((char *)messenger + 0xa2)));
+    FUN_00513b00(0);
+    {
+        RHUnk00549250 message(22, 0, *(unsigned short *)((char *)messenger + 0xa2));
+        Process_MSG_SELECT_ACTION(&message);
+    }
     FUN_0050eca0(m_3558 && !m_355a);
     FUN_0050eb80(m_3559 && !m_355b);
     ((RHGameMenuText *)((char *)this + 0x1ab0))->v21(((RHGameEngineCalls *)m_18)->FUN_004c7cd0());
@@ -1751,7 +2421,7 @@ void RHGame::FUN_00514140()
         ((RHGameMenuText *)((char *)this + 0x22b0))->v21(!hasMission);
         if (hasMission)
         {
-            game->FUN_00514670();
+            FUN_00514670();
             game->FUN_005146f0();
         }
     }
@@ -1907,18 +2577,18 @@ void RHGame::FUN_005145b0()
 #include "RHPortraitQuickList.h"
 
 // FUNCTION: GAME 0x00514670
-void RHGameSyncCalls::FUN_00514670()
+void RHGame::FUN_00514670()
 {
     RHCampaign *campaign = (RHCampaign *)g_unk0x6c07fc;
-    if (*(char *)((char *)this + 0x57))
+    if (m_57)
     {
-        ((RHGame *)this)->FUN_0050eca0(((RHGameCampaignView *)campaign)->FUN_00456190(((RHGameCampaignView *)campaign)->m_17c));
+        FUN_0050eca0(((RHGameCampaignView *)campaign)->FUN_00456190(((RHGameCampaignView *)campaign)->m_17c));
         RHGameMission *mission = ((RHGameCampaignView *)campaign)->m_180;
         unsigned short count = campaign->GetNumberOfPeasantsToConvertToBlazons();
-        (*(RHGameBlazonWidget **)((char *)this + 0x29b0))->FUN_005cc900(count / *(unsigned short *)(*(char **)mission + 0x70));
+        m_29b0->FUN_005cc900(count / *(unsigned short *)(*(char **)mission + 0x70));
     }
     else if (((RHGameCampaignView *)campaign)->m_17c)
-        ((RHGame *)this)->FUN_0050eca0((*(RHPortraitQuickList **)((char *)this + 0x29ac))->FUN_005dcfd0(*campaign->FUN_004553f0()));
+        FUN_0050eca0((*(RHPortraitQuickList **)((char *)this + 0x29ac))->FUN_005dcfd0(*campaign->FUN_004553f0()));
 }
 
 // FUNCTION: GAME 0x005146f0
@@ -1932,24 +2602,17 @@ void RHGameSyncCalls::FUN_005146f0()
     }
 }
 
-#include "RHEngineMenuStateCalls.h"
 #include "RHScriptListCore.h"
 
-struct RHGameEngineActorsView
-{
-    undefined m_00[0x49f8];
-    RHUnk0046eb30 m_actors; // 0x49f8
-};
-
 // FUNCTION: GAME 0x00514970
-bool RHEngineMenuStateCalls::FUN_00514970()
+bool RHGame::FUN_00514970()
 {
     bool ok = true;
     RHCampaign *campaign = (RHCampaign *)g_unk0x6c07fc;
-    unsigned count = (*(RHGameEngineActorsView **)((char *)this + 0x18))->m_actors.count;
+    unsigned count = m_18->m_49f8.m_count;
     for (unsigned i = 0; i != count && ok == true; ++i)
     {
-        RHPCDescription *description = *(RHPCDescription **)((char *)(*(RHGameEngineActorsView **)((char *)this + 0x18))->m_actors.Get((unsigned short)i) + 0x5f8);
+        RHPCDescription *description = static_cast<RHElementActorPC *>(m_18->m_49f8.Get((unsigned short)i))->m_5f8;
         ok = campaign->FUN_00455a40(description);
     }
     return ok;
@@ -2450,6 +3113,28 @@ void RHUnk00514e10::Iterator::FUN_00515a90()
 #include "RHPortraitAnimated.h"
 #include "RHPortraitWidgetInput.h"
 
+RHPortraitWidgetEvent *RHGameWidgetLifetimeBase::MakeButtonRelease(const RHPortraitWidgetInput &input)
+{
+    int type = m_event.type;
+    if ((input.flags & 1) || (m_0a && input.shortcuts->FUN_0060e240(m_0a) == 2))
+        type = 2;
+    else if ((input.flags & 8) || (m_0a && input.shortcuts->FUN_0060e240(m_0a) == 3))
+        type = 3;
+    return MakeWidgetEvent(type);
+}
+
+int RHGameLifetime00516430::HitTestButton(const SBGeoPoint2D &point)
+{
+    SBGeoBoundingBox2D &box = WidgetBounds();
+    return box.FUN_006083b0(point) && m_renderer.FUN_0060d890(point.Unk005fc110(box.m_p0));
+}
+
+int RHGameLifetime00516c50::HitTestButton(const SBGeoPoint2D &point)
+{
+    SBGeoBoundingBox2D &box = WidgetBounds();
+    return box.FUN_006083b0(point) && m_renderer.FUN_0060d890(point.Unk005fc110(box.m_p0));
+}
+
 void RHGameLifetime00515b40::DrawWidget()
 {
     m_renderer.FUN_0060dae0(WidgetState());
@@ -2602,23 +3287,6 @@ int RHGameLifetime00515f00::WidgetState()
     return m_04 != 1 ? 255 : 0;
 }
 
-RHPortraitWidgetEvent *RHGameLifetime00515f00::HandleWidget(const RHPortraitWidgetInput &input)
-{
-    if (!m_04)
-        return 0;
-    if (ContainsWidgetPoint(input.point))
-    {
-        if (!(input.flags & 1))
-            return MakeWidgetEvent(0);
-    }
-    else if (!m_0a || input.shortcuts->FUN_0060e240(m_0a) != 2)
-    {
-        m_state = 0;
-        return 0;
-    }
-    return MakeWidgetEvent(m_event.type != 2 && m_event.type != 7 ? 2 : 7);
-}
-
 struct RHGameWidgetInput
 {
     undefined m_00[0x0a];
@@ -2663,7 +3331,7 @@ public:
 };
 
 // SYNTHETIC: GAME 0x00515b40
-// ??1RHGameLifetime00515b40@@QAE@XZ
+// ??1RHGameLifetime00515b40@@UAE@XZ
 
 // FUNCTION: GAME 0x00515ba0
 void RHUnk00515bf0::FUN_00515ba0()
@@ -2738,7 +3406,7 @@ int RHUnk00515c30::FUN_00515c90(const SBGeoPoint2D &point)
 }
 
 // SYNTHETIC: GAME 0x00515d30
-// ??1RHGameLifetime00515d30@@QAE@XZ
+// ??1RHGameLifetime00515d30@@UAE@XZ
 
 // FUNCTION: GAME 0x00515d90
 RHGameWidgetEvent *RHUnk00515c30::FUN_00515d90(const RHGameWidgetInput &input)
@@ -2823,7 +3491,7 @@ public:
 };
 
 // SYNTHETIC: GAME 0x00515f00
-// ??1RHGameLifetime00515f00@@QAE@XZ
+// ??1RHGameLifetime00515f00@@UAE@XZ
 
 // FUNCTION: GAME 0x00515f60
 void RHUnk00515f80::FUN_00515f60()
@@ -2907,7 +3575,7 @@ public:
 // ??0RHGameLifetime005161a0@@QAE@XZ
 
 // SYNTHETIC: GAME 0x005161a0
-// ??1RHGameLifetime005161a0@@QAE@XZ
+// ??1RHGameLifetime005161a0@@UAE@XZ
 
 // FUNCTION: GAME 0x00516200
 RHGameWidgetEvent *RHUnk00516200::FUN_00516200(const RHGameWidgetInput &input)
@@ -2990,7 +3658,7 @@ int RHUnk00516330::FUN_00516390(const SBGeoPoint2D &point)
 }
 
 // SYNTHETIC: GAME 0x00516430
-// ??1RHGameLifetime00516430@@QAE@XZ
+// ??1RHGameLifetime00516430@@UAE@XZ
 
 // FUNCTION: GAME 0x00516490
 RHGameWidgetEvent *RHUnk00516330::FUN_00516490(const RHGameWidgetInput &input)
@@ -3106,7 +3774,7 @@ int RHUnk005165f0::FUN_005166b0(const SBGeoPoint2D &point)
 }
 
 // SYNTHETIC: GAME 0x00516750
-// ??1RHGameLifetime00516750@@QAE@XZ
+// ??1RHGameLifetime00516750@@UAE@XZ
 
 // FUNCTION: GAME 0x005167b0
 RHGameWidgetEvent *RHUnk005165f0::FUN_005167b0(const RHGameWidgetInput &input)
@@ -3216,7 +3884,7 @@ public:
 };
 
 // SYNTHETIC: GAME 0x00516a60
-// ??1RHGameLifetime00516a60@@QAE@XZ
+// ??1RHGameLifetime00516a60@@UAE@XZ
 
 // FUNCTION: GAME 0x00516ac0
 void RHUnk00516b50::FUN_00516ac0()
@@ -3275,7 +3943,7 @@ public:
 };
 
 // SYNTHETIC: GAME 0x00516c50
-// ??1RHGameLifetime00516c50@@QAE@XZ
+// ??1RHGameLifetime00516c50@@UAE@XZ
 
 // FUNCTION: GAME 0x00516cb0
 void RHUnk00516cb0::FUN_00516cb0()
@@ -3426,8 +4094,8 @@ void RHUnk00516d20::FUN_00517000()
 {
     SBGeoBoundingBox2D &bounds = *(SBGeoBoundingBox2D *)((char *)this + 0xe8);
     if (bounds.Unk00608f30() &&
-        bounds.m_second.m_x - bounds.m_first.m_x > 0.0f &&
-        bounds.m_second.m_y - bounds.m_first.m_y > 0.0f)
+        bounds.Width() > 0.0f &&
+        bounds.Height() > 0.0f)
         ((RHMobileUnk00607da0 *)((char *)this + 0x30))->FUN_00607da0((const RHMobileUnk00607da0 &)
             bounds.FUN_006090d0(SBGeoVector2D((float)*(unsigned short *)((char *)this + 0xe4), 0.0f)));
     if (*(unsigned short *)((char *)this + 0xe4))
@@ -3525,7 +4193,7 @@ RHGameWidgetEvent *RHUnk00516d20::FUN_00517130(const RHGameWidgetInput &input)
 // FUNCTION: GAME 0x00517280
 void *RHGameLifetime00515b40::FUN_005dee10(unsigned flags)
 {
-    this->~RHGameLifetime00515b40();
+    this->RHGameLifetime00515b40::~RHGameLifetime00515b40();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3534,7 +4202,7 @@ void *RHGameLifetime00515b40::FUN_005dee10(unsigned flags)
 // FUNCTION: GAME 0x005172a0
 void *RHGameLifetime00515d30::FUN_005dee10(unsigned flags)
 {
-    this->~RHGameLifetime00515d30();
+    this->RHGameLifetime00515d30::~RHGameLifetime00515d30();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3543,7 +4211,7 @@ void *RHGameLifetime00515d30::FUN_005dee10(unsigned flags)
 // FUNCTION: GAME 0x005172c0
 void *RHGameLifetime00515f00::FUN_005dee10(unsigned flags)
 {
-    this->~RHGameLifetime00515f00();
+    this->RHGameLifetime00515f00::~RHGameLifetime00515f00();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3552,31 +4220,31 @@ void *RHGameLifetime00515f00::FUN_005dee10(unsigned flags)
 // FUNCTION: GAME 0x005172e0
 void *RHGameLifetime00517300::FUN_005172e0(unsigned flags)
 {
-    this->~RHGameLifetime00517300();
+    this->RHGameLifetime00517300::~RHGameLifetime00517300();
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 // SYNTHETIC: GAME 0x00517300
-// ??1RHGameLifetime00517300@@QAE@XZ
+// ??1RHGameLifetime00517300@@UAE@XZ
 
 // FUNCTION: GAME 0x00517360
 void *RHGameLifetime00515fd0::FUN_00517360(unsigned flags)
 {
-    this->~RHGameLifetime00515fd0();
+    this->RHGameLifetime00515fd0::~RHGameLifetime00515fd0();
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 // SYNTHETIC: GAME 0x00517380
-// ??1RHGameLifetime00515fd0@@QAE@XZ
+// ??1RHGameLifetime00515fd0@@UAE@XZ
 
 // FUNCTION: GAME 0x005173e0
 void *RHGameLifetime005161a0::FUN_005173e0(unsigned flags)
 {
-    this->~RHGameLifetime005161a0();
+    this->RHGameLifetime005161a0::~RHGameLifetime005161a0();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3585,7 +4253,7 @@ void *RHGameLifetime005161a0::FUN_005173e0(unsigned flags)
 // FUNCTION: GAME 0x00517400
 void *RHGameLifetime00516430::FUN_005dee10(unsigned flags)
 {
-    this->~RHGameLifetime00516430();
+    this->RHGameLifetime00516430::~RHGameLifetime00516430();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3594,7 +4262,7 @@ void *RHGameLifetime00516430::FUN_005dee10(unsigned flags)
 // FUNCTION: GAME 0x00517420
 void *RHGameLifetime00516750::FUN_00517420(unsigned flags)
 {
-    this->~RHGameLifetime00516750();
+    this->RHGameLifetime00516750::~RHGameLifetime00516750();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3603,7 +4271,7 @@ void *RHGameLifetime00516750::FUN_00517420(unsigned flags)
 // FUNCTION: GAME 0x00517440
 void *RHGameLifetime00516a60::FUN_00517440(unsigned flags)
 {
-    this->~RHGameLifetime00516a60();
+    this->RHGameLifetime00516a60::~RHGameLifetime00516a60();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3612,7 +4280,7 @@ void *RHGameLifetime00516a60::FUN_00517440(unsigned flags)
 // FUNCTION: GAME 0x00517460
 void *RHGameLifetime00516c50::FUN_00517460(unsigned flags)
 {
-    this->~RHGameLifetime00516c50();
+    this->RHGameLifetime00516c50::~RHGameLifetime00516c50();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3621,7 +4289,7 @@ void *RHGameLifetime00516c50::FUN_00517460(unsigned flags)
 // FUNCTION: GAME 0x00517480
 void *RHGameLifetime005174a0::FUN_00517480(unsigned flags)
 {
-    this->~RHGameLifetime005174a0();
+    this->RHGameLifetime005174a0::~RHGameLifetime005174a0();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3629,7 +4297,7 @@ void *RHGameLifetime005174a0::FUN_00517480(unsigned flags)
 #pragma inline_depth()
 
 // SYNTHETIC: GAME 0x005174a0
-// ??1RHGameLifetime005174a0@@QAE@XZ
+// ??1RHGameLifetime005174a0@@UAE@XZ
 
 class RHGameLifetime0050a460 : public RHGameLifetime005174a0
 {
@@ -3644,7 +4312,7 @@ public:
 };
 
 // SYNTHETIC: GAME 0x0050a460
-// ??1RHGameLifetime0050a460@@QAE@XZ
+// ??1RHGameLifetime0050a460@@UAE@XZ
 
 class RHGameLifetime0050a4f0Tree : public RHUnk00514e10
 {
@@ -3687,12 +4355,12 @@ class RHGameLifetime0050a4f0 : public RHGameLifetime00515b40, public RHGameLifet
 };
 
 // SYNTHETIC: GAME 0x0050a4f0
-// ??1RHGameLifetime0050a4f0@@QAE@XZ
+// ??1RHGameLifetime0050a4f0@@UAE@XZ
 
 // FUNCTION: GAME 0x00517500
 void *RHGameLifetimeDeleteCalls::FUN_00517500(unsigned flags)
 {
-    ((RHGameLifetime0050a460 *)this)->~RHGameLifetime0050a460();
+    ((RHGameLifetime0050a460 *)this)->RHGameLifetime0050a460::~RHGameLifetime0050a460();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3701,26 +4369,26 @@ void *RHGameLifetimeDeleteCalls::FUN_00517500(unsigned flags)
 // FUNCTION: GAME 0x00517520
 void *RHGameLifetimeDeleteCalls::FUN_00517520(unsigned flags)
 {
-    ((RHGameLifetime0050a4f0 *)this)->~RHGameLifetime0050a4f0();
+    ((RHGameLifetime0050a4f0 *)this)->RHGameLifetime0050a4f0::~RHGameLifetime0050a4f0();
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 // SYNTHETIC: GAME 0x0044fe90
-// ??1RHGameLifetime0044fe90@@QAE@XZ
+// ??1RHGameLifetime0044fe90@@UAE@XZ
 
 // FUNCTION: GAME 0x0044fef0
 void *RHGameLifetime00517590::FUN_005dee10(unsigned flags)
 {
-    this->~RHGameLifetime00517590();
+    this->RHGameLifetime00517590::~RHGameLifetime00517590();
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 // SYNTHETIC: GAME 0x0044ff10
-// ??1RHGameLifetime00517590@@QAE@XZ
+// ??1RHGameLifetime00517590@@UAE@XZ
 
 // SYNTHETIC: GAME 0x00517540
 // ??0RHGameLifetime00515b40@@QAE@XZ
@@ -3742,12 +4410,12 @@ RHGameLifetime00517630::RHGameLifetime00517630()
 }
 
 // SYNTHETIC: GAME 0x0050a5c0
-// ??1RHGameLifetime00517630@@QAE@XZ
+// ??1RHGameLifetime00517630@@UAE@XZ
 
 // FUNCTION: GAME 0x005176d0
 void *RHGameLifetimeDeleteCalls::FUN_005176d0(unsigned flags)
 {
-    ((RHGameLifetime00517630 *)this)->~RHGameLifetime00517630();
+    ((RHGameLifetime00517630 *)this)->RHGameLifetime00517630::~RHGameLifetime00517630();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -3762,7 +4430,7 @@ void EmitRHGameWidgetLifetimes(void *widget)
     ((RHGameLifetime00516430 *)widget)->RHGameLifetime00516430::FUN_005dee10(0);
     ((RHGameLifetime00516750 *)widget)->FUN_00517420(0);
     ((RHGameLifetime00516c50 *)widget)->FUN_00517460(0);
-    ((RHGameLifetime00516e20 *)widget)->~RHGameLifetime00516e20();
+    ((RHGameLifetime00516e20 *)widget)->RHGameLifetime00516e20::~RHGameLifetime00516e20();
     ((RHGameLifetimeDeleteCalls *)widget)->FUN_00517500(0);
     ((RHGameLifetimeDeleteCalls *)widget)->FUN_00517520(0);
     ((RHGameLifetimeDeleteCalls *)widget)->FUN_005176d0(0);
@@ -3951,12 +4619,12 @@ void RHUnk0051d790::FUN_0051dd40(const SBGeoPoint2D &position)
 
 inline float RHGameBoundsRight(const SBGeoBoundingBox2D &bounds)
 {
-    return bounds.m_second.m_x;
+    return bounds.m_p1.m_x;
 }
 
 inline float RHGameBoundsBottom(const SBGeoBoundingBox2D &bounds)
 {
-    return bounds.m_second.m_y;
+    return bounds.m_p1.m_y;
 }
 
 // FUNCTION: GAME 0x0051ddb0
@@ -3978,8 +4646,8 @@ void RHUnk0051d790::FUN_0051ddb0(const SBGeoBoundingBox2D &bounds)
 void EmitRHHumanStatusBounds(RHUnk0051d790 *status, const SBGeoBoundingBox2D &bounds)
 {
     status->FUN_0051d8a0();
-    status->FUN_0051dba0(status->m_250, bounds.m_first, 0);
-    status->FUN_0051dd40(bounds.m_first);
+    status->FUN_0051dba0(status->m_250, bounds.m_p0, 0);
+    status->FUN_0051dd40(bounds.m_p0);
     status->FUN_0051ddb0(bounds);
 }
 
@@ -4494,8 +5162,8 @@ void RHGame::Emit(SBFile &file)
     FUN_00514c50();
     (*(SBThreadedInput **)((char *)this + 0x0c))->FUN_005104b0();
     FUN_005104c0();
-    ((RHGameActionCalls *)((char *)this + 0x68))->FUN_00510550(SBGeoVector2D(*(SBGeoPoint2D *)FUN_005104c0()));
-    FUN_005105d0(0, 0);
+    m_68.FUN_00510550(SBGeoVector2D(FUN_005104c0()));
+    Refresh(false, false);
     FUN_00510750();
     FUN_005107a0(0);
     Serialize(file);

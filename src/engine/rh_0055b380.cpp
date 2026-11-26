@@ -9,35 +9,34 @@
 #include "SBResourceManager.h"
 #include "RHCampaignArrayOps.h"
 
-#include "RHUnk0055b830Values.h"
+#include "RHUnk0055b380.h"
 
-class RHUnk0055b830
+inline RHUnk0055b830::RHUnk0055b830(const RHUnk0055b830 &other)
 {
-public:
-    RHUnk0055b830Values m_values;
+    const unsigned long *last = other.m_values.end();
+    const unsigned long *first = other.m_values.begin();
+    m_values.clear();
+    m_values.Insert(m_values.begin(), first, last);
+    m_values.m_dirty = true;
+}
 
-    RHUnk0055b830(const RHUnk0055b830 &other)
+RHUnk0055b830::~RHUnk0055b830() { m_values.erase(m_values.begin(), m_values.end()); }
+
+inline RHUnk0055b830 &RHUnk0055b830::operator=(const RHUnk0055b830 &other)
+{
+    if (&other != this)
     {
-        const unsigned long *last = other.m_values.end();
-        const unsigned long *first = other.m_values.begin();
         m_values.clear();
-        m_values.Insert(m_values.begin(), first, last);
-        m_values.m_dirty = true;
+        ((SBResourceSurfaceArray *)this)->Assign(*(const SBResourceSurfaceArray *)&other, 0);
     }
-    ~RHUnk0055b830() { m_values.clear(); }
-    RHUnk0055b830 &operator=(const RHUnk0055b830 &other)
-    {
-        if (&other != this)
-        {
-            m_values.clear();
-            ((SBResourceSurfaceArray *)this)->Assign(*(const SBResourceSurfaceArray *)&other, 0);
-        }
-        return *this;
-    }
-};
+    return *this;
+}
 
 DECOMP_SIZE_ASSERT(RHUnk0055b830Values, 0x20)
 DECOMP_SIZE_ASSERT(RHUnk0055b830, 0x20)
+DECOMP_SIZE_ASSERT(RHUnk0055b380, 0x3c)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk0055b380, m_14) == 0x14)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk0055b380, m_value) == 0x1c)
 
 // FUNCTION: GAME 0x004ff590
 void RHUnk0055b830Values::Resize(unsigned count)
@@ -52,12 +51,6 @@ void RHUnk0055b830Values::Resize(unsigned count)
 
 // TEMPLATE: GAME 0x0051d120 FOLDED
 // ??1RHUnk0055b830@@QAE@XZ
-
-namespace std
-{
-    template<> void _Construct(RHUnk0055b830 *, const RHUnk0055b830 &);
-    template<> void vector<RHUnk0055b830>::insert(RHUnk0055b830 *, unsigned, const RHUnk0055b830 &);
-}
 
 // TEMPLATE: GAME 0x0055b830
 // ?_Construct@std@@YAXPAVRHUnk0055b830@@ABV2@@Z
@@ -131,6 +124,12 @@ void EmitPathPointerArrayInsert(std::vector<RHUnk0055b830> &values, RHUnk0055b83
     (values.*insert)(position, count, value);
 }
 
+void RHUnk0055b380::Append(const RHUnk0055b830 &value)
+{
+    EmitPathPointerArrayInsert(*this, end(), 1, value);
+    m_14 = true;
+}
+
 class RHUnk0055b320 : public std::vector<SBGeoPoint2D>
 {
 public:
@@ -146,47 +145,29 @@ RHUnk0055b320::RHUnk0055b320() : m_14(true)
 {
 }
 
-#include "RHUnk0055b380.h"
-
 // FUNCTION: GAME 0x0055b380
-RHUnk0055b380::RHUnk0055b380()
+RHUnk0055b380::RHUnk0055b380() : m_14(true)
 {
-    char first;
-    char second;
-    m_0 = first;
-    m_4 = 0;
-    m_8 = 0;
-    m_c = 0;
-    m_14 = true;
-    *(char volatile *)&m_1c = second;
-    m_20 = 0;
-    m_24 = 0;
-    m_28 = 0;
-    m_30 = 1;
 }
 
 // STUB: GAME 0x0055b3b0
 RHUnk0055b380::~RHUnk0055b380()
 {
-    operator delete((void *)m_20);
-    m_20 = 0;
-    m_24 = 0;
-    m_28 = 0;
-    FUN_0055b4d0();
+    clear();
 }
 
 // FUNCTION: GAME 0x0055b4d0
 void RHUnk0055b380::FUN_0055b4d0()
 {
-    unsigned char *last = (unsigned char *)m_8;
-    unsigned char *first = (unsigned char *)m_4;
+    RHUnk0055b830 *last = _Last;
+    RHUnk0055b830 *first = _First;
     while (first != last)
     {
-        ((SBResourceArrayLifecycle44 *)first)->FUN_0051d120();
-        first += 0x20;
+        first->~RHUnk0055b830();
+        ++first;
     }
-    operator delete((void *)m_4);
-    m_4 = 0;
-    m_8 = 0;
-    m_c = 0;
+    operator delete(_First);
+    _First = 0;
+    _Last = 0;
+    _End = 0;
 }

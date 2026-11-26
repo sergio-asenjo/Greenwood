@@ -13,4 +13,10 @@ public:
     int m_value;
 };
 
+class RHReceiverInterface
+{
+public:
+    virtual void v00(RHMessage &message) = 0;
+};
+
 #endif

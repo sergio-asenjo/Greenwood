@@ -24,10 +24,10 @@ unsigned long RHUnk00581c40::LoadFromResource()
     SBResourceManager *resources = (SBResourceManager *)g_unk0x006c1840;
     m_4->FUN_005b73f0(2);
     unsigned long first = ((RHFrameHolder *)m_c)->AddRowFromResource(
-        resources, 6, count, (SBArray<SBGeoVector2D> &)offsets);
+        resources, 6, count, offsets);
     m_4->FUN_005bb180(0, first, 9, 2, 0, &offsets);
     first = ((RHFrameHolder *)m_c)->AddRowFromResource(
-        resources, 0x45, count, (SBArray<SBGeoVector2D> &)offsets);
+        resources, 0x45, count, offsets);
     m_4->FUN_005bb180(1, first, 9, 2, 0, &offsets);
     m_10 = m_8->Unk005e4ed0(
         m_4->FUN_005bdd50(), m_4->FUN_005bdd70(), 0, false);
