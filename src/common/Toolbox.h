@@ -96,16 +96,9 @@ public:
     {
         m_allocator = *(const char *)&allocator;
         FUN_00401ee0(false);
-        unsigned int size = strlen(value);
-        if (FUN_00402280(size, true))
-        {
-            memcpy(m_chars, value, size);
-            m_size = size;
-            m_chars[size] = 0;
-        }
+        ((std::string *)this)->assign(value, strlen(value));
     }
     ~RHProfileText() { FUN_00401ee0(true); }
-    bool FUN_00402280(unsigned int, bool);
     void FUN_00401ee0(bool);
     char m_allocator; // +0x00
     char *m_chars; // +0x04
@@ -144,13 +137,12 @@ void FUN_005e1400();
 
 #include "ToolboxWideString.h"
 #include "ToolboxColor.h"
+#include "ToolboxDisplay.h"
 
 namespace Toolbox
 {
     MD5 *MD5_string(MD5 *, unsigned char *);
     unsigned long HexaAsciiToInteger(const char *);
-    void DisplayPicture(const char *, bool);
-    void PlaySlide(const std::string &, unsigned short);
     void Emit();
 }
 

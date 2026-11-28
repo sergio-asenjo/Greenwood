@@ -72,11 +72,17 @@ float g_unk0x0067a664 = 0.001f;
 // LIBRARY: GAME 0x004021c0
 // ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBDI@Z
 
+// TEMPLATE: GAME 0x00402280
+// ?_Grow@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAE_NI_N@Z
+
 // LIBRARY: GAME 0x00402660
 // ?max_size@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEIXZ
 
 // LIBRARY: GAME 0x00402670
 // ?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXI@Z
+
+// TEMPLATE: GAME 0x00402780
+// ?_Split@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXXZ
 
 // LIBRARY: GAME 0x00402850
 // ?_Destroy@std@@YAXPAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@@Z
@@ -314,7 +320,7 @@ bool FUN_005e17a0(unsigned char *keys)
 }
 
 // FUNCTION: GAME 0x005e18a0
-bool FUN_005e18a0()
+bool FUN_005e18a0(const std::string &)
 {
     SBInputUnk005fb730 *input = SBInputUnk005fb730::mpInput;
     RHMapResources *resources = g_unk0x006c1840;
