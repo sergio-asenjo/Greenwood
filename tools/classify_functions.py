@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Regenerate symbols/functions-classified.tsv from symbols/functions.txt + original/Game.exe.
 
-This is the reproducible regeneration path for the classification. It does not
-require Ghidra: names come from the committed map, and the byte-level rules read
-the original binary directly. tools/ghidra/ClassifyFunctions.py remains the
-Ghidra-side naming pass and must stay consistent with the policy here.
+The map and binary supply the initial classification. symbols/windows-inventory.json
+records verified Windows entry points, extents, ownership and unresolved spans.
+The Ghidra export and the offline generator apply the same corrections.
 
 Classes:
   LIBRARY  compiler/CRT/STL/third-party code, or statically-linked libraries.
-           Excluded from the game denominator (tools/report.sh).
+  COMPILER verified compiler-generated initialization and destruction wrappers.
   THUNK    genuine compiler/linker artifacts that are not first-party code.
+  INTERIOR instruction or block within another routine.
+  UNRESOLVED possible entry without a verified independent use.
   UNKNOWN  candidate first-party game code (counted; promoted to GAME over time).
   GAME     confirmed first-party game code.
 
@@ -26,14 +27,18 @@ Policy notes
 * `thunk_*` functions are NOT classified by name. A lone unconditional branch is
   a real emitted function whenever the compiler had a reason to emit it (VM
   handler registered in a dispatch table, called/address-taken forwarder, etc.).
-  Only genuinely unreferenced artifacts stay THUNK.
+  Receiver-adjustment thunks and unreferenced trampolines are excluded.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import sys
 from pathlib import Path
+
+from report_diff import parse_address
 
 ROOT = Path(__file__).resolve().parent.parent
 FUNCTIONS = ROOT / "symbols" / "functions.txt"
@@ -584,6 +589,46 @@ def classify(addr: int, size: int, name: str, image: bytes) -> str:
     return "UNKNOWN"
 
 
+def windows_inventory(rows, image):
+    policy = json.loads(
+        (ROOT / "symbols/windows-inventory.json").read_text(encoding="utf-8")
+    )
+    if hashlib.sha256(image).hexdigest() != policy["sha256"]:
+        raise ValueError("Windows inventory requires the original Game.exe")
+
+    inventory = {}
+    for raw, size, cls, name in rows:
+        address = parse_address(raw)
+        if address in inventory:
+            raise ValueError(f"duplicate original address: {address:#010x}")
+        inventory[address] = (size, cls, name)
+
+    entries = {
+        parse_address(raw): (int(size, 16), cls, name)
+        for raw, size, cls, name, _ in policy["entries"]
+    }
+    if len(entries) != len(policy["entries"]):
+        raise ValueError("duplicate entry in Windows inventory policy")
+    inventory.update(entries)
+
+    reclassified = set()
+    for group in policy["groups"]:
+        for raw in group["addresses"]:
+            address = parse_address(raw)
+            if address not in inventory:
+                raise ValueError(f"no inventory entry for {address:#010x}")
+            if address in reclassified:
+                raise ValueError(f"duplicate classification for {address:#010x}")
+            reclassified.add(address)
+            size, _, name = inventory[address]
+            inventory[address] = (size, group["class"], name)
+
+    return "".join(
+        f"{address:08x}\t{size:08x}\t{cls}\t{name}\n"
+        for address, (size, cls, name) in sorted(inventory.items())
+    )
+
+
 def main() -> int:
     if not BINARY.is_file():
         print(f"missing target: {BINARY}", file=sys.stderr)
@@ -594,24 +639,24 @@ def main() -> int:
     known = {addr for addr, _, _ in rows}
 
     out = []
-    counts: dict[str, int] = {}
     for addr, size, name in rows:
         cls = classify(addr, size, name, image)
-        counts[cls] = counts.get(cls, 0) + 1
         out.append((addr, size, cls, name))
 
     for addr, size, name in MAP_GAPS:
         if addr not in known:
-            counts["UNKNOWN"] = counts.get("UNKNOWN", 0) + 1
             out.append((addr, size, "UNKNOWN", name))
 
-    out.sort(key=lambda row: row[0])
-    lines = [f"{addr:08x}\t{size:08x}\t{cls}\t{name}" for addr, size, cls, name in out]
-    OUTPUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    table = windows_inventory(out, image)
+    counts: dict[str, int] = {}
+    for line in table.splitlines():
+        cls = line.split("\t")[2]
+        counts[cls] = counts.get(cls, 0) + 1
+    OUTPUT.write_text(table, encoding="utf-8")
 
     game = counts.get("UNKNOWN", 0) + counts.get("GAME", 0)
-    print(f"wrote {OUTPUT} ({len(out)} rows)")
-    for cls in ("UNKNOWN", "GAME", "LIBRARY", "THUNK"):
+    print(f"wrote {OUTPUT} ({sum(counts.values())} rows)")
+    for cls in sorted(counts):
         print(f"  {cls:8s} {counts.get(cls, 0)}")
     print(f"  game denominator (UNKNOWN+GAME): {game}")
     return 0

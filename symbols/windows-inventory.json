@@ -1,0 +1,316 @@
+{
+  "sha256": "b0963242470d96cdd8021e2cb81ccbc5e26b4fb2cb122febdec50ad30774f08e",
+  "entries": [
+    ["00401000", "0000000a", "COMPILER", "CRT static initializer", "006a6004"],
+    ["00402670", "00000108", "LIBRARY", "FUN_00402670", "005f7d18"],
+    ["004075c0", "00000ff0", "GAME", "VMCoreCustom::InitializeHandlerTable", "006777bc"],
+    ["004085b0", "0000000a", "COMPILER", "CRT static initializer", "006a6058"],
+    ["00423b10", "00000110", "LIBRARY", "FUN_00423b10", "0045828c"],
+    ["0045e510", "0000001a", "GAME", "RHConsole::CheatAssertFalse", "0045ae0c"],
+    ["0045e5d0", "00000048", "GAME", "RHConsole::CheatCompanyNrDisplay", "0045ae90"],
+    ["004621c0", "00000008", "GAME", "FUN_004621c0", "006776cc"],
+    ["00470450", "00000005", "GAME", "FUN_00470450", "006778e4"],
+    ["004964e0", "00000026", "GAME", "FUN_004964e0", "00677e7c"],
+    ["0049f6a0", "00000012", "GAME", "FUN_0049f6a0", "00677ec0"],
+    ["004a2f90", "000000af", "GAME", "FUN_004a2f90", "00678078"],
+    ["004a44d0", "00000502", "GAME", "RHElementActorSoldier::PostProcessPath", "0067808c"],
+    ["004a6050", "00000006", "GAME", "FUN_004a6050", "006781ec"],
+    ["004a7c60", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a61b8"],
+    ["004b09f0", "00000092", "GAME", "FUN_004b09f0", "0067865c"],
+    ["004b9a40", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a6234"],
+    ["004bb320", "00000067", "GAME", "FUN_004bb320", "006789c0"],
+    ["0051d3e0", "0000000a", "COMPILER", "CRT static initializer", "006a6334"],
+    ["0052a590", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a63bc"],
+    ["0053fa30", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a6458"],
+    ["0054c760", "00000020", "GAME", "FUN_0054c760", "00452e77"],
+    ["005545c0", "00000119", "GAME", "FUN_005545c0", "00554717"],
+    ["00584d30", "00000007", "GAME", "FUN_00584d30", "00679d00"],
+    ["005882e0", "00000007", "GAME", "FUN_005882e0", "00679db0"],
+    ["005aad70", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a66a4"],
+    ["005c1a50", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a6708"],
+    ["005ca660", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a6744"],
+    ["005cb370", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a6768"],
+    ["005cc9d0", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a67b0"],
+    ["005cca90", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a67bc"],
+    ["005db660", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a6834"],
+    ["005e3386", "00000119", "UNKNOWN", "FUN_005e3386", null],
+    ["005e33f6", "000000a9", "INTERIOR", "FUN_005e33f6", "005e33f4"],
+    ["005e349f", "0000004c", "UNKNOWN", "FUN_005e349f", null],
+    ["005e34eb", "000000fa", "UNKNOWN", "FUN_005e34eb", null],
+    ["005e35e5", "000000fc", "UNKNOWN", "FUN_005e35e5", null],
+    ["005e36e1", "0000004c", "UNKNOWN", "FUN_005e36e1", null],
+    ["005f8030", "0000019b", "GAME", "SBAssert", "005e5198"],
+    ["005f99c0", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a68d4"],
+    ["0060d370", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a6930"],
+    ["0060fe80", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a695c"],
+    ["00610550", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a6968"],
+    ["00611ae0", "00000019", "COMPILER", "static initialization guard and atexit jump", "006a6978"],
+    ["0063cda0", "000003fc", "GAME", "FUN_0063cda0", "004e355f"],
+    ["006416b2", "0000001c", "LIBRARY", "std::length_error::scalar deleting destructor", "0067bd10"],
+    ["00642ba3", "00000009", "LIBRARY", "_purecall", "00677444"],
+    ["0064fb70", "00000005", "INTERIOR", "_strchr match return", "0064fb9d"],
+    ["0064fb80", "000000bc", "LIBRARY", "_strchr", "0064fabb"]
+  ],
+  "groups": [
+    {
+      "class": "GAME",
+      "evidence": "The CSV reader pushes ThrowInfo 0067cc98 at 00401674. Its unwind member is 00634bb0; CatchableType 0067cc70 names the 16-byte CSVFileError and selects copy constructor 00401910. String-like instructions and reconstructed string names do not supersede these native exception callbacks.",
+      "addresses": ["00401910", "00634bb0"]
+    },
+    {
+      "class": "GAME",
+      "evidence": "Construction calls at 004c1d86 and 004c1e5e.",
+      "addresses": ["0046ffe0", "004a1bc0"]
+    },
+    {
+      "class": "GAME",
+      "evidence": "Native constructor callbacks pushed at 00506226/00506267 and 005c89d1 allocate and link 0x14-byte frame-pool and 0x38-byte titbit nodes respectively. Each contains its game-specific list construction.",
+      "addresses": ["005062b0", "005c8bc0"]
+    },
+    {
+      "class": "GAME",
+      "evidence": "The return at 00463250 is shared by std::allocator and actor methods, including independent actor vtable slots. Count the original address once.",
+      "addresses": ["00463250"]
+    },
+    {
+      "class": "GAME",
+      "evidence": "Native game containers use shared vector erase, destructor and size bodies (00450f1d, 004fd456, 004fae78). The typed LIBRARY FOLDED markers corroborate those uses. The menu-window deque advances its iterator at 0053bf91 and copies its vector element at 0053ce15. Count each address once, independent of the report marker.",
+      "addresses": ["004609a0", "0053e170", "0053e1e0", "00570330", "0059fbc0"]
+    },
+    {
+      "class": "GAME",
+      "evidence": "004ef93d inserts an obstacle pointer in the grid layer at +0x60. 004feb62 and 004febec assign the point and obstacle pointer ranges. The unsigned-long vector bindings share these game uses: 004e5820 has a LIBRARY marker and 004ff210 has a scored TEMPLATE marker. See docs/notes/mixed-fold-certificate-review5062_20261121.txt.",
+      "addresses": ["004e5820", "004ff210"]
+    },
+    {
+      "class": "GAME",
+      "evidence": "RHSaveGameManager::SortSaveGames pushes the RHSaveGame comparator 00570320 at 005701ff and calls 004e72a0 at 00570207. The 108-byte native partition also serves the erased-pointer sorts. The typed RHSaveGame instantiation and native body agree throughout (build/fresh188-c5-fold-proof.json); there is no accepted score binding.",
+      "addresses": ["004e72a0"]
+    },
+    {
+      "class": "GAME",
+      "evidence": "0059fb70 unlinks the front list node without reading its payload. At 00425f3d the AI reads the actor pointer from node+8 and uses its +49c interface before calling 0059fb70 at 00425f56. Collision processing calls the same entry on distance lists and on the corresponding point and line pointer lists (0056223d/00562251 and 005624ab/005624bf). Count this shared address once despite the unsigned-long report binding. The four pop_back calls to 00564360 operate on the distance lists only.",
+      "addresses": ["0059fb70"]
+    },
+    {
+      "class": "GAME",
+      "evidence": "00554717 passes 005545c0 to CreateThread. After the ExitThread import call at 005546ce, its emitted XOR EAX,EAX; RET 4 ends at 005546d9 exclusive. The serializer at 0063cda0 extends through RET 4 at 0063d199, including its catch and continuation; the next four bytes are alignment. Neither tail adds a function.",
+      "addresses": ["005545c0", "0063cda0"]
+    },
+    {
+      "class": "GAME",
+      "evidence": "Map-description call graph rooted at 0063cda0 and 0063ca50. Operations copy, sort and destroy the game's 0x48-byte entries and their 0x18-byte dialogue records. These are not the neighbouring CRT routines.",
+      "addresses": [
+        "0063d1a0", "0063d340", "0063d410", "0063d4d0", "0063d800", "0063d880", "0063d8b0",
+        "0063dc40", "0063dce0", "0063e140", "0063e1a0", "0063e360", "0063e500", "0063e780",
+        "0063e930", "0063e960", "0063eb60", "0063ecb0", "0063ee10", "0063f0a0", "0063f120",
+        "0063f2c0", "0063f300", "0063f370", "0063f500"
+      ]
+    },
+    {
+      "class": "INTERIOR",
+      "evidence": "Short jumps EB 27 / EB 2A continue _Copy using its incoming registers and EH frame; the Soldier slot points to 004a44d0; 0045e527 is CheatAssertFalse's RET 8 after INT3. The raster entries continue register-live loops: 005e33f6 falls through to the epilogue ending at 005e349f exclusive, and 005e36d1 jumps back to 005e3684. The assert jump and its fatal tail use SBAssert's frame.",
+      "addresses": ["004026f0", "00423b92", "0045e527", "004a44d7", "005e33f6", "005e3684", "005f80c1", "005f818b"]
+    },
+    {
+      "class": "INTERIOR",
+      "evidence": "The handler pointer at 006a413c targets 0063d138. This catch closes the file, erases the level and returns continuation 0063d155 to the EH dispatcher. Branches at 0063ce10, 0063ce59, 0063d169 and 0063d17b share the epilogue at 0063d187. Both mapped blocks belong to the full 0063cda0 serializer.",
+      "addresses": ["0063d138", "0063d187"]
+    },
+    {
+      "class": "INTERIOR",
+      "evidence": "The CRT _strchr at 0064fb80 jumps backwards at 0064fb9d to this five-byte LEA EAX,[EDX-1]; POP EBX; RET. Its contiguous entry body ends at 0064fc3c exclusive. Adding the five disjoint bytes to the length at entry incorrectly overlapped the RtlUnwind import at 0064fc40.",
+      "addresses": ["0064fb70"]
+    },
+    {
+      "class": "UNKNOWN",
+      "evidence": "These four packed-pixel spans and two color-table builders start with 55 50 53 51 52 56 57 89 e5, take their own stack arguments and end with the reverse seven pops and RET. The only other occurrences of that prologue in Windows .text are the adjacent blitters called at 00504daa, 00504f4c, 00505018 and 00504d5b in RHFrameHolder. The paired 555/565 masks (7c1f/03e0 versus f81f/07e0) and table packing distinguish the variants. No entry reference was found for these six; the four spans retain a malformed zero-width POP EBP; RET. Count the bounded bodies as game candidates without claiming they execute.",
+      "addresses": ["005e3270", "005e3386", "005e349f", "005e34eb", "005e35e5", "005e36e1"]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "006276be calls fdopen. The two _Copy prologues install the other addresses as local __CxxFrameHandler handlers.",
+      "addresses": ["00651040", "006511e0", "00652540"]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "Native VC6 string/container/exception operations on standard types only. Shared native addresses with evidenced first-party implementations are not in this list.",
+      "addresses": [
+        "00402280", "00402780", "0040bcc0", "004577c0", "004e4c70", "004e54a0", "004e54b0",
+        "004e5610", "004e5630", "004e5680", "004e56a0", "004e56c0", "004e6bd0", "004e6c50",
+        "004e6f70", "004e70e0", "00522780", "00533c70", "00533e00",
+        "00533e60", "00533ef0", "00534200", "0054cdd0", "0055b510", "0055b9c0", "00564360",
+        "0056d660", "0056db40", "0056dbc0", "005b1ba0", "005d0750", "005dff30",
+        "005f0340", "005f03d0", "005f7810", "00606070", "00619e30"
+      ]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "Each is the complete 217-byte VC6 vector::_Xran body. Only its EH handler operand and call displacements vary from 0059ff20: the same message 006afb90, std::out_of_range throw info 0068ade8, five call destinations and terminal throw at 00642537. None reads a container, element or game object.",
+      "addresses": [
+        "004e53c0", "004e59c0", "004e5aa0", "004e5b80", "004e5c60", "004e5d40", "004e5e20",
+        "004e5f00", "0053d210", "00570360", "0057c710", "00581220", "005dda30", "006113b0", "00619d50"
+      ]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "VC6 basic_string::_Tidy (narrow and wide), _Eos and compare. The RH-named folded members reproduce precisely those operations on the same string layout: reference-counted character storage, terminator/length update or substring comparison. There is no separate game behavior in the aliases; the CRT itself calls the narrow _Tidy.",
+      "addresses": ["00401ee0", "00402260", "004238c0", "00460900"]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "0045a010 is VC98 XSTRING's basic_string<char>::compare(const basic_string&): two standard strings, their lengths at +8 and buffers at +4, the empty string at 006773d0, REP CMPSB on the shorter range, then the length tie-break. Campaign, console and actor callers use the same whole-string comparison (00450f8e, 0045ce60, 004922e2); the reconstructed command-line class adds no behavior.",
+      "addresses": ["0045a010"]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "RHFrameHolder destruction calls 00507390 at 00503ea1; its range erase, single erase, subtree destruction and iterator all use nil 006c0b24 and release only the string key. The distinct scalar row map is erased at 00503f2a. The corresponding two calls in the Zeta RHFrameHolder destructor (002463f2/0024646d) distinguish map<string,unsigned short> from the row map.",
+      "addresses": ["00507390", "00508370", "005088a0", "00509910"]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "The VC6 tree with nil 006c0b2c holds 32-bit scalar keys and values at node+0c/+10. AddRowFromResource calls find/insert at 00505d1b/00505d59 to get a frame index. SBResourceManager initializes its +34 reference-count map at 005fcf26, inserts at 005fd770 and looks up at 00600f6f/0060101f using the same tree. The bodies listed implement only tree initialization, lookup, insertion, iteration or destruction.",
+      "addresses": [
+        "00503db0", "00506e70", "00506ea0", "00506fd0", "005079b0", "00507ae0", "00508000",
+        "005090e0", "005093e0", "005097a0", "00509860", "00601f30"
+      ]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "InitializeSpriteBank initializes its temporary tree at 0050407e and inserts dictionary indices at 00504391, 005043c1 and 005044a3. Its nil is 006c0b30; node+0c and node+0e are the two 16-bit fields, with color at +10. The Zeta caller likewise inserts into map<unsigned short,unsigned short>. The enclosing bank reader and its frame records are separate.",
+      "addresses": [
+        "00504590", "005074d0", "00507500", "00508950", "00508a80", "00508fa0", "00509030",
+        "005094a0", "005099c0", "00509a80"
+      ]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "Sound-source initialization at 005a8470 constructs the set with nil 006c1088. The stream reader inserts a 32-bit source ID at 005b4bfb; 005ad400 iterates the set at 005ad517 to form snd_%03d.wav. Only the VC6 set<unsigned long> operations are listed here, including the iterator using the same nil at 005b5720.",
+      "addresses": [
+        "005a85e0", "005aa090", "005aa200", "005aa720", "005aa7b0", "005b1540", "005b52f0",
+        "005b5420", "005b5720"
+      ]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "The separate tree with nil 006c10b4 holds a 32-bit ID and a VC6 string. The profile filename routine 005ad570 constructs pairs at 005ad607/005ad6ca/005ad78d, inserts each via 005af320, and advances the iterator at 005ad824. The corresponding Zeta exclamation cache uses map<unsigned long,string>. Only pair and tree operations are excluded.",
+      "addresses": [
+        "005ad8c0", "005af320", "005af350", "005af380", "005af4c0", "005b0870", "005b09a0",
+        "005b0ed0", "005b0f80", "005b1030", "005b1580", "005b1940"
+      ]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "SBFont's missing-character routine uses global 006c1900 at 0061ec35, inserts the font-name/character-set pair at 0061ec42, inserts the 16-bit character at 0061ece2 and issues the warning at 0061ed14. Nil 006c1914 belongs to the outer string map and 006c191c to its nested set; the Zeta ReportMissingChar calls corroborate both payloads. These are their tree, iterator and pair operations. The small iterator constructor 00620c90 is called only from 0061f550 and 0061fb40; the shared game helpers 0048f170 and 005c1270 remain counted.",
+      "addresses": [
+        "0061e740", "0061edd0", "0061eea0", "0061ef10", "0061efe0", "0061f120", "0061f2b0",
+        "0061f3e0", "0061f550", "0061fb40", "0061fcb0", "0061fce0", "0061fe10", "0061fe30",
+        "00620130", "00620440", "00620960", "00620ae0", "00620b70", "00620c20", "00620c70",
+        "00620c90", "00620ca0", "00620d60", "00620e30", "00620ef0", "00620fa0", "00621050",
+        "006211e0"
+      ]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "The VC6 list<string> constructor allocates a 0x18-byte sentinel and the destructor unlinks nodes, calls narrow string::_Tidy and frees them. WinMain constructs and destroys the same local; 0040bcc0 is its already-excluded clear member. 004e6690 and 004e70a0 implement the VC6 void-pointer sort and unguarded insertion, using only the supplied ranges and erased comparator.",
+      "addresses": ["0040bc00", "0040bc30", "004e6690", "004e70a0"]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "VC6 operations on std::wstring only. The vector fill at 00458b45 calls placement construction at 00459bc0. The concatenation at 005d0880 takes two strings and hidden result storage (005ceee6, 006216af); it only copies and appends, like the adjacent standard overload 005d0750. At 00606780 the input/output ranges advance by 0x10; 006068e0 destroys one such string (0060422d). At 00606960 the full-range vector erase updates only the end pointer after releasing the strings. The resource array's separate copy, dirty flag and enclosing destruction remain game operations.",
+      "addresses": ["00459bc0", "005d0880", "00606780", "006068e0", "00606960"]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "Unmodified algorithmic bodies of Abzug's MD5-CC: default constructor, init, transform, encode, decode, memcpy, memset and II. The Windows operations and layout are documented per function in docs/notes/MD5_upstream-audit_20261015.txt and docs/notes/MD5_remaining-gaps_20261015.txt. The game-modified update, finalize and hex_digest, comparisons, SBFile serialization and Toolbox wrapper stay counted.",
+      "addresses": ["0060e4c0", "0060e660", "0060e690", "0060f040", "0060f090", "0060f0e0", "0060f100", "0060f130"]
+    },
+    {
+      "class": "LIBRARY",
+      "evidence": "MSVCRT _fileno. The bzip2 stdin/stdout branch pushes O_BINARY (0x8000), calls 00651133 at 0062769e to load FILE._file at +0x10, and passes the result to _setmode at 006276a7. This is SET_BINARY_MODE in src/thirdparty/bzip2/bzlib.c.",
+      "addresses": ["00651133"]
+    },
+    {
+      "class": "THUNK",
+      "evidence": "Each native vtable destination contains only a constant and/or vtordisp subtraction from ECX followed by a jump to the real body.",
+      "addresses": [
+        "0040ead0", "0040eae0", "0040eaf0", "0040eb00", "0040eb10", "0040eb20", "0040eb70",
+        "0044ec20", "0044ec30", "0044ec40", "0044ec50", "0044ec60", "0044ec70", "0044ec80",
+        "0044ec90", "0044ecf0", "0044ed00", "0044ed10", "0044ed20", "0046ebc0", "004714d0",
+        "004714e0", "004714f0", "00471500", "00471510", "00471520", "00471530", "00471540",
+        "00471550", "00471560", "00471570", "004861d0", "0048f1d0", "0048f1e0", "0048f1f0",
+        "004a1b30", "004a5e60", "004a5e70", "004a5e80", "004a5e90", "004a5ea0", "004a5eb0",
+        "004a5ec0", "004a5ed0", "004a5ee0", "004a5ef0", "004a5f00", "004a5f10", "004a5f20",
+        "004a5f30", "004a5f40", "004a5f50", "004ba840", "004bc440", "0057ffc0"
+      ]
+    },
+    {
+      "class": "COMPILER",
+      "evidence": "Generated global initialization/destruction bodies referenced by the VC6 startup and atexit paths; not independently authored methods.",
+      "addresses": [
+        "0040ee10", "0040eeb0", "0040ef00", "0040ef50", "0040efa0", "0040eff0", "0040f040",
+        "004b2e50", "004b2e80", "004b9b00", "004b9b30", "004e7450", "004e7480", "005016f0",
+        "00501820", "0051d740", "0051d770", "00551ef0", "00551f40", "00551f90", "00551fe0",
+        "00552030", "00552080", "005520d0", "00552120", "00552150", "0055d4f0", "0056ef30",
+        "0056f020", "0056f090", "0056f180", "0056f1f0", "0056f2e0", "0056f350", "0056f440",
+        "0056f4b0", "0056f5a0", "00570650", "005706a0", "005706f0", "00570740", "00570790",
+        "005707e0", "005a5eb0", "005a5ef0", "005aaec0", "005aafb0", "005e1c10", "005f0550",
+        "005f05a0", "005f05f0", "005f0640", "005f0690", "005f06e0", "005f0730", "005f4d60",
+        "005f4d90", "005f4e30", "005f4e60", "005f4f00", "005f4f30", "005f7d80", "0061e6f0",
+        "0061e720", "00634830", "00634870", "006398f0", "00639920", "00639940", "0063c6a0", "0063c6d0"
+      ]
+    },
+    {
+      "class": "COMPILER",
+      "evidence": "00549390 is in the CRT startup table. Its call to 005493a0 constructs the fixed vector at 006c0c58 with 14.0f and 24.0f, then 00549390 jumps to the atexit registration. The ordinary vector constructor at 005fc3c0 remains counted.",
+      "addresses": ["005493a0"]
+    },
+    {
+      "class": "COMPILER",
+      "evidence": "Every complete 30-byte entry saves this in ESI, calls its separately counted destructor, tests the caller's low deletion flag, conditionally calls operator delete at 0064158f with this, returns this and executes RET 4. The folded names at 0044e990 and 0051c850 are all views of that same deleting operation.",
+      "addresses": [
+        "004014b0", "0040fd20", "0044e990", "0044fef0", "00450770", "00459dd0", "004b0860",
+        "004b40f0", "004e51e0", "004e6a90", "00509c10", "0050e660", "0050e790", "0050ef90",
+        "00517280", "005172a0", "005172c0", "005172e0", "00517360", "005173e0", "00517400",
+        "00517420", "00517440", "00517460", "00517480", "00517500", "00517520", "005176d0",
+        "0051bc70", "0051c850", "0051e200", "0051f190", "0051f500", "005214d0", "00521520",
+        "00522380", "005224a0", "005229c0", "00524cf0", "00525860", "005258e0", "00528c70",
+        "00529050", "0052a810", "0052bdf0", "0052bec0", "0052bee0", "0052bf60", "0052c3a0",
+        "0052d600", "0052e300", "005304f0", "00532cd0", "00532cf0", "00532d10", "00534580",
+        "00536c30", "00537770", "00538710", "00539710", "0053e8b0", "0053fca0", "00540830",
+        "00541780", "00543f80", "00544cd0", "00545590", "00545ed0", "00549050", "005490d0",
+        "00549180", "00549280", "00549510", "00581c20", "00584d40", "00586090", "00586680",
+        "005882f0", "0058a130", "005a0ed0", "005c9250", "005ca310", "005cade0", "005cb4a0",
+        "005cbbb0", "005cc610", "005cce20", "005d09b0", "005d09d0", "005d09f0", "005d1b40",
+        "005d1ce0", "005d24f0", "005d26f0", "005d3390", "005d33b0", "005d39d0", "005d3dc0",
+        "005d4410", "005d4ab0", "005d55f0", "005d61e0", "005db480", "005db500", "005db520",
+        "005db540", "005db560", "005db580", "005db600", "005db690", "005dee10", "005dee30",
+        "005deff0", "005df010", "0060dc00", "0060e210", "0060f880", "00611540", "00611be0",
+        "006150f0", "006166c0", "006186d0", "0061c590", "0061e7e0", "00624aa0", "00627ae0"
+      ]
+    },
+    {
+      "class": "COMPILER",
+      "evidence": "00401c21 calls 00402d60 with flags zero while walking vector<string> elements at a 0x10 stride. The wrapper destroys one vector and tests bit 0 before deleting the vector itself. At 0040eab0 the trivial destructor is inlined away: only the flags test, conditional delete(this) and return this remain. The malignity-node call with flags zero is an element-destruction use of the same wrapper, not a distinct game operation.",
+      "addresses": ["00402d60", "0040eab0"]
+    },
+    {
+      "class": "COMPILER",
+      "evidence": "Windows deleting-destructor entries perform cleanup and conditionally release storage according to the deletion flags. Only the generated wrappers are excluded.",
+      "addresses": [
+        "0040eb40", "0044ecb0", "0044ee50", "0045a420", "00462220", "00463170", "00463270",
+        "00470200", "00471870", "004867a0", "0048fa10", "004a1dc0", "004a6650", "004a7130",
+        "004a7d40", "004a81d0", "004aac80", "004ab2d0", "004b1f90", "004b9180", "004b9e00",
+        "004bad60", "004bf6a0", "004e76d0", "004fdc50", "004fdc70", "00503d90", "0050a440",
+        "0050e770", "005189f0", "0051c920", "0051e630", "0051fc40", "0051fc90", "00521570",
+        "005217a0", "00522560", "005276b0", "00535f40", "00543a90", "0054e5c0", "00551af0",
+        "00564560", "0056d870", "00570820", "0057caf0", "0057d3c0", "0057d410", "0057d460",
+        "0057d590", "0057dcc0", "0057e560", "0057eda0", "0057ee60", "0057eef0", "0057f270",
+        "0057f770", "00582280", "0059f370", "0059f580", "005b5a90", "005bef20", "005cb240",
+        "005cbe30", "005cc0f0", "005f0870", "005fcff0", "00614e40", "00616c70", "0061a070",
+        "0061b020", "0061b040", "0061dc00", "0061e540", "00621360", "006252e0", "0063a920",
+        "0063af70", "0063c7f0", "0063e180"
+      ]
+    }
+  ]
+}
