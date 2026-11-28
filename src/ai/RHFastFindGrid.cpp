@@ -694,6 +694,10 @@ DECOMP_STATIC_ASSERT(offsetof(RHFastFindUniqueList, count) == 0x08)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindUniqueList, m_current) == 0x0c)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindUniqueList, m_changed) == 0x10)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindUniqueNode, value) == 0x08)
+DECOMP_SIZE_ASSERT(SBListUnique<RHUnk0051f0f0 *>, 0x24)
+DECOMP_STATIC_ASSERT(offsetof(SBListUnique<RHUnk0051f0f0 *>, m_current) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(SBListUnique<RHUnk0051f0f0 *>, m_20) == 0x20)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk0051f0f0, m_00) == 0x04)
 
 #include "SBUIInputFieldBoxCalls.h"
 
@@ -702,12 +706,6 @@ DECOMP_STATIC_ASSERT(offsetof(RHFastFindUniqueNode, value) == 0x08)
 class RHEngine;
 extern RHEngine *g_pEngine;
 
-
-class RHMalignityArrayCalls
-{
-public:
-    void FUN_004e60a0(void *, unsigned, const unsigned &);
-};
 
 class RHScriptBatchCalls
 {
@@ -991,8 +989,9 @@ int RHScriptBatchCalls::Unk004ec910(void *location, float radius, float strength
     ((char *)&value)[0x38] = (unsigned char)(bits >> 3) & 1;
     void (std::vector<RHUnk00520ae0>::*insert)(RHUnk00520ae0 *, unsigned, const RHUnk00520ae0 &) = &std::vector<RHUnk00520ae0>::insert;
     (grid->m_repulsivePoints.*insert)(grid->m_repulsivePoints.end(), 1, value);
-    unsigned layer = point->m_layer;
-    ((RHMalignityArrayCalls *)&grid->m_repulsiveLayers)->FUN_004e60a0(grid->m_repulsiveLayers.end(), 1, layer);
+    unsigned short layer = point->m_layer;
+    void (std::vector<unsigned short>::*insertLayer)(unsigned short *, unsigned, const unsigned short &) = &std::vector<unsigned short>::insert;
+    (grid->m_repulsiveLayers.*insertLayer)(grid->m_repulsiveLayers.end(), 1, layer);
     return *(unsigned long *)((char *)&value + 0x3c);
 }
 
@@ -2308,8 +2307,150 @@ bool RHFastFindGrid::FUN_004eff80(const RHUnk00613e90 &first, const RHUnk00613e9
     return visible;
 }
 
+enum RHClearanceCorner { ClearanceTopLeft, ClearanceTopRight, ClearanceBottomLeft, ClearanceBottomRight };
+
+static __forceinline SBGeoPoint2D &SetClearanceCorner(SBGeoPoint2D &point, const SBGeoPoint2D &center,
+    const SBGeoVector2D &halfSize, RHClearanceCorner corner)
+{
+    point = center;
+    if (corner == ClearanceTopLeft || corner == ClearanceBottomLeft)
+        point.m_x -= halfSize.m_x;
+    else
+        point.m_x += halfSize.m_x;
+    if (corner == ClearanceTopLeft || corner == ClearanceTopRight)
+        point.m_y -= halfSize.m_y;
+    else
+        point.m_y += halfSize.m_y;
+    return point;
+}
+
+static __forceinline void SetDiagonalPathSides(SBGeoPoint2D &point, const SBGeoPoint2D &first, const SBGeoPoint2D &last,
+    const SBGeoVector2D &halfSize, SBGeoSegment2D &sideA, SBGeoSegment2D &sideB, SBGeoBoundingBox2D &bounds, bool increasingY)
+{
+    RHClearanceCorner bottom = increasingY ? ClearanceBottomLeft : ClearanceBottomRight;
+    RHClearanceCorner top = increasingY ? ClearanceTopRight : ClearanceTopLeft;
+    sideB.Second() = SetClearanceCorner(point, first, halfSize, bottom);
+    bounds.Unk00607dc0(SetClearanceCorner(point, first, halfSize, increasingY ? ClearanceTopLeft : ClearanceBottomLeft));
+    sideA.First() = SetClearanceCorner(point, first, halfSize, top);
+    sideA.Second() = SetClearanceCorner(point, last, halfSize, top);
+    bounds.Unk00607dc0(SetClearanceCorner(point, last, halfSize, increasingY ? ClearanceBottomRight : ClearanceTopRight));
+    sideB.First() = SetClearanceCorner(point, last, halfSize, bottom);
+}
+
+static __forceinline void SetHorizontalPathSides(SBGeoPoint2D &point, const SBGeoPoint2D &first, const SBGeoPoint2D &last,
+    const SBGeoVector2D &halfSize, SBGeoSegment2D &sideA, SBGeoSegment2D &sideB, SBGeoBoundingBox2D &bounds)
+{
+    point = first;
+    point.m_x -= halfSize.m_x + 1.0f;
+    point.m_y += halfSize.m_y;
+    sideB.Second() = point;
+    point = first;
+    point.m_x -= halfSize.m_x + 1.0f;
+    point.m_y -= halfSize.m_y;
+    sideA.First() = point;
+    bounds.Unk00607dc0(point);
+    point = last;
+    point.m_x += halfSize.m_x - 1.0f;
+    point.m_y -= halfSize.m_y;
+    sideA.Second() = point;
+    point = last;
+    point.m_x += halfSize.m_x - 1.0f;
+    point.m_y += halfSize.m_y;
+    sideB.First() = point;
+    bounds.Unk00607dc0(point);
+}
+
+// STUB: GAME 0x004f6c20
+bool RHFastFindGrid::IsReachableThick(const SBGeoPoint2D &origin, const SBGeoPoint2D &destination,
+    unsigned short layer, const SBGeoVector2D &extent)
+{
+    if (origin == destination)
+        return true;
+
+    SBGeoPoint2D point;
+    SBGeoVector2D direction, alongA, alongB, acrossEnd, acrossStart;
+    SBGeoSegment2D center(SBGeoPoint2D(0, 0), SBGeoPoint2D(0, 0));
+    SBGeoSegment2D sideA(SBGeoPoint2D(0, 0), SBGeoPoint2D(0, 0));
+    SBGeoSegment2D sideB(SBGeoPoint2D(0, 0), SBGeoPoint2D(0, 0));
+    SBGeoBoundingBox2D bounds;
+    SBGeoVector2D halfSize;
+    SBListUnique<RHUnk0051f0f0 *> lines;
+
+    direction = destination.Unk005fc110(origin);
+    center.SetEnds(origin, destination);
+    halfSize.Set(extent.m_x - 1.0f, extent.m_y - 1.0f);
+    if (direction.m_x == 0.0f)
+    {
+        if (direction.m_y > 0.0f)
+        {
+            bounds.Unk00607dc0(SetClearanceCorner(point, origin, halfSize, ClearanceTopLeft));
+            sideB.Second() = point;
+            sideA.First() = SetClearanceCorner(point, origin, halfSize, ClearanceTopRight);
+            bounds.Unk00607dc0(SetClearanceCorner(point, destination, halfSize, ClearanceBottomRight));
+            sideA.Second() = point;
+            sideB.First() = SetClearanceCorner(point, destination, halfSize, ClearanceBottomLeft);
+        }
+        else if (direction.m_y == 0.0f)
+            return true;
+        else
+        {
+            sideA.First() = SetClearanceCorner(point, origin, halfSize, ClearanceBottomLeft);
+            bounds.Unk00607dc0(SetClearanceCorner(point, origin, halfSize, ClearanceBottomRight));
+            sideB.Second() = point;
+            sideB.First() = SetClearanceCorner(point, destination, halfSize, ClearanceTopRight);
+            sideA.Second() = SetClearanceCorner(point, destination, halfSize, ClearanceTopLeft);
+            bounds.Unk00607dc0(point);
+        }
+    }
+    else if (direction.m_x < 0.0f)
+    {
+        if (direction.m_y < 0.0f)
+            SetDiagonalPathSides(point, destination, origin, halfSize, sideA, sideB, bounds, true);
+        if (direction.m_y > 0.0f)
+            SetDiagonalPathSides(point, destination, origin, halfSize, sideA, sideB, bounds, false);
+        if (direction.m_y == 0.0f)
+            SetHorizontalPathSides(point, destination, origin, halfSize, sideA, sideB, bounds);
+    }
+    else
+    {
+        if (direction.m_y > 0.0f)
+            SetDiagonalPathSides(point, origin, destination, halfSize, sideA, sideB, bounds, true);
+        if (direction.m_y < 0.0f)
+            SetDiagonalPathSides(point, origin, destination, halfSize, sideA, sideB, bounds, false);
+        if (direction.m_y == 0.0f)
+            SetHorizontalPathSides(point, origin, destination, halfSize, sideA, sideB, bounds);
+    }
+
+    FUN_004ed070(reinterpret_cast<RHFastFindUniqueList &>(lines), layer, bounds, 2);
+    unsigned short count = (unsigned short)lines.size();
+    if (!count)
+        return true;
+    alongA = reinterpret_cast<const RHUnk0042fde0 &>(sideA).FUN_0042fde0();
+    alongB = reinterpret_cast<const RHUnk0042fde0 &>(sideB).FUN_0042fde0();
+    acrossEnd = sideB.First().Unk005fc110(sideA.Second());
+    acrossStart = sideA.First().Unk005fc110(sideB.Second());
+    for (unsigned short i = 0; i < count; ++i)
+    {
+        lines.GoTo(i);
+        RHUnk0051f0f0 *line = *lines.m_current;
+        if (line->IsIntersecting(sideA) || line->IsIntersecting(sideB))
+            return false;
+    }
+    for (unsigned short j = 0; j < count; ++j)
+    {
+        lines.GoTo(j);
+        point = (*lines.m_current)->First();
+        if (alongA.FUN_005fc680(point.Unk005fc110(sideA.First()), 1.0f) > 0.0f &&
+            alongB.FUN_005fc680(point.Unk005fc110(sideB.First()), 1.0f) > 0.0f &&
+            acrossEnd.FUN_005fc680(point.Unk005fc110(sideA.Second()), 1.0f) > 0.0f &&
+            acrossStart.FUN_005fc680(point.Unk005fc110(sideB.Second()), 1.0f) > 0.0f)
+            return false;
+    }
+    return true;
+}
+
 // STUB: GAME 0x004f7ec0
-bool RHFastFindGrid::FUN_004f7ec0(const SBGeoPoint2D &origin, SBGeoPoint2D &destination,
+bool RHFastFindGrid::FUN_004f7ec0(const SBGeoPoint2D &origin, const SBGeoPoint2D &destination,
     unsigned short layer, const SBGeoVector2D &extent)
 {
     if (origin == destination)

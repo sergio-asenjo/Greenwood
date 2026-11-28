@@ -88,11 +88,11 @@ struct RHUnk00441dd0Record
     unsigned short m_2e; // 0x2e
     unsigned char m_30; // 0x30
     undefined m_31[3]; // 0x31
-    int m_34; // 0x34
-    int m_38; // 0x38
+    RHElementActorHuman *left;
+    RHElementActorHuman *right;
     int m_3c; // 0x3c
 
-    RHUnk00441dd0Record() : m_2a(0), m_2b(0), m_2c(0), m_2e(0x1a0a), m_30(0), m_34(0), m_38(0), m_3c(0) {}
+    RHUnk00441dd0Record() : m_2a(0), m_2b(0), m_2c(0), m_2e(0x1a0a), m_30(0), left(0), right(0), m_3c(0) {}
 };
 
 #include "RHArtificialMalignityCore.h"
@@ -217,40 +217,10 @@ public:
     undefined m_00[0x10]; // 0x00
 };
 
-class RHMalignityArrayCalls
-{
-public:
-    void FUN_0059fba0(const unsigned &value);
-    void FUN_004e60a0(void *position, unsigned count, const unsigned &value);
-    void FUN_004e62b0(void *position, unsigned count, const RHMalignitySegment &value);
-};
-
-// SIZE 0x50
-class RHMalignityRectangle
-{
-public:
-    RHMalignityRectangle();
-    ~RHMalignityRectangle();
-    undefined m_00[0x50]; // 0x00
-};
-
 class RHMalignityEngineCalls
 {
 public:
     void FUN_004da8d0(const SBGeoBoundingBox2D &box);
-};
-
-class RHUnk004dab90Rectangle : public RHMalignityRectangle
-{
-public:
-    RHUnk004dab90Rectangle()
-    {
-        unsigned value = 0;
-        RHMalignityArrayCalls &indices = *(RHMalignityArrayCalls *)(m_00 + 0x2c);
-        indices.FUN_0059fba0(value);
-        m_00[0x40] = 1;
-    }
-    ~RHUnk004dab90Rectangle();
 };
 
 #include "RHMalignityQueryList.h"

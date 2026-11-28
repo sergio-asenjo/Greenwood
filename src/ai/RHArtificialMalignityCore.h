@@ -28,13 +28,17 @@ public:
     enum RHambushPointStatus { AmbushPointStatusZero = 0, AmbushPointStatusOne = 1, AmbushPointStatusTwo = 2 };
     RHArtificialMalignity();
     ~RHArtificialMalignity();
+    virtual void V00(int flags);
     virtual int V0c(SBFile &file);
+    virtual void V10(int state, int substate);
     virtual void V04(int mode);
     virtual void V18(unsigned char frame);
     virtual void V1c();
-    void InitOneAI();
-    bool SerializeExactlyThisAI(SBFile &file);
-    void InitializeFriendCheck(unsigned short actor, unsigned short delay, unsigned short waypoint);
+    virtual void V14();
+    virtual bool SerializeExactlyThisAI(SBFile &file);
+    virtual void DisplayCharacterAttributes(SBDrawManager *draw, unsigned short &line);
+    virtual void DisplayBattleInfo(SBDrawManager *draw, unsigned short &line);
+    virtual void V40(unsigned short actor, unsigned short delay, unsigned short waypoint);
     void FUN_00439cb0(const RHMalignityPosition &position, unsigned short radius);
     void FUN_00439e70(void *actor, const RHMalignityPosition &position);
     void FUN_00439f60(const RHMalignityStimulus &stimulus);
@@ -46,6 +50,8 @@ public:
     unsigned short FUN_00438710(unsigned short value, float low, float high, unsigned short maximum);
     void CheckAmbushPoint(RHUnk00521550 *point, bool mode);
     unsigned short FUN_00433010();
+    void EventViewStandardProcedure(RHElementActorHuman *actor);
+    bool ThinkAlertingEvent(RHMalignityStimulus &stimulus);
     bool FUN_004334b0(void *actor);
     bool FUN_00433680();
     void FUN_0044d9c0();
@@ -56,16 +62,26 @@ public:
     void EventGetArrowStandardProcedure(RHMalignityPosition &position);
     void FUN_00434320(void *actor);
     void FUN_00434710(void *actor);
-    bool FUN_00435bd0();
-    int FUN_00436400(SBFile &file);
-    void FUN_0043a220(RHMalignityPosition position, int first, int second, int third);
-    bool FUN_0043b1b0(RHMalignityPosition position, int mode);
+    bool ThinkExpectedEvent(RHMalignityStimulus &stimulus);
+    bool ThinkUnexpectedEvent(RHMalignityStimulus &stimulus);
+    void ReconsiderSwordfight(bool checkRange);
+    void ReconsiderSwordfightObservation();
+    bool ReconsiderPhalanx();
+    virtual bool V24(RHMalignityStimulus *stimulus);
+    virtual bool V28();
+    void SeekArea(RHMalignityPosition position, unsigned short radius, unsigned short flags, unsigned short heading);
+    void Consider(signed char amount, unsigned char mode);
+    void AddToSeekPointList(RHSeekPoint *point);
+    bool AlertSoldiers(RHMalignityPosition position, unsigned short flags);
+    bool FUN_0043c1a0(RHMalignityPosition position);
     bool FUN_0043c960(RHMalignityPosition position, int mode);
     void FUN_0043ccc0(RHMalignityPosition position, int mode);
     void FUN_0043cec0();
     short FUN_00440cf0(RHUnk00441dd0Record *record);
     int FUN_00441020(RHUnk00441dd0Record *record, RHMalignityRecordList *list);
     void FUN_00441f20();
+    void FUN_00442190(RHElementActorHuman *opponent);
+    void FUN_0044d400(int value, bool propagate);
     bool FUN_00443500();
     bool FUN_004436e0(const struct RHUnk00443850Record *source, bool mode);
     bool FUN_00443850(const struct RHUnk00443850Record *source);
@@ -74,10 +90,11 @@ public:
     void *FUN_00443c40(void *value);
     void *FUN_00443d10(const RHMalignityPosition *position);
     void *FUN_00443e20(int team, unsigned short radius, unsigned char flags, int type);
-    unsigned FUN_00443fa0(unsigned first, unsigned second, unsigned third, unsigned fourth);
+    bool CanPutSoldiersInThisDirection(const SBGeoPoint2D &origin, unsigned short heading,
+        unsigned short count, SBList<RHMalignityPosition> &positions);
     void ForceAttentiveMode(bool attentive);
-    void FUN_004444a0();
-    void FUN_00444bb0(void *record);
+    void SearchCharly();
+    void EventSeesCharlyStandardProcedure(RHElementActorNPC *actor);
     void FUN_004450a0(void *target);
     void FUN_00445180(void *value);
     bool FUN_00445210(RHMalignityPosition position, unsigned short maxDistance, unsigned short minDistance,
@@ -107,7 +124,7 @@ public:
     bool FUN_004477c0(RHMalignityPosition *position, unsigned short *heading, void **first, void **second);
     void FUN_00447da0(RHMalignityPosition &position, unsigned short &heading);
     unsigned short FUN_00449170();
-    void FUN_00449310(RHMalignityList *list, SBGeoPoint2D *point);
+    void PhalanxReinitializeThemList(SBListUnique<RHElementActorHuman *> &enemies, const SBGeoPoint2D &point);
     bool FUN_00449810(const RHMalignityPosition &position, unsigned short heading);
     bool FUN_00449ac0();
     void FUN_00449940(bool first, bool second);
@@ -128,18 +145,20 @@ public:
     void FUN_0044b810(void *point);
     void FUN_0044b840(void *point);
     bool FUN_0044b870(void *area, unsigned short id);
+    bool GetGoodRiderAttackDestination(RHElementActorHuman *target, RHUnk00571160Position &destination, bool &attackNow);
     void FUN_0044ca90();
     bool FUN_0044c850(RHMalignityPosition &position);
     bool FUN_0044cf00();
     void FUN_0042ff90();
     void FUN_00430020();
     bool FUN_00430170(RHMalignityList &list, int team);
-    void FUN_004303e0();
+    void BattleDecisions();
     int FUN_00432d30();
     void FUN_0043d530();
     void FUN_0044d0b0();
     bool FUN_0044d1d0();
     unsigned short FUN_0044d6c0();
+    void FUN_0044d6a0();
     void FUN_00430300(int mode);
     void FUN_0042fe00();
     void FUN_00432f80(void *value);
@@ -152,9 +171,11 @@ public:
     bool FUN_0043f340(void *actor);
     bool FUN_0043f540(void *actor);
     void FUN_0043f740(void *&left, void *&right);
-    void FUN_0043fa80(void *target, void *actor);
-    void FUN_0043fc60(void *target, void *actor);
-    void FUN_00440040(void *target, RHMalignityPosition position, RHUnk005fc3b0 *direction, int mode, void *actor);
+    void FUN_0043fa80(RHMalignityRecordList *list, RHElementActorHuman *actor);
+    void FUN_0043fc60(RHMalignityRecordList *list, RHElementActorHuman *actor);
+    void ProposeLinePositionsThere(RHMalignityRecordList &list, RHMalignityPosition position,
+                                  const SBGeoVector2D &direction, RHElementActorHuman *left, RHElementActorHuman *right);
+    bool GetAvengerOnTheRoofWaitPosition(RHElementActorHuman *actor, RHMalignityPosition &position);
     RHUnk00441dd0Record *FUN_00441dd0();
     RHUnk00441dd0Record *FUN_00441650(RHUnk00441dd0Record *out);
     void FUN_0043ec80(RHMalignityRecordList *list, RHElementActorHuman *actor);
@@ -168,7 +189,8 @@ public:
     unsigned short m_reactionAction;
     char m_12[0x1a];
     RHArtificialIntelligenceCachedList<void *> m_2c;
-    char m_50[4];
+    char m_50[2];
+    unsigned short m_checkpointWaypoint;
     std::list<void *> m_54;
     char m_60[4];
     bool m_64;
@@ -178,26 +200,34 @@ public:
     bool m_88;
     char m_89[0x13];
     std::list<RHMalignityPosition> m_9c;
-    char m_a8[4];
+    std::list<RHMalignityPosition>::iterator m_positionCursor;
     bool m_ac;
     char m_ad[0x23];
     std::list<void *> m_d0;
-    char m_dc[4];
-    bool m_e0;
-    char m_e1[0x13];
-    RHElement *m_f4;
-    RHElement *m_f8;
-    char m_fc[0x14];
-    std::list<void *> m_110;
-    char m_11c[4];
-    bool m_120;
+    std::list<void *>::iterator m_seekCursor;
+    bool m_seekDirty;
+    int m_seekIndex;
+    char m_e8[0xc];
+    RHSeekPoint *m_f4;
+    RHSeekPoint *m_f8;
+    RHMalignityPosition m_seekOrigin;
+    RHSeekPoint *m_currentSeekPoint;
+    std::list<unsigned short> m_seekIndices;
+    std::list<unsigned short>::iterator m_indexCursor;
+    bool m_seekIndicesDirty;
     char m_121[0x13];
     unsigned short m_reactionFlags;
     char m_136[6];
     RHMalignityPosition m_selectedPosition;
-    char m_14c[4];
+    unsigned short m_selectedHeading;
+    bool m_hasSelectedPosition;
+    char m_14f;
     SBListAutoDelete<RHMalignityPosition *> m_150;
-    char m_168[0x2c];
+    char m_168[0xc];
+    RHMalignityPosition m_174Position;
+    int m_stateBeforeCharly;
+    int m_substateBeforeCharly;
+    char m_18c[8];
     SBList<RHElement *> m_194;
     std::list<void *> m_1b8;
     char m_1c4[4];
@@ -208,22 +238,34 @@ public:
     char m_20c[4];
     bool m_210;
     char m_211[0x13];
-    char m_224[0xc];
+    RHElementActorSoldier *m_protectedArcher;
+    RHElementActorSoldier *m_shieldBearer;
+    unsigned short m_formationHeading;
+    char m_22e[2];
     std::list<void *> m_230;
     char m_23c[4];
     bool m_240;
     char m_241[0x13];
     RHArtificialIntelligenceCachedList<void *> m_254;
-    char m_278[0x38];
+    char m_278[0x10];
+    int m_288;
+    int m_28c;
+    int m_290;
+    RHMalignityPosition m_294;
+    unsigned short m_2a4;
+    char m_2a6[0xa];
     RHMalignityStimulus m_stimulus;
-    char m_2dc[8];
+    unsigned m_soldierProfileIndex;
+    char m_2e0[4];
     RHMalignityTargetList m_targets;
     bool m_308;
     char m_309[3];
     SBArray<RHambushPointStatus> m_30c;
-    char m_32c[8];
+    int m_forcedBattleDecision;
+    char m_330[4];
     RHSoldierProfile *m_soldierProfile;
-    char m_338[4];
+    unsigned short m_company;
+    char m_33a[2];
     RHElementActorSoldier *m_33c;
     RHElementActorSoldier *m_340;
     char m_344[0x10];
@@ -236,5 +278,42 @@ public:
         return *(RHArtificialIntelligence *)((char *)this + (*(int **)((char *)this - 0x358))[1] - 0x358);
     }
 };
+
+template<> inline SBArray<RHArtificialMalignity::RHambushPointStatus>::~SBArray()
+{
+    typedef std::vector<RHArtificialMalignity::RHambushPointStatus> Statuses;
+    void (Statuses::*clearStatuses)() = &Statuses::clear;
+    (this->*clearStatuses)();
+}
+
+// SYNTHETIC: GAME 0x0044ec20
+// ?V00@RHArtificialMalignity@@$4PPPPPPPM@A@AEXH@Z
+
+// SYNTHETIC: GAME 0x0044ec40
+// ?SerializeExactlyThisAI@RHArtificialMalignity@@$4PPPPPPPM@A@AE_NAAVSBFile@@@Z
+
+// SYNTHETIC: GAME 0x0044ec50
+// ?V0c@RHArtificialMalignity@@$4PPPPPPPM@A@AEHAAVSBFile@@@Z
+
+// SYNTHETIC: GAME 0x0044ec60
+// ?V10@RHArtificialMalignity@@$4PPPPPPPM@A@AEXHH@Z
+
+// SYNTHETIC: GAME 0x0044ec70
+// ?V14@RHArtificialMalignity@@$4PPPPPPPM@A@AEXXZ
+
+// SYNTHETIC: GAME 0x0044ec80
+// ?V18@RHArtificialMalignity@@$4PPPPPPPM@A@AEXE@Z
+
+// SYNTHETIC: GAME 0x0044ec90
+// ?V1c@RHArtificialMalignity@@$4PPPPPPPM@A@AEXXZ
+
+// SYNTHETIC: GAME 0x0044ecf0
+// ?V24@RHArtificialMalignity@@$4PPPPPPPM@A@AE_NPAURHMalignityStimulus@@@Z
+
+// SYNTHETIC: GAME 0x0044ed00
+// ?V28@RHArtificialMalignity@@$4PPPPPPPM@A@AE_NXZ
+
+// SYNTHETIC: GAME 0x0044ed20
+// ?V40@RHArtificialMalignity@@$4PPPPPPPM@A@AEXGGG@Z
 
 #endif

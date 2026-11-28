@@ -15,10 +15,12 @@
 #include "SBList.h"
 
 class SBFile;
+class SBDrawManager;
 class SBGeoPoint2D;
 class RHUnk005fc3b0;
 class RHArtificialIntelligenceActor;
 class RHElementActorNPC;
+class RHElementActorHuman;
 class RHElementObject;
 class RHArtificialIntelligenceList;
 class RHSeekPoint;
@@ -46,10 +48,11 @@ public:
     static RHUnk00564020 mlistHouses;
     static RHUnk004241a0List mlistScreenRemarks;
     static RHUnk00424060List mlistForbiddenRemarks;
+    bool FUN_0041a2e0();
     RHArtificialIntelligence();
     virtual void V00(int value);
     virtual void V04(int value);
-    virtual bool V08(SBFile &file) = 0;
+    virtual bool SerializeExactlyThisAI(SBFile &file) = 0;
     virtual int V0c(SBFile &file) = 0;
     virtual void V10(int first, int second) = 0;
     virtual void V14();
@@ -59,10 +62,10 @@ public:
     virtual bool V24(RHMalignityStimulus *stimulus);
     virtual bool V28();
     virtual void FUN_00417580();
-    virtual void V30(void *target, bool flag) = 0;
-    virtual void V34(unsigned first, unsigned second);
+    virtual void DisplayCharacterAttributes(SBDrawManager *draw, unsigned short &line) = 0;
+    virtual void DisplayBattleInfo(SBDrawManager *draw, unsigned short &line);
     virtual void V38(bool enabled);
-    virtual void V3c(int value);
+    virtual void NonScriptLockAI(unsigned char flags);
     virtual void V40(unsigned short first, unsigned short second, unsigned short third);
     void *FUN_0040fd20(unsigned flags);
     void DispatchActorEvent(RHElementActor *actor, unsigned event)
@@ -93,6 +96,9 @@ public:
     void Unk00416710(unsigned value);
     unsigned short Unk0041a420();
     void FUN_0041a490();
+    void RefreshPatrol();
+    void EnemyInHouseAlert();
+    void InitBattleBeforeDoor(SBList<RHElementActorHuman *> &smaller, SBList<RHElementActorHuman *> &larger);
     void Unk00486f60();
     static bool SerializeAllAI(SBFile &file);
     static bool SerializeListOfPointersToActorsNPC(RHArtificialIntelligenceList &list, SBFile &file);
@@ -104,7 +110,7 @@ public:
     bool Unk00414be0(SBFile &file);
     bool Unk00418600(unsigned short path);
     void *FUN_00417ed0(SBGeoPoint2D *position, bool active);
-    void Unk00418c40(int remark, unsigned flags);
+    void Unk00418c40(int remark, unsigned short flags);
     std::string FUN_0041c130(int substate);
     std::string FUN_0041f540(int stimulus);
     std::string FUN_004207f0(int decision);

@@ -54,6 +54,7 @@ class RHUnk00564020;
 class RHMobileVectorArray;
 class RHUnk0055b380;
 class RHUnk005594f0;
+class RHUnk005595b0;
 struct RHPathSectorConversion
 {
     unsigned short source;
@@ -87,6 +88,10 @@ public:
     void FUN_005539a0(RHElementActor *actor);
     static bool FUN_00553a10(const SBGeoPoint2D &point, SBGeoPoint2D &node, unsigned char place, SBGeoVector2D &half, bool forward);
     static SBGeoPoint2D FUN_00553d20(SBGeoPoint2D &point, unsigned char place, SBGeoVector2D &vector);
+    static void LinkSource(SBGeoPoint2D &first, SBGeoPoint2D &last);
+    static unsigned char PassAroundNode(RHUnk005595b0 *link, unsigned char places, SBGeoPolyLine2DList &path);
+    static RHUnk005594f0 *FindPathNodes(SBGeoPoint2D &destination);
+    static bool IsReachableGrid(SBGeoPoint2D first, SBGeoPoint2D last);
     bool TurnOn();
     void GetPath(SBGeoPolyLine2DList &path);
     static unsigned char FUN_005568f0(unsigned char place, bool forward);
@@ -98,7 +103,7 @@ public:
     void FUN_00559e00(const SBGeoBoundingBox2D &bounds, float scale, unsigned short layer);
     void FUN_005559b0(unsigned short graph, unsigned short node, unsigned short state, RHPathSectorStateList &list);
     void FUN_00556230(unsigned short graph, unsigned short sector, unsigned short state, RHPathSectorStateList &list);
-    void FUN_00555a10(unsigned short graph, unsigned short node, unsigned long state, RHPathSectorStateList &list);
+    bool SetStateArea(unsigned short layer, unsigned short area, unsigned long state, RHPathSectorStateList &activated);
     void FUN_00552d50(unsigned char speed);
     static unsigned short ConvertSector(unsigned short sector);
     bool Serialize(SBFile &file);

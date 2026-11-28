@@ -80,7 +80,9 @@ public:
     bool FindAutorizedPositionStraight(SBGeoBoundingBox2D &box, const SBGeoPoint2D &point, unsigned short layer);
     bool FUN_004f5e50(SBGeoBoundingBox2D &box, const SBGeoPoint2D &point, unsigned short layer);
     bool Unk004f9170(const SBGeoPoint2D &a, const SBGeoPoint2D &b, unsigned short layer, const void *radius);
-    bool FUN_004f7ec0(const SBGeoPoint2D &origin, SBGeoPoint2D &destination,
+    bool IsReachableThick(const SBGeoPoint2D &origin, const SBGeoPoint2D &destination,
+        unsigned short layer, const SBGeoVector2D &extent);
+    bool FUN_004f7ec0(const SBGeoPoint2D &origin, const SBGeoPoint2D &destination,
         unsigned short layer, const SBGeoVector2D &extent);
     class RHFastFindPathGate *FUN_004f9d60(class RHElementActor *, const SBGeoPoint2D &, void *, unsigned short, const SBGeoPoint2D &, void *, unsigned, int);
     bool FUN_004fa080(class RHFastFindUniqueList &, class RHElementActor *, const SBGeoPoint2D &, void *, unsigned short, class RHFastFindPathGate *, int);

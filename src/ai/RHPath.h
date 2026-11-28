@@ -62,8 +62,6 @@ struct RHUnkPathEngineView
 
 #include "RHPathObstacleGrid.h"
 
-#include "RHFastFindMovementQuery.h"
-
 #include "RHMalignityQueryList.h"
 
 class RHMalignityGridCalls
@@ -80,23 +78,6 @@ public:
     ~RHMalignitySegment();
     SBGeoPoint2D m_0; // 0x00
     SBGeoPoint2D m_8; // 0x08
-};
-
-class RHMalignityArrayCalls
-{
-public:
-    void FUN_0059fba0(const unsigned &value);
-    void FUN_004e60a0(void *position, unsigned count, const unsigned &value);
-    void FUN_004e62b0(void *position, unsigned count, const RHMalignitySegment &value);
-};
-
-// SIZE 0x50
-class RHMalignityRectangle
-{
-public:
-    RHMalignityRectangle();
-    ~RHMalignityRectangle();
-    undefined m_00[0x50]; // 0x00
 };
 
 // SIZE 0x0c
@@ -122,20 +103,6 @@ public:
     int m_index; // 0x14
 };
 
-
-// SIZE 0x50
-class RHUnk004dab90Rectangle : public RHMalignityRectangle
-{
-public:
-    RHUnk004dab90Rectangle()
-    {
-        unsigned value = 0;
-        RHMalignityArrayCalls &indices = *(RHMalignityArrayCalls *)(m_00 + 0x2c);
-        indices.FUN_0059fba0(value);
-        m_00[0x40] = 1;
-    }
-    ~RHUnk004dab90Rectangle();
-};
 
 // SIZE 0x24
 class RHUnk004f9260List : public RHPathHelperList

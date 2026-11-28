@@ -35,5 +35,3 @@ RHPathHelperList::RHPathHelperList(const char &allocator)
     m_head->m_prev = m_head;
     m_count = 0;
 }
-
-RHUnk004dab90Rectangle::~RHUnk004dab90Rectangle() {}

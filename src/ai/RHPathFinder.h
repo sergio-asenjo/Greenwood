@@ -114,32 +114,16 @@ inline void RHPathRequestList::InsertInline(RHPathRequestNode *node, RHpathReque
 #define SBGEO_BOUNDINGBOX2D_VIEW
 #include "RHPathObstacleGrid.h"
 
-// SIZE 0x20
-struct RHPathSearchNode
-{
-    undefined m_00[4]; // 0x00
-    RHPathSearchNode *m_04; // 0x04
-    undefined m_08[0x10]; // 0x08
-    RHPathSearchNode *m_18; // 0x18
-    unsigned char m_1c; // 0x1c
-    unsigned char m_1d; // 0x1d
-    undefined m_1e[2]; // 0x1e
-};
-
 typedef SBGeoPolyLine2DList RHPathPointList;
 
 #include "RHUnk0053bf20.h"
 
-bool FUN_005547c0(unsigned short graph, unsigned short sector, unsigned short direction, const SBGeoPoint2D &first, const SBGeoPoint2D &last);
+bool FUN_005547c0(unsigned short graph, unsigned short sector, unsigned short direction, SBGeoPoint2D &first, SBGeoPoint2D &last);
 void FUN_005557c0();
 bool FUN_00558210(const SBGeoPoint2D &point);
 bool FUN_00557e70(const SBGeoPoint2D &first, const SBGeoPoint2D &last);
 bool FUN_00557f90(const SBGeoPoint2D &point, const void *node);
-bool FUN_00556990(SBGeoPoint2D first, SBGeoPoint2D last);
-void FUN_00553e60(const SBGeoPoint2D &first, const SBGeoPoint2D &last);
-RHPathSearchNode *FUN_00556490(const SBGeoPoint2D &point);
-unsigned char FUN_00554b80(RHPathSearchNode *node, unsigned char value, RHPathPointList &list);
-void FUN_005553d0(RHPathSearchNode *node, unsigned char first, unsigned char last, RHPathPointList &list);
+void FUN_005553d0(RHUnk005594f0 *node, unsigned char first, unsigned char last, RHPathPointList &list);
 
 extern char g_pathStatus;
 extern char g_pathThreadDone;

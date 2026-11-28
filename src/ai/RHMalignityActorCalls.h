@@ -2,6 +2,7 @@
 #define RHMALIGNITYACTORCALLS_H
 
 class RHUnk00613e90;
+class RHElementActorHuman;
 class SBGeoVector2D;
 struct RHMalignityPosition;
 
@@ -90,8 +91,8 @@ public:
     virtual void V13c() = 0;
     virtual void V140() = 0;
     virtual void V144() = 0;
-    virtual void V148(int value) = 0;
-    virtual void V14c(int value) = 0;
+    virtual void V148(RHElementActorHuman *left) = 0;
+    virtual void V14c(RHElementActorHuman *right) = 0;
     virtual void V150() = 0;
     virtual void V154(void *value) = 0; // vtable+0x154
     virtual void V158() = 0;
@@ -102,20 +103,12 @@ public:
     virtual void V16c() = 0;
     virtual void V170(int action, bool mode, unsigned short focus, unsigned long id) = 0;
     bool FUN_0048a260(const RHUnk00613e90 &point);
-    float FUN_0048db80(void *position, void *actor);
     void FUN_0048e580();
-    void FUN_0048e5b0(unsigned operation, unsigned short value, unsigned unused);
-    unsigned short FUN_0048e5f0(unsigned operation);
-    unsigned short FUN_0048e610();
-    void FUN_0048e620(unsigned short value);
-    void FUN_0048e630(unsigned operation, unsigned short value);
-    void FUN_0048e650(unsigned operation, unsigned short value);
     bool FUN_0048e670(void *actor);
     void FUN_0048e870(void *actor);
     void FUN_0048ebe0();
     unsigned char FUN_0048ca20(void *actor, unsigned mode);
     void FUN_0048cb90(void *actor);
-    bool FUN_0048a350(void *actor);
     void *FUN_0048ee90(unsigned short index);
 };
 

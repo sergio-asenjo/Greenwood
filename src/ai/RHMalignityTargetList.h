@@ -11,6 +11,12 @@ public:
     bool m_searchValid;
     int m_searchIndex;
     RHElementActor *m_searchValue;
+    ~RHMalignityTargetList()
+    {
+        typedef std::list<RHElementActor *> Storage;
+        void (Storage::*clearList)() = &Storage::clear;
+        (this->*clearList)();
+    }
     void Clear()
     {
         clear();

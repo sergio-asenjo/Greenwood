@@ -1,6 +1,10 @@
 #include "SBNullstr.h"
 #include "RHArtificialMalignity.h"
 #include "RHElementActor.h"
+#include "RHElementActorNPC.h"
+#include "RHSpriteCore.h"
+#include "RHGate.h"
+#include "RHActorGridCalls.h"
 #include "RHSword.h"
 #include "RHHtHWeaponProfile.h"
 #include <math.h>
@@ -64,8 +68,7 @@ void RHArtificialIntelligence::FUN_00412d60(RHMalignityPosition position, short 
     }
     Unk00412f40((RHUnk005fc3b0 *)&direction, mode);
 }
-void RHArtificialMalignity::FUN_0043a220(RHMalignityPosition, int, int, int) {}
-bool RHArtificialMalignity::FUN_0043b1b0(RHMalignityPosition, int) { return false; }
+void RHArtificialMalignity::Consider(signed char, unsigned char) {}
 
 static inline RHUnk00613e90 &RHMalignityScaleHeight(RHUnk00613e90 &vector)
 {
@@ -112,7 +115,91 @@ void RHArtificialIntelligence::FUN_00412cf0(const RHMalignityPosition &position,
         *(unsigned short *)((char *)this + 0x74) = (100 - g_unk0x006c06ca) * heading / 100;
     ((RHArtificialIntelligence *)this)->Unk00412240((const RHUnk00571160Position &)position, mode | 0x80, 1.0f);
 }
-void RHArtificialMalignity::FUN_00440040(void *, RHMalignityPosition, RHUnk005fc3b0 *, int, void *) {}
+
+// STUB: GAME 0x00440040
+void RHArtificialMalignity::ProposeLinePositionsThere(RHMalignityRecordList &list, RHMalignityPosition position,
+    const SBGeoVector2D &direction, RHElementActorHuman *left, RHElementActorHuman *right)
+{
+    SBGeoVector2D delta;
+    RHMalignityPosition own;
+    own = FUN_004165e0(m_npcActor, true);
+    RHPositionInterface *sprite = m_npcActor->m_50;
+    SBGeoBoundingBox2D *bounds = sprite->Unk0055fa10(sprite->m_88);
+    if (!g_unk0x6c0a9c->Unk004f9170(FUN_0040cbf0(own), FUN_0040cbf0(position), position.layer, bounds))
+        return;
+
+    unsigned short count = (unsigned short)m_targets.size();
+    unsigned short range = m_npcActor->RHElementActorHuman::m_25c->GetRange(3);
+    if (!count)
+        return;
+    int index = 0;
+    unsigned remaining = count;
+    do
+    {
+        m_targets.GoTo(index);
+        RHElementActor *target = *m_targets.m_current;
+        delta = FUN_0040ec20(FUN_004165e0(target, true), position);
+        if (delta.FUN_005fc700(1.0f) < range && delta.Unk005fc6d0(1.0f) < (int)((unsigned)range * range)
+            && delta.FUN_005fc660(direction) > 0.0f)
+        {
+            RHUnk00441dd0Record *record = new RHUnk00441dd0Record;
+            record->m_0 = m_npcActor;
+            record->m_4 = position;
+            record->m_14 = target;
+            record->m_18 = FUN_004165e0(target, true);
+            record->m_28 = target->m_50->m_d4;
+            record->m_2a = FUN_0040ec20(position, FUN_004165e0(m_npcActor, true)).FUN_005fc700(1.0f) > 3.0f;
+            record->m_30 = 1;
+            record->left = left;
+            record->right = right;
+            record->m_2c = 500;
+            list.InsertLastInline(record);
+        }
+        ++index;
+    } while (--remaining);
+}
+
+DECOMP_STATIC_ASSERT(offsetof(RHUnk0051a5e0, m_pathDirection) == 0x81)
+
+// STUB: GAME 0x0044dd70
+bool RHArtificialMalignity::GetAvengerOnTheRoofWaitPosition(RHElementActorHuman *actor, RHMalignityPosition &position)
+{
+    SBList<RHUnk0051a5e0 *> gates;
+    RHMalignityPosition own, other;
+    own = FUN_004165e0(m_npcActor, true);
+    other = FUN_004165e0(actor, true);
+    bool found = ((RHActorGridCalls *)g_unk0x6c0a9c)->FUN_004f9a80(&gates, actor, FUN_0040cbf0(other), other.area,
+        other.layer, FUN_0040cbf0(own), own.area, own.layer, 0);
+    unsigned short remaining = (unsigned short)gates.size();
+    if (!found)
+        return false;
+
+    while (remaining)
+    {
+        SBList<RHUnk0051a5e0 *>::iterator last = --gates.end();
+        RHUnk0051a5e0 *gate = *last;
+        gates.erase(last);
+        gates.m_dirty = true;
+        --remaining;
+        if (!gate->FUN_0051abe0(!gate->m_pathDirection, m_npcActor, false, false, false))
+        {
+            if (gate->m_pathDirection)
+            {
+                RHMalignityPosition endpoint = {gate->m_20.m_x, gate->m_20.m_y, gate->m_10, (unsigned short)gate->m_16};
+                position = endpoint;
+            }
+            else
+            {
+                RHMalignityPosition endpoint = {gate->m_18.m_x, gate->m_18.m_y, gate->m_0c, gate->m_14};
+                position = endpoint;
+            }
+            return true;
+        }
+    }
+    position = other;
+    return true;
+}
+
 // FUNCTION: GAME 0x0040ec60
 SBGeoVector2D FUN_0040ec60(const RHMalignityPosition &first, SBGeoPoint2D second)
 {
@@ -201,11 +288,6 @@ SBGeoVector2D FUN_0040ec20(const RHMalignityPosition &first, RHMalignityPosition
 
 RHMalignitySegment::RHMalignitySegment(const SBGeoPoint2D &, const SBGeoPoint2D &) {}
 RHMalignitySegment::~RHMalignitySegment() {}
-RHMalignityRectangle::RHMalignityRectangle() {}
-RHMalignityRectangle::~RHMalignityRectangle() {}
-void RHMalignityArrayCalls::FUN_0059fba0(const unsigned &) {}
-void RHMalignityArrayCalls::FUN_004e60a0(void *, unsigned, const unsigned &) {}
-void RHMalignityArrayCalls::FUN_004e62b0(void *, unsigned, const RHMalignitySegment &) {}
 void RHMalignityGridCalls::FUN_004ed370(RHMalignityQueryList &, unsigned short, const RHMalignitySegment &, unsigned) {}
 void RHMalignityGridCalls::FUN_004ed070(RHMalignityQueryList &, unsigned short, const SBGeoBoundingBox2D &, unsigned) {}
 
@@ -220,34 +302,49 @@ void RHMalignityGuardCalls::FUN_0049fbb0(void *actor)
 {
     *(void **)((char *)this + 0x5e8) = actor;
 }
-void RHArtificialMalignity::FUN_004303e0() {}
-bool RHMalignityActorCalls::FUN_0048a350(void *) { return false; }
 
 // STUB: GAME 0x0044b940
 char RHArtificialMalignity::FUN_0044b940()
 {
-    void *target = RHMalignityField<void *>(&VirtualBase(), 0x80);
-    if (target == 0)
+    RHUnk00571160Position destination;
+    bool attackNow;
+    bool found = false;
+    if (VirtualBase().m_80 && !VirtualBase().m_80->IsDead() &&
+        !static_cast<RHElementActorHuman *>(VirtualBase().m_80)->IsUnconscious() &&
+        VirtualBase().m_80->m_50->m_88 != 0x12)
+        found = GetGoodRiderAttackDestination(static_cast<RHElementActorHuman *>(VirtualBase().m_80), destination, attackNow);
+    if (!found)
     {
-        RHMalignityList &list = RHMalignityField<RHMalignityList>(this, 0x2e4);
-        unsigned short count = (unsigned short)list.m_count;
-        for (unsigned short index = 0; index < count; ++index)
+        unsigned short count = (unsigned short)m_targets.size();
+        for (unsigned short index = 0; !found && index < count; ++index)
         {
-            list.FUN_005c8e40(index);
-            void *actor = list.m_current->value;
-            if (actor != 0)
+            m_targets.SeekForTraversal(index);
+            RHElementActorHuman *target = static_cast<RHElementActorHuman *>(*m_targets.m_current);
+            if (target != VirtualBase().m_80 && GetGoodRiderAttackDestination(target, destination, attackNow))
             {
-                target = actor;
-                RHMalignityField<void *>(&VirtualBase(), 0x80) = target;
-                break;
+                found = true;
+                VirtualBase().m_80 = target;
             }
         }
+        if (!found)
+            return 0;
     }
-    if (target == 0)
-        return 0;
-    RHMalignityPosition position = VirtualBase().FUN_004165e0(target, true);
-    *(RHMalignityPosition *)((char *)&VirtualBase() + 0xd0) = position;
-    VirtualBase().V10(4, 0xd0);
+    VirtualBase().m_reactionPosition = VirtualBase().FUN_004165e0(VirtualBase().m_80, true);
+    VirtualBase().m_npcActor->FUN_00487aa0(VirtualBase().m_80);
+    unsigned short flags;
+    if (!attackNow)
+    {
+        VirtualBase().V10(4, 0xd0);
+        flags = 0x4001;
+    }
+    else
+    {
+        VirtualBase().m_npcActor->FUN_00487aa0(0);
+        VirtualBase().Unk00418c40(9, 0);
+        VirtualBase().V10(4, 0xd1);
+        flags = 0xc001;
+    }
+    VirtualBase().Unk00412240(destination, flags, 1.0f);
     return 1;
 }
 

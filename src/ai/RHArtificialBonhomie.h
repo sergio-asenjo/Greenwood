@@ -18,13 +18,13 @@ public:
     RHArtificialBonhomie();
     virtual ~RHArtificialBonhomie();
     virtual void V00(int flags);
-    virtual bool V08(SBFile &file);
+    virtual bool SerializeExactlyThisAI(SBFile &file);
     virtual int V0c(SBFile &file);
     virtual void V10(int state, int substate);
     virtual void V14();
     virtual void V18(unsigned char frame);
     virtual bool V24(RHMalignityStimulus *stimulus);
-    virtual void V30(void *target, bool flag);
+    virtual void DisplayCharacterAttributes(SBDrawManager *draw, unsigned short &line);
     virtual void V38(bool enabled);
     bool ProposeGoodAppleChaseFleeDestination(RHMalignityPosition &destination);
     bool HandleStateStimulus(const RHMalignityStimulus &stimulus);
@@ -35,7 +35,7 @@ public:
     void FUN_0040d690(const RHMalignityStimulus &stimulus);
     void FUN_0040d800(void *actor);
     bool FUN_0040e290(RHMalignityPosition position, int mode);
-    void FUN_0040dbe0(bool phase);
+    void RandomSpeech(unsigned char frame);
 
     bool m_active;
     void *m_target;

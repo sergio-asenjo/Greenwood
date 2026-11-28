@@ -13,7 +13,7 @@ SBGeoBoundingBox2D &SBGeoBoundingBox2D::FUN_006091d0(float scale)
 
 
 // LIBRARY: GAME 0x00642a9f
-extern "C" long __cdecl time(long *) { return 0; }
+// _time
 
 
 bool RHArtificialIntelligenceActorCalls::Unk00470ce0() { return false; }

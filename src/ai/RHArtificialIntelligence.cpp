@@ -9,6 +9,8 @@
 #include "RHSpriteListStorage.h"
 #include "SBList.h"
 #include "SBListTraversal.h"
+#include "RHSectorBuilding.h"
+#include "RHGate.h"
 #include "RHElementObject.h"
 #include "RHEngine.h"
 #include <stddef.h>
@@ -223,7 +225,7 @@ public:
     ~RHArtificialIntelligenceForbiddenRemark() {}
     int remark;
     unsigned short flags;
-    void *voice;
+    unsigned long voice;
     unsigned short actorID;
     bool soldier;
     unsigned deadline;
@@ -375,25 +377,25 @@ DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligenceRemarkEntry, m_name) == 4)
 RHUnk00424060List RHArtificialIntelligence::mlistForbiddenRemarks;
 
 // SYNTHETIC: GAME 0x0040ee10
-// $E24
+// $E27
 
 // SYNTHETIC: GAME 0x0040eeb0
-// $E30
+// $E33
 
 // SYNTHETIC: GAME 0x0040ef00
-// $E35
+// $E38
 
 // SYNTHETIC: GAME 0x0040ef50
-// $E41
+// $E44
 
 // SYNTHETIC: GAME 0x0040efa0
-// $E47
+// $E50
 
 // SYNTHETIC: GAME 0x0040eff0
-// $E53
+// $E56
 
 // SYNTHETIC: GAME 0x0040f040
-// $E59
+// $E62
 
 #define g_unk0x006c07b8 (*(RHArtificialIntelligenceList *)&RHArtificialIntelligence::mlistForbiddenRemarks)
 #define g_unk0x006c0758 (*(RHArtificialIntelligenceList *)&RHArtificialIntelligence::mlistHouses)
@@ -673,13 +675,13 @@ void RHArtificialIntelligence::V14() {}
 void RHArtificialIntelligence::V18(unsigned char) {}
 void RHArtificialIntelligence::V1c() {}
 bool RHArtificialIntelligence::V28() { return false; }
-void RHArtificialIntelligence::V34(unsigned, unsigned) {}
+void RHArtificialIntelligence::DisplayBattleInfo(SBDrawManager *, unsigned short &) {}
 void RHArtificialIntelligence::V38(bool) {}
 
 // FUNCTION: GAME 0x0040bf90
-void RHArtificialIntelligence::V3c(int value)
+void RHArtificialIntelligence::NonScriptLockAI(unsigned char flags)
 {
-    m_174 |= static_cast<unsigned char>(value);
+    m_174 |= flags;
 }
 
 void RHArtificialIntelligence::V40(unsigned short, unsigned short, unsigned short) {}
@@ -1813,14 +1815,14 @@ bool RHArtificialIntelligence::InitState()
             return done;
         case 45:
             V10(0, 1);
-            m_actor->Vc4(0);
+            m_npcActor->StoreLifePoints(0);
             m_npcActor->Unk0046bcf0(13, 0);
             ((RHScriptBatchCalls *)m_actor)->Unk00464630();
             *((char *)m_actor + 0x490) = done;
             break;
         case 47:
             V10(0, 1);
-            m_actor->Vc4(0);
+            m_npcActor->StoreLifePoints(0);
             m_npcActor->Unk0046bcf0(12, 0);
             ((RHScriptBatchCalls *)m_actor)->Unk00464630();
             *((char *)m_actor + 0x490) = done;
@@ -2330,7 +2332,7 @@ bool RHArtificialIntelligence::Unk00414be0(SBFile &file)
     SerializeListOfPointersToActorsNPC(RHAIField<RHArtificialIntelligenceList>(this, 0x2fc), file);
     RHAI_LOCAL_FIELD(0x344, 1, 0x1041)
     RHAI_LOCAL_FIELD(0x346, 2, 0x1042)
-    return V08(file);
+    return SerializeExactlyThisAI(file);
 }
 
 #undef RHAI_LOCAL_ACCESS
@@ -3110,10 +3112,12 @@ void RHStimulus::Unk004188d0(int value)
     m_type = 0;
 }
 
+#include "RHSoundCore.h"
+
 // GLOBAL: GAME 0x006c07e0
 unsigned short g_unk0x006c07e0;
 // GLOBAL: GAME 0x006c1070
-RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+RHSound *g_unk0x006c1070;
 
 #define RHAI_REMARK_ERROR(message, line) \
     { \
@@ -3126,7 +3130,7 @@ RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
 
 // Parked: 61.78%; string cleanup, search/register scheduling and switch layout.
 // STUB: GAME 0x00418c40
-void RHArtificialIntelligence::Unk00418c40(int remark, unsigned flags)
+void RHArtificialIntelligence::Unk00418c40(int remark, unsigned short flags)
 {
     SBGeoPoint2D position;
     unsigned variant = 0xffff;
@@ -3192,13 +3196,13 @@ void RHArtificialIntelligence::Unk00418c40(int remark, unsigned flags)
             Unk004195f0(flags);
             return;
         }
-        g_unk0x006c1070->Unk005a8d10(m_actor);
+        g_unk0x006c1070->StopExclamation(m_npcActor);
     }
     position = RHAIField<SBGeoPoint2D>(m_actor->m_data, 0x24);
     RHAIField<int>(this, 0x258) = remark;
     RHAIField<unsigned short>(this, 0x25c) = (unsigned short)flags;
-    void *profile = m_actor->V178();
-    if (profile)
+    unsigned long speechId = m_npcActor->GetSpeechID();
+    if (speechId)
     {
         if (remark >= 106)
         {
@@ -3230,7 +3234,7 @@ void RHArtificialIntelligence::Unk00418c40(int remark, unsigned flags)
                 RHAIField<unsigned short>(this, 0x25c) = 0;
                 return;
             }
-            g_unk0x006c1070->Unk005a8b70(3, profile, remark - 106, variant, &position, m_actor);
+            g_unk0x006c1070->PlayExclamation(3, speechId, remark - 106, variant, position, m_npcActor);
         }
         else if (remark >= 78)
         {
@@ -3256,7 +3260,7 @@ void RHArtificialIntelligence::Unk00418c40(int remark, unsigned flags)
                 RHAIField<unsigned short>(this, 0x25c) = 0;
                 return;
             }
-            g_unk0x006c1070->Unk005a8b70(2, profile, remark - 78, variant, &position, m_actor);
+            g_unk0x006c1070->PlayExclamation(2, speechId, remark - 78, variant, position, m_npcActor);
         }
         else
         {
@@ -3282,7 +3286,7 @@ void RHArtificialIntelligence::Unk00418c40(int remark, unsigned flags)
                 RHAIField<unsigned short>(this, 0x25c) = 0;
                 return;
             }
-            g_unk0x006c1070->Unk005a8b70(2, profile, remark, variant, &position, m_actor);
+            g_unk0x006c1070->PlayExclamation(2, speechId, remark, variant, position, m_npcActor);
         }
     }
     RHArtificialIntelligenceRemarkEntry *entry = new RHArtificialIntelligenceRemarkEntry(flags);
@@ -3351,7 +3355,7 @@ void RHArtificialIntelligence::Unk00419970(int remark, int time, int flags)
     speech->soldier = (RHAIField<unsigned>(m_actor, 4) & 0x1f) == 0x14;
     speech->deadline = *g_unk0x006c08a4 + (unsigned short)time;
     speech->flags = flags;
-    speech->voice = m_actor->V178();
+    speech->voice = m_npcActor->GetSpeechID();
     unsigned actorID = RHAIField<unsigned>(m_actor, 0x0c);
     speech->actorID = actorID;
     RHArtificialIntelligenceNode *head = g_unk0x006c07b8.m_head;
@@ -3394,7 +3398,7 @@ bool RHArtificialIntelligence::Unk00419b20(int remark)
             RHArtificialIntelligence *self = this;
             if ((unsigned)(speech->flags & 1) > 0 &&
                 (unsigned char)speech->soldier == (unsigned char)(self->m_actor->m_kind == 0x14) &&
-                speech->voice == self->m_actor->V178())
+                speech->voice == self->m_npcActor->GetSpeechID())
                 return true;
             if ((unsigned)(speech->flags & 8) > 0 && speech->actorID == RHAIField<unsigned>(self->m_actor, 0xc))
                 return true;
@@ -3828,6 +3832,64 @@ void EmitRHAIFresh603(RHArtificialIntelligence *value)
     value->FUN_0041a490();
 }
 
+// STUB: GAME 0x0041a530
+void RHArtificialIntelligence::RefreshPatrol()
+{
+    if (m_npcActor->FUN_0046d710())
+        return;
+    unsigned short count = m_2b4.size();
+    if ((!count && m_2d8.empty()) || !m_30.m_4 || m_0c != 1 || m_14 == 0xf0 || m_344 == true)
+        return;
+    m_30.FUN_005512a0(m_npcActor);
+    if (RHAIField<unsigned char>(g_pEngine, 0x4a94) & 7)
+        return;
+    {
+        RHMotionAreaList<RHUnk00571160Position> positions;
+        RHMotionAreaList<unsigned short> headings;
+        m_30.FUN_00551530(positions, headings, count, *m_npcActor);
+        int remaining = (unsigned short)positions.size();
+        for (int i = 0; remaining; ++i, --remaining)
+        {
+            m_2b4.GoTo(i);
+            void *member = *m_2b4.Current();
+            const RHMalignityPosition &position = reinterpret_cast<const RHMalignityPosition &>(positions.At(i));
+            if (FUN_0040ec20(FUN_004165e0(member, true), position).FUN_005fc700(1.0f) > 3.0f)
+            {
+                m_2b4.GoTo(i);
+                RHElementActorNPC *follower = static_cast<RHElementActorNPC *>(*m_2b4.Current());
+                {
+                    RHArtificialIntelligence &brain = *follower;
+                    RHStimulus stimulus;
+                    stimulus.FUN_0041a930(0x2d, position);
+                    brain.V24(reinterpret_cast<RHMalignityStimulus *>(&stimulus));
+                }
+                m_2b4.GoTo(i);
+                follower = static_cast<RHElementActorNPC *>(*m_2b4.Current());
+                follower->Unk0041ab10(headings.At(i));
+            }
+        }
+    }
+    int waiting = m_2d8.size();
+    if (waiting <= 0)
+        return;
+    for (unsigned short index = 0; index < (unsigned short)waiting; ++index)
+    {
+        m_2d8.GoTo(index);
+        RHElementActorNPC *actor = static_cast<RHElementActorNPC *>(*m_2d8.Current());
+        if (m_npcActor->FUN_0048a130(actor) && actor->IsAbleToHelp() && actor->RHArtificialIntelligence::m_0c == 1)
+        {
+            m_2d8.GoTo(index);
+            m_2d8.erase(m_2d8.Current());
+            m_2d8.dirty = true;
+            --index;
+            --waiting;
+            m_2b4.push_back(actor);
+            m_2b4.dirty = true;
+            actor->m_2b0 = m_npcActor;
+        }
+    }
+}
+
 // FUNCTION: GAME 0x0041a930
 void RHStimulus::FUN_0041a930(int event, const RHMalignityPosition &position)
 {
@@ -3860,6 +3922,115 @@ void RHArtificialIntelligence::Unk0041a960(unsigned short direction)
             ai->Unk0041ab10(direction);
             ++index;
         } while (--count);
+    }
+}
+
+template<> inline RHElementActorHuman *&SBList<RHElementActorHuman *>::GetForTraversal(int index)
+{
+    GoToForTraversal(index);
+    return *m_current;
+}
+
+// STUB: GAME 0x0041b220
+void RHArtificialIntelligence::EnemyInHouseAlert()
+{
+    SBList<RHElementActorHuman *> firstCamp;
+    SBList<RHElementActorHuman *> secondCamp;
+    SBList<RHElementActorNPC *> civilians;
+    RHSector *sector = static_cast<RHSector *>(m_npcActor->m_50->m_dc);
+    if (!(sector->m_30 & 0x2000))
+        return;
+
+    RHBuildingActorList &occupants = static_cast<RHSectorBuilding *>(sector)->m_occupants;
+    unsigned short count = occupants.size();
+    for (int i = 0; i < count; ++i)
+    {
+        RHElementActorHuman *actor = (RHElementActorHuman *)((RHArtificialIntelligenceList *)&occupants)->FUN_00423c20(i);
+        if (actor->IsDead() || actor->m_1ce)
+            continue;
+        if (actor->m_elementType == 0xc)
+            firstCamp.InsertLast(actor);
+        else if (actor->m_kind5 == 4)
+            civilians.InsertLast(static_cast<RHElementActorNPC *>(actor));
+        else if (actor->DetectionCamp() == 1)
+            secondCamp.InsertLast(actor);
+        else
+            firstCamp.InsertLast(actor);
+    }
+    if (firstCamp.empty() || secondCamp.empty())
+        return;
+
+    count = civilians.size();
+    for (int c = 0; c < count; ++c)
+    {
+        civilians.GoToForTraversal(c);
+        static_cast<RHArtificialIntelligence *>(*civilians.Current())->FUN_004132d0(8, 0, 2);
+    }
+    if ((int)firstCamp.size() > (int)secondCamp.size())
+        InitBattleBeforeDoor(secondCamp, firstCamp);
+    else
+        InitBattleBeforeDoor(firstCamp, secondCamp);
+}
+
+// STUB: GAME 0x0041b5c0
+void RHArtificialIntelligence::InitBattleBeforeDoor(SBList<RHElementActorHuman *> &smaller, SBList<RHElementActorHuman *> &larger)
+{
+    SBGeoPoint2D origin;
+    RHUnk005fc3b0 offset;
+    RHSector *sector = static_cast<RHSector *>(smaller.GetForTraversal(0)->m_50->m_dc);
+    RHSectorBuilding *house = (sector->m_30 & 0x2000) ? static_cast<RHSectorBuilding *>(sector) : 0;
+    origin = smaller.GetForTraversal(0)->m_50->m_20;
+
+    RHUnk0051aa00 *door = 0;
+    unsigned short nearest = 0xffff;
+    unsigned short count = house->m_gates.size();
+    for (int i = 0; i < count; ++i)
+    {
+        RHUnk0051aa00 *gate = static_cast<RHUnk0051aa00 *>(house->m_gates.At(i));
+        if (gate->m_8c[0] || gate->m_8c[1])
+            continue;
+        unsigned short distance = gate->m_20.Unk005fc110(origin).FUN_005fc700(1.0f);
+        if (distance < nearest)
+        {
+            nearest = distance;
+            door = gate;
+        }
+    }
+    if (!door)
+        return;
+
+    RHMalignityPosition entrance = {door->m_18.m_x, door->m_18.m_y, door->m_0c, door->m_14};
+    unsigned short facing = door->m_18.Unk005fc110(door->m_94).FUN_005fcc50(0.57357645f);
+    unsigned short smallerCount = smaller.size();
+    unsigned short largerCount = larger.size();
+    for (unsigned short index = 0; index < largerCount; ++index)
+    {
+        RHMalignityPosition farPoint = entrance;
+        RHMalignityPosition nearPoint = entrance;
+        unsigned short heading = facing;
+        for (int attempt = 0; attempt < 10; ++attempt)
+        {
+            unsigned short direction = (rand() % 7 + facing - 3) & 15;
+            offset.Unk005fcd40(direction, 0.57357645f);
+            offset.FUN_005fc4d0((float)((rand() & 63) + 30));
+            RHMalignityPosition point = FUN_0040ece0(entrance, offset);
+            RHPositionInterface *position = m_npcActor->m_50;
+            SBGeoBoundingBox2D *box = position->Unk0055fa10(position->m_88);
+            if (g_unk0x6c0a9c->Unk004f9170(FUN_0040cbf0(entrance), FUN_0040cbf0(point), entrance.layer, box))
+            {
+                heading = direction;
+                farPoint = point;
+                nearPoint = FUN_0040ece0(entrance, 0.5f * offset);
+                break;
+            }
+        }
+        int opponentIndex = index;
+        if (index < smallerCount)
+            smaller.GetForTraversal(index)->SendBeforeDoorToFight(farPoint, heading ^ 8, (index + 1) * 10, 0);
+        else
+            opponentIndex = rand() % smallerCount;
+        RHElementActorHuman *opponent = smaller.GetForTraversal(opponentIndex);
+        larger.GetForTraversal(index)->SendBeforeDoorToFight(nearPoint, heading, (smallerCount + index + 2) * 10, opponent);
     }
 }
 

@@ -49,7 +49,7 @@ RHArtificialBonhomie::~RHArtificialBonhomie()
 // ?V00@RHArtificialBonhomie@@$4PPPPPPPM@A@AEXH@Z
 
 // SYNTHETIC: GAME 0x0040eae0
-// ?V08@RHArtificialBonhomie@@$4PPPPPPPM@A@AE_NAAVSBFile@@@Z
+// ?SerializeExactlyThisAI@RHArtificialBonhomie@@$4PPPPPPPM@A@AE_NAAVSBFile@@@Z
 
 // SYNTHETIC: GAME 0x0040eaf0
 // ?V0c@RHArtificialBonhomie@@$4PPPPPPPM@A@AEHAAVSBFile@@@Z
@@ -69,7 +69,10 @@ RHArtificialBonhomie::~RHArtificialBonhomie()
 // SYNTHETIC: GAME 0x0040eb70
 // ?V24@RHArtificialBonhomie@@$4PPPPPPPM@A@AE_NPAURHMalignityStimulus@@@Z
 
-void RHArtificialBonhomie::V30(void *, bool)
+// STUB: GAME 0x0044ed10
+// ?DisplayCharacterAttributes@RHArtificialBonhomie@@$4PPPPPPPM@A@AEXPAVSBDrawManager@@AAG@Z
+
+void RHArtificialBonhomie::DisplayCharacterAttributes(SBDrawManager *, unsigned short &)
 {
 }
 
@@ -129,7 +132,7 @@ void RHArtificialBonhomie::V00(int flags)
     m_16w = 0;
     if (m_npcActor->FUN_0046d710())
     {
-        V3c(2);
+        NonScriptLockAI(2);
         m_175 = true;
         RHBonhomieInterface(this)->DispatchWorldEvent(21);
     }
@@ -182,9 +185,9 @@ void RHArtificialBonhomie::V18(unsigned char frame)
 }
 
 // FUNCTION: GAME 0x0040dbe0
-void RHArtificialBonhomie::FUN_0040dbe0(bool phase)
+void RHArtificialBonhomie::RandomSpeech(unsigned char frame)
 {
-    if (phase)
+    if (frame)
         return;
     if (((RHElementActorCivilian *)RHBonhomieField<void *>((char *)this + (*(int **)this)[1], 4))->FUN_00470ca0())
     {
@@ -299,7 +302,7 @@ int RHArtificialBonhomie::V0c(SBFile &file)
 }
 
 // FUNCTION: GAME 0x0040e150
-bool RHArtificialBonhomie::V08(SBFile &file)
+bool RHArtificialBonhomie::SerializeExactlyThisAI(SBFile &file)
 {
     // STRING: GAME 0x006a73b0
     RHSerializeName(file, "RHArtificialBonhomie");

@@ -13,6 +13,10 @@
 struct RHFastFindPointerArray;
 class SBDrawManager;
 class RHUnk0057ee40;
+class RHElementActorNPC;
+
+float FUN_005a5ce0(RHElementActorNPC *observer);
+void FUN_005a5d10(RHElementActorNPC *observer, float radius);
 
 class RHUnk005a3450
 {
@@ -24,6 +28,9 @@ public:
     void FUN_005a5060(SBDrawManager *draw, unsigned long surface, const SBGeoBoundingBox2D &box,
                       float scale, unsigned short color);
     void *Unk005a5780();
+    void FUN_005a5c50();
+    float FUN_005a5c60(RHElementActorNPC *observer);
+    void FUN_005a5ca0(RHElementActorNPC *observer, float radius);
     unsigned short ProjectionFlag() { return m_flags >> 2; }
     unsigned short Flags() const { return (unsigned short)(m_flags >> 2); }
     bool Inside(const SBGeoPoint2D &point) const { return m_otherBounds.FUN_00608400(point); }
@@ -54,7 +61,10 @@ public:
     char m_16c[4];
     SBList<RHUnk0057ee40 *> m_materials;
     void *m_motionArea;
-    char m_198[0xe];
+    RHElementActorNPC *m_viewObserver;
+    float m_viewRadius;
+    unsigned m_viewFrame;
+    char m_1a4[2];
     bool m_active;
     char m_1a7;
 };

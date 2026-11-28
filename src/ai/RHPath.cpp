@@ -2,6 +2,7 @@
 #include "RHPath.h"
 #include "RHElementActor.h"
 #include "SBGeoSegment2D.h"
+#include "RHUnk004e49f0Entry.h"
 #include "VMCore.h"
 #include "RHFastFindGridCore.h"
 #include "RHElementCore.h"
@@ -13,7 +14,7 @@ DECOMP_SIZE_ASSERT(RHPathHistory, 0x14)
 DECOMP_SIZE_ASSERT(RHPathHistoryNode, 0x1c)
 DECOMP_SIZE_ASSERT(RHPathHistoryList, 0x18)
 DECOMP_SIZE_ASSERT(RHPath, 0x24)
-DECOMP_SIZE_ASSERT(RHMotionAreaList<RHUnk00571160Position>, 0x24)
+DECOMP_SIZE_ASSERT(RHMotionAreaList<RHUnk00571160Position>, 0x30)
 DECOMP_SIZE_ASSERT(RHMotionAreaList<unsigned short>, 0x24)
 DECOMP_STATIC_ASSERT(offsetof(RHPath, m_c) == 0x0c)
 DECOMP_STATIC_ASSERT(offsetof(RHPathHistory, m_12) == 0x12)
@@ -35,11 +36,9 @@ DECOMP_STATIC_ASSERT(offsetof(RHWaypoint, m_78) == 0x78)
 DECOMP_SIZE_ASSERT(SBGeoVector2D, 0x08)
 DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
 DECOMP_SIZE_ASSERT(RHMalignitySegment, 0x10)
-DECOMP_SIZE_ASSERT(RHMalignityRectangle, 0x50)
 DECOMP_SIZE_ASSERT(RHPathHelperNode, 0x0c)
 DECOMP_SIZE_ASSERT(RHPathHelperList, 0x18)
 DECOMP_SIZE_ASSERT(RHMalignityQueryList, 0x24)
-DECOMP_SIZE_ASSERT(RHUnk004dab90Rectangle, 0x50)
 DECOMP_SIZE_ASSERT(RHUnk004f9260List, 0x24)
 
 // FUNCTION: GAME 0x00408660
@@ -74,18 +73,17 @@ void RHUnkPathEngine::Unk004dab90(RHPathArray *path, unsigned short index)
     for (unsigned short i = 0; i < (unsigned short)count; ++i)
     {
         list.FUN_005c8e40(i);
-        if (RHPathField<RHPathArray *>(list.m_cur->m_data, 0x4c) == path)
+        if (((RHUnk004e49f0Entry *)list.m_cur->m_data)->m_4c == path)
         {
             list.FUN_005c8e40(i);
-            RHPathField<unsigned short *>(list.m_cur->m_data, 0x30)[index] = 0xf000;
+            ((RHUnk004e49f0Entry *)list.m_cur->m_data)->m_2c[index] = 0xf000;
             return;
         }
     }
     RHWaypoint *waypoint = (*path)[0];
     ((RHUnkPathPointSet *)&previous)->Set(waypoint->m_64, waypoint->m_66);
-    RHMalignityRectangle *rectangle = new RHUnk004dab90Rectangle;
-    RHMalignityArrayCalls &indices = RHPathField<RHMalignityArrayCalls>(rectangle, 0x2c);
-    RHPathField<RHPathArray *>(rectangle, 0x4c) = path;
+    RHUnk004e49f0Entry *rectangle = new RHUnk004e49f0Entry;
+    rectangle->m_4c = path;
     unsigned short size = path->size();
     if (size > 1)
     {
@@ -94,11 +92,9 @@ void RHUnkPathEngine::Unk004dab90(RHPathArray *path, unsigned short index)
         {
             waypoint = (*path)[i];
             ((RHUnkPathPointSet *)&current)->Set(waypoint->m_64, waypoint->m_66);
-            ((RHMalignityArrayCalls *)rectangle)->FUN_004e62b0(RHPathField<void *>(rectangle, 8), 1, RHMalignitySegment(previous, current));
-            RHPathField<undefined>(rectangle, 0x14) = 1;
-            unsigned flag = i == marked ? 0xf000 : 0;
-            indices.FUN_004e60a0(RHPathField<void *>(&indices, 8), 1, flag);
-            RHPathField<undefined>(&indices, 0x14) = 1;
+            rectangle->Append(SBGeoSegment2D(previous, current));
+            unsigned short flag = i == marked ? 0xf000 : 0;
+            rectangle->m_2c.Append(flag);
             previous = current;
         }
     }
@@ -128,7 +124,7 @@ bool RHFastFindGrid::Unk004f9170(const SBGeoPoint2D &a, const SBGeoPoint2D &b, u
     if (blocked)
         return false;
     SBGeoVector2D extent((const SBGeoVector2D &)box->m_p1);
-    return ((RHEngineReinforcementCalls *)this)->FUN_004f6c20(a, (SBGeoPoint2D &)b, layer, extent);
+    return IsReachableThick(a, b, layer, extent);
 }
 
 // Parked: container cleanup, frame layout and coupled calls.

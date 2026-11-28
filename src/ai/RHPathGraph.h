@@ -49,12 +49,12 @@ public:
     float m_c;
     float m_10;
     float m_14;
-    RHUnk005594f0 *m_18;
+    RHUnk005595b0 *m_18;
     unsigned char m_1c;
     unsigned char m_1d;
     SBList<RHPathLinkReference> m_20;
     SBList<RHPathLinkReference> m_44;
-    int m_68;
+    unsigned long requiredState;
     SBGeoVector2D m_6c;
     SBGeoVector2D m_74;
     RHUnk005594f0Array m_7c;
@@ -68,7 +68,7 @@ public:
     RHUnk005594f0 *m_0;
     RHUnk005594f0 *m_4;
     float m_8;
-    float m_c;
+    unsigned long requiredState;
     SBList<RHPathConfigurationReference> m_10;
 };
 

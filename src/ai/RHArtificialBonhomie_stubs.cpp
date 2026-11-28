@@ -43,7 +43,7 @@ void RHArtificialBonhomie::V14()
     m_active = false;
     m_npcActor->FUN_0048d050();
     if (static_cast<RHElementActorCivilian *>(m_npcActor)->FUN_00470ca0())
-        V3c(1);
+        NonScriptLockAI(1);
     if (!(m_174 > 0) && RHBonhomieActorPath(m_npcActor)->GetWaypointCount() > 0)
     {
         RHBonhomieActorPath(m_npcActor)->TestIfPathIsFine(m_npcActor);

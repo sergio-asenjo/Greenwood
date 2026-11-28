@@ -117,7 +117,7 @@ public:
     {
         this->clear();
     }
-    void *cursor;
+    Node *cursor;
     bool dirty;
     char m_11[3];
     int index;
