@@ -139,6 +139,7 @@ public:
     static bool Select(int code);
     static void ActivateDoorMouseSector(bool active, void *door);
     static void CustomizeMinimapDisplay(void *actor, int code);
+    static void SetCorpseExistsInBuilding(void *building);
     static void DefineFlatTrajectoryZone(void *sector, int height);
     static void RecordSendMessage(void *actor, int message);
     static void SendMessage(void *actor, int message);

@@ -27,6 +27,7 @@
 
 #include "SBNullstr.h"
 #include "RHScript.h"
+#include "RHUnk00408f50.h"
 #include "RHElementActorNPC.h"
 #include "RHElementActorPC.h"
 #include "RHSpriteCore.h"
@@ -85,8 +86,7 @@ extern unsigned char g_unk0x006c06ca;
 extern unsigned short g_unk0x006c07e2;
 extern unsigned short g_unk0x006c07e4;
 extern unsigned short g_unk0x006c07e6;
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 
 DECOMP_SIZE_ASSERT(RHScriptStimulusValue, 0x2c)
 DECOMP_SIZE_ASSERT(RHScriptStimulusDispatch, 0x04)
@@ -222,7 +222,7 @@ void RHUnk004169c0::Unk(int state, int value)
         stimulus.m_type = 0;
         RHArtificialIntelligence *intelligence = (RHArtificialIntelligence *)this;
         intelligence->AcceptStimulus(stimulus);
-        ((RHArtificialMalignity *)((char *)*(void **)((char *)this + 4) + 0x6e8))->FUN_0043a220(
+        ((RHArtificialMalignity *)((char *)*(void **)((char *)this + 4) + 0x6e8))->SeekArea(
             ((RHArtificialIntelligence *)this)->FUN_004165e0(*(void **)((char *)this + 4), true), 300, 0, 0x29a);
         intelligence->FinishStimulus();
         break;
@@ -468,12 +468,6 @@ void RHScriptBatchCalls::Unk0046bd10(int state)
     *(int *)((char *)this + 0x144) = state;
 }
 
-// FUNCTION: GAME 0x00485200
-void RHScriptBatchCalls::Unk00485200(int index, int amount)
-{
-    (*(RHHumanStatus **)((char *)this + 0x1c4))->FUN_0051d4e0(index, amount);
-}
-
 // FUNCTION: GAME 0x00485220
 void RHScriptBatchCalls::Unk00485220(int index, int value)
 {
@@ -486,9 +480,9 @@ void RHScriptBatchCalls::Unk00486f50(void *, bool)
 }
 
 // FUNCTION: GAME 0x00489e80
-bool RHScriptBatchCalls::Unk00489e80(void *target)
+bool RHElementActorNPC::IsDetecting(RHElementActorHuman *target)
 {
-    return FUN_00489680(target) > 0.0f;
+    return ComputeVisibility(target) > 0.0f;
 }
 
 // FUNCTION: GAME 0x0048a970
@@ -625,22 +619,22 @@ RHUnk00564020 RHScriptStaticStorage::mlistLocationStorage;
 RHUnk00564020 RHScriptStaticStorage::mlistUnk6c0f80;
 
 // SYNTHETIC: GAME 0x00570650
-// $E36
+// $E37
 
 // SYNTHETIC: GAME 0x005706a0
-// $E42
+// $E43
 
 // SYNTHETIC: GAME 0x005706f0
-// $E47
+// $E48
 
 // SYNTHETIC: GAME 0x00570740
-// $E52
+// $E53
 
 // SYNTHETIC: GAME 0x00570790
-// $E57
+// $E58
 
 // SYNTHETIC: GAME 0x005707e0
-// $E62
+// $E63
 
 #define g_unk0x6c0fe8 RHScriptStaticStorage::mlistUnk6c0fe8
 #define g_unk0x6c0f50 (*(RHUnk0046eb30 *)&RHScriptStaticStorage::mlistUnk6c0f50)
@@ -654,9 +648,6 @@ RHUnk0048a970 *g_unk0x6c0b3c;
 
 // GLOBAL: GAME 0x006c11d0
 SBDrawManager *g_unk0x6c11d0;
-
-// GLOBAL: GAME 0x006c05c4
-void *g_unk0x6c05c4;
 
 DECOMP_SIZE_ASSERT(RHScriptActorArray, 0x20)
 DECOMP_STATIC_ASSERT(offsetof(RHScriptActorArray, current) == 0x10)
@@ -1827,7 +1818,7 @@ bool RHScript::AreAllEnemiesInsideHS(void *sector)
     {
         RHSeqList &list = *(RHSeqList *)((char *)sector + 0xcc);
         list.GoTo((unsigned short)index);
-        void *actor = list.cursor->data;
+        void *actor = list.m_current->m_data;
         if ((*(unsigned int *)((char *)actor + 4) & 31) == 20 &&
             *(char *)((char *)actor + 0x12) &&
             ((RHUnk00570e70Vtbl *)actor)->v76() == 1 &&
@@ -4950,7 +4941,7 @@ bool RHScript::Sees(void *actor, void *target)
                  // STRING: GAME 0x006b5750
                  "Script Error: Trying to test if a NPC sees an non-human.");
     else
-        return ((RHScriptBatchCalls *)actor)->Unk00489e80(target);
+        return static_cast<RHElementActorNPC *>(actor)->IsDetecting(static_cast<RHElementActorHuman *>(target));
     return false;
 }
 
@@ -4960,7 +4951,7 @@ void RHScript::PutActorInBulding(void *actor, void *building)
     ((RHSeqList *)((char *)building + 0x80))->GoTo(0);
     RHSeqList *list = (RHSeqList *)((char *)building + 0x5c);
     list->GoTo(0);
-    char *location = (char *)list->cursor->data;
+    char *location = (char *)list->m_current->m_data;
     if (actor == 0 || (*(unsigned int *)((char *)actor + 4) & 3) != 0)
         SBAssert(0, "P:\\Robin Hood\\RHScript.cpp", 6292,
                  // STRING: GAME 0x006b586c
@@ -5190,6 +5181,12 @@ void RHScript::CustomizeMinimapDisplay(void *actor, int code)
         *(short *)((char *)actor + 0x96) = g_unk0x6c11d0->Unk(0, 190, 255);
         break;
     }
+}
+
+// TEMPLATE: GAME 0x00578c50 FOLDED
+// ?SetCorpseExistsInBuilding@RHScript@@SAXPAX@Z
+void RHScript::SetCorpseExistsInBuilding(void *)
+{
 }
 
 namespace VMCoreCustomDependencies
@@ -5606,7 +5603,7 @@ void RHScript::WinBlazon(void *blazon)
     ((RHUnk00450b60 *)campaign)->Unk(3, *(unsigned short *)((char *)blazon + 0xae));
     if (type == 1 && *(unsigned short *)(mission + 0x68) <= campaign->Get(3))
         ((RHScriptBatchCalls *)g_pEngine)->Unk004e3220(1);
-    if (g_unk0x6c05c4 == 0)
+    if (g_unk0x006c0580.m_3c.empty())
     {
         ((RHGame *)g_unk0x6c0b3c)->FUN_0050ed40();
         ((RHGame *)g_unk0x6c0b3c)->UpdateBlazons(0, 0, 0, false);
@@ -5623,7 +5620,7 @@ void RHScript::LoseBlazon(void *blazon)
     if (!*(char *)((char *)blazon + 0x12))
     {
         *(char *)((char *)blazon + 0x12) = 1;
-        if (g_unk0x6c05c4 == 0)
+        if (g_unk0x006c0580.m_3c.empty())
         {
             ((RHScriptBatchCalls *)g_unk0x6c07fc)->Unk00450be0(3, *(unsigned short *)((char *)blazon + 0xae));
             ((RHGame *)g_unk0x6c0b3c)->FUN_0050ed40();
@@ -7061,7 +7058,7 @@ SBGeoPoint2D &SBGeoPoint2D::operator=(const SBGeoPoint2D &other)
 {
     if (&other != this)
     {
-        SBGeoPoint2D::~SBGeoPoint2D();
+        Destroy();
         FUN_005fc390(other);
     }
     return *this;

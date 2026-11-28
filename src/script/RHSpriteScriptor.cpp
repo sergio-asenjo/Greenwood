@@ -231,6 +231,10 @@ DECOMP_SIZE_ASSERT(RHUnkSpriteFrameHeader, 0x0e)
 // TEMPLATE: GAME 0x005be430
 // ?_Construct@std@@YAXPAURHUnkSpriteRow@@ABU2@@Z
 
+// Parked: the resource-vector assignment evaluates capacity before the source size and emits a separate tail.
+// STUB: GAME 0x005c1720
+// ?copy@std@@YAPAURHUnkSpriteRow@@PAU2@00@Z
+
 // TEMPLATE: GAME 0x005be880
 // ??4?$vector@VSBGeoVector2D@@V?$allocator@VSBGeoVector2D@@@std@@@std@@QAEAAV01@ABV01@@Z
 
@@ -439,23 +443,23 @@ RHUnkSpriteScriptInfo RHSpriteScriptor::LoadSpriteScript(RHframeKind kind, const
     return m_cache[key];
 }
 
-// Parked: 76.05%; container/EH layout and helper emission differ.
+// Parked: row-loop registers and nested vector resize calls differ.
 // STUB: GAME 0x005bfef0
 void RHSpriteScriptor::FUN_005bfef0(SBFile &file, unsigned short count, std::vector<RHUnkSpriteRow> &rows, std::vector<unsigned short> &indices)
 {
     rows.clear();
     rows.resize(count);
     unsigned total = 0;
-    unsigned short rateTotal;
-    unsigned short frameTotal;
     for (unsigned short i = 0; i < count; ++i)
     {
+        unsigned short rateTotal = 0;
         RHUnkSpriteRowHeader header;
         file.Access(&header, 0x0e);
         if (indices[header.m_index] == 0xffff)
             indices[header.m_index] = i;
         rows[i].m_00 = header.m_kind;
         unsigned short frameCount = header.m_count;
+        unsigned short frameTotal = 0;
         rows[i].m_position = SBGeoPoint2D((float)header.m_x, (float)header.m_y);
         rows[i].m_frames.resize(frameCount);
         rows[i].m_rates.resize(frameCount);

@@ -271,7 +271,6 @@ void RHScriptRecordWorld::Unk004fc8f0(SBGeoPoint2D &, SBGeoPoint2D &, const SBGe
 RHUnk00613e90 RHScriptRecordWorld::Unk004fbdd0(const RHUnk00571160Position &) { return RHUnk00613e90(); }
 void RHScriptBatchCalls::Unk0054cfa0(void *) {}
 
-float RHScriptBatchCalls::FUN_00489680(void *) { return 0.0f; }
 RHScriptActionCursor RHScriptActionCursor::operator++(int)
 {
     RHScriptActionCursor previous = *this;

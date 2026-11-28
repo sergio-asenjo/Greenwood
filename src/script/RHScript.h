@@ -437,16 +437,7 @@ struct RHScriptActorPositionFields
 #define SBGEO_VECTOR2D_VIEW
 #include "RHUnk005fc3b0.h"
 
-class RHSeqList
-{
-public:
-    int allocator;
-    RHScriptNode *head;
-    int count;
-    RHScriptNode *cursor;
-    __forceinline void GoTo(int index) { ((RHSectorActorList *)this)->Unk005c8e40(index); }
-    static void CopyData(RHSequenceElement **destination, RHSequenceElement *const *source);
-};
+#include "RHSeqList.h"
 
 #include "RHSequenceGenericCalls.h"
 
@@ -524,7 +515,6 @@ public:
     bool Unk004e3e30(int index);
     void Unk004e3e00(int index, int value);
     int Unk004e3e20(int index);
-    bool Unk00489e80(void *target);
     void Unk0048ec00(void *scroll);
     void Unk0057ff70(float height);
     void Unk004520e0(int index, int value);
@@ -533,13 +523,11 @@ public:
     int Unk004ec910(void *location, float radius, float strength, int value);
     RHScriptBatchCalls *Unk004e3cc0();
     void Unk0054cfa0(void *description);
-    void Unk00485200(int index, int amount);
     void Unk00485220(int index, int value);
     unsigned int Unk004baea0();
     void Unk0046b9e0();
     bool Unk00456ce0(void *type);
     void Unk00419fd0(int value, int duration);
-    float FUN_00489680(void *target);
     void FUN_00456d20();
     void FUN_00549090();
 };
@@ -657,19 +645,6 @@ struct RHScriptActionCursor
 
 #include "RHSectorActorIterator.h"
 
-class RHScriptFXArray
-{
-public:
-    int grow;
-    void **first;
-    void **last;
-    void **end;
-    void **cursor;
-    bool dirty;
-    void **Unk004fe420(void **first, void **last, void **destination);
-    void Unk004fe450(void **destination, unsigned int count, void *const &value);
-    void Unk005008e0(void **first, void **last);
-    unsigned int Size() { return first == 0 ? 0 : last - first; }
-};
+#include "RHScriptFXArray.h"
 
 #endif
