@@ -159,44 +159,7 @@ public:
 #include "RHMalignityStimulus.h"
 #include "RHMalignityPosition.h"
 #include "RHArtificialIntelligenceCore.h"
-
-class RHArrowHumanCalls : public RHArrowMotionCalls
-{
-public:
-    virtual void V8c() = 0;
-    virtual void V90() = 0;
-    virtual void V94() = 0;
-    virtual void V98() = 0;
-    virtual void V9c() = 0;
-    virtual void Va0() = 0;
-    virtual void Va4() = 0;
-    virtual void Va8() = 0;
-    virtual void Vac() = 0;
-    virtual void Vb0() = 0;
-    virtual void Vb4() = 0;
-    virtual void Vb8() = 0;
-    virtual void Vbc() = 0;
-    virtual void Vc0() = 0;
-    virtual void Vc4() = 0;
-    virtual void Vc8() = 0;
-    virtual void Vcc() = 0;
-    virtual void Vd0() = 0;
-    virtual void Vd4() = 0;
-    virtual void Vd8() = 0;
-    virtual void Vdc() = 0;
-    virtual void Ve0() = 0;
-    virtual void Ve4() = 0;
-    virtual void Ve8() = 0;
-    virtual void Vec() = 0;
-    virtual void Vf0() = 0;
-    virtual void Vf4() = 0;
-    virtual bool Vf8() = 0;
-    virtual void Vfc() = 0;
-    virtual void V100() = 0;
-    virtual void V104() = 0;
-    virtual void V108() = 0;
-    virtual bool V10c(RHElementArrow *arrow) = 0;
-};
+#include "RHElementActorHumanCore.h"
 
 // STUB: GAME 0x004a68e0
 bool RHElementArrow::HitHuman(RHElementActorHuman *target)
@@ -204,10 +167,10 @@ bool RHElementArrow::HitHuman(RHElementActorHuman *target)
     bool result;
     if (!m_161)
     {
-        if (!((RHArrowHumanCalls *)target)->Vf8() ||
+        if (!target->IsVIP() ||
             (unsigned char)(*(unsigned *)((char *)target + 4) & 15) != 4)
         {
-            if (((RHArrowHumanCalls *)target)->V10c(this))
+            if (target->IsHurtableByArrow(this))
             {
                 RHUnk005861c0 *action = new RHUnk005861c0(1, 0x28, target, InteractionTarget(), (void *)this,
                     (unsigned short)m_bow->FUN_004502e0(m_160 == 0));

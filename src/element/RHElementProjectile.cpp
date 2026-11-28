@@ -735,7 +735,7 @@ static const char g_projectileFile[] = "P:\\Robin Hood\\RHelementprojectile.cpp"
 // GLOBAL: GAME 0x006aed60
 static const char g_projectileNestedFile[] = "P:\\Robin Hood\\RHelementprojectile.cpp";
 
-// Parked: frame and cursor scheduling; unannotated to preserve matched callers.
+// STUB: GAME 0x004b7500
 bool RHElementProjectile::Serialize(SBFile &file)
 {
     unsigned count;
@@ -745,7 +745,7 @@ bool RHElementProjectile::Serialize(SBFile &file)
     RH_PROJECTILE_ACCESS(m_133, 1, 1405);
     RH_PROJECTILE_ACCESS(m_135, 1, 1406);
     RH_PROJECTILE_ACCESS(m_130, 2, 1407);
-    RH_PROJECTILE_ACCESS(m_118, 16, 1408);
+    RH_PROJECTILE_ACCESS(impactPosition, sizeof(impactPosition), 1408);
     if (!((RHUnkPathGeometry *)g_unk0x6c0a9c)->Unk004fbec0(file, m_120))
     {
         SBAssert(1, g_projectileNestedFile, 1409, "Serialization failed");
@@ -789,12 +789,10 @@ bool RHElementProjectile::Serialize(SBFile &file)
     RHElementObject::Serialize(file);
     if (file.m_version < 44)
     {
-        const RHUnk005df510 *value;
         if (m_138.m_count == 0)
-            value = (RHUnk005df510 *)((char *)*(void **)((char *)this + 0x50) + 0x10);
+            m_10c = m_50->m_c;
         else
-            value = (RHUnk005df510 *)m_138.m_head->prev->data;
-        m_10c = *value;
+            m_10c = static_cast<RHProjectileSerializedStep *>(m_138.m_head->prev->data)->m_00;
     }
     return true;
 }
@@ -1309,8 +1307,7 @@ public:
 };
 
 #include "RHSoundCore.h"
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 
 // FUNCTION: GAME 0x004b8860
 void RHElementProjectile::PlayImpactSound(const void *position, bool special) const
@@ -1343,59 +1340,10 @@ DECOMP_SIZE_ASSERT(RHProjectileHumanList, 0x24)
 // TEMPLATE: GAME 0x004e52a0 FOLDED
 // ??1?$list@PAVRHElementActorHuman@@V?$allocator@PAVRHElementActorHuman@@@std@@@std@@QAE@XZ
 
+#include "SBListFind.h"
+
 // TEMPLATE: GAME 0x004b8f80 FOLDED
 // ?Find@?$SBList@PAVRHUnk005a3450@@@@QAEHABQAVRHUnk005a3450@@_N@Z
-template<> int SBList<RHUnk005a3450 *>::Find(RHUnk005a3450 *const &value, bool forward)
-{
-    m_20 = value;
-    int count = _Size;
-    if (forward == true)
-    {
-        m_searching = true;
-        m_current = begin();
-        int index;
-        for (index = 0; index < count; ++index, ++m_current)
-        {
-            if (*m_current == m_20)
-                break;
-        }
-        if (index < count)
-        {
-            m_found = index;
-            m_dirty = false;
-            m_index = index;
-        }
-        else
-        {
-            m_found = -1;
-            m_dirty = true;
-        }
-        return m_found;
-    }
-    m_searching = false;
-    m_current = end();
-    --m_current;
-    while (count > 0)
-    {
-        if (*m_current == m_20)
-            break;
-        --m_current;
-        --count;
-    }
-    if (count > 0)
-    {
-        --count;
-        m_dirty = false;
-        m_found = count;
-        m_index = count;
-    }
-    else
-    {
-        m_found = -1;
-        m_dirty = true;
-    }
-    return m_found;
-}
 
 template<> inline void RHObstaclePointerList::InsertUnique(RHUnk005a3450 *const &value)
 {
@@ -1455,9 +1403,9 @@ unsigned RHElementProjectile::ComputeNumberOfFramesLeft() const
 }
 
 // FUNCTION: GAME 0x004b8d70
-bool RHElementProjectile::FUN_004b23c0(const void *first, void *second, int third)
+bool RHElementProjectile::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const
 {
-    return !m_132 && RHElementObject::FUN_004b23c0(first, second, third);
+    return !m_132 && RHElementObject::IsFocusable(point, pc, focus);
 }
 
 // FUNCTION: GAME 0x004b8da0
@@ -1536,7 +1484,7 @@ void EmitRHProjectileMedium(RHElementProjectile *projectile, RHProjectileVector 
     vector->FUN_004b8840(*vector);
     projectile->PlayImpactSound(vector, false);
     projectile->ComputeNumberOfFramesLeft();
-    projectile->RHElementProjectile::FUN_004b23c0(0, 0, 0);
+    projectile->RHElementProjectile::IsFocusable(projectile->m_80, 0, (RHfocus)0);
     projectile->RHElementProjectile::FUN_004b8da0();
     projectile->WillHit(projectile);
 }

@@ -67,7 +67,7 @@ struct RHProjectileList
         {
             if (wanted <= (size + 1) / 2)
             {
-                m_cursor = begin();
+                m_cursor = ((RHUnk0046eb30 *)this)->FUN_0046eb80();
                 Advance(wanted);
             }
             else
@@ -87,7 +87,7 @@ struct RHProjectileList
                 {
                     if (wanted < (previous + 1) / 2)
                     {
-                        m_cursor = begin();
+                        m_cursor = ((RHUnk0046eb30 *)this)->FUN_0046eb80();
                         Advance(wanted);
                     }
                     else
@@ -168,7 +168,7 @@ public:
     unsigned ComputeNumberOfFramesLeft() const;
     RHElementActorHuman *GetHitShieldHolder();
     bool WillHit(void *target);
-    virtual bool FUN_004b23c0(const void *first, void *second, int third);
+    virtual bool IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const;
     virtual int FUN_004b8da0() const;
     virtual bool HitHuman(RHElementActorHuman *actor);
     virtual bool HitTarget(void *target);

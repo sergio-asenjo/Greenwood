@@ -26,11 +26,11 @@ class RHElementObject : public RHElement
 public:
     RHElementObject(unsigned long type, bool flag, int action);
     virtual ~RHElementObject();
-    virtual bool FUN_004b23c0(const void *first, void *second, int third);
-    virtual void *FUN_004b29c0(void *actor);
+    virtual bool IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const;
+    virtual RHUnk0045aaf0 *MouseFocus(RHElementActorPC *actor);
     virtual bool FUN_004b26a0(const SBGeoPoint2D *first, unsigned short second, RHElementActorPC *selectedPC);
     virtual void *Refresh(unsigned long surface, float value, const SBGeoBoundingBox2D &box, unsigned long flags);
-    virtual void v14(SBFile &file) {}
+    virtual void InitializeFromProtoStream(SBFile &file) {}
     virtual void InitializeFromMissionStream(SBFile &file) {}
     virtual bool Serialize(SBFile &file);
     virtual char Instruct(RHSequenceElementCalls *element);
@@ -252,8 +252,8 @@ class RHElementObjectMaster : public RHElementObject
 {
 public:
     RHElementObjectMaster(const char *resource, const char *name, unsigned short id, int type, bool flag);
-    virtual bool FUN_004b23c0(const void *, void *, int) { return false; }
-    virtual void *FUN_004b29c0(void *) { return 0; }
+    virtual bool IsFocusable(const SBGeoPoint2D &, RHElementActorPC *, RHfocus) const { return false; }
+    virtual RHUnk0045aaf0 *MouseFocus(RHElementActorPC *) { return 0; }
     virtual bool FUN_004b26a0(const SBGeoPoint2D *, unsigned short, RHElementActorPC *) { return false; }
     virtual void *Refresh(unsigned long surface, float scale, const SBGeoBoundingBox2D &bounds, unsigned long flags);
     virtual char FUN_004b9f40() { return 0; }

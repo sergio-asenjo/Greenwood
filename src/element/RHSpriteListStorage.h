@@ -6,11 +6,28 @@
 #include "RHScriptListCore.h"
 #endif
 
+struct RHShadowEdge
+{
+    unsigned short vertex;
+    bool upper;
+
+    const RHShadowEdge &Set(unsigned short index, bool useUpper)
+    {
+        vertex = index;
+        upper = useUpper;
+        return *this;
+    }
+};
+
 struct RHSpriteListNode
 {
     RHSpriteListNode *next;
     RHSpriteListNode *previous;
-    int value;
+    union
+    {
+        int value;
+        RHShadowEdge edge;
+    };
 };
 
 struct RHSpriteListIterator

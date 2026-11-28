@@ -28,8 +28,8 @@ RHElementFX::RHElementFX(int type) : RHElement(type, 0)
 RHElementFX::~RHElementFX()
 {
 }
-bool RHElementFX::FUN_004b23c0(const void *, void *, int) { return false; }
-void *RHElementFX::FUN_004b29c0(void *) { return 0; }
+bool RHElementFX::IsFocusable(const SBGeoPoint2D &, RHElementActorPC *, RHfocus) const { return false; }
+RHUnk0045aaf0 *RHElementFX::MouseFocus(RHElementActorPC *) { return 0; }
 bool RHElementFX::FUN_004b26a0(const SBGeoPoint2D *, unsigned short, RHElementActorPC *) { return false; }
 void RHElementFX::InitializeFromMissionStream(SBFile &) {}
 // SYNTHETIC: GAME 0x004aac80
@@ -73,7 +73,9 @@ void SBGeoBoundingBox2D::FUN_00607990(const SBGeoBoundingBox2D &other)
         m_p1 = other.m_p1;
     }
 }
-void RHMobileUnk006100e0::FUN_00578c50() throw() {}
+// TEMPLATE: GAME 0x00578c50 FOLDED
+// ?Destroy@RHMobileUnk006100e0@@QAEXXZ
+void RHMobileUnk006100e0::Destroy() throw() {}
 
 RHUnk005fc3b0::RHUnk005fc3b0(float x, float y) : SBGeoVector2D(x, y) {}
 void FUN_004b0620(RHUnk005fc3b0 *destination, const RHUnk005fc3b0 &value) { new (destination) RHUnk005fc3b0(value); }

@@ -170,9 +170,11 @@ void RHSpritePositionCalls::FUN_00563ea0()
     RHSpriteField<undefined4>(this, 0x118) = value;
 }
 
+#include "RHSequenceGenericCalls.h"
+
 // Parked: cached-list lookup remains out of line.
 // STUB: GAME 0x005859e0
-void RHSpriteSequenceCalls::FUN_005859e0(RHOrder *order, unsigned short wanted)
+void RHUnk00584d60::InsertOrder(RHOrder *order, unsigned short wanted)
 {
     if (order->m_24 == 0x123)
     {
@@ -1104,11 +1106,11 @@ int RHSprite::PerformMotion(RHOrder *order, RHOrder *following, int animation, i
             if (distance < 0.7f)
                 distance = 0.7f;
         }
-        void *actor = RHSpriteField<void *>(O(void *, 0x38), 0x48);
+        RHElementActor *actor = RHSpriteField<RHElementActor *>(O(void *, 0x38), 0x48);
         if (S(bool, 0x101) && RHSpriteField<bool>(actor, 0x12) && method != 7 && method != 8)
         {
-            unsigned short index;
-            calls->FUN_00561040(actor, distance, index, O(bool, 0x29));
+            bool blockedByMobile;
+            position->UpdatePositionAntiCollision(actor, distance, blockedByMobile, O(bool, 0x29));
             if (calls->FUN_00563e90())
             {
                 ((RHBonusInfoBase *)position)->FUN_0055f290();
@@ -1168,7 +1170,7 @@ int RHSprite::PerformMotion(RHOrder *order, RHOrder *following, int animation, i
         {
             if (ready)
                 return 3;
-            void *sequence = O(void *, 0x38);
+            RHUnk00584d60 *sequence = O(RHUnk00584d60 *, 0x38);
             RHSpriteOrderList &orders = RHSpriteField<RHSpriteOrderList>(sequence, 0x18);
             unsigned count = orders.count;
             unsigned selected = 1;
@@ -1209,7 +1211,7 @@ int RHSprite::PerformMotion(RHOrder *order, RHOrder *following, int animation, i
                 {
                     if (i == selected)
                     {
-                        ((RHSpriteSequenceCalls *)sequence)->FUN_005859e0(new RHOrder(*order), (unsigned short)selected);
+                        sequence->InsertOrder(new RHOrder(*order), (unsigned short)selected);
                         ++i;
                     }
                     else if (i > selected)
@@ -1218,7 +1220,7 @@ int RHSprite::PerformMotion(RHOrder *order, RHOrder *following, int animation, i
                 else
                 {
                     RHOrder *copy = new RHOrder(*order);
-                    ((RHSpriteSequenceCalls *)sequence)->FUN_005859e0(copy, (unsigned short)selected);
+                    sequence->InsertOrder(copy, (unsigned short)selected);
                     RHSpriteField<int>(copy, 0x24) = replacement;
                     return 3;
                 }

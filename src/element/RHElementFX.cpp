@@ -343,7 +343,7 @@ void RHElementFX::RestoreBackground()
 }
 
 // STUB: GAME 0x004a9ec0
-void RHElementFX::v14(SBFile &file)
+void RHElementFX::InitializeFromProtoStream(SBFile &file)
 {
     bool enabled;
     char flag;
@@ -570,9 +570,15 @@ bool RHElementFX::IsElementBehind(RHElement *element)
     return ((const RHUnk005fc3b0 &)line.FUN_006112c0(index).Unk005fc110(point)).FUN_005fc680((const RHUnk005fc3b0 &)position.Unk005fc110(point), 1.0f) < 0.0f;
 }
 
+// TEMPLATE: GAME 0x00578c50 FOLDED
+// ?SetHighlightAnimation@RHElementFX@@QAEXXZ
+void RHElementFX::SetHighlightAnimation()
+{
+}
+
 void RHElementFX::Emit(SBFile &file)
 {
-    v14(file);
+    InitializeFromProtoStream(file);
     InitializeBackgroundRestoration();
     FUN_004b9f40();
     Serialize(file);

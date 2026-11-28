@@ -44,13 +44,6 @@ public:
 
 #include "RHFrameHolderCalls.h"
 
-class RHEngineReinforcementCalls
-{
-public:
-    bool FUN_004f6c20(const SBGeoPoint2D &, SBGeoPoint2D &, unsigned short, const SBGeoPoint2D &);
-};
-
-
 #include "RHOrderCore.h"
 struct RHSpriteOrderNode
 {
@@ -129,12 +122,6 @@ public:
     bool dirty;
     int index;
 };
-class RHSpriteSequenceCalls
-{
-public:
-    void FUN_005859e0(RHOrder *, unsigned short);
-};
-
 class RHScriptBatchCalls
 {
 public:

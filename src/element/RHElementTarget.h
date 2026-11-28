@@ -5,7 +5,6 @@
 #include "VMCoreCustom.h"
 #include "RHEngineElementArray.h"
 
-class RHMobileUnk006100e0;
 class RHUnkTargetSprite;
 class RHTargetSequenceCalls;
 class RHElementActorPC;
@@ -45,8 +44,8 @@ public:
     int FUN_004baff0(void *actor);
     int FUN_004bb0a0(void *actor);
     RHUnk00613e90 GetCenter() const;
-    virtual bool FUN_004b23c0(const void *point, void *pc, int focus);
-    virtual void *FUN_004b29c0(void *actor);
+    virtual bool IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const;
+    virtual RHUnk0045aaf0 *MouseFocus(RHElementActorPC *actor);
     virtual bool FUN_004b26a0(const SBGeoPoint2D *point, unsigned short flags, RHElementActorPC *selectedPC);
     void FUN_004bae60(RHTargetSequenceCalls *sequence, int (RHUnkTargetScriptRef::*callback)(int));
     virtual char Instruct(RHSequenceElementCalls *sequence);
@@ -58,7 +57,7 @@ public:
     int m_160;
     int m_164;
     unsigned m_168;
-    RHEngineElementArray<RHMobileUnk006100e0> m_16c;
+    RHEngineElementArray<RHElementFX> m_16c;
 };
 
 #define RHElementTarget_m_a8 (*(int *)((char *)this + 0xa8))

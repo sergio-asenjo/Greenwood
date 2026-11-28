@@ -81,13 +81,13 @@ RHElement::RHElement(int type, char flag) : m_04(type), m_08(flag)
 int RHElement::FUN_00462190() const { return 3; }
 
 // FUNCTION: GAME 0x004621a0
-SBGeoVector2D RHElement::FUN_004621a0() const
+SBGeoVector2D RHElement::GetMotionDirection()
 {
     return SBGeoVector2D(0, 0);
 }
 
 // FUNCTION: GAME 0x004621c0
-float RHElement::FUN_004621c0() const
+float RHElement::GetAverageSpeed() const
 {
     return m_50->FUN_005bdcb0();
 }
@@ -104,7 +104,7 @@ void RHElement::GetRepulsiveObjects(RHRepulsivePointList &, RHRepulsiveLineList 
 }
 
 // FUNCTION: GAME 0x004621f0
-void RHElement::FUN_004621f0() { m_08 = 0; }
+void RHElement::RevealBlip() { m_08 = 0; }
 
 // FUNCTION: GAME 0x00462200
 char RHElement::IsDead() const { return 1; }
@@ -628,10 +628,10 @@ downwardCrossing:
 void RHElement::Emit(SBFile &file)
 {
     FUN_00462190();
-    FUN_004621a0();
+    GetMotionDirection();
     RHUnk005df510 point;
     FUN_004621d0(point);
-    FUN_004621f0();
+    RHElement::RevealBlip();
     IsDead();
     Instruct(0);
     FUN_004622d0();

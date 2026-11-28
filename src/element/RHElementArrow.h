@@ -25,6 +25,7 @@ class RHElementArrow : public RHElementProjectile
 public:
     RHElementArrow();
     RHElementArrow(void *victim, RHBow *bow);
+    bool Create(bool flag);
     virtual bool Serialize(SBFile &file);
     virtual char IsFalling();
     void GetOrientations(unsigned char &heading, short &pitch);

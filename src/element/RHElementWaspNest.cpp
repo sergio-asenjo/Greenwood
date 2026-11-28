@@ -41,8 +41,7 @@
 DECOMP_SIZE_ASSERT(RHElementProjectile, 0x15c)
 DECOMP_SIZE_ASSERT(RHElementWaspNest, 0x160)
 
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 
 // FUNCTION: GAME 0x004be050
 RHElementWaspNest::RHElementWaspNest() : RHElementProjectile(0, 0), m_unk15c(0)

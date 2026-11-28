@@ -35,6 +35,9 @@ struct RHNetListStorage
     RHScriptNode *m_0c;
     bool m_10;
     int m_14;
+    bool m_searching;
+    int m_found;
+    RHElementActorHuman *m_searchValue;
 
     RHScriptIter end() { return RHScriptIter(m_04); }
     RHScriptIter FUN_0044e8b0(RHScriptIter first, RHScriptIter last);
@@ -47,6 +50,9 @@ public:
     RHElementNet(void *victim);
     ~RHElementNet();
     void *FUN_004b0860(unsigned flags);
+    virtual void FUN_004b8230();
+    virtual char FUN_004b9f40();
+    void ApplyEffect();
     void FUN_004b1270();
     virtual void GetRepulsiveObjects(RHRepulsivePointList &points, RHRepulsiveLineList &lines, RHElementActor *actor);
     void FUN_004b1730();
@@ -59,7 +65,6 @@ public:
 
     RHUnk00520ae0 m_15c;
     RHNetListStorage m_19c;
-    char m_1b4[0x0c];
     int m_1c0;
     char m_1c4;
     char m_1c5;

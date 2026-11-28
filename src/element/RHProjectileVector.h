@@ -6,6 +6,8 @@
 struct RHProjectileVector : public RHUnk00613e90
 {
     RHProjectileVector() {}
+    RHProjectileVector(float x, float y, float z) : RHUnk00613e90(x, y, z) {}
+    explicit RHProjectileVector(const RHUnk00613e90 &value) : RHUnk00613e90(value) {}
     RHProjectileVector(const RHUnk00613e90 &from, const RHUnk00613e90 &to) : RHUnk00613e90(from, to) {}
     RHProjectileVector Scaled(const float &scale) const
     {

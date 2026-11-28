@@ -8,7 +8,7 @@ class RHEngine;
 extern RHEngine *g_pEngine;
 
 // FUNCTION: GAME 0x004a7840
-bool RHElementBonus::FUN_004b23c0(const void *point, void *actor, int focus)
+bool RHElementBonus::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *actor, RHfocus focus) const
 {
     if (!*((char *)this + 0x12) || !actor ||
         *(unsigned int *)((char *)g_pEngine + 0x4a00) > 1)
@@ -21,7 +21,7 @@ bool RHElementBonus::FUN_004b23c0(const void *point, void *actor, int focus)
             m_b0 == 0x12)
             return false;
     }
-    return RHElementObject::FUN_004b23c0(point, actor, focus);
+    return RHElementObject::IsFocusable(point, actor, focus);
 }
 
 // FUNCTION: GAME 0x004a78c0

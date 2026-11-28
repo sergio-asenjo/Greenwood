@@ -25,7 +25,7 @@ public:
     void ChangeDirection();
     void ChangeVictim();
     void *ChooseVictim() const;
-    virtual bool FUN_004b23c0(const void *, void *, int) { return false; }
+    virtual bool IsFocusable(const SBGeoPoint2D &, RHElementActorPC *, RHfocus) const { return false; }
     virtual char FUN_004b9f40();
     virtual void Kill(RHElement *element);
     void Emit(SBFile &file);

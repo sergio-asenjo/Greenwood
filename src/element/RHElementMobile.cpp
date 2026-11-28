@@ -510,14 +510,14 @@ void RHElementMobile::FUN_004ab7e0(float distance)
 }
 
 // GLOBAL: GAME 0x006c0918
-// ?$S18@?1??FUN_004b29c0@RHElementMobile@@UAEPAXPAX@Z@4EA
+// ?$S18@?1??MouseFocus@RHElementMobile@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z@4EA
 
 // FUNCTION: GAME 0x004ac750
-void *RHElementMobile::FUN_004b29c0(void *actor)
+RHUnk0045aaf0 *RHElementMobile::MouseFocus(RHElementActorPC *actor)
 {
     // GLOBAL: GAME 0x006c0920
     static RHUnk0045aaf0 changeMouse;
-    if (actor != 0 && m_1fc != actor)
+    if (actor != 0 && m_1fc != static_cast<void *>(actor))
     {
         changeMouse.FUN_0045abc0(0x11, 0, 0);
         return &changeMouse;
@@ -530,13 +530,13 @@ void *RHElementMobile::FUN_004b29c0(void *actor)
 
 void EmitRHMobileMouseFocus(RHElementMobile *element)
 {
-    element->FUN_004b29c0(0);
+    element->MouseFocus(0);
 }
 
 // FUNCTION: GAME 0x004ac7c0
-bool RHElementMobile::FUN_004b23c0(const void *first, void *unused, int type)
+bool RHElementMobile::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *, RHfocus type) const
 {
-    void *value = const_cast<void *>(first);
+    void *value = const_cast<SBGeoPoint2D *>(&point);
     if (type == 9 && RHMobileField<bool>(this, 0x12) && RHMobileField<bool>(this, 0x1f1) && RHMobileField<bool>(this, 0xa8))
     {
         unsigned short count = Size();
@@ -564,7 +564,7 @@ void RHElementMobile::InitializeFromMissionStream(SBFile &file)
     for (i = 0; i < count; ++i)
     {
         RHElementFXMasked *part = new RHElementFXMasked;
-        part->v14(file);
+        part->InitializeFromProtoStream(file);
         part->m_100 = this;
         parts.Append(part);
     }
@@ -940,7 +940,7 @@ void RHElementMobile::FUN_004af1d0(bool value)
 }
 
 // FUNCTION: GAME 0x004af210
-void RHElementMobile::v21(unsigned value)
+void RHElementMobile::ExecuteImmediately(RHSequenceElement *value)
 {
     RHMobileEvent *event = (RHMobileEvent *)value;
     switch (event->m_10)
@@ -1639,7 +1639,7 @@ SBGeoBoundingBox2D &SBGeoBoundingBox2D::FUN_00607da0(const SBGeoBoundingBox2D &o
 {
     if (this != &other)
     {
-        m_p0.~SBGeoPoint2D();
+        Destroy();
         FUN_00607990(other);
     }
     return *this;
@@ -1700,7 +1700,7 @@ bool RHGameInputSegment::FUN_0060a880(const SBGeoPoint2D &point) const
 // FUNCTION: GAME 0x006100e0
 RHMobileUnk006100e0::~RHMobileUnk006100e0()
 {
-    FUN_00578c50();
+    Destroy();
 }
 
 // FUNCTION: GAME 0x00611360

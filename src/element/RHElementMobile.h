@@ -395,8 +395,7 @@ public:
     bool FUN_004c3f50(SBFile &file, void *&value);
 };
 extern RHEngine *g_pEngine;
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 void FUN_005e1d50(SBFile &file, unsigned long tag, int level);
 void FUN_005e20c0(SBFile &file);
 class RHMobilePointerArray

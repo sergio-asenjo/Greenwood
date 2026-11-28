@@ -41,46 +41,36 @@
 
 class RHEngine;
 extern RHEngine *g_pEngine;
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 
 DECOMP_SIZE_ASSERT(RHElementPurse, 0x16c)
 
-// FUNCTION: GAME 0x0049d390
-RHElementPurse::~RHElementPurse()
-{
-}
+// SYNTHETIC: GAME 0x0049d390
+// RHElementPurse::~RHElementPurse
 
 // FUNCTION: GAME 0x004b90f0
 RHElementPurse::RHElementPurse(void *victim) : RHElementProjectile(4, victim), m_unk168(0)
 {
-    *(unsigned long *)this = 0x00678800;
-    *(unsigned long *)((char *)this + 0xb0) = 7;
+    m_b0 = 7;
 }
 
-// FUNCTION: GAME 0x004b9180
-void *RHElementPurse::FUN_004b9180(unsigned flags)
-{
-    this->RHElementPurse::~RHElementPurse();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x004b9180
+// RHElementPurse::`scalar deleting destructor'
 
 // FUNCTION: GAME 0x004b9200
-int RHElementPurse::FUN_004b9200()
+int RHElementPurse::FUN_004b8da0() const
 {
     return 506;
 }
 
 // FUNCTION: GAME 0x004b9210
-int RHElementPurse::FUN_004b9210()
+unsigned RHElementPurse::V68()
 {
     return 7;
 }
 
 // FUNCTION: GAME 0x004b97c0
-char RHElementPurse::FUN_004b97c0()
+char RHElementPurse::FUN_004b9f40()
 {
     if (*((char *)this + 0x132)) {
         char result = RHElementProjectile::FUN_004b9f40();
@@ -196,12 +186,79 @@ void RHElementPurse::FUN_004b9990()
 // referenced; this non-inlinable out-of-line call keeps Serialize in the build.
 void RHElementPurse::Emit(SBFile &file)
 {
-    FUN_004b9180(0);
-    FUN_004b9200();
-    FUN_004b9210();
-    FUN_004b97c0();
+    FUN_004b8da0();
+    V68();
+    FUN_004b9f40();
     FUN_004b98a0();
     AddChild(0);
     FUN_004b9990();
     RHElementPurse::Serialize(file);
+}
+
+#include "RHElementCoin.h"
+#include "RHElementActorNPC.h"
+#include "RHFastFindGridCore.h"
+#include "RHProjectileVector.h"
+
+RHMalignityPosition FUN_0040ece0(const RHMalignityPosition &position, SBGeoPoint2D point);
+
+// STUB: GAME 0x004b9220
+void RHElementPurse::FUN_004b8230()
+{
+    SBGeoPoint2D origin;
+    RHUnk00613e90 launchPoint;
+    SBGeoPoint2D candidate;
+    RHUnk00613e90 landingPoint;
+    RHProjectileVector velocity;
+    RHUnk005fc3b0 offset;
+    SBGeoBoundingBox2D footprint;
+    SBGeoBoundingBox2D translated;
+    SBGeoPoint2D center;
+
+    launchPoint = m_50->m_c;
+    origin = m_50->m_20;
+    RHUnk00571160Position position;
+    m_50->GetPosition(position);
+    footprint.FUN_00607da0(static_cast<RHElement *>(m_12c)->m_50->Box());
+    translated.FUN_00607da0(footprint.FUN_006090d0(SBGeoVector2D(origin)));
+    if (position.layer >= 0 && g_unk0x6c0a9c->FUN_004f5890(translated, position.layer)) {
+        center = translated.FUN_00608f40();
+        position.x = center.m_x;
+        position.y = center.m_y;
+    }
+    RHAnimalNoisePosition noise = {position.x, position.y, reinterpret_cast<int>(position.area), position.layer};
+    RHElementActorNPC::Noise(9, noise, m_50->m_c.z, 0);
+    RHMalignityPosition launch = {position.x, position.y, position.area, position.layer};
+
+    for (int remaining = 5; remaining != 0; --remaining) {
+        RHElementCoin *coin = new RHElementCoin(0);
+        coin->Create(true);
+        coin->SetQuantity(1);
+        RHMalignityPosition landing = launch;
+        for (unsigned short attempt = 0; attempt < 7; ++attempt) {
+            offset.Unk005fcd40(rand() & 15, 0.57357645f);
+            offset.FUN_005fc4d0((float)((rand() & 31) + 10));
+            candidate = origin.Unk005fc190(offset);
+            if (m_50->m_da != 0xffff &&
+                g_unk0x6c0a9c->Unk004f9170(center, candidate, m_50->m_da, &footprint)) {
+                landing = FUN_0040ece0(launch, offset);
+                break;
+            }
+        }
+        RHUnk00571160Position gridPoint = {landing.x, landing.y, landing.area, static_cast<short>(landing.layer)};
+        landingPoint = g_unk0x6c0a9c->PositionToPoint3D(gridPoint);
+        velocity = ComputeInitialThrowVelocity(RHProjectileVector(landingPoint.FUN_005df550(launchPoint)),
+                                               3.0f, 0.1f, 0, 0);
+        coin->ComputeTrajectory(launchPoint, velocity);
+        coin->m_50->m_e0 = landing.layer;
+        coin->m_50->m_e4 = landing.area;
+        coin->FUN_004b9f40();
+        coin->impactPosition = launch;
+        coin->m_sourcePurse = this;
+        g_pEngine->AddElement(coin, false, true);
+        m_coins.push_back(coin);
+    }
+    m_unk168 -= 5;
+    FUN_004b9990();
+    m_12 = 0;
 }

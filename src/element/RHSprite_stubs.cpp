@@ -32,7 +32,6 @@ RHSpriteListIterator RHSpriteListIterator::operator++(int)
     node = node->next;
     return previous;
 }
-bool RHSpritePositionCalls::FUN_00561040(void *, float, unsigned short &, bool) { return false; }
 // SYNTHETIC: GAME 0x0054e5c0
 // ??_GRHOrder@@UAEPAXI@Z
 

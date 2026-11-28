@@ -12,7 +12,7 @@ public:
 
     void Emit(SBFile &file);
     void WaspKilled();
-    virtual bool FUN_004b23c0(const void *, void *, int) { return false; }
+    virtual bool IsFocusable(const SBGeoPoint2D &, RHElementActorPC *, RHfocus) const { return false; }
     virtual void FUN_004b8230();
     virtual char FUN_004b9f40();
 

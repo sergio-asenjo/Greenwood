@@ -43,16 +43,6 @@ extern SBDrawManager *g_unk0x6c11d0;
 
 #include "RHSpriteCore.h"
 
-inline void RHPositionInterface::SetPoint(const SBGeoPoint2D &point)
-{
-    m_20 = point;
-    {
-        SBGeoVector2D vector(point);
-        ((RHMobileUnk00607da0 *)&m_c0)->FUN_00607da0((const RHMobileUnk00607da0 &)Box().FUN_006090d0(vector));
-    }
-    m_4 = 2;
-}
-
 DECOMP_SIZE_ASSERT(RHElementObject, 0x100)
 DECOMP_SIZE_ASSERT(RHUnk00520ae0, 0x40)
 DECOMP_STATIC_ASSERT(offsetof(RHElementObject, m_member) == 0xbc)
@@ -198,14 +188,14 @@ class RHEngine;
 extern RHEngine *g_pEngine;
 
 // FUNCTION: GAME 0x004b23c0
-bool RHElementObject::FUN_004b23c0(const void *first, void *second, int third)
+bool RHElementObject::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const
 {
     if (*((char *)this + 0x12) &&
-        (second == 0 || *(void **)((char *)second + 0x268) == 0) &&
+        (pc == 0 || *(void **)((char *)pc + 0x268) == 0) &&
         *(unsigned int *)((char *)g_pEngine + 0x4a00) <= 1 &&
-        third == 3 &&
+        focus == 3 &&
         *(unsigned short *)(*(char **)((char *)this + 0x50) + 0xde) != -1)
-        return FUN_004b24d0(*(const SBGeoPoint2D *)first);
+        return FUN_004b24d0(point);
     return false;
 }
 
@@ -338,10 +328,10 @@ bool RHElementObject::FUN_004b26a0(const SBGeoPoint2D *, unsigned short flags, R
 #include "RHActorSequenceStorage.h"
 
 // GLOBAL: GAME 0x006c09a4
-// ?$S15@?1??FUN_004b29c0@RHElementObject@@UAEPAXPAX@Z@4EA
+// ?$S15@?1??MouseFocus@RHElementObject@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z@4EA
 
 // FUNCTION: GAME 0x004b29c0
-void *RHElementObject::FUN_004b29c0(void *actor)
+RHUnk0045aaf0 *RHElementObject::MouseFocus(RHElementActorPC *actor)
 {
     // GLOBAL: GAME 0x006c0968
     static RHUnk0045aaf0 result;
@@ -390,9 +380,9 @@ void *RHElementObject::FUN_004b29c0(void *actor)
 // LIBRARY: GAME 0x004b2b50
 // $E16
 
-void EmitRHObjectFocus(RHElementObject *object, void *actor)
+void EmitRHObjectFocus(RHElementObject *object, RHElementActorPC *actor)
 {
-    object->FUN_004b29c0(actor);
+    object->MouseFocus(actor);
 }
 
 #include "RHFastFindGridCore.h"
@@ -491,10 +481,10 @@ struct RHObjectMasterMap
 };
 
 // SYNTHETIC: GAME 0x004b2e50
-// $E18
+// $E21
 
 // SYNTHETIC: GAME 0x004b2e80
-// $E19
+// $E22
 
 // FUNCTION: GAME 0x004b2ea0
 RHObjectMasterTree::~RHObjectMasterTree()

@@ -14,6 +14,14 @@ class SBGeoVector2D;
 class SBGeoBoundingBox2D;
 class RHElementActor;
 class RHElementActorPC;
+class RHSequenceElement;
+enum RHfocus
+{
+    RHfocusSelect = 1,
+    RHfocusInteract = 3,
+    RHfocusGroupInteract = 5,
+    RHfocusQuickAction = 16
+};
 class RHRepulsivePointList;
 class RHRepulsiveLineList;
 
@@ -38,24 +46,24 @@ public:
     virtual char v2() const { return 0; }
     virtual char v3() const { return 0; }
     virtual int FUN_00462190() const;
-    virtual SBGeoVector2D FUN_004621a0() const;
-    virtual bool FUN_004b23c0(const void *first, void *second, int third) = 0;
-    virtual void *FUN_004b29c0(void *value) = 0;
+    virtual SBGeoVector2D GetMotionDirection();
+    virtual bool IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const = 0;
+    virtual RHUnk0045aaf0 *MouseFocus(RHElementActorPC *pc) = 0;
     virtual bool FUN_004b26a0(const SBGeoPoint2D *first, unsigned short second, RHElementActorPC *selectedPC) = 0;
     virtual void *Refresh(unsigned long surface, float value, const SBGeoBoundingBox2D &box, unsigned long flags) = 0;
     virtual char FUN_004b9f40() = 0;
-    virtual float FUN_004621c0() const;
+    virtual float GetAverageSpeed() const;
     virtual void FUN_004621d0(RHUnk005df510 &point) const;
-    virtual void FUN_004621f0();
-    virtual void v14(SBFile &file) = 0;
+    virtual void RevealBlip();
+    virtual void InitializeFromProtoStream(SBFile &file) = 0;
     virtual void InitializeFromMissionStream(SBFile &file) = 0;
     virtual bool Serialize(SBFile &file);
     virtual void FUN_00462940(int action);
     virtual char IsDead() const;
-    virtual void v19(unsigned value) {}
+    virtual void SendCondolationCard(RHSequenceElement *) {}
     virtual char Instruct(RHSequenceElementCalls *element);
-    virtual void v21(unsigned value) {}
-    virtual char v22(void *value) { return 0; }
+    virtual void ExecuteImmediately(RHSequenceElement *) {}
+    virtual bool IsDangerousAsMenacer(RHElementActor *) { return false; }
     virtual void Kill(RHElement *) {}
     virtual char v24() const { return 0; }
     virtual void GetRepulsiveObjects(RHRepulsivePointList &points, RHRepulsiveLineList &lines, RHElementActor *actor);

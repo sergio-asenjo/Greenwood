@@ -21,4 +21,13 @@ struct RHUnkSpriteRow
     std::vector<unsigned short> m_flags;
 };
 
+template<> inline void std::vector<RHUnkSpriteRow>::clear()
+{
+    iterator (*copyRows)(iterator, iterator, iterator) = &std::copy;
+    iterator kept = copyRows(end(), end(), begin());
+    void (_Myt::*destroyRows)(iterator, iterator) = &_Myt::_Destroy;
+    (this->*destroyRows)(kept, end());
+    _Last = kept;
+}
+
 #endif

@@ -13,7 +13,6 @@
 #include "RHHumanSequenceElement.h"
 #include "RHSpriteLastFrameCalls.h"
 #include "RHSpriteCore.h"
-#include "RHMobileUnk006100e0.h"
 #include <vector>
 #include <new>
 #include <stddef.h>
@@ -38,7 +37,7 @@ DECOMP_SIZE_ASSERT(SBSimpleVirtualMachine, 0x5c)
 DECOMP_SIZE_ASSERT(VMCoreCustom, 0x60)
 DECOMP_STATIC_ASSERT(offsetof(RHElementTarget, RHUnkTargetScriptRef::m_0) == 0x15c)
 DECOMP_STATIC_ASSERT(offsetof(RHTargetSequenceCalls, m_64) == 0x64)
-DECOMP_SIZE_ASSERT(std::vector<RHMobileUnk006100e0 *>, 0x10)
+DECOMP_SIZE_ASSERT(std::vector<RHElementFX *>, 0x10)
 DECOMP_STATIC_ASSERT(offsetof(RHElementTarget, m_16c) == 0x16c)
 
 class RHElementActor;
@@ -391,14 +390,14 @@ RHUnk00613e90 RHElementTarget::GetCenter() const
 }
 
 // FUNCTION: GAME 0x004bb240
-bool RHElementTarget::FUN_004b23c0(const void *point, void *pc, int focus)
+bool RHElementTarget::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const
 {
     if (((char *)this)[0x12])
     {
-        const std::vector<RHMobileUnk006100e0 *> &points = m_16c;
-        unsigned count = points.size();
+        const std::vector<RHElementFX *> &effects = m_16c;
+        unsigned count = effects.size();
         for (unsigned i = 0; i < count; ++i)
-            points[i]->FUN_00578c50();
+            effects[i]->SetHighlightAnimation();
         if (((char *)this)[0x12] && pc && *(unsigned *)((char *)g_pEngine + 0x4a00) <= 1)
         {
             unsigned filter;
@@ -419,7 +418,7 @@ bool RHElementTarget::FUN_004b23c0(const void *point, void *pc, int focus)
                 break;
             }
             return filter && (*(const unsigned *)(((char *)this) + 0x168) & filter) &&
-                   m_50->FUN_005b9e30(const_cast<void *>(point), *(void *const *)(((char *)this) + 0x54), false);
+                   m_50->FUN_005b9e30(const_cast<SBGeoPoint2D *>(&point), *(void *const *)(((char *)this) + 0x54), false);
         }
     }
     return false;
@@ -427,8 +426,13 @@ bool RHElementTarget::FUN_004b23c0(const void *point, void *pc, int focus)
 
 #include "RHSequenceConstructionCalls.h"
 
-void *RHElementTarget::FUN_004b29c0(void *actor)
+// GLOBAL: GAME 0x006c0a34
+// ?$S26@?1??MouseFocus@RHElementTarget@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z@4EA
+
+// FUNCTION: GAME 0x004bb320
+RHUnk0045aaf0 *RHElementTarget::MouseFocus(RHElementActorPC *actor)
 {
+    // GLOBAL: GAME 0x006c09f8
     static RHUnk0045aaf0 changeMouse;
     int command = FUN_004baff0(actor);
     if (command)
@@ -436,8 +440,12 @@ void *RHElementTarget::FUN_004b29c0(void *actor)
         changeMouse.FUN_0045abc0(command, 0, 0);
         return &changeMouse;
     }
-    return RHElementFX::FUN_004b29c0(actor);
+    return RHElementFX::MouseFocus(actor);
 }
+
+// LIBRARY: GAME 0x004bb390
+// $E27
+
 #include "RHSequenceGenericConstruction.h"
 #include "RHSequenceInteractionAction.h"
 #include "RHSequenceMovementConstruction.h"
@@ -483,10 +491,10 @@ bool RHElementTarget::FUN_004b26a0(const SBGeoPoint2D *, unsigned short flags, R
                 RHUnk00585ea0 *action = new RHUnk00585ea0(level, command, actor, this);
                 action->AppendToSequence(sequence);
                 static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, sequence);
-                actor->FUN_0049bfd0(12, 0, 255);
+                actor->HeroSpeaking(12, 0, 255);
                 return true;
             }
-            actor->FUN_0049bfd0(14, 0, 255);
+                actor->HeroSpeaking(14, 0, 255);
             if (sequence)
                 delete sequence;
             return true;
@@ -554,7 +562,7 @@ bool RHElementTarget::Serialize(SBFile &file)
     if (file.m_version >= 0x1f)
     {
         unsigned count;
-        RHMobileUnk006100e0 *element;
+        RHElementFX *element;
         if (file.m_bLoading)
         {
             RHScriptFXArray *vector = (RHScriptFXArray *)&m_16c;
@@ -574,8 +582,8 @@ bool RHElementTarget::Serialize(SBFile &file)
             for (unsigned index = 0; index < count; ++index)
             {
                 g_pEngine->SerializeElementPointer(file, *(RHElement **)&element);
-                std::vector<RHMobileUnk006100e0 *> &items = m_16c;
-                RHMobileUnk006100e0 **position = items.end();
+                std::vector<RHElementFX *> &items = m_16c;
+                RHElementFX **position = items.end();
 #pragma inline_depth(0)
                 items.insert(position, 1, element);
 #pragma inline_depth()
@@ -584,11 +592,10 @@ bool RHElementTarget::Serialize(SBFile &file)
         }
         else
         {
-            if (!((RHScriptFXArray *)&m_16c)->first)
+            if (!m_16c.First())
                 count = 0;
             else
-                count = (unsigned)((RHMobileUnk006100e0 **)((RHScriptFXArray *)&m_16c)->last -
-                                   (RHMobileUnk006100e0 **)((RHScriptFXArray *)&m_16c)->first);
+                count = (unsigned)(m_16c.end() - m_16c.First());
             if (file.Access(&count, 4) < 0)
             {
                 SBString *error = file.GetError();
@@ -600,7 +607,7 @@ bool RHElementTarget::Serialize(SBFile &file)
             }
             for (unsigned index = 0; index < count; ++index)
             {
-                element = ((RHMobileUnk006100e0 **)((RHScriptFXArray *)&m_16c)->first)[index];
+                element = m_16c.First()[index];
                 g_pEngine->SerializeElementPointer(file, *(RHElement **)&element);
             }
         }
@@ -611,7 +618,7 @@ bool RHElementTarget::Serialize(SBFile &file)
 }
 
 // TEMPLATE: GAME 0x004582d0 FOLDED
-// ?insert@?$vector@PAVRHMobileUnk006100e0@@V?$allocator@PAVRHMobileUnk006100e0@@@std@@@std@@QAEXPAPAVRHMobileUnk006100e0@@IABQAV3@@Z
+// ?insert@?$vector@PAVRHElementFX@@V?$allocator@PAVRHElementFX@@@std@@@std@@QAEXPAPAVRHElementFX@@IABQAV3@@Z
 
 // FUNCTION: GAME 0x004bc1d0
 char RHElementTarget::Instruct(RHSequenceElementCalls *element)
@@ -689,7 +696,7 @@ void RHElementTarget::Emit(SBFile &file)
     FUN_004baf50(0);
     FUN_004baff0(0);
     FUN_004bb0a0(0);
-    FUN_004b23c0(0, 0, 0);
+    IsFocusable(m_80, 0, (RHfocus)0);
     FUN_004bae60(0, &RHUnkTargetScriptRef::FUN_004035d0);
     GetCenter();
     FUN_004b9f40();

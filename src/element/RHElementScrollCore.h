@@ -39,7 +39,7 @@ public:
     void InitializeFromMissionStream(SBFile &file);
     char FUN_004b9f40();
     void FUN_004b9fa0();
-    virtual bool FUN_004b23c0(const void *first, void *second, int third);
+    virtual bool IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const;
     bool IsRevealable() const;
     bool FUN_004ba4e0(unsigned long value);
     int FUN_004ba550();

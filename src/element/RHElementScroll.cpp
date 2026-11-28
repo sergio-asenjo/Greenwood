@@ -217,14 +217,13 @@ void RHElementScroll::FUN_004ba400()
 }
 
 // FUNCTION: GAME 0x004ba470
-bool RHElementScroll::FUN_004b23c0(const void *first, void *second, int third)
+bool RHElementScroll::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const
 {
-    if (!m_12 || second == 0 || *(unsigned int *)((char *)g_pEngine + 0x4a00) > 1)
+    if (!m_12 || pc == 0 || *(unsigned int *)((char *)g_pEngine + 0x4a00) > 1)
         return false;
     if (m_164 != 1 && m_164 != 3)
         return false;
-    int last = third;
-    return RHElementObject::FUN_004b23c0(first, second, last);
+    return RHElementObject::IsFocusable(point, pc, focus);
 }
 
 // FUNCTION: GAME 0x004ba4c0
@@ -400,7 +399,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHHtHWeaponProfile, m_14) == 0x14)
 bool RHElementStone::HitHuman(RHElementActorHuman *actor)
 {
     m_50->FUN_005b76e0(0xc5, 0);
-    if (!actor->Vf8())
+    if (!actor->IsVIP())
     {
         if (actor->m_kind5 == 20)
         {

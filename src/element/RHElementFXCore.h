@@ -16,15 +16,16 @@ class RHElementFX : public RHElement
 public:
     RHElementFX(int type);
     virtual ~RHElementFX();
-    virtual bool FUN_004b23c0(const void *first, void *second, int third);
-    virtual void *FUN_004b29c0(void *value);
+    virtual bool IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const;
+    virtual RHUnk0045aaf0 *MouseFocus(RHElementActorPC *pc);
     virtual bool FUN_004b26a0(const SBGeoPoint2D *first, unsigned short second, RHElementActorPC *selectedPC);
     virtual void *Refresh(unsigned long surface, float value, const SBGeoBoundingBox2D &box, unsigned long flags);
     virtual char FUN_004b9f40();
-    virtual void v14(SBFile &file);
+    virtual void InitializeFromProtoStream(SBFile &file);
     virtual void InitializeFromMissionStream(SBFile &file);
     virtual bool Serialize(SBFile &file);
     void FUN_004a9990();
+    void SetHighlightAnimation();
     void RestoreBackground();
     void InitializeBackgroundRestoration();
     bool IsElementBehind(RHElement *element);

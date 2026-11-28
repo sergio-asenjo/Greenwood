@@ -24,7 +24,7 @@ DECOMP_SIZE_ASSERT(RHBonusInfo, 0xe4)
 RHElementBonus::RHElementBonus(int action, bool flag, unsigned short quantity)
     : RHElementObject(3, flag, action)
 {
-    Initialize(FUN_004a7460(action), quantity);
+    Initialize(static_cast<RHobjectType>(FUN_004a7460(action)), quantity);
 }
 
 // SYNTHETIC: GAME 0x004a7130
@@ -34,11 +34,11 @@ RHElementBonus::RHElementBonus(int action, bool flag, unsigned short quantity)
 RHElementBonus::RHElementBonus(BonusType type, bool flag, unsigned short quantity)
     : RHElementObject(3, flag, FUN_004a7240(type))
 {
-    Initialize(FUN_004a7380(type), quantity);
+    Initialize(static_cast<RHobjectType>(FUN_004a7380(type)), quantity);
 }
 
 // FUNCTION: GAME 0x004a71d0
-RHElementBonus::RHElementBonus(unsigned long type, bool flag, unsigned short quantity)
+RHElementBonus::RHElementBonus(RHobjectType type, bool flag, unsigned short quantity)
     : RHElementObject(3, flag, FUN_004a72e0(type))
 {
     Initialize(type, quantity);
@@ -267,9 +267,9 @@ void RHElementBonus::RefreshDiscovered()
 }
 
 // FUNCTION: GAME 0x004a7aa0
-void RHElementBonus::Initialize(unsigned long type, unsigned short quantity)
+void RHElementBonus::Initialize(RHobjectType type, unsigned short quantity)
 {
-    *(unsigned long *)((char *)this + 0xb0) = type;
+    m_b0 = type;
     ((RHElementObject *)this)->Create(true, *(const RHElementObject *)FUN_004b3120(type));
     SetQuantity(quantity);
     RHSprite *sprite = (RHSprite *)Info();
@@ -320,5 +320,5 @@ void RHElementBonus::SetQuantity(unsigned short quantity)
 void EmitBonusConstructors(void *storage)
 {
     ((RHElementBonus *)storage)->RHElementBonus::RHElementBonus(0, false, 1);
-    ((RHElementBonus *)storage)->RHElementBonus::RHElementBonus(0UL, false, 1);
+    ((RHElementBonus *)storage)->RHElementBonus::RHElementBonus(static_cast<RHobjectType>(0), false, 1);
 }

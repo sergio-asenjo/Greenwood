@@ -7,15 +7,15 @@
 
 class RHElementCoin;
 
-class __declspec(novtable) RHElementPurse : public RHElementProjectile
+// VTABLE: GAME 0x00678800
+class RHElementPurse : public RHElementProjectile
 {
 public:
     RHElementPurse(void *victim);
-    ~RHElementPurse();
-    void *FUN_004b9180(unsigned flags);
-    int FUN_004b9200();
-    int FUN_004b9210();
-    char FUN_004b97c0();
+    virtual int FUN_004b8da0() const;
+    virtual unsigned V68();
+    virtual void FUN_004b8230();
+    virtual char FUN_004b9f40();
     unsigned short FUN_004b98a0();
     void AddChild(RHElementCoin *coin);
     void FUN_004b9990();
