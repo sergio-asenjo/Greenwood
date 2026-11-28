@@ -156,6 +156,6 @@ WINEDEBUG=-all \
   INCLUDE="$MSVCZ\\VC98\\INCLUDE" \
   LIB="$MSVCZ\\VC98\\LIB" \
   wine "$MSVC/VC98/Bin/CL.EXE" "${FLAGS[@]}" /Fd"$OUTZ\\vc60.pdb" /Fo"$OUTZ\\" "${INCDIRS[@]}" "${LINKSRCS[@]}" \
-    /link /DEBUG /OUT:"$OUTZ\\$NAME" /PDB:"$OUTZ\\Game.pdb" user32.lib gdi32.lib vfw32.lib "$OUTZ\\fmod.lib"
+    /link /DEBUG /OUT:"$OUTZ\\$NAME" /PDB:"$OUTZ\\Game.pdb" user32.lib gdi32.lib vfw32.lib winmm.lib ole32.lib "$OUTZ\\fmod.lib"
 
 echo "done: $OUT/$NAME + $OUT/Game.pdb"
