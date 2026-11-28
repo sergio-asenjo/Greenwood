@@ -66,8 +66,9 @@ struct RHMinimapSortElement
     RHMinimapSortWeight *m_50; // 0x50
 };
 
+// VTABLE: GAME 0x00679b70
 // SIZE 0x12c
-class __declspec(novtable) RHMinimap : public RHPortraitRootLifetime
+class RHMinimap : public RHPortraitRootLifetime
 {
 public:
     RHMinimap();
@@ -81,16 +82,14 @@ public:
     // RHOrder::SerializeStaticStuff and RHMenuDialogue::GetDialogue.
     static bool SerializeHighlightedElement(SBFile &file, RHMinimapHighlightedElement &element);
 
-    // Parked at 0x00549ae0's sibling run. Argument counts come from each
-    // target's `ret N`; the argument types stay neutral because the owning
-    // widget base class is not established (see the parks in RHMinimap.cpp).
-    bool FUN_00549c10(const void *name, const void *box, unsigned long flags); // ret 0xc
-    void FUN_00549e00(const void *point);                                      // ret 4
+    virtual void *FUN_0061a6e0(const void *input);
+    virtual void FUN_0061a570();
+    virtual void FUN_0061ad20(const SBGeoBoundingBox2D &bounds);
+    virtual char FUN_0050e5e0() { return m_tooltipEnabled && !m_120; }
+    virtual bool FUN_00549c10(const std::wstring &name, const RHMapBox &box, unsigned long flags);
     void FUN_00549f50();                                                       // ret
     bool FUN_0054a0f0(const void *arg);                                        // ret 4
     void SetHighlighted(const RHElement *element);
-    SBFrameInputEvent *FUN_0054a640(const void *arg);                           // ret 4
-    void FUN_0054a920();                                                       // ret
     bool FUN_0054ae90(const RHElement *element) const;
     bool IsRealPoint(const SBGeoPoint2D &point);
     bool RealToMap(const SBGeoPoint2D &point, SBGeoPoint2D &result);

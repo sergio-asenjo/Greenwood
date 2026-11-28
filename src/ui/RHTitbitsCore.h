@@ -89,7 +89,7 @@ public:
     bool RenderText(const std::wstring &text, const SBGeoPoint2D &point) const;
     bool RenderText(const std::wstring &text, const SBGeoBoundingBox2D &box, unsigned long flags) const;
 
-    void FUN_005c72a0();
+    void PrepareRefresh();
     bool FUN_005c73e0(unsigned long destination, float scale, const SBGeoBoundingBox2D &view,
         float depth);
     bool FUN_005c3fc0(unsigned long destination, float scale, const SBGeoBoundingBox2D &view,

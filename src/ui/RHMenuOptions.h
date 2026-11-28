@@ -18,8 +18,7 @@
 
 #include "RHSoundCore.h"
 
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 
 // VTABLE: GAME 0x006797dc
 class RHMenuOptions : public RHMenuWindowFocus

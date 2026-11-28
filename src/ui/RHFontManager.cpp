@@ -101,71 +101,52 @@ static inline RHFontInsertNode *RHFontInsertNodeOf(const RHFontInsertIterator &i
     return iterator.m_node;
 }
 
-// SIZE 0x10
-struct RHSoundCacheString
+namespace std {
+template<> inline string::iterator string::begin()
 {
-    undefined m_00; // 0x00
-    char *m_04; // 0x04
-    unsigned m_08; // 0x08
-    unsigned m_0c; // 0x0c
-    void FUN_00402780();
-};
+    void (string::*freeze)() = &string::_Freeze;
+    (this->*freeze)();
+    return _Ptr;
+}
 
-void FUN_006416e6();
-#include <string.h>
-
-// SIZE 0x10
-class RHCampaignText
+template<> __forceinline string::iterator string::erase(iterator first, iterator last)
 {
-public:
-    undefined m_allocator; // 0x00
-    char *m_chars; // 0x04
-    unsigned m_length; // 0x08
-    unsigned m_capacity; // 0x0c
-    void FUN_004021c0(const char *, unsigned);
-};
-
-// SIZE 0x10
-struct RHFontTrimText
-{
-    undefined m_allocator; // 0x00
-    char *m_chars; // 0x04
-    unsigned m_size; // 0x08
-    unsigned m_capacity; // 0x0c
-
-    char *Begin() { return ((std::string *)this)->begin(); }
-    char *End() { return ((std::string *)this)->end(); }
-    void Split()
+    begin();
+    size_type position = _Pdif(first, _Ptr);
+    size_type count = _Pdif(last, first);
+    if (_Len < position)
+        _Xran();
+    char *shared = _Ptr;
+    if (shared && _Refcnt(shared) != 0 && _Refcnt(shared) != _FROZEN)
     {
-        char *storage = m_chars;
-        if (storage && (unsigned char)storage[-1] != 0 && (unsigned char)storage[-1] != 255)
-        {
-            ((RHProfileText *)this)->FUN_00401ee0(true);
-            ((RHCampaignText *)this)->FUN_004021c0(storage, strlen(storage));
-        }
+        void (string::*tidy)(bool) = &string::_Tidy;
+        (this->*tidy)(true);
+        string &(string::*copy)(const char *, size_type) = &string::assign;
+        (this->*copy)(shared, traits_type::length(shared));
     }
-    void Erase(unsigned position, unsigned count)
+    size_type available = _Len - position;
+    if (available < count)
+        count = available;
+    if (count > 0)
     {
-        if (m_size < position)
-            std::_Xran();
-        Split();
-        unsigned available = m_size - position;
-        if (available < count)
-            count = available;
-        if (count > 0)
-        {
-            memmove(m_chars + position, m_chars + position + count, available - count);
-            unsigned length = m_size - count;
-            if (((RHProfileText *)this)->FUN_00402280(length, false))
-                ((RHProfileText *)this)->FUN_00402260(length);
-        }
+        memmove(_Ptr + position, _Ptr + position + count, available - count);
+        size_type length = _Len - count;
+        bool (string::*grow)(size_type, bool) = &string::_Grow;
+        void (string::*eos)(size_type) = &string::_Eos;
+        if ((this->*grow)(length, false))
+            (this->*eos)(length);
     }
-};
+    return _Psum(_Ptr, position);
+}
+}
 
-DECOMP_SIZE_ASSERT(RHFontTrimText, 0x10)
-DECOMP_SIZE_ASSERT(RHSoundCacheString, 0x10)
+static inline char *RHFontTrimEnd(std::string &value)
+{
+    char *first = value.begin();
+    return first ? first + value.size() : 0;
+}
+
 DECOMP_SIZE_ASSERT(RHCampaignCommandLine, 0x10)
-DECOMP_SIZE_ASSERT(RHCampaignText, 0x10)
 
 DECOMP_SIZE_ASSERT(std::string, 0x10)
 DECOMP_SIZE_ASSERT(RHFontIterator, 0x04)
@@ -356,22 +337,21 @@ void RHFontManager::LoadConfiguration(const std::string &name)
 // STUB: GAME 0x00502840
 void RHFontManager::TrimString(std::string &value)
 {
-    RHFontTrimText &text = (RHFontTrimText &)value;
     if (value.empty())
         return;
-    if (*text.Begin() == ' ' || *text.Begin() == '\t')
+    if (*value.begin() == ' ' || *value.begin() == '\t')
     {
-        char *first = text.Begin();
+        char *first = value.begin();
         while (*first == ' ' || *first == '\t')
             ++first;
-        char *begin = text.Begin();
-        char *base = text.Begin();
+        char *begin = value.begin();
+        char *base = value.begin();
         unsigned position = begin == 0 ? 0 : begin - base;
         typedef std::string &(std::string::*Erase)(unsigned, unsigned);
         Erase erase = &std::string::erase;
         (value.*erase)(position, first == 0 ? 0 : first - begin);
     }
-    if (*(text.End() - 1) == ' ' || *(text.End() - 1) == '\t')
+    if (*(RHFontTrimEnd(value) - 1) == ' ' || *(RHFontTrimEnd(value) - 1) == '\t')
     {
         std::string::iterator last = value.end();
         do
@@ -380,8 +360,7 @@ void RHFontManager::TrimString(std::string &value)
         } while (*last == ' ' || *last == '\t');
         char *end = value.end();
         ++last;
-        char *begin = text.Begin();
-        text.Erase(last == 0 ? 0 : last - begin, end == 0 ? 0 : end - last);
+        value.erase(last, end);
     }
 }
 

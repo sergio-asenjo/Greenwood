@@ -207,8 +207,7 @@ bool RHMenuIntro::FUN_0052edf0(int, void *, void *)
 #include "RHSoundCore.h"
 #include "RHUnk0049b100.h"
 
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 extern SBDrawManager *g_unk0x6c11d0;
 
 // FUNCTION: GAME 0x0052ee20

@@ -56,7 +56,6 @@ void RHSerializeName(SBFile &file, const char *name);
 // FUNCTION: GAME 0x005493e0
 RHMinimap::RHMinimap() : m_dc(0), m_e0(false)
 {
-    *(unsigned *)this = 0x00679b70;
     m_120 = false;
     m_124 = 0;
     g_unk0x6c0c50 = this;
@@ -81,7 +80,6 @@ void *RHMinimap::FUN_00549510(unsigned flags)
 // FUNCTION: GAME 0x00549530
 RHMinimap::~RHMinimap()
 {
-    *(unsigned *)this = 0x00679b70;
     ((SBUIUnk005fd4a0 *)g_unk0x006c1840)->FUN_005fd4a0(0x3d);
 }
 
@@ -244,11 +242,10 @@ bool FUN_00549ae0(const RHMinimapSortElement *a, const RHMinimapSortElement *b){
 extern float g_unk0x006c0c58[2];
 
 // STUB: GAME 0x00549c10
-bool RHMinimap::FUN_00549c10(const void *name, const void *box, unsigned long flags)
+bool RHMinimap::FUN_00549c10(const std::wstring &name, const RHMapBox &box, unsigned long flags)
 {
     SBGeoBoundingBox2D bounds;
-    RHPortraitRootLifetime::FUN_0061a1e0(*static_cast<const std::wstring *>(name),
-        *static_cast<const RHMapBox *>(box), flags);
+    RHPortraitRootLifetime::FUN_0061a1e0(name, box, flags);
     m_minimapDraw = g_unk0x6c11d0;
     m_engine = (char *)g_pEngine;
     m_surface = *(unsigned long *)(m_engine + 0x48c8);
@@ -265,10 +262,10 @@ bool RHMinimap::FUN_00549c10(const void *name, const void *box, unsigned long fl
 }
 
 // FUNCTION: GAME 0x00549e00
-void RHMinimap::FUN_00549e00(const void *box)
+void RHMinimap::FUN_0061ad20(const SBGeoBoundingBox2D &box)
 {
     SBGeoBoundingBox2D bounds;
-    RHPortraitRootLifetime::FUN_0061ad20(*(const SBGeoBoundingBox2D *)box);
+    RHPortraitRootLifetime::FUN_0061ad20(box);
     unsigned long surface;
     ((SBResourceManager *)m_resource)->FUN_00600920(0x3d, 1, surface);
     ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0((const RHMobileUnk00607da0 &)((RHMapWidget *)this)->V24());
@@ -348,7 +345,7 @@ class RHUnk0048a970;
 extern RHUnk0048a970 *g_unk0x6c0b3c;
 
 // FUNCTION: GAME 0x0054a640
-SBFrameInputEvent *RHMinimap::FUN_0054a640(const void *arg)
+void *RHMinimap::FUN_0061a6e0(const void *arg)
 {
     m_input.widget = this;
     m_input.data = 0;
@@ -429,7 +426,7 @@ SBFrameInputEvent *RHMinimap::FUN_0054a640(const void *arg)
 SBGeoVector2D FUN_005fc580(const SBGeoVector2D &, float);
 
 // STUB: GAME 0x0054a920
-void RHMinimap::FUN_0054a920()
+void RHMinimap::FUN_0061a570()
 {
     unsigned long surface;
     if (m_120 == true)
@@ -958,7 +955,7 @@ void RHMinimapHighlightEmit(RHMinimap *minimap, RHElement *element)
     minimap->IsRealPoint(minimap->m_b4);
     minimap->ManageClick(minimap->m_b4);
     minimap->FUN_0054b1f0();
-    minimap->FUN_0054a920();
+    minimap->FUN_0061a570();
 }
 
 DECOMP_SIZE_ASSERT(RHMinimap, 0x12c)

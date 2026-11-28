@@ -38,6 +38,8 @@
 #include "RHPortraitDrawCalls.h"
 #include "SBUIListboxFont.h"
 #include "SBUIInputFieldDraw.h"
+#include "ToolboxWideString.h"
+#include <stdio.h>
 
 // TEMPLATE: GAME 0x004e6c10 FOLDED
 // ?clear@?$list@KV?$allocator@K@std@@@std@@QAEXXZ
@@ -381,101 +383,61 @@ public:
         m_messages[2] = 0;
         m_messages[3] = 0;
     }
+    int m_value;
     int m_messages[4];
     int m_e4;
 };
 
-class __declspec(novtable) RHPortraitBitmap : public RHPortraitLifetime005d6260
+// VTABLE: GAME 0x0067a398
+class RHPortraitLifetime005dae40 : public RHGameLifetime00516a60
 {
 public:
-    RHPortraitBitmap()
-    {
-        *(unsigned *)this = 0x00678b60;
-        m_state = 0;
-    }
+    ~RHPortraitLifetime005dae40() {}
+    virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
+    virtual int WidgetState() { return m_04 != 1 ? 255 : 0; }
 };
 
-class __declspec(novtable) RHPortraitCustomBitmap : public RHGameLifetime00516a60
+// VTABLE: GAME 0x0067a348
+class RHPortraitFullLifetime : public RHPortraitRootLifetime
 {
 public:
-    RHPortraitCustomBitmap()
-    {
-        *(unsigned *)this = 0x00678bb8;
-        m_state = 0;
-    }
-};
-
-class __declspec(novtable) RHPortraitCustomBackground : public RHGameLifetime00516a60
-{
-public:
-    RHPortraitCustomBackground()
-    {
-        *(unsigned *)this = 0x0067a398;
-    }
-};
-
-class RHPortraitResourceInterface
-{
-public:
-    virtual void v0() = 0;
-    virtual void v1() = 0;
-    virtual void v2(unsigned flags) = 0;
-    virtual void v3() = 0;
-    virtual void v4() = 0;
-    virtual void v5(SBUIUnkSurface &collection, bool value) = 0;
-    virtual void v6() = 0;
-};
-
-class __declspec(novtable) RHPortraitFullLifetime : public RHPortraitRootLifetime
-{
-public:
-    RHPortraitFullLifetime(unsigned short index, RHPortraitActorCalls *actor);
+    RHPortraitFullLifetime(unsigned short index, RHElementActorPC *actor);
     ~RHPortraitFullLifetime();
-    void *FUN_005d61e0(unsigned flags);
+    virtual void *FUN_0061a6e0(const void *input);
+    virtual void FUN_0061a570();
     RHPortraitActionWidget m_action;
     RHPortraitMessageBitmap m_first;
     RHPortraitMessageBitmap m_second;
     RHPortraitMessageWidget m_buttonFirst;
     RHPortraitMessageWidget m_buttonSecond;
     RHPortraitMessageWidget m_buttonThird;
-    RHPortraitBitmap m_bitmapFirst;
-    RHPortraitCustomBitmap m_customFirst;
-    RHPortraitBitmap m_bitmapSecond;
-    RHPortraitCustomBackground m_customSecond;
+    RHGameLifetime00516430 m_amulet;
+    RHGameLifetime00516c50 m_guard;
+    RHGameLifetime00516430 m_trumpet;
+    RHPortraitLifetime005dae40 m_sword;
     RHPortraitLifetime005d6320 m_quick[3];
-    undefined m_c88[0x22];
+    undefined m_c88[0xca6 - 0xc88];
+    char m_showActions;
+    char m_showComaWidgets;
+    char m_twoButtons;
+    char m_ca9;
     unsigned short m_caa;
     int m_cac;
     undefined m_cb0[4];
     SBGeoBoundingBox2D m_positions[9];
     SBGeoBoundingBox2D m_hiddenPositions[9];
-    RHPortraitActorCalls *m_actor;
+    RHElementActorPC *m_actor;
     SBGeoPoint2D m_point;
-    RHPortraitResourceInterface *m_portraitResource;
-    RHPortraitResourceInterface *m_backgroundResource;
+    SBFontUnk0061e840 *m_portraitFont;
+    SBFontUnk0061e840 *m_backgroundFont;
     SBUIUnkSurface m_resources;
-    unsigned short m_e50[3];
-};
-
-class RHPortraitSetupDispatch
-{
-public:
-    virtual void v0() = 0;
-    virtual void v1(unsigned value) = 0;
-    virtual void v2() = 0;
-    virtual void v3() = 0;
-    virtual void v4() = 0;
-    virtual void v5() = 0;
-    virtual void v6() = 0;
-    virtual void v7() = 0;
-    virtual void v8() = 0;
-    virtual void v9() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual bool v12(const std::wstring &text, const SBGeoBoundingBox2D &box, bool value, const std::wstring &name) = 0;
+    unsigned short m_actionCounts[3];
 };
 
 DECOMP_STATIC_ASSERT(offsetof(RHPortraitFullLifetime, m_resources) == 0xe30)
+DECOMP_STATIC_ASSERT(offsetof(RHPortraitFullLifetime, m_showActions) == 0xca6)
+DECOMP_STATIC_ASSERT(offsetof(RHPortraitFullLifetime, m_positions) == 0xcb4)
+DECOMP_STATIC_ASSERT(offsetof(RHPortraitFullLifetime, m_actionCounts) == 0xe50)
 
 inline const char *RHPortraitResourceName()
 {
@@ -498,7 +460,11 @@ inline const wchar_t *RHPortraitSwordName()
 DECOMP_SIZE_ASSERT(RHPortraitActionWidget, 0xec)
 DECOMP_SIZE_ASSERT(RHPortraitMessageBitmap, 0xdc)
 DECOMP_SIZE_ASSERT(RHPortraitMessageWidget, 0xe8)
-DECOMP_SIZE_ASSERT(RHPortraitCustomBitmap, 0xf4)
+DECOMP_STATIC_ASSERT(offsetof(RHPortraitMessageWidget, m_value) == 0xd0)
+DECOMP_STATIC_ASSERT(offsetof(RHPortraitMessageWidget, m_messages) == 0xd4)
+DECOMP_STATIC_ASSERT(offsetof(RHPortraitFullLifetime, m_amulet) == 0x5fc)
+DECOMP_STATIC_ASSERT(offsetof(RHPortraitFullLifetime, m_guard) == 0x6c8)
+DECOMP_STATIC_ASSERT(offsetof(RHPortraitFullLifetime, m_sword) == 0x888)
 DECOMP_SIZE_ASSERT(RHPortraitFullLifetime, 0xe58)
 
 #include <list>
@@ -1668,68 +1634,6 @@ unsigned short RHPortraitUnk005cf570::AddItem(const std::wstring &text, std::wst
     m_first.Append(value);
     m_items.Append(index);
     return m_first.size() - 1;
-}
-
-template<class Storage> inline void SBListCursorStorage<Storage>::SeekForTraversal(int wanted)
-{
-    typedef typename Storage::iterator Iterator;
-    Iterator (Storage::*begin)() = &Storage::begin;
-    void (__cdecl *advance)(Iterator &, int, std::bidirectional_iterator_tag) = &std::_Advance;
-    int count = size();
-    if (m_dirty)
-    {
-        if (wanted <= (count + 1) / 2)
-        {
-            Iterator &current = m_current;
-            current = (this->*begin)();
-            std::bidirectional_iterator_tag category;
-            advance(current, wanted, category);
-        }
-        else
-        {
-            Iterator &current = m_current;
-            current = end();
-            std::bidirectional_iterator_tag category;
-            advance(current, wanted - count, category);
-        }
-        m_dirty = false;
-        m_index = wanted;
-    }
-    else
-    {
-        int previous = m_index;
-        if (wanted != previous)
-        {
-            if (wanted < previous)
-            {
-                if (wanted < (previous + 1) / 2)
-                {
-                    Iterator &current = m_current;
-                    current = (this->*begin)();
-                    std::bidirectional_iterator_tag category;
-                    advance(current, wanted, category);
-                }
-                else
-                {
-                    std::bidirectional_iterator_tag category;
-                    advance(m_current, wanted - previous, category);
-                }
-            }
-            else if (wanted < (previous + count) / 2)
-            {
-                std::bidirectional_iterator_tag category;
-                advance(m_current, wanted - previous, category);
-            }
-            else
-            {
-                Iterator &current = m_current;
-                current = end();
-                std::bidirectional_iterator_tag category;
-                advance(current, wanted - count, category);
-            }
-            m_index = wanted;
-        }
-    }
 }
 
 #pragma inline_depth(1)
@@ -3626,8 +3530,7 @@ RHPortraitAnimated::RHPortraitAnimated(int id) : m_id(id)
 #include "../engine/SBResourceUnkKeyTree.h"
 #include "../sound/RHSoundCore.h"
 
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 
 inline SBResourceUnkKeyIterator RHPortraitFind(RHUnk00514e10 &map, const RHPortraitWidgetEvent &key)
 {
@@ -3691,21 +3594,21 @@ void RHPortraitUnk005d5950::FUN_005d5950(int value)
 
 #include "RHFontManager.h"
 
+static inline void SetPortraitQuickTooltip(RHPortraitLifetime005d6320 &widget, const std::wstring &text)
+{
+    widget.m_08 = true;
+    widget.m_20.assign(text, 0, std::wstring::npos);
+}
+
 // Parked: Subobject constructor inlining and temporary-string EH coloring differ.
 // STUB: GAME 0x005d5a20
-RHPortraitFullLifetime::RHPortraitFullLifetime(unsigned short index, RHPortraitActorCalls *actor)
-    : m_actor(actor),
-      m_portraitResource((RHPortraitResourceInterface *)((RHFontManager *)RHFontManager::FUN_005024f0())->GetFont(std::string(RHPortraitResourceName()))),
-      m_backgroundResource((RHPortraitResourceInterface *)((RHFontManager *)RHFontManager::FUN_005024f0())->GetFont(std::string(RHPortraitBackgroundName()))),
+RHPortraitFullLifetime::RHPortraitFullLifetime(unsigned short index, RHElementActorPC *actor)
+    : m_showActions(0), m_showComaWidgets(0), m_twoButtons(0), m_ca9(0),
+      m_caa(0), m_cac(0), m_actor(actor),
+      m_portraitFont(RHFontManager::FUN_005024f0()->GetFont(std::string(RHPortraitResourceName()))),
+      m_backgroundFont(RHFontManager::FUN_005024f0()->GetFont(std::string(RHPortraitBackgroundName()))),
       m_resources(0)
 {
-    *((char *)this + 0xca6) = 0;
-    *((char *)this + 0xca7) = 0;
-    *((char *)this + 0xca8) = 0;
-    *((char *)this + 0xca9) = 0;
-    m_caa = 0;
-    m_cac = 0;
-    *(unsigned *)this = 0x0067a348;
     unsigned short *counter = (unsigned short *)((char *)this + 0xc9e);
     for (int remaining = 3; remaining; --remaining, ++counter)
     {
@@ -3724,47 +3627,41 @@ RHPortraitFullLifetime::RHPortraitFullLifetime(unsigned short index, RHPortraitA
     m_buttonFirst.m_value = (int)&m_buttonSecond;
     m_buttonSecond.m_value = (int)&m_buttonThird;
     m_buttonThird.m_value = (int)&m_buttonFirst;
-    RHPortraitRootLifetime::FUN_0061a800(&m_quick[0]);
-    RHPortraitRootLifetime::FUN_0061a800(&m_quick[1]);
+    RHPortraitLifetime005d6320 *firstQuick = &m_quick[0];
+    RHPortraitLifetime005d6320 *secondQuick = &m_quick[1];
+    RHPortraitRootLifetime::FUN_0061a800(firstQuick);
+    RHPortraitRootLifetime::FUN_0061a800(secondQuick);
     RHPortraitRootLifetime::FUN_0061a800(&m_quick[2]);
-    RHPortraitRootLifetime::FUN_0061a800(&m_bitmapFirst);
-    RHPortraitRootLifetime::FUN_0061a800(&m_customFirst);
-    RHPortraitRootLifetime::FUN_0061a800(&m_bitmapSecond);
-    ((RHUnk005d92c0Sub *)&m_bitmapFirst)->v21(0);
-    ((RHUnk005d92c0Sub *)&m_customFirst)->v21(0);
-    ((RHUnk005d92c0Sub *)&m_bitmapSecond)->v21(0);
-    RHPortraitRootLifetime::FUN_0061aa30(&m_bitmapFirst);
-    RHPortraitRootLifetime::FUN_0061aa30(&m_customFirst);
-    ((RHUnk005d92c0Sub *)&m_quick[0])->v21(0);
-    ((RHUnk005d92c0Sub *)&m_quick[1])->v21(0);
+    RHPortraitRootLifetime::FUN_0061a800(&m_amulet);
+    RHPortraitRootLifetime::FUN_0061a800(&m_guard);
+    RHPortraitRootLifetime::FUN_0061a800(&m_trumpet);
+    RHGameLifetime00516430 *amulet = &m_amulet;
+    RHGameLifetime00516c50 *guard = &m_guard;
+    RHGameLifetime00516430 *trumpet = &m_trumpet;
+    amulet->SetWidgetEnabled(0);
+    guard->SetWidgetEnabled(0);
+    trumpet->SetWidgetEnabled(0);
+    RHPortraitRootLifetime::FUN_0061aa30(&m_amulet);
+    RHPortraitRootLifetime::FUN_0061aa30(&m_guard);
+    ((RHUnk005d92c0Sub *)firstQuick)->v21(0);
+    ((RHUnk005d92c0Sub *)secondQuick)->v21(0);
     ((RHUnk005d92c0Sub *)&m_quick[2])->v21(0);
-    {
-        std::wstring text = FUN_005e23d0(0x11e);
-        *((char *)&m_quick[0] + 8) = 1;
-        RHPortraitAssignWideText((char *)&m_quick[0] + 0x20, text);
-    }
-    {
-        std::wstring text = FUN_005e23d0(0x11e);
-        *((char *)&m_quick[1] + 8) = 1;
-        RHPortraitAssignWideText((char *)&m_quick[1] + 0x20, text);
-    }
-    {
-        std::wstring text = FUN_005e23d0(0x11e);
-        *((char *)&m_quick[2] + 8) = 1;
-        RHPortraitAssignWideText((char *)&m_quick[2] + 0x20, text);
-    }
-    m_e50[0] = 0;
-    m_e50[1] = 0;
-    m_e50[2] = 0;
-    m_portraitResource->v5(m_resources, false);
-    if (m_backgroundResource)
-        m_backgroundResource->v5(m_resources, false);
+    SetPortraitQuickTooltip(*firstQuick, FUN_005e23d0(0x11e));
+    SetPortraitQuickTooltip(*secondQuick, FUN_005e23d0(0x11e));
+    SetPortraitQuickTooltip(m_quick[2], FUN_005e23d0(0x11e));
+    m_actionCounts[0] = 0;
+    m_actionCounts[1] = 0;
+    m_actionCounts[2] = 0;
+    m_portraitFont->AttachToRenderContext(&m_resources, 0);
+    if (m_backgroundFont)
+        m_backgroundFont->AttachToRenderContext(&m_resources, 0);
     {
         std::wstring text(RHPortraitSwordName());
         RHMapBox box(0, 0, 0, 0);
-        ((RHPortraitSetupDispatch *)&m_customSecond)->v12(text, *(SBGeoBoundingBox2D *)&box, false, actor->FUN_00492730());
+        RHGameWidgetLifetimeBase *widget = &m_sword;
+        widget->Create(text, box, 0, actor->GetFightingResourceForCharacter());
     }
-    ((RHPortraitSetupDispatch *)&m_customSecond)->v1(0);
+    static_cast<RHGameWidgetLifetimeBase *>(&m_sword)->AttachWidget(0);
     ((RHWidgetPortrait *)this)->FUN_005d6940(index);
     *(void **)((char *)this + 0x94) = this;
     *(int *)((char *)this + 0x98) = 0;
@@ -3772,14 +3669,8 @@ RHPortraitFullLifetime::RHPortraitFullLifetime(unsigned short index, RHPortraitA
     *(void **)((char *)this + 0x9c) = 0;
 }
 
-// FUNCTION: GAME 0x005d61e0
-void *RHPortraitFullLifetime::FUN_005d61e0(unsigned flags)
-{
-    this->RHPortraitFullLifetime::~RHPortraitFullLifetime();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x005d61e0
+// ??_GRHPortraitFullLifetime@@UAEPAXI@Z
 
 // SYNTHETIC: GAME 0x005d6200
 // ??1RHPortraitLifetime005d6200@@UAE@XZ
@@ -3807,15 +3698,12 @@ DECOMP_STATIC_ASSERT(offsetof(RHPortraitLifetime005d6320, m_box) == 0xf0)
 // STUB: GAME 0x005d6410
 RHPortraitFullLifetime::~RHPortraitFullLifetime()
 {
-    *(volatile unsigned *)this = 0x0067a348;
-    m_portraitResource->v6();
-    if (m_portraitResource)
-        m_portraitResource->v2(1);
-    if (m_backgroundResource)
+    m_portraitFont->DetachFromRenderContext();
+    delete m_portraitFont;
+    if (m_backgroundFont)
     {
-        m_backgroundResource->v6();
-        if (m_backgroundResource)
-            m_backgroundResource->v2(1);
+        m_backgroundFont->DetachFromRenderContext();
+        delete m_backgroundFont;
     }
 }
 
@@ -3877,8 +3765,8 @@ void EmitPortraitWidgetBatch99(RHPortraitUnk005d3880 *widget, RHPortraitUnk005d3
     ((RHPortraitLifetime005d62c0 *)widget)->RHPortraitLifetime005d62c0::~RHPortraitLifetime005d62c0();
     ((RHPortraitLifetime005d6320 *)widget)->RHPortraitLifetime005d6320::~RHPortraitLifetime005d6320();
     ((RHPortraitLifetime005d63b0 *)widget)->RHPortraitLifetime005d63b0::~RHPortraitLifetime005d63b0();
-    ((RHPortraitFullLifetime *)widget)->RHPortraitFullLifetime::RHPortraitFullLifetime(0, (RHPortraitActorCalls *)group);
-    ((RHPortraitFullLifetime *)widget)->FUN_005d61e0(0);
+    ((RHPortraitFullLifetime *)widget)->RHPortraitFullLifetime::RHPortraitFullLifetime(0, (RHElementActorPC *)group);
+    ((RHPortraitFullLifetime *)widget)->RHPortraitFullLifetime::~RHPortraitFullLifetime();
 }
 
 // FUNCTION: GAME 0x005cf390
@@ -4127,23 +4015,24 @@ DECOMP_STATIC_ASSERT(offsetof(RHPortraitWidgetEvent, widget) == 4)
 DECOMP_STATIC_ASSERT(offsetof(RHPortraitWidgetEvent, next) == 0x0c)
 
 // FUNCTION: GAME 0x005d7ea0
-RHPortraitWidgetEvent *RHWidgetPortrait::FUN_005d7ea0(const RHPortraitWidgetInput &input)
+void *RHPortraitFullLifetime::FUN_0061a6e0(const void *rawInput)
 {
-    typedef char PortraitEventOffset[(offsetof(RHWidgetPortrait, m_90) == 0x90) ? 1 : -1];
+    const RHPortraitWidgetInput &input = *(const RHPortraitWidgetInput *)rawInput;
+    RHWidgetPortrait *portrait = (RHWidgetPortrait *)this;
     extern RHEngine *g_pEngine;
     RHMessenger *messenger = RHUnk00546050();
     if (W(0).v17())
     {
-        char closed = m_arr[2].m_4f;
-        RHPortraitWidgetEvent *result = &m_90;
-        m_90.type = 11;
-        m_90.next = 0;
+        char closed = m_showComaWidgets;
+        RHPortraitWidgetEvent *result = (RHPortraitWidgetEvent *)&m_input;
+        m_input.type = 11;
+        m_input.next = 0;
         if (!closed)
         {
             if (*(unsigned short *)((char *)this + 0xcaa) > 0)
             {
                 --*(unsigned short *)((char *)this + 0xcaa);
-                if (FUN_005d9210().FUN_00608400(input.point) && input.flags == 8 &&
+                if (portrait->FUN_005d9210().FUN_00608400(input.point) && input.flags == 8 &&
                     (!((SBGeoBoundingBox2D *)((char *)this + 0xd0))->FUN_006083b0(input.point) ||
                      ((RHGameWidgetRendererCalls *)((char *)this + 0x120))->FUN_0060d890(input.point.Unk005fc110(P(0xd0)))))
                 {
@@ -4151,19 +4040,19 @@ RHPortraitWidgetEvent *RHWidgetPortrait::FUN_005d7ea0(const RHPortraitWidgetInpu
                         (*(RHElementActorPC **)((char *)this + 0xcac))->FUN_004a1900(*(unsigned short *)((char *)this + 0xcb2));
                     else
                         (*(RHElementActor **)((char *)this + 0xcac))->FUN_0046bb80();
-                    m_90.type = 11;
+                    m_input.type = 11;
                     *(unsigned short *)((char *)this + 0xcaa) = 0;
                     *(void **)((char *)this + 0xcac) = 0;
                     return result;
                 }
             }
-            if (FUN_005d9210().FUN_00608400(input.point) &&
+            if (portrait->FUN_005d9210().FUN_00608400(input.point) &&
                 (!((SBGeoBoundingBox2D *)((char *)this + 0xd0))->FUN_006083b0(input.point) ||
                  ((RHGameWidgetRendererCalls *)((char *)this + 0x120))->FUN_0060d890(input.point.Unk005fc110(P(0xd0)))))
             {
-                bool handled = FUN_005d9f00(6, 13, input.flags, !g_pEngine->m_4d85);
-                handled |= FUN_005d9f00(7, 13, input.flags, !g_pEngine->m_4d85);
-                handled |= FUN_005d9f00(16, 11, input.flags, false);
+                bool handled = portrait->FUN_005d9f00(6, 13, input.flags, !g_pEngine->m_4d85);
+                handled |= portrait->FUN_005d9f00(7, 13, input.flags, !g_pEngine->m_4d85);
+                handled |= portrait->FUN_005d9f00(16, 11, input.flags, false);
                 if (handled)
                     return result;
             }
@@ -4195,7 +4084,7 @@ RHPortraitWidgetEvent *RHWidgetPortrait::FUN_005d7ea0(const RHPortraitWidgetInpu
                 }
                 return events;
             }
-            if (FUN_005d9210().FUN_00608400(input.point) &&
+            if (portrait->FUN_005d9210().FUN_00608400(input.point) &&
                 (!((SBGeoBoundingBox2D *)((char *)this + 0xd0))->FUN_006083b0(input.point) ||
                  ((RHGameWidgetRendererCalls *)((char *)this + 0x120))->FUN_0060d890(input.point.Unk005fc110(P(0xd0)))))
             {
@@ -4206,7 +4095,7 @@ RHPortraitWidgetEvent *RHWidgetPortrait::FUN_005d7ea0(const RHPortraitWidgetInpu
                 }
                 else
                     g_pEngine->FUN_004c8120(A);
-                m_90.next = 0;
+                m_input.next = 0;
                 return result;
             }
             goto noEvent;
@@ -4233,7 +4122,7 @@ RHPortraitWidgetEvent *RHWidgetPortrait::FUN_005d7ea0(const RHPortraitWidgetInpu
                     if (event->widget == &W(0x5fc))
                     {
                         ((RHElementActorPC *)A)->FUN_004a05a0();
-                        Method005d7530();
+                        portrait->Method005d7530();
                     }
                     else if (event->widget == &W(0x6c8))
                         g_pEngine->FUN_004c8120(*(void **)((char *)A + 0x5e8));
@@ -4252,19 +4141,104 @@ noEvent:
     return 0;
 }
 
-// Parked: the large action/resource dispatch still lacks its complete state and message model.
 // STUB: GAME 0x005d8430
-bool RHWidgetPortrait::FUN_005d8430()
+void RHPortraitFullLifetime::FUN_0061a570()
 {
-    for (unsigned int i = 0; i < 3; ++i)
+    RHPortraitRootLifetime::FUN_0061a570();
+    if (!FUN_0050e5c0())
+        return;
+
+    if (!m_showComaWidgets)
     {
-        char *element = (char *)this + 0xa50 + i * 0x104;
-        if (*(char *)(element + 0x4e))
-            *(char *)(element + 0x50) = 1;
-        if (*(char *)(element + 0x4f))
-            *(char *)(element + 0x51) = 1;
+        SBUIInputFieldDrawUnk drawer;
+        SBGeoBoundingBox2D box(m_point, m_point.Unk005fc190(SBGeoVector2D(56.0f, 40.0f)));
+        const RHWidgetPortrait *portrait = (const RHWidgetPortrait *)this;
+        if (m_backgroundFont)
+        {
+            box.Translate(SBGeoVector2D(1.0f, 1.0f));
+            drawer.FUN_00614230(m_backgroundFont, portrait->GetPCName(), box, 2, 0, true);
+            box -= SBGeoVector2D(1.0f, 1.0f);
+        }
+        drawer.FUN_00614230(m_portraitFont, portrait->GetPCName(), box, 2, 0, true);
+
+        if (m_showActions)
+        {
+            char number[8];
+            box.SetValue4(m_positions[1].Value4() + 2.0f);
+            box.SetValueC(m_positions[1].ValueC());
+            if (m_actionCounts[0] != 0xffff)
+            {
+                sprintf(number, "%d", m_actionCounts[0]);
+                box.SetValue0(m_positions[3].Value0() + 8.0f);
+                box.SetValue8(m_positions[3].Value8());
+                if (m_backgroundFont)
+                {
+                    box.Translate(SBGeoVector2D(1.0f, 1.0f));
+                    drawer.FUN_00614230(m_backgroundFont, Toolbox::Convert(std::string(number)), box, 2, 0, true);
+                    box -= SBGeoVector2D(1.0f, 1.0f);
+                }
+                drawer.FUN_00614230(m_portraitFont, Toolbox::Convert(std::string(number)), box, 2, 0, true);
+            }
+            if (m_actionCounts[1] != 0xffff)
+            {
+                sprintf(number, "%d", m_actionCounts[1]);
+                box.SetValue0(m_positions[4].Value0());
+                float right = m_positions[4].Value8();
+                if (m_twoButtons)
+                    right -= 8.0f;
+                box.SetValue8(right);
+                if (m_backgroundFont)
+                {
+                    box.Translate(SBGeoVector2D(1.0f, 1.0f));
+                    drawer.FUN_00614230(m_backgroundFont, Toolbox::Convert(std::string(number)), box, 2, 0, true);
+                    box -= SBGeoVector2D(1.0f, 1.0f);
+                }
+                drawer.FUN_00614230(m_portraitFont, Toolbox::Convert(std::string(number)), box, 2, 0, true);
+            }
+            if (m_actionCounts[2] != 0xffff && !m_twoButtons)
+            {
+                sprintf(number, "%d", m_actionCounts[2]);
+                box.SetValue0(m_positions[5].Value0());
+                box.SetValue8(m_positions[5].Value8() - 8.0f);
+                if (m_backgroundFont)
+                {
+                    box.Translate(SBGeoVector2D(1.0f, 1.0f));
+                    drawer.FUN_00614230(m_backgroundFont, Toolbox::Convert(std::string(number)), box, 2, 0, true);
+                    box -= SBGeoVector2D(1.0f, 1.0f);
+                }
+                drawer.FUN_00614230(m_portraitFont, Toolbox::Convert(std::string(number)), box, 2, 0, true);
+            }
+        }
+        if (m_actor->m_260.count)
+        {
+            SBResourceWidgetID second = (SBResourceWidgetID)(m_actor->m_604[1] ? 0 : 255);
+            m_sword.m_renderer.SetBlinking((SBResourceWidgetID)0, (SBResourceWidgetID)0, second, 10);
+            RHGameWidgetLifetimeBase *sword = &m_sword;
+            sword->DrawWidget();
+        }
     }
-    return true;
+    else if (((RHUnk005d73d0Actor *)m_actor)->FUN_0049f510())
+    {
+        if (m_actor->m_5e8 && !m_guard.m_04)
+        {
+            RHGameLifetime00516430 *amulet = &m_amulet;
+            amulet->SetWidgetEnabled(0);
+            FUN_0061aa30(amulet);
+            RHGameLifetime00516c50 *guard = &m_guard;
+            guard->SetWidgetEnabled(1);
+            guard->m_renderer.RemoveBlinking((SBResourceWidgetID)1);
+            FUN_0061ab10(guard);
+        }
+        else if (!m_actor->m_5e8 && m_guard.m_04 == 1)
+        {
+            RHGameLifetime00516430 *amulet = &m_amulet;
+            amulet->SetWidgetEnabled(1);
+            FUN_0061ab10(amulet);
+            RHGameLifetime00516c50 *guard = &m_guard;
+            guard->SetWidgetEnabled(0);
+            FUN_0061aa30(guard);
+        }
+    }
 }
 
 // FUNCTION: GAME 0x005d8ed0
@@ -5177,7 +5151,6 @@ public:
     RHPortraitWidgetEvent *FUN_005da8f0(const RHPortraitWidgetInput &input);
     RHPortraitWidgetEvent *FUN_005da930(const RHPortraitWidgetInput &input);
     void FUN_005dec30(const SBGeoBoundingBox2D &box);
-    RHPortraitWidgetEvent *FUN_005daea0(const RHPortraitWidgetInput &input);
     char m_04; // 0x04
     char m_05; // 0x05
     char m_06; // 0x06
@@ -5586,13 +5559,13 @@ void EmitRHActorPCWidgetInput(RHActorPCWidgetState *widget, const RHPortraitWidg
 }
 
 // FUNCTION: GAME 0x005daea0
-RHPortraitWidgetEvent *RHPortraitWidget005da4a0::FUN_005daea0(const RHPortraitWidgetInput &input)
+RHPortraitWidgetEvent *RHPortraitLifetime005dae40::HandleWidget(const RHPortraitWidgetInput &input)
 {
     if (m_04)
     {
-        SBGeoBoundingBox2D &box = m_box;
+        SBGeoBoundingBox2D &box = m_30;
         if (box.FUN_006083b0(input.point) == 1 &&
-            ((RHGameWidgetRendererCalls *)m_renderer)->FUN_0060d890(input.point.Unk005fc110(*(SBGeoPoint2D *)&box)) == 1)
+            m_renderer.FUN_0060d890(input.point.Unk005fc110(box.Min())) == 1)
         {
             if (!(input.flags & 1))
             {
@@ -5606,7 +5579,7 @@ RHPortraitWidgetEvent *RHPortraitWidget005da4a0::FUN_005daea0(const RHPortraitWi
         }
         else if (!m_0a || input.shortcuts->FUN_0060e240(m_0a) != 2)
         {
-            m_7c = 0;
+            m_state = 0;
             return 0;
         }
         RHPortraitWidgetEvent *event = &m_event;
@@ -5773,13 +5746,6 @@ void RHPortraitWidget005dafd0::FUN_005db350()
     ((RHUIRendererShiftingTitbit *)m_renderer)->Render(v09());
 }
 
-class RHPortraitLifetime005dae40 : public RHGameLifetime00516a60
-{
-public:
-    ~RHPortraitLifetime005dae40() {}
-    void *FUN_005db560(unsigned flags);
-};
-
 class RHPortraitDeleting
 {
 public:
@@ -5854,16 +5820,8 @@ void *RHPortraitDeleting::FUN_005db540(unsigned flags)
 }
 #pragma inline_depth()
 
-#pragma inline_depth(1)
-// FUNCTION: GAME 0x005db560
-void *RHPortraitLifetime005dae40::FUN_005db560(unsigned flags)
-{
-    this->RHPortraitLifetime005dae40::~RHPortraitLifetime005dae40();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
-#pragma inline_depth()
+// SYNTHETIC: GAME 0x005db560
+// RHPortraitLifetime005dae40::`scalar deleting destructor'
 
 #pragma inline_depth(1)
 // FUNCTION: GAME 0x005db580
@@ -5926,9 +5884,8 @@ void *RHPortraitDeleting::FUN_005db690(unsigned flags)
 RHGameLifetime00516750::RHGameLifetime00516750()
 {
     m_state = 6;
-    *(char *)&m_strategy = 0;
+    m_selected = 0;
 }
-
 
 // SIZE 0x20
 class RHPortraitRecord005dec40
@@ -6628,6 +6585,15 @@ std::vector<RHaction> RHWidgetRequirements::PurifyActions(const std::vector<RHac
 // TEMPLATE: GAME 0x005dd570
 // ?size@?$vector@URHPortraitQuickEntry@@V?$allocator@URHPortraitQuickEntry@@@std@@@std@@QBEIXZ
 
+// STUB: GAME 0x005dd5a0
+// ?insert@?$vector@URHPortraitQuickEntry@@V?$allocator@URHPortraitQuickEntry@@@std@@@std@@QAEXPAURHPortraitQuickEntry@@IABU3@@Z
+
+// STUB: GAME 0x005dd950
+// ?erase@?$vector@URHPortraitQuickEntry@@V?$allocator@URHPortraitQuickEntry@@@std@@@std@@QAEPAURHPortraitQuickEntry@@PAU3@0@Z
+
+// TEMPLATE: GAME 0x005ddb10
+// ?_Construct@std@@YAXPAURHPortraitQuickEntry@@ABU2@@Z
+
 void EmitPortraitQuickEntries(std::vector<RHPortraitQuickEntry> *entries)
 {
     std::vector<RHPortraitQuickEntry>::size_type (std::vector<RHPortraitQuickEntry>::*size)() const = &std::vector<RHPortraitQuickEntry>::size;
@@ -6664,6 +6630,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHPortraitRenderer0060d470, m_48) == 0x48)
 DECOMP_STATIC_ASSERT(offsetof(RHPortraitRenderer0060dab0, m_4c) == 0x4c)
 DECOMP_STATIC_ASSERT(offsetof(RHPortraitRenderer0060dab0, m_4e) == 0x4e)
 
+// STUB: GAME 0x005de920
 inline RHGameWidgetLifetimeBase &RHGameWidgetLifetimeBase::operator=(const RHGameWidgetLifetimeBase &other)
 {
     m_04 = other.m_04;
@@ -6875,6 +6842,14 @@ RHGameLifetime00515f00 &EmitRHPortraitBitmapWidgetAssignment(RHGameLifetime00515
 {
     RHGameLifetime00515f00 &(RHGameLifetime00515f00::*assign)(const RHGameLifetime00515f00 &) =
         &RHGameLifetime00515f00::operator=;
+    return (destination.*assign)(source);
+}
+
+RHGameWidgetLifetimeBase &EmitRHGameWidgetLifetimeAssignment(RHGameWidgetLifetimeBase &destination,
+    const RHGameWidgetLifetimeBase &source)
+{
+    RHGameWidgetLifetimeBase &(RHGameWidgetLifetimeBase::*assign)(const RHGameWidgetLifetimeBase &) =
+        &RHGameWidgetLifetimeBase::operator=;
     return (destination.*assign)(source);
 }
 

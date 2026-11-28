@@ -72,9 +72,9 @@ SBGeoBoundingBox2D RHUnk005cba10::FUN_005cb550(SBFontUnk0061e840 *font, bool cli
 #include "RHSectorProductionCampaign.h"
 
 // FUNCTION: GAME 0x005cb6f0
-RHSectorProductionRelics *RHSectorProductionCampaign::FUN_005cb6f0()
+const std::vector<RHobjectType> *RHSectorProductionCampaign::FUN_005cb6f0() const
 {
-    return (RHSectorProductionRelics *)((char *)this + 0x84);
+    return reinterpret_cast<const std::vector<RHobjectType> *>(reinterpret_cast<const char *>(this) + 0x84);
 }
 
 // FUNCTION: GAME 0x005cb700

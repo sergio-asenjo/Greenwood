@@ -3,7 +3,6 @@
 
 // LIBRARY: GAME 0x00642913 SYMBOL
 // _sprintf
-extern "C" int sprintf(char *, const char *, ...) { return 0; }
 
 // LIBRARY: GAME 0x0063f890
 // ??1?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAE@XZ

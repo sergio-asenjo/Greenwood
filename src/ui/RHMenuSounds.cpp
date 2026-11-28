@@ -100,8 +100,7 @@ RHMenuSounds::~RHMenuSounds()
 #include "RHPortraitUnk005d3880.h"
 
 extern wchar_t g_unk0x006c0b50[1];
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 std::wstring FUN_005e23d0(unsigned long);
 
 template<class T>
@@ -177,7 +176,7 @@ bool RHMenuSounds::Create()
         focus.FUN_004ffce0((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_240, 1);
         ((RHMenuWindow *)this)->FUN_00544380(widgets, 2);
         widgets.Clear();
-        RHArtificialIntelligenceSoundCalls *sound = g_unk0x006c1070;
+        RHSound *sound = g_unk0x006c1070;
         unsigned label = RHSoundsField<bool>(sound, 0x212) ? 0x34 : 0x35;
         ((RHPortraitUnk005d3880 *)&m_340)->FUN_005d4bb0((int)m_screen, FUN_005e23d0(0x33), SBGeoPoint2D(30.0f, 70.0f), 0xbf);
         ((RHPortraitUnk005d3880 *)&m_454)->FUN_005d4bb0((int)m_screen, FUN_005e23d0(label), SBGeoPoint2D(30.0f, 70.0f), 0xbf);

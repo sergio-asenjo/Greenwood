@@ -1726,10 +1726,10 @@ void RHMapWindow::FUN_0053bbe0()
 {
     while (!m_191c.empty())
     {
-        std::vector<RHMenuWindow *> &widgets = m_191c.back();
+        std::vector<RHMenuWindow *> &widgets = m_191c.top();
         for (std::vector<RHMenuWindow *>::iterator it = widgets.begin(); it != widgets.end(); ++it)
             ((SBUI *)((char *)this + 0x10))->FUN_00619ad0(*it);
-        m_191c.pop_back();
+        m_191c.pop();
     }
     *((bool *)this + 0x197c) = true;
 }
@@ -1791,7 +1791,7 @@ void RHMenuScreenView::FUN_0053bf40(void *events)
 {
     if (!m_191c.empty())
     {
-        std::vector<RHMenuWindow *> widgets = m_191c.back();
+        std::vector<RHMenuWindow *> widgets = m_191c.top();
         for (std::vector<RHMenuWindow *>::iterator it = widgets.begin(); it != widgets.end(); ++it)
         {
             void *event = events;
@@ -1813,7 +1813,7 @@ void RHMenuScreenView::FUN_0053c050()
 {
     if (!m_191c.empty())
     {
-        std::vector<RHMenuWindow *> widgets = m_191c.back();
+        std::vector<RHMenuWindow *> widgets = m_191c.top();
         for (std::vector<RHMenuWindow *>::iterator it = widgets.begin(); it != widgets.end(); ++it)
         {
             RHPortraitRootLifetime *widget = (RHPortraitRootLifetime *)*it;
@@ -2033,22 +2033,17 @@ void RHMenuScreenView::FUN_0053c650(RHMenuWindow *window, bool display)
 {
     typedef std::vector<RHMenuWindow *> Windows;
     void (Windows::*insert)(RHMenuWindow **, unsigned, RHMenuWindow *const &) = &Windows::insert;
-    typedef std::deque<Windows> Frames;
-    typedef Frames::iterator Iterator;
-    Iterator (Iterator::*subtract)(int) const = &Iterator::operator-;
     if (display == true)
     {
         Windows windows;
         if (!m_191c.empty())
-            std::for_each((m_191c.end().*subtract)(1)->begin(),
-                (m_191c.end().*subtract)(1)->end(), FUN_0053bbc0);
+            std::for_each(m_191c.top().begin(), m_191c.top().end(), FUN_0053bbc0);
         (windows.*insert)(windows.end(), 1, window);
-        void (Frames::*push)(const std::vector<RHMenuWindow *> &) = &Frames::push_back;
-        (m_191c.*push)(windows);
+        m_191c.push(windows);
     }
     else
     {
-        Windows &windows = m_191c.back();
+        Windows &windows = m_191c.top();
         if (std::find(windows.begin(), windows.end(), window) == windows.end())
             (windows.*insert)(windows.end(), 1, window);
     }
@@ -2058,18 +2053,14 @@ void RHMenuScreenView::FUN_0053c650(RHMenuWindow *window, bool display)
 // FUNCTION: GAME 0x0053c870
 void RHMenuScreenView::FUN_0053c870(RHMenuWindow *window)
 {
-    typedef std::deque<std::vector<RHMenuWindow *> >::iterator Iterator;
-    Iterator (Iterator::*subtract)(int) const = &Iterator::operator-;
-    std::vector<RHMenuWindow *> &windows = *(m_191c.end().*subtract)(1);
-    if (window == (m_191c.end().*subtract)(1)->front())
+    std::vector<RHMenuWindow *> &windows = m_191c.top();
+    if (window == m_191c.top().front())
     {
         for (unsigned i = 0; i < windows.size(); ++i)
             m_sbui.FUN_00619ad0(windows.at(i));
-        typedef std::deque<std::vector<RHMenuWindow *> > Frames;
-        void (Frames::*pop)() = &Frames::pop_back;
-        (m_191c.*pop)();
+        m_191c.pop();
         if (!m_191c.empty())
-            std::for_each(m_191c.back().begin(), (m_191c.end().*subtract)(1)->end(), FUN_0053be60);
+            std::for_each(m_191c.top().begin(), m_191c.top().end(), FUN_0053be60);
     }
     else
     {
@@ -2169,10 +2160,10 @@ bool RHMenuScreenView::FUN_0053cd20()
     return m_197c;
 }
 
-// LIBRARY: GAME 0x0053e170
+// TEMPLATE: GAME 0x0053e170
 // ?_Add@const_iterator@?$deque@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@V?$allocator@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@@2@@std@@IAEXH@Z
 
-// LIBRARY: GAME 0x0053e1e0
+// TEMPLATE: GAME 0x0053e1e0
 // ?_Construct@std@@YAXPAV?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@1@ABV21@@Z
 
 void (*g_rhMapWidgetsConstruct)(std::vector<RHMenuWindow *> *, const std::vector<RHMenuWindow *> &) = &std::_Construct;
@@ -2209,6 +2200,10 @@ void EmitRHMapTree(RHMapTree *tree)
 {
     tree->FUN_0053ad50();
 }
+
+// Parked: the pointer-element _Destroy call targets the original folded return at 0x0048be30.
+// STUB: GAME 0x0053ac70
+// ??1?$stack@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@V?$deque@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@V?$allocator@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@@2@@2@@1ebf0146
 
 RHMenuWindow *&EmitRHMenuWindowArrayAccess(std::vector<RHMenuWindow *> &windows, unsigned index)
 {

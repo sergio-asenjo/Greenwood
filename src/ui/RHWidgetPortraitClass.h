@@ -75,8 +75,6 @@ public:
     bool FUN_005d7a30(long id);
     bool FUN_005d7b30(long id);
     bool FUN_005d7c40(unsigned int index, long id, int first, int second, int third, int fourth, int fifth, const std::wstring &text);
-    RHPortraitWidgetEvent *FUN_005d7ea0(const RHPortraitWidgetInput &input);
-    bool FUN_005d8430();
     void FUN_005d8ed0(int value, int height);
     void FUN_005d9070();
     bool FUN_005d9090(unsigned int index);

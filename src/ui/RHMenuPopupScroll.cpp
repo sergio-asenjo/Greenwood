@@ -2,6 +2,7 @@
 // RHMenuPopupScroll.h for the binding evidence.
 
 #include "SBNullstr.h"
+#include "SBNarrowStringLiteral.h"
 extern float g_unk0x006774e4;
 #include "RHMenuPopupScroll.h"
 #include "RHMapBox.h"
@@ -26,13 +27,13 @@ bool RHMenuPopupScroll::FUN_00539500(RHMenuEvent *event)
     return handled;
 }
 
-// Inline budget differs: m_left's _Tidy inlines here while the literal string assign stays out of line.
+// The m_left constructor and the literal's cleanup have different inline boundaries.
 // STUB: GAME 0x00539530
 RHMenuPopupScroll::RHMenuPopupScroll(RHMenuScreenView *screen, const std::wstring &text, const std::string &title, int flags)
     : RHMenuWindowFocus(0, screen, 0x93, 0, false), m_resource(0), m_message(text), m_450(0), m_flags(flags)
 {
     if (title.size() == 0)
-        m_resource = screen->FUN_0053be80(std::string("PopupScroll"));
+        m_resource = screen->FUN_0053be80(SBNarrowStringLiteral("PopupScroll").Get());
     else
         m_resource = screen->FUN_0053be80(title);
 }

@@ -177,8 +177,7 @@ bool RHMenuDialogue::HandleEvent(RHMenuEvent *event)
     return handled;
 }
 
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 
 // FUNCTION: GAME 0x0052a6e0
 RHMenuDialogue::RHMenuDialogue(RHMenuScreenView *screen, unsigned long id)

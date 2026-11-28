@@ -142,8 +142,7 @@ bool RHMenuMovies::FUN_00537370(int, void *, void *)
 #include "SBThreadedInput.h"
 #include "SBDrawManager.h"
 
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 extern SBThreadedInput *g_unk0x6c1340;
 extern SBDrawManager *g_unk0x6c11d0;
 extern char g_unk0x006c0685;

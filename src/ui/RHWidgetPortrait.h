@@ -124,12 +124,6 @@ public:
 
 typedef RHGameLifetime00516750 RHPortraitMessageWidgetBase;
 
-class RHPortraitActorCalls
-{
-public:
-    const std::wstring &FUN_00492730();
-};
-
 struct RHPortraitWidgetEvent;
 struct RHPortraitWidgetInput;
 

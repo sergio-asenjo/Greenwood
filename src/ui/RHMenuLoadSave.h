@@ -51,7 +51,7 @@ class RHMenuLoadSaveText : public RHGameWidgetLifetimeBase
 {
 public:
     // FUNCTION: GAME 0x00531dd0
-    ~RHMenuLoadSaveText() {}
+    __forceinline ~RHMenuLoadSaveText() {}
     void *FUN_00532cd0(unsigned flags);
     void FUN_00531e30();
     RHMenuEvent *FUN_00532040(unsigned value);

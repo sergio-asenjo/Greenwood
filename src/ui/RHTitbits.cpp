@@ -16,8 +16,7 @@
 #include <iterator>
 #include <string.h>
 
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
+#include "RHSoundInstance.h"
 #include "RHPlayerProfileManagerStorage.h"
 extern float g_unk0x006774cc;
 
@@ -594,7 +593,7 @@ bool RHTitbits::Serialize(SBFile &file)
 }
 
 // FUNCTION: GAME 0x005c72a0
-void RHTitbits::FUN_005c72a0()
+void RHTitbits::PrepareRefresh()
 {
     if (m_a4 <= 0)
         m_a4 = 15;
@@ -1544,7 +1543,7 @@ void RHTitbits::Emit(SBFile &file)
     RenderText(*(std::wstring *)0, *(SBGeoPoint2D *)0);
     RenderText(*(std::wstring *)0, *(SBGeoBoundingBox2D *)0, 0);
     IsRunningForQA(0);
-    FUN_005c72a0();
+    PrepareRefresh();
     SetBlinking(0, 0, false);
     m_list.FUN_005c8980();
     m_list.FUN_005c8bf0(m_list);
@@ -1597,7 +1596,7 @@ static const char *RHTitbitsFontName = "Titbits";
 
 // STUB: GAME 0x005c2240
 RHTitbits::RHTitbits()
-    : m_font(RHFontManager::FUN_005024f0()->GetFont(std::string(RHTitbitsFontName))),
+    : m_font(RHFontManager::FUN_005024f0()->GetFont(std::string(RHTitbitsFontName, strlen(RHTitbitsFontName)))),
       m_outline(RHFontManager::FUN_005024f0()->GetFont(std::string("Background"))),
       m_80(0)
 {

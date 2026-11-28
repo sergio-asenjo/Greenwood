@@ -7,7 +7,7 @@
 #include "SBInputKeyboardState.h"
 #include "SBUIUnkSurface.h"
 #include "SBUIBase.h"
-#include <deque>
+#include <stack>
 #include <vector>
 #include <list>
 #include <string>
@@ -87,7 +87,7 @@ public:
     SBInputKeyboardState m_keyboard;
     unsigned long m_1914;
     SBThreadedInput *m_input;
-    std::deque<std::vector<RHMenuWindow *> > m_191c;
+    std::stack<std::vector<RHMenuWindow *> > m_191c;
     SBUIUnkSurface m_surfaces;
     RHMapScreenTree m_196c;
     bool m_197c;
