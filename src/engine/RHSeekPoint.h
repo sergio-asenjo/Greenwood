@@ -133,6 +133,8 @@ public:
     RHSeekPoint(const RHSeekPointDirectionView *source);
     virtual ~RHSeekPoint();
     bool FUN_00522070(const RHSeekPointDirectionView *source);
+    char CalculateInterest();
+    void SubtractInterest(unsigned char amount);
     bool SerializeStatus(SBFile &file);
     bool SerializeAllData(SBFile &file);
     void Emit(SBFile &file);
@@ -141,12 +143,12 @@ public:
     int m_8;
     void *m_c;
     short m_10;
-    int m_14;
+    unsigned m_14;
     RHSeekPointIndices m_18;
     char m_38;
     char m_39;
     unsigned short m_3a;
-    char m_3c[4];
+    float m_searchDistance;
 };
 
 #endif

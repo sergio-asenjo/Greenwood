@@ -1,14 +1,10 @@
-// Anonymous cluster at 0x005222exx / 0x0052233xx.
-// No __FILE__ or oracle evidence: class and method identity are unproven.
-// Member offsets are exact from Game.exe.
-
-#include "RHUnk005222e0.h"
+#include "RHSeekPoint.h"
 
 class RHEngine;
 extern RHEngine *g_pEngine;
 
 // FUNCTION: GAME 0x005222e0
-char RHUnk005222e0::FUN_005222e0()
+char RHSeekPoint::CalculateInterest()
 {
     int delta = (int)(*(unsigned *)((char *)g_pEngine + 0x4a94) - m_14);
     if (delta >= 0)
@@ -21,7 +17,7 @@ char RHUnk005222e0::FUN_005222e0()
 }
 
 // FUNCTION: GAME 0x00522330
-void RHUnk005222e0::FUN_00522330(unsigned char amount)
+void RHSeekPoint::SubtractInterest(unsigned char amount)
 {
     unsigned now = *(unsigned *)((char *)g_pEngine + 0x4a94);
     if (m_14 < now)
