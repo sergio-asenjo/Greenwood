@@ -62,7 +62,6 @@ public:
     static int FUN_00406280(VMNativeStack *stack);
     static int FUN_004062b0(VMNativeStack *stack);
     static int FUN_004062e0(VMNativeStack *stack);
-    static int FUN_00406450(VMNativeStack *stack);
     static int FUN_00406530(VMNativeStack *stack);
     static int FUN_00406590(VMNativeStack *stack);
     static int FUN_004066c0(VMNativeStack *stack);
@@ -206,6 +205,7 @@ public:
     static int ICleanFromHisBuildingBeforeTeleport(VMNativeStack *stack);
     static int ICleanFromScriptZoneBeforeTeleport(VMNativeStack *stack);
     static int IAddToScriptZoneAfterTeleport(VMNativeStack *stack);
+    static int ISetCorpseExistsInBuilding(VMNativeStack *stack);
     static int IPutActorInBulding(VMNativeStack *stack);
     static int IGetAnyActorInsideBuilding(VMNativeStack *stack);
     static int IGetDistance(VMNativeStack *stack);

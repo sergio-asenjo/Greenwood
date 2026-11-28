@@ -27,3 +27,6 @@
 
 // LIBRARY: GAME 0x0064181e
 // ??1_Lockit@std@@QAE@XZ
+
+// LIBRARY: GAME 0x00651040
+// __fdopen

@@ -1,7 +1,6 @@
 #include "SBNullstr.h"
 #include "SBGeoPoint2D.h"
 #include "SBGeoVector2D.h"
-#include "RHMobileUnk006100e0.h"
 #include "SB.h"
 #include <math.h>
 
@@ -29,7 +28,7 @@ SBGeoPoint2D::SBGeoPoint2D(const SBGeoPoint2D &other)
 // FUNCTION: GAME 0x005fc080
 SBGeoPoint2D::~SBGeoPoint2D()
 {
-    ((RHMobileUnk006100e0 *)this)->FUN_00578c50();
+    Destroy();
 }
 
 // FUNCTION: GAME 0x005fc110
@@ -111,4 +110,10 @@ void SBGeoPoint2D::Emit(SBFile &file)
     FUN_005fc270();
     Serialize(file);
     FUN_005fc330();
+}
+
+// TEMPLATE: GAME 0x00578c50 FOLDED
+// ?Destroy@SBGeoPoint2D@@QAEXXZ
+void SBGeoPoint2D::Destroy() throw()
+{
 }

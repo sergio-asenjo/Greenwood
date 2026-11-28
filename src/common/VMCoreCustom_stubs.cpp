@@ -20,7 +20,6 @@ namespace VMCoreCustomDependencies
             return (*(unsigned *)((char *)*(void **)((char *)*(void **)((char *)object + 0x50) + 0xe0) + 0x30) >> 13) & 1;
         return *(void **)((char *)*(void **)((char *)object + 0x50) + 0xe0) == (void *)value;
     }
-    void Call00578c50(int) {}
     // FUNCTION: GAME 0x00578680
     int FUN_00578680(int count) { return rand() % count; }
 }

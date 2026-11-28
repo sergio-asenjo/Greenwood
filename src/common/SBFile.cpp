@@ -26,12 +26,7 @@ public:
     {
         m_allocator = *(const char *)&allocator;
         ((RHProfileText *)this)->FUN_00401ee0(false);
-        unsigned int length = strlen(value);
-        if (((RHProfileText *)this)->FUN_00402280(length, true)) {
-            memcpy(m_chars, value, length);
-            m_size = length;
-            m_chars[length] = 0;
-        }
+        ((std::string *)this)->assign(value, strlen(value));
     }
     ~SBFileArchiveText() { ((RHProfileText *)this)->FUN_00401ee0(true); }
     char m_allocator;
@@ -430,7 +425,8 @@ int FUN_005f5500(const void *key)
     if (count != index) {
         unsigned int offset = 0;
         do {
-            char *name = *(char **)((char *)archive.m_node + 0x24) + offset;
+            char *name = *(char *volatile *)((char *)archive.m_node + 0x24);
+            name += offset;
             SBFileTreeIterator entry;
             {
                 SBFileArchiveText text(name);

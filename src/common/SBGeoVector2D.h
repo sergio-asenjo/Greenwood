@@ -16,6 +16,7 @@ public:
     SBGeoVector2D(const SBGeoPoint2D &first, const SBGeoPoint2D &second);
     SBGeoVector2D(const SBGeoVector2D &other);
     ~SBGeoVector2D() {}
+    void Destroy() throw();
     SBGeoVector2D &operator=(const SBGeoVector2D &other);
     SBGeoVector2D &FUN_005fc4d0(float factor);
     SBGeoVector2D operator-() const;

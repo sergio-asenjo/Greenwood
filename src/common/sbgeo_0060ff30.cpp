@@ -47,7 +47,7 @@ RHMobileUnk006100e0 &RHMobileUnk006100e0::FUN_00610140(const RHMobileUnk006100e0
 {
     if (&other != this)
     {
-        FUN_00578c50();
+        Destroy();
         FUN_0060ff30(other);
     }
     return *this;

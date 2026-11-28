@@ -32,6 +32,7 @@ public:
     SBGeoBoundingBox2D(const SBGeoBoundingBox2D &);
     SBGeoBoundingBox2D(const SBGeoPoint2D &, const SBGeoPoint2D &);
     ~SBGeoBoundingBox2D() {}
+    void Destroy();
     SBGeoBoundingBox2D &operator=(const SBGeoBoundingBox2D &);
     void FUN_00607990(const SBGeoBoundingBox2D &other);
     SBGeoBoundingBox2D &FUN_00607da0(const SBGeoBoundingBox2D &other);
@@ -56,7 +57,7 @@ public:
     bool FUN_006083b0(const SBGeoPoint2D &) const;
     SBGeoPoint2D FUN_00608f40() const;
     bool FUN_00608400(const SBGeoPoint2D &) const;
-    bool FUN_006084a0(const SBGeoBoundingBox2D &);
+    bool FUN_006084a0(const SBGeoBoundingBox2D &) const;
     bool FUN_006085a0(const SBGeoPoint2D &) const;
     bool FUN_00608650(const SBGeoSegment2D &) const;
     bool FUN_00608730(const RHMobileUnk006100e0 &) const;

@@ -10,6 +10,7 @@ class RHUnk005fc3b0 : public SBGeoVector2D
 {
 public:
     RHUnk005fc3b0() {}
+    explicit RHUnk005fc3b0(const SBGeoPoint2D &point);
     RHUnk005fc3b0(float x, float y);
     ~RHUnk005fc3b0() {}
     RHUnk005fc3b0 &FUN_005fc430(const SBGeoPoint2D &other)

@@ -1,6 +1,5 @@
 #include "RHSprite_calls.h"
 #include "SBGeoVectorRotation.h"
-#include "RHMobileUnk006100e0.h"
 #include <math.h>
 
 // FUNCTION: GAME 0x005fc3b0
@@ -20,10 +19,16 @@ SBGeoVector2D &SBGeoVector2D::operator=(const SBGeoVector2D &other)
 {
     if (this != &other)
     {
-        ((RHMobileUnk006100e0 *)this)->FUN_00578c50();
+        Destroy();
         FUN_005fc390(other);
     }
     return *this;
+}
+
+// TEMPLATE: GAME 0x00578c50 FOLDED
+// ?Destroy@SBGeoVector2D@@QAEXXZ
+void SBGeoVector2D::Destroy() throw()
+{
 }
 
 // FUNCTION: GAME 0x005fc580

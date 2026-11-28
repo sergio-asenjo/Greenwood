@@ -1,6 +1,12 @@
 #include "SBNullstr.h"
 #include "SBGeoBoundingBox2D.h"
 
+// TEMPLATE: GAME 0x00578c50 FOLDED
+// ?Destroy@SBGeoBoundingBox2D@@QAEXXZ
+void SBGeoBoundingBox2D::Destroy()
+{
+}
+
 // FUNCTION: GAME 0x00607c70
 bool SBGeoBoundingBox2D::Serialize(SBFile &file)
 {

@@ -16,6 +16,7 @@ public:
     SBGeoPoint2D(float x, float y);
     SBGeoPoint2D(const SBGeoPoint2D &other);
     ~SBGeoPoint2D();
+    void Destroy() throw();
     void *FUN_0044e990(unsigned flags);
     SBGeoPoint2D &operator=(const SBGeoPoint2D &other);
     SBGeoPoint2D &FUN_005fc1e0(const SBGeoPoint2D &other);

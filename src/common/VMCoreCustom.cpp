@@ -54,7 +54,6 @@ namespace VMCoreCustomDependencies
     bool FUN_00570e20(int);
     bool FUN_00570e30(int);
     bool FUN_00570e50(int);
-    void Call00578c50(int);
     int FUN_00578680(int);
     int FUN_005791f0(int);
     void FUN_00579000(int, int);
@@ -1441,11 +1440,11 @@ int VMCoreCustom::IAddToScriptZoneAfterTeleport(VMNativeStack *stack)
 }
 
 // FUNCTION: GAME 0x00406450
-int VMCoreCustom::FUN_00406450(VMNativeStack *stack)
+int VMCoreCustom::ISetCorpseExistsInBuilding(VMNativeStack *stack)
 {
-    int *args = (int *)(stack->m_data + stack->m_size) - 1;
+    void **args = (void **)(stack->m_data + stack->m_size) - 1;
     stack->m_size -= 4;
-    VMCoreCustomDependencies::Call00578c50(args[0]);
+    RHScript::SetCorpseExistsInBuilding(args[0]);
     return 0;
 }
 
@@ -2563,7 +2562,7 @@ bool VMCoreCustom::FUN_006390a0()
     g_unk0x006c1944[0x260 / 4] = ICleanFromHisBuildingBeforeTeleport;
     g_unk0x006c1944[0x264 / 4] = ICleanFromScriptZoneBeforeTeleport;
     g_unk0x006c1944[0x268 / 4] = IAddToScriptZoneAfterTeleport;
-    g_unk0x006c1944[0x26c / 4] = FUN_00406450;
+    g_unk0x006c1944[0x26c / 4] = ISetCorpseExistsInBuilding;
     g_unk0x006c1944[0x270 / 4] = IPutActorInBulding;
     g_unk0x006c1944[0x274 / 4] = FUN_004064b0;
     g_unk0x006c1944[0x278 / 4] = IGetAnyActorInsideBuilding;
