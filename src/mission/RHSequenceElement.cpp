@@ -259,12 +259,7 @@ RHUnk00584d60::RHUnk00584d60(unsigned short level, int command, void *actor)
     m_5c = 11;
 }
 
-inline void RHSequenceOrderList::DeleteAll()
-{
-    for (m_cursor = begin(); m_cursor != end(); ++m_cursor)
-        delete *m_cursor;
-    clear();
-}
+#include "RHSequenceOrderListOps.h"
 
 // Parked: list teardown inlining and the base iterator increment differ.
 // STUB: GAME 0x00584de0

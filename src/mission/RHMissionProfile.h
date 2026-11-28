@@ -44,6 +44,7 @@ template<> RHMissionArray<unsigned long>::RHMissionArray(const std::allocator<un
 class RHMissionProfile
 {
 public:
+    char ObligationFlag() const { return m_38[0x5f - 0x38]; }
     ~RHMissionProfile();
     RHMissionProfile()
     {

@@ -21,6 +21,7 @@ public:
     void FUN_005857c0(RHSequenceElementCalls *other);
     void FUN_00585940(RHSequenceElementCalls *other);
     bool FUN_00585b70();
+    bool FUN_005d51b0();
     RHSequenceElementCalls *FUN_00585d80();
     void FUN_00585df0(RHSequenceElementCalls *other);
     void Emit(int value, RHSequenceElementCalls *other);

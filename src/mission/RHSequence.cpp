@@ -73,7 +73,6 @@
 #include "RHUnk005fc3b0.h"
 #include "RHUnk0051f0f0.h"
 #include "RHElementActorPC.h"
-#include "RHMalignityActorCalls.h"
 
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0051f0f0, m_14) == 0x14)
 
@@ -302,7 +301,7 @@ bool RHSequence::FUN_00583630(unsigned short &level, void *actor, int style, con
             origin, startArea, startLayer, destination, endArea, endLayer, (flags >> 1) & 1))
         {
             if ((RHSequenceField<unsigned>(actor, 4) & 0xf) == 12)
-                ((RHMalignityActorCalls *)actor)->V104(14, 0, 255);
+                static_cast<RHElementActorPC *>(actor)->HeroSpeaking(14, 0, 255);
             return false;
         }
         unsigned short count = route.Count();

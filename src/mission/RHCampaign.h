@@ -34,15 +34,16 @@ bool FUN_00452040(RHMission *mission);
 bool FUN_00452090(RHMission *mission);
 
 bool FUN_00453da0(SBFile &file, void *&value);
+typedef bool (*RHMissionComparison)(const RHMission *, const RHMission *);
 void FUN_0045a4f0(RHMission **first, RHMission **last,
-                  bool (*compare)(RHMission *, RHMission *), int depth);
-bool FUN_0054c780(RHMission *left, RHMission *right);
+                  RHMissionComparison compare, int depth);
+bool FUN_0054c780(const RHMission *left, const RHMission *right);
 void FUN_0045a940(RHMission **first, RHMission **last, bool (*compare)(RHMission *, RHMission *), int depth);
-void FUN_004e7210(RHMission **first, RHMission **last, bool (*compare)(RHMission *, RHMission *), int depth);
+void FUN_004e7210(RHMission **first, RHMission **last, RHMissionComparison compare, int depth);
 bool FUN_00458be0(SBFile &file, std::vector<RHPCDescription *> &values,
                   bool (*serialize)(SBFile &, RHPCDescription *&));
-bool FUN_00459160(SBFile &file, std::vector<unsigned long> &values,
-                  bool (*serialize)(SBFile &, unsigned long &));
+bool FUN_00459160(SBFile &file, std::vector<RHobjectType> &values,
+                  bool (*serialize)(SBFile &, RHobjectType &));
 
 bool RHUnk004593f0SerializeList(SBFile &file, std::vector<std::wstring> &values, void *serialize);
 
@@ -117,11 +118,7 @@ public:
     undefined m_data[0x60c]; // 0x00
 };
 
-class RHEngineReinforcementCalls
-{
-public:
-    void FUN_00491fd0(const RHbeamMe &beamMe);
-};
+#include "RHEngineReinforcementCalls.h"
 
 class RHCampaignProductionSectors
 {
@@ -181,37 +178,6 @@ public:
 
 bool FUN_00458e70(SBFile &file, RHCampaignProductionSectors &values,
                   bool (*serialize)(SBFile &, RHSectorProduction &));
-
-class RHCampaignNarrowString
-{
-public:
-    char m_allocator;
-    char *m_chars;
-    unsigned m_size;
-    unsigned m_capacity;
-    RHCampaignNarrowString(const char *value,
-                           const std::allocator<char> &allocator = std::allocator<char>())
-    {
-        m_allocator = *(const char *)&allocator;
-        m_chars = 0, m_size = 0, m_capacity = 0;
-        unsigned size = strlen(value);
-        if (((RHProfileText *)this)->FUN_00402280(size, true))
-        {
-            memcpy(m_chars, value, size);
-            ((RHProfileText *)this)->FUN_00402260(size);
-        }
-    }
-    ~RHCampaignNarrowString()
-    {
-        if (m_chars == 0)
-            ;
-        else if (*((unsigned char *)m_chars - 1) == 0 || *((unsigned char *)m_chars - 1) == 255)
-            operator delete(m_chars - 1);
-        else
-            --*((unsigned char *)m_chars - 1);
-        m_chars = 0, m_size = 0, m_capacity = 0;
-    }
-};
 
 #include "RHCampaignTypes.h"
 

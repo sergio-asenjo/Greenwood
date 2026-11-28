@@ -1,3 +1,6 @@
+#ifndef RHSHORTBRIEFINGS_H
+#define RHSHORTBRIEFINGS_H
+
 #include "SB.h"
 #include "RHGameWidgetLifetime.h"
 #include <vector>
@@ -122,3 +125,5 @@ public:
         return true;
     }
 };
+
+#endif

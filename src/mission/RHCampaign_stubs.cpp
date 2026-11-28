@@ -9,7 +9,7 @@ void EmitRHCampaignConstruction()
 }
 
 namespace std {
-template<> void _Sort(RHMission **first, RHMission **last, bool (*compare)(RHMission *, RHMission *), RHMission **)
+template<> void _Sort(RHMission **first, RHMission **last, RHMissionComparison compare, RHMission **)
 {
     while (_SORT_MAX < last - first)
     {

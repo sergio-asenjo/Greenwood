@@ -1,4 +1,5 @@
 #include "SBNullstr.h"
+#include "SBNarrowStringLiteral.h"
 
 namespace std {
 template<> inline basic_string<unsigned short, char_traits<unsigned short>, allocator<unsigned short> >::basic_string(const basic_string &value)
@@ -17,7 +18,7 @@ template<> inline basic_string<unsigned short, char_traits<unsigned short>, allo
 #include "RHPCStatusCore.h"
 
 namespace std {
-template<> void _Sort(RHMission **first, RHMission **last, bool (*compare)(RHMission *, RHMission *), RHMission **);
+template<> void _Sort(RHMission **first, RHMission **last, RHMissionComparison compare, RHMission **);
 }
 
 class RHScriptBatchCalls
@@ -51,8 +52,8 @@ DECOMP_STATIC_ASSERT(offsetof(RHCampaign, m_184) == 0x184)
 DECOMP_STATIC_ASSERT(offsetof(RHCampaign, m_1a8) == 0x1a8)
 DECOMP_STATIC_ASSERT(offsetof(RHCampaign, m_1b0) == 0x1b0)
 DECOMP_STATIC_ASSERT(offsetof(RHCampaign, m_1c0) == 0x1c0)
-DECOMP_STATIC_ASSERT(offsetof(RHCampaign, m_84) == 0x84)
-DECOMP_SIZE_ASSERT(std::vector<unsigned long>, 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHCampaign, m_collectedRelics) == 0x84)
+DECOMP_SIZE_ASSERT(std::vector<RHobjectType>, 0x10)
 DECOMP_SIZE_ASSERT(RHGameCampaignView, 0x184)
 DECOMP_SIZE_ASSERT(std::vector<RHMission *>, 0x10)
 DECOMP_SIZE_ASSERT(RHCampaignBeamText, 0x10)
@@ -217,7 +218,7 @@ void RHCampaign::FUN_004509c0()
     RHCampaignResetArray<RHMission *>::Reset(m_154);
     RHCampaignResetArray<RHMission *>::Reset(m_164);
     RHCampaignResetArray<RHPCDescription *>::Reset(m_124);
-    RHCampaignResetArray<unsigned long>::Reset(m_84);
+    RHCampaignResetArray<RHobjectType>::Reset(m_collectedRelics);
     RHCampaignResetArray<std::wstring>::Reset(m_134);
     m_184.Clear();
 }
@@ -577,11 +578,11 @@ void RHCampaign::SelectMissionsByLocation(std::vector<RHMission *> &missions)
     RHMission **first = missions.begin();
     RHMission **last = missions.end();
     if (last - first <= 16)
-        FUN_004e7210(first, last, (bool (*)(RHMission *, RHMission *))0x0054c780, 0);
+        FUN_004e7210(first, last, FUN_0054c780, 0);
     else
     {
-        std::_Sort(first, last, (bool (*)(RHMission *, RHMission *))0x0054c780, (RHMission **)0);
-        FUN_004e7210(first, first + 16, (bool (*)(RHMission *, RHMission *))0x0054c780, 0);
+        std::_Sort(first, last, FUN_0054c780, (RHMission **)0);
+        FUN_004e7210(first, first + 16, FUN_0054c780, 0);
         for (RHMission **it = first + 16; it != last; ++it)
         {
             RHMission *value = *it;
@@ -628,11 +629,10 @@ void RHCampaign::SelectMissionsByLocation(std::vector<RHMission *> &missions)
 // FUNCTION: GAME 0x00452e70
 void RHCampaign::SelectMissionsByObligation(std::vector<RHMission *> &missions)
 {
-    FUN_0045a4f0(missions.begin(), missions.end(),
-                 (bool (*)(RHMission *, RHMission *))0x0054c760, 0);
-    if (missions.size() >= 2 && *((char *)missions[0]->m_profile + 0x5f))
+    FUN_0045a4f0(missions.begin(), missions.end(), RHMission::CompareByObligation, 0);
+    if (missions.size() >= 2 && missions[0]->m_profile->ObligationFlag())
     {
-        if (*((char *)missions[1]->m_profile + 0x5f))
+        if (missions[1]->m_profile->ObligationFlag())
         {
             // STRING: GAME 0x006ab9d0
             SBAssert(1, "P:\\Robin Hood\\RHCampaign.cpp", 1048,
@@ -677,8 +677,7 @@ bool RHCampaign::Serialize(SBFile &file)
     if (!FUN_00458e70(file, *(RHCampaignProductionSectors *)((char *)this + 0x74),
             (bool (*)(SBFile &, RHSectorProduction &))0x00456a30))
         return false;
-    if (!FUN_00459160(file, *(std::vector<unsigned long> *)((char *)this + 0x84),
-            (bool (*)(SBFile &, unsigned long &))0x00456aa0))
+    if (!FUN_00459160(file, m_collectedRelics, SerializeObjectType))
         return false;
     if (!RHUnk004593f0SerializeList(file, m_134, (void *)0x005e0ea0))
         return false;
@@ -1492,7 +1491,7 @@ void RHCampaign::FUN_00456a70()
 }
 
 // FUNCTION: GAME 0x00456aa0
-bool FUN_00456aa0(SBFile &file, unsigned long &value)
+bool RHCampaign::SerializeObjectType(SBFile &file, RHobjectType &value)
 {
     if (file.Access(&value, 4) < 0)
     {
@@ -1504,11 +1503,25 @@ bool FUN_00456aa0(SBFile &file, unsigned long &value)
     return true;
 }
 
+#include "RHElementBonusCore.h"
+
+// TEMPLATE: GAME 0x0059fb00 FOLDED
+// ?_Construct@std@@YAXPAW4RHobjectType@@ABW42@@Z
+
+// TEMPLATE: GAME 0x004fe450 FOLDED
+// ?_Ufill@?$vector@W4RHobjectType@@V?$allocator@W4RHobjectType@@@std@@@std@@IAEXPAW4RHobjectType@@IABW43@@Z
+
+// TEMPLATE: GAME 0x004fe420 FOLDED
+// ?_Ucopy@?$vector@W4RHobjectType@@V?$allocator@W4RHobjectType@@@std@@@std@@IAEPAW4RHobjectType@@PBW43@0PAW43@@Z
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@W4RHobjectType@@V?$allocator@W4RHobjectType@@@std@@@std@@IAEXPAW4RHobjectType@@0@Z
+
 // FUNCTION: GAME 0x00456af0
-void RHCampaign::FUN_00456af0(const void *object)
+void RHCampaign::AddRelicToCollection(const RHElementBonus *bonus)
 {
-    unsigned long type = *(const unsigned long *)((const char *)object + 0xb0);
-    m_84.push_back(type);
+    RHobjectType type = static_cast<RHobjectType>(bonus->m_b0);
+    m_collectedRelics.push_back(type);
 }
 
 // FUNCTION: GAME 0x00456d20
@@ -1630,24 +1643,24 @@ void RHCampaign::FUN_00456e60()
         RHMission &mission = m_144[index];
         switch (mission.m_8)
         {
-        case 0: status =
+        case 0: status.assign(
             // STRING: GAME 0x006abca4
-            "AVAILABLE"; break;
+            "AVAILABLE"); break;
         case 1: status.assign(
             // STRING: GAME 0x006abcb0
             "WON", 3); break;
-        case 2: status =
+        case 2: status.assign(
             // STRING: GAME 0x006abcb4
-            "LOST"; break;
+            "LOST"); break;
         }
         if (mission.IsAccessible(reason))
-            accessible =
+            accessible.assign(
                 // STRING: GAME 0x006abc98
-                "ACCESSIBLE";
+                "ACCESSIBLE");
         else
-            accessible =
+            accessible.assign(
                 // STRING: GAME 0x006abc88
-                "NOT ACCESSIBLE";
+                "NOT ACCESSIBLE");
         RHMissionProfile *profile = (RHMissionProfile *)mission.m_profile;
         SBSimpleUnk005f9510(g_unk0x006c13c0,
             // STRING: GAME 0x006abc58
@@ -1766,7 +1779,7 @@ bool RHCampaignUnk00457480::FUN_004574b0(int action, void *container)
 bool RHCampaign::CreateBackup()
 {
     RHUnk005f4fc0 file;
-    bool failed = file.FUN_005f5090((const std::string &)RHCampaignNarrowString("Campaign.bck"), 8) != 0;
+    bool failed = file.FUN_005f5090(SBNarrowStringLiteral("Campaign.bck").Get(), 8) != 0;
     if (failed)
     {
         SBAssert(0, "P:\\Robin Hood\\RHCampaign.cpp", 3376,
@@ -1992,10 +2005,10 @@ void RHCampaignProductionSectors::Destroy(RHSectorProduction *first, RHSectorPro
 }
 
 // FUNCTION: GAME 0x00459160
-bool FUN_00459160(SBFile &file, std::vector<unsigned long> &values,
-                  bool (*serialize)(SBFile &, unsigned long &))
+bool FUN_00459160(SBFile &file, std::vector<RHobjectType> &values,
+                  bool (*serialize)(SBFile &, RHobjectType &))
 {
-    RHCampaignPointerArray<unsigned long> &pointers = (RHCampaignPointerArray<unsigned long> &)values;
+    RHCampaignPointerArray<RHobjectType> &pointers = (RHCampaignPointerArray<RHobjectType> &)values;
     if (!file.m_bLoading)
     {
         unsigned count = pointers.size();
@@ -2006,13 +2019,13 @@ bool FUN_00459160(SBFile &file, std::vector<unsigned long> &values,
             SBAssert(0, "P:\\Robin Hood\\RHCampaign.cpp", 39, "Serialize failed reason is %s", reason);
             return false;
         }
-        for (unsigned long *it = pointers.begin(); it != pointers.end(); ++it)
+        for (RHobjectType *it = pointers.begin(); it != pointers.end(); ++it)
             if (!serialize(file, *it))
                 return false;
     }
     else
     {
-        RHCampaignPointerArray<unsigned long> &list = pointers;
+        RHCampaignPointerArray<RHobjectType> &list = pointers;
         list.erase(list.begin(), list.end());
         unsigned count;
         if (file.Access(&count, 4) < 0)
@@ -2024,7 +2037,7 @@ bool FUN_00459160(SBFile &file, std::vector<unsigned long> &values,
         }
         while (count > 0)
         {
-            unsigned long value;
+            RHobjectType value;
             if (!serialize(file, value))
                 return false;
             list.insert(list.end(), 1, value);
@@ -2171,7 +2184,7 @@ void RHCampaignMissionList::FUN_0045a440(const RHMission *const &value)
 
 // FUNCTION: GAME 0x0045a4f0
 void FUN_0045a4f0(RHMission **first, RHMission **last,
-                  bool (*compare)(RHMission *, RHMission *), int)
+                  RHMissionComparison compare, int)
 {
     if (last - first <= std::_SORT_MAX)
         std::_Insertion_sort(first, last, compare);
@@ -2213,7 +2226,7 @@ void FUN_0045a4f0(RHMission **first, RHMission **last,
 // ??4Point@RHSectorProduction@@QAEAAU01@ABU01@@Z
 
 // TEMPLATE: GAME 0x0045a940
-// ?_Sort@std@@YAXPAPAVRHMission@@0P6A_NPAV2@1@Z0@Z
+// ?_Sort@std@@YAXPAPAVRHMission@@0P6A_NPBV2@1@Z0@Z
 
 void FUN_0045a940(RHMission **first, RHMission **last,
                   bool (*compare)(RHMission *, RHMission *), int)
@@ -2283,7 +2296,7 @@ void RHEngine::FUN_004e3770(RHElement *element)
 
 // FUNCTION: GAME 0x004e7210
 void FUN_004e7210(RHMission **first, RHMission **last,
-                  bool (*compare)(RHMission *, RHMission *), int)
+                  RHMissionComparison compare, int)
 {
     std::_Insertion_sort(first, last, compare);
 }
@@ -2309,7 +2322,7 @@ RHMission::RHMission()
 }
 
 // FUNCTION: GAME 0x0054c780
-bool FUN_0054c780(RHMission *left, RHMission *right)
+bool FUN_0054c780(const RHMission *left, const RHMission *right)
 {
     RHMissionProfile *rightProfile = (RHMissionProfile *)right->m_profile;
     const char *rightName = ((const std::string *)&rightProfile->m_04)->c_str();
@@ -2377,6 +2390,9 @@ RHSaveGame::Header::Header()
 // LIBRARY: GAME 0x00570330 FOLDED
 // ??1?$vector@GV?$allocator@G@std@@@std@@QAE@XZ
 
+// LIBRARY: GAME 0x00570330 FOLDED
+// ??1?$vector@W4RHobjectType@@V?$allocator@W4RHobjectType@@@std@@@std@@QAE@XZ
+
 void RHCampaignArrayOps::FUN_00570330()
 {
     typedef std::vector<void *> Values;
@@ -2433,7 +2449,7 @@ void RHCampaign::Emit(std::vector<RHMission *> &missions)
     FUN_00456a10(0);
     FUN_00456a40();
     FUN_00456a70();
-    FUN_00456af0(0);
+    AddRelicToCollection(0);
     RHUnk005f4fc0 file;
     SerializeAllCharacters(file);
     SBArray<RHElement *> elements;

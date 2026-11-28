@@ -55,7 +55,6 @@ typedef RHMission RHCampaignMissionCalls;
 extern char g_unk0x006c13c0[16];
 void SBSimpleUnk005f9510(void *, const char *, ...);
 bool FUN_00456a30(SBFile &file, RHSectorProduction &sector);
-bool FUN_00456aa0(SBFile &file, unsigned long &value);
 void RHSerializeName(SBFile &file, const char *name);
 
 __forceinline bool RHCampaignAccess(SBFile &file, void *value, unsigned size, int line)

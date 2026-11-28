@@ -9,11 +9,13 @@
 #include "RHCampaignResetArray.h"
 #include "RHProfileManagerCore.h"
 #include "RHSectorProduction.h"
+#include "RHElementObjectTypeBits.h"
 
 class SBFile;
 class RHPCDescription;
 class RHCharacterProfile;
 class RHElement;
+class RHElementBonus;
 class RHSectorProduction;
 class RHSaveGame;
 struct RHbeamMe;
@@ -26,7 +28,7 @@ public:
     unsigned m_vptr;
     RHProfileManager m_profiles;
     std::vector<RHSectorProduction> m_sectors;
-    std::vector<unsigned long> m_84; // 0x84
+    std::vector<RHobjectType> m_collectedRelics; // 0x84
     long m_94[27];
     signed char m_100;
     undefined m_101[3];
@@ -96,7 +98,8 @@ public:
     RHSectorProduction *FUN_00456a10(unsigned long index);
     void FUN_00456a40();
     void FUN_00456a70();
-    void FUN_00456af0(const void *object);
+    static bool SerializeObjectType(SBFile &file, RHobjectType &value);
+    void AddRelicToCollection(const RHElementBonus *bonus);
     unsigned FUN_00456db0() const;
     unsigned short GetNumberOfPeasantsToConvertToBlazons() const;
     bool LoadFromSaveGame(const RHSaveGame *saveGame);

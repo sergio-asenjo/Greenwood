@@ -45,6 +45,17 @@ public:
     virtual void *FUN_00584d40(unsigned int flags);
     float FUN_00584d30();
     void AppendToSequence(RHSequence *sequence);
+    void FUN_00585970(RHOrder *order);
+    void InsertOrder(RHOrder *order, unsigned short index);
+    RHOrder *FollowingOrder()
+    {
+        if (static_cast<int>(m_orders.size()) > 1)
+        {
+            m_orders.GoTo(1);
+            return *m_orders.m_cursor;
+        }
+        return 0;
+    }
     void SetFlag(bool value) { m_60 = value; }
     unsigned char m_04;          // 0x04
     char m_05[3];                // 0x05

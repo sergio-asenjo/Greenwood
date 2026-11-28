@@ -49,7 +49,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHSequenceOrderList, m_dirty) == 0x10)
 DECOMP_STATIC_ASSERT(offsetof(RHSequenceOrderList, m_index) == 0x14)
 
 // FUNCTION: GAME 0x00588270
-RHUnk00588530::RHUnk00588530()
+RHSequenceElementMovement::RHSequenceElementMovement()
 {
     m_84 = 0;
     m_7c = 0;
@@ -62,16 +62,16 @@ RHUnk00588530::RHUnk00588530()
 }
 
 // FUNCTION: GAME 0x005882f0
-void *RHUnk00588530::FUN_00584d40(unsigned int flags)
+void *RHSequenceElementMovement::FUN_00584d40(unsigned int flags)
 {
-    this->~RHUnk00588530();
+    this->~RHSequenceElementMovement();
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 // FUNCTION: GAME 0x00588310
-RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor)
+RHSequenceElementMovement::RHSequenceElementMovement(unsigned short level, int command, void *actor)
     : RHUnk00584d60(level, command, actor)
 {
     m_84 = 0;
@@ -85,7 +85,7 @@ RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor)
 }
 
 // FUNCTION: GAME 0x005883a0
-RHUnk00588530::RHUnk00588530(unsigned short priority, int command, void *element, int animation,
+RHSequenceElementMovement::RHSequenceElementMovement(unsigned short priority, int command, void *element, int animation,
                              const SBGeoPoint2D &destination, void *target, float speed, unsigned long flags)
     : RHUnk00584d60(priority, command, element)
 {
@@ -104,7 +104,7 @@ RHUnk00588530::RHUnk00588530(unsigned short priority, int command, void *element
 }
 
 // FUNCTION: GAME 0x00588460
-RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, int value94, RHUnk0051f0f0 *line, float value8c, int value88)
+RHSequenceElementMovement::RHSequenceElementMovement(unsigned short level, int command, void *actor, int value94, RHUnk0051f0f0 *line, float value8c, int value88)
     : RHUnk00584d60(level, command, actor)
 {
     m_94 = value94;
@@ -123,7 +123,7 @@ RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, int
 }
 
 // FUNCTION: GAME 0x00588530
-RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, int style, void *target, float distance, unsigned long flags)
+RHSequenceElementMovement::RHSequenceElementMovement(unsigned short level, int command, void *actor, int style, void *target, float distance, unsigned long flags)
     : RHUnk00584d60(level, command, actor)
 {
     m_94 = style;
@@ -140,7 +140,7 @@ RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, int
 }
 
 // FUNCTION: GAME 0x005885e0
-RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, int value94, const SBGeoPoint2D &point, void *value78, unsigned short value74, float value8c, int value88)
+RHSequenceElementMovement::RHSequenceElementMovement(unsigned short level, int command, void *actor, int value94, const SBGeoPoint2D &point, void *value78, unsigned short value74, float value8c, int value88)
     : RHUnk00584d60(level, command, actor)
 {
     m_94 = value94;
@@ -159,7 +159,7 @@ RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, int
 }
 
 // FUNCTION: GAME 0x005886b0
-RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, void *value78, const SBGeoPoint2D &point, void *value84, float value8c, int value88)
+RHSequenceElementMovement::RHSequenceElementMovement(unsigned short level, int command, void *actor, void *value78, const SBGeoPoint2D &point, void *value84, float value8c, int value88)
     : RHUnk00584d60(level, command, actor)
 {
     m_6c = point;
@@ -176,7 +176,7 @@ RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, voi
 }
 
 // FUNCTION: GAME 0x00588770
-RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, const SBGeoPoint2D &point, void *value78, unsigned short value90, int value88)
+RHSequenceElementMovement::RHSequenceElementMovement(unsigned short level, int command, void *actor, const SBGeoPoint2D &point, void *value78, unsigned short value90, int value88)
     : RHUnk00584d60(level, command, actor)
 {
     m_6c = point;
@@ -193,7 +193,7 @@ RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, con
 }
 
 // FUNCTION: GAME 0x00588830
-RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, int style, int value)
+RHSequenceElementMovement::RHSequenceElementMovement(unsigned short level, int command, void *actor, int style, int value)
     : RHUnk00584d60(level, command, actor)
 {
     m_94 = style;
@@ -209,7 +209,7 @@ RHUnk00588530::RHUnk00588530(unsigned short level, int command, void *actor, int
 }
 
 // FUNCTION: GAME 0x005888d0
-RHUnk00588530::~RHUnk00588530()
+RHSequenceElementMovement::~RHSequenceElementMovement()
 {
     delete m_68;
 }
@@ -315,12 +315,6 @@ class RHSpriteList
 {
 public:
     __forceinline void FUN_005c8e40(int index) { ((RHSectorActorList *)this)->Unk005c8e40(index); }
-};
-
-class RHSpriteSequenceCalls
-{
-public:
-    void FUN_005859e0(RHOrder *order, unsigned short index);
 };
 
 #include "RHSectorActorIterator.h"
@@ -573,7 +567,7 @@ void RHUnk00588530::FUN_005892a0(int replacement, int action, float distance, co
                     direction.FUN_005fc4d0(distance / length);
                     RHMovementField<SBGeoPoint2D>(order, 0x14).FUN_005fc1e0(direction);
                 }
-                ((RHSpriteSequenceCalls *)this)->FUN_005859e0(order, (unsigned short)i);
+                InsertOrder(order, (unsigned short)i);
                 break;
             }
         }
@@ -639,7 +633,7 @@ void RHUnk00588530::FUN_00589490(int replacement, int action, float distance, co
             RHMovementField<int>(order, 4) = 0;
             if (!(m_88 & 4) || !(m_88 & 0x400))
                 order->m_30 = (RHElement *)m_84;
-            ((RHSpriteSequenceCalls *)this)->FUN_005859e0(order, (unsigned short)i);
+            InsertOrder(order, (unsigned short)i);
             break;
         }
         {
@@ -663,7 +657,7 @@ void RHUnk00588530::FUN_00589490(int replacement, int action, float distance, co
             RHMovementField<int>(order, 4) = 0;
             if (!(m_88 & 4) || !(m_88 & 0x400))
                 order->m_30 = (RHElement *)m_84;
-            ((RHSpriteSequenceCalls *)this)->FUN_005859e0(order, (unsigned short)i);
+            InsertOrder(order, (unsigned short)i);
             break;
         }
     }
@@ -715,7 +709,7 @@ void RHUnk00588530::EmitMovement()
 // FUNCTION: GAME 0x00589910
 bool RHSequenceElementMovement::Serialize(SBFile &file, bool pointers)
 {
-    FUN_00584ef0(file, pointers);
+    ((RHSequenceElement *)this)->FUN_00584ef0(file, pointers);
     RH_MOVEMENT_ACCESS(m_94, 4, 1308);
     RH_MOVEMENT_ACCESS(m_8c, 4, 1310);
     RH_MOVEMENT_ACCESS(m_90, 2, 1311);

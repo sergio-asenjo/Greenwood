@@ -51,6 +51,12 @@ bool RHMission::AreRequiredMissionStatusValid(bool value) const
     return true;
 }
 
+// FUNCTION: GAME 0x0054c760
+bool RHMission::CompareByObligation(const RHMission *left, const RHMission *right)
+{
+    return left->m_profile->ObligationFlag() == 1 && right->m_profile->ObligationFlag() == 0;
+}
+
 #include "RHCampaignValueCalls.h"
 #include "RHCampaignCore.h"
 
@@ -214,6 +220,9 @@ bool RHMission::Serialize(SBFile &file)
 
     return true;
 }
+
+// TEMPLATE: GAME 0x0054cdd0
+// ?_Xran@?$vector@KV?$allocator@K@std@@@std@@IBEXXZ
 
 // Force emission: a non-inline member function defined here is emitted into the
 // object; this out-of-line call keeps RHMission::Serialize in the build.

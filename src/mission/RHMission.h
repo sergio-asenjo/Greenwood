@@ -32,6 +32,7 @@ class RHMission
 public:
     bool Serialize(SBFile &file);
     bool AreRequiredMissionStatusValid(bool value) const;
+    static bool CompareByObligation(const RHMission *left, const RHMission *right);
 
     void Emit(SBFile &file);
 
