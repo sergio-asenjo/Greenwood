@@ -2,7 +2,7 @@
 
 ## Status
 
-<img src=".github/assets/progress.svg" alt="Matching progress: 5,110 of 6,113 game functions decompiled" width="100%">
+<img src=".github/assets/progress.svg" alt="Windows game-function matching progress: strict matches, stubs and unbound entries" width="100%">
 
 ## About
 
