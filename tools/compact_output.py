@@ -18,17 +18,23 @@ def option_value(arguments, option):
     return None
 
 
+def is_verbose_report(arguments):
+    return any(
+        arg == "--verbose" or arg.startswith(("--verbose=", "-v")) for arg in arguments
+    )
+
+
 def report_summary(directory, arguments, args):
     output = directory / "report.log"
     lines = output.read_text(encoding="utf-8", errors="replace").splitlines()
-    if option_value(arguments, "--verbose") is not None:
+    if is_verbose_report(arguments):
         excerpt(output, args.max_lines)
         return
     summaries = [
         line
         for line in lines
         if re.match(
-            r"\s*(Game functions|Library functions|Implemented|Accuracy|Progress)\s*[:(]",
+            r"\s*(Game functions|Strict exact|STUB|Other bindings|Absent from report)\s*:",
             line,
         )
     ]
@@ -132,9 +138,8 @@ def main():
         report_args = list(arguments)
         if not args.full and "--no-color" not in report_args:
             report_args.append("--no-color")
-        if (
-            option_value(report_args, "--json") is None
-            and option_value(report_args, "--verbose") is None
+        if option_value(report_args, "--json") is None and not is_verbose_report(
+            report_args
         ):
             report_args += ["--json", str(directory / "report.json")]
         status = run(

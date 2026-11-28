@@ -95,6 +95,8 @@ def main(argv):
                 "--permuter-target requires exactly one address and its own output/evidence paths"
             )
         address = selected[0]
+        if address not in original_sizes:
+            parser.error(f"no confirmed original function extent at {address:#010x}")
         return export_target(
             compare,
             target,

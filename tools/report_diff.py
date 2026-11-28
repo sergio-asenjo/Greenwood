@@ -2,7 +2,18 @@
 import argparse
 import json
 import math
+import re
 import sys
+
+
+def parse_address(value):
+    if isinstance(value, str) and re.fullmatch(r"(?:0[xX])?[0-9a-fA-F]+", value):
+        value = int(value, 16)
+    elif isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if type(value) is not int or not 0 <= value <= 0xFFFFFFFF:
+        raise ValueError(f"invalid Windows address: {value!r}")
+    return value
 
 
 def load(path):
@@ -10,12 +21,11 @@ def load(path):
         report = json.load(handle)
     if not isinstance(report.get("file"), str) or not report["file"]:
         raise ValueError("report does not identify its original binary")
+    if not isinstance(report.get("data"), list):
+        raise ValueError("expected a full report with a data array")
     entries = {}
     for entry in report["data"]:
-        raw = entry["address"]
-        address = raw if isinstance(raw, int) else int(raw, 16)
-        if isinstance(raw, bool) or not 0 <= address <= 0xFFFFFFFF:
-            raise ValueError(f"invalid original address: {raw}")
+        address = parse_address(entry["address"])
         if address in entries:
             raise ValueError(f"duplicate report address: {address:#x}")
         matching = entry.get("matching", 0.0)
@@ -116,7 +126,7 @@ def main(argv):
     )
     if before_report.get("function_count") != after_report.get("function_count"):
         print(
-            f"DENOMINATOR {before_report.get('function_count')} -> {after_report.get('function_count')}"
+            f"Raw report function_count: {before_report.get('function_count')} -> {after_report.get('function_count')}"
         )
     for address in added:
         print(f"NEW     {address:#010x} {describe(after[address])}")

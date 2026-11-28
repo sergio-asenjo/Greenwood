@@ -2,14 +2,6 @@
 #
 # Report decompilation progress with a faithful denominator.
 #
-# Denominator = first-party game functions (classified as UNKNOWN or GAME in
-# symbols/functions-classified.tsv). Excluded as LIBRARY: CRT/STL/compiler
-# helpers, compiler static-init/`atexit` glue, statically-linked third-party
-# libraries (bzip2 1.0.1, zlib 1.1.3), std-only STL template instantiations and
-# "Unwind@" records. Genuine compiler/linker artifacts are THUNK.
-# Regenerate the classification with tools/classify_functions.py; the policy is
-# also used by the Ghidra pass tools/ghidra/ClassifyFunctions.py.
-#
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,11 +16,34 @@ if [ ! -x "$RECCMP" ]; then
   exit 1
 fi
 
-TOTAL="$(awk -F'\t' '$3=="UNKNOWN"||$3=="GAME"' "$ROOT/symbols/functions-classified.tsv" | wc -l)"
-LIBRARY="$(awk -F'\t' '$3=="LIBRARY"' "$ROOT/symbols/functions-classified.tsv" | wc -l)"
-
-echo "Game functions (denominator): $TOTAL"
-echo "Library functions (excluded): $LIBRARY"
-echo
-
-"$RECCMP" --target GAME --total "$TOTAL" --nolib "$@"
+report=
+svg=
+icon=
+arguments=("$@")
+args=()
+for ((i=0; i<${#arguments[@]}; i++)); do
+  arg="${arguments[i]}"
+  case "$arg" in
+    --json) report="${arguments[i+1]:?missing path for --json}" ;;
+    --json=*) report="${arg#*=}" ;;
+    --svg|-S) svg="${arguments[i+1]:?missing path for --svg}"; ((i+=1)); continue ;;
+    --svg=*|-S=*) svg="${arg#*=}"; continue ;;
+    -S?*) svg="${arg:2}"; continue ;;
+    --svg-icon) icon="${arguments[i+1]:?missing path for --svg-icon}"; ((i+=1)); continue ;;
+    --svg-icon=*) icon="${arg#*=}"; continue ;;
+    --verbose|--verbose=*|-v*|-h|--help|--version)
+      exec "$RECCMP" --target GAME --nolib "$@"
+      ;;
+  esac
+  args+=("$arg")
+done
+if [[ -z "$report" ]]; then
+  report="$(mktemp)"
+  trap 'rm -f "$report"' EXIT
+  args+=(--json "$report")
+fi
+"$ROOT/.venv/bin/python" "$ROOT/tools/game_report.py" --target GAME "${args[@]}"
+summary_args=(--headline)
+if [[ -n "$svg" ]]; then summary_args+=(--svg "$svg"); fi
+if [[ -n "$icon" ]]; then summary_args+=(--svg-icon "$icon"); fi
+"$ROOT/.venv/bin/python" "$ROOT/tools/summary.py" "$report" "${summary_args[@]}"

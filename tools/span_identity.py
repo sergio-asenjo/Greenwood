@@ -33,7 +33,9 @@ def load_original_sizes(path):
     with Path(path).open("r", encoding="utf-8") as handle:
         for line in handle:
             fields = line.rstrip("\n").split("\t")
-            if len(fields) < 2:
+            if len(fields) < 2 or (
+                len(fields) >= 4 and fields[2] in ("INTERIOR", "UNRESOLVED")
+            ):
                 continue
             sizes[int(fields[0], 16)] = int(fields[1], 16)
     return sizes

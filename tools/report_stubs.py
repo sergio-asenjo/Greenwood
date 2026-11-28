@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-import json
 import sys
+
+from summary import ROOT, game_progress
 
 
 def main(argv):
@@ -9,9 +10,8 @@ def main(argv):
         return 2
     minimum = float(argv[2]) if len(argv) > 2 else 0.0
     limit = int(argv[3]) if len(argv) > 3 else 400
-    with open(argv[1], "r", encoding="utf-8") as handle:
-        data = json.load(handle)["data"]
-    rows = [e for e in data if e.get("stub") and e.get("matching", 0.0) >= minimum]
+    data = game_progress(argv[1], ROOT / "symbols/functions-classified.tsv")
+    rows = [e for e in data["stub_rows"] if e["matching"] >= minimum]
     rows.sort(key=lambda e: e.get("matching", 0.0), reverse=True)
     for entry in rows[:limit]:
         print(
