@@ -12,14 +12,15 @@ public:
     unsigned short m_02;
     unsigned short m_04;
     unsigned short m_captureInterval;
-    char m_08[2];
+    unsigned short m_captureStep;
     unsigned short m_versionMode;
     std::string m_versionText;
     std::string m_1c;
     std::string m_2c;
     std::string m_3c;
     std::string m_4c;
-    char m_5c[4];
+    unsigned short m_difficultyOverride;
+    char m_5e[2];
     std::string m_60;
     std::string m_70;
     std::string m_80;
@@ -33,5 +34,6 @@ public:
 };
 
 extern RHUnk00408f50 g_unk0x006c0580;
+extern bool g_showEngineVersion;
 
 #endif

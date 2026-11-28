@@ -7,8 +7,10 @@ int FUN_00579a20()
     return 0;
 }
 
+#include "RHSequenceElementCalls.h"
+
 // FUNCTION: GAME 0x005d51b0
-bool FUN_005d51b0()
+bool RHSequenceElementCalls::FUN_005d51b0()
 {
     return true;
 }
