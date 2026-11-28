@@ -8,7 +8,7 @@ class RHSequenceElement
 {
 public:
     virtual void Unk0();
-    virtual void Unk1();
+    virtual RHSequenceElement *Unk1();
     virtual bool Serialize(SBFile &file, bool pointers);
     virtual void FUN_00585970(void *value, bool flag);
     bool FUN_00584ef0(SBFile &file, bool pointers);

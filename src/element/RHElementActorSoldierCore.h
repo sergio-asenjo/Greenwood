@@ -15,55 +15,58 @@ struct RHSoldierSequenceElement;
 class RHElementActorSoldier : public RHElementActorNPC, public RHArtificialMalignity
 {
 public:
+    RHElementActorSoldier();
     virtual ~RHElementActorSoldier();
     virtual bool Serialize(SBFile &file);
-    virtual bool V08(SBFile &file) { return RHElementActorNPC::V08(file); }
-    virtual int V0c(SBFile &file) { return RHElementActorNPC::V0c(file); }
-    virtual void V10(int first, int second) { RHElementActorNPC::V10(first, second); }
-    virtual void V30(void *target, bool flag) { RHElementActorNPC::V30(target, flag); }
-    virtual void V38(bool enabled) { RHElementActorNPC::V38(enabled); }
+    virtual bool FUN_004b26a0(const SBGeoPoint2D *point, unsigned short flags, RHElementActorPC *actor);
     virtual unsigned short GetFightingAbility();
-    unsigned short FUN_004a1cf0();
-    unsigned short FUN_004a1d00();
+    virtual unsigned short GetEndurance();
+    virtual unsigned short GetMaxLifePoints();
     virtual bool IsInLineFormation();
-    void *FUN_004a1d50();
-    void *FUN_004a1d60();
-    void FUN_004a1d70(void *neighbour);
-    void FUN_004a1d80(void *neighbour);
-    int FUN_004a1d90();
-    int FUN_004a1da0();
-    int FUN_004a1db0();
-    void InitializeFromMissionStream(SBFile &file);
-    void FUN_004a2550(void *element);
+    virtual RHElementActorHuman *GetLeftCombatNeighbour();
+    virtual RHElementActorHuman *GetRightCombatNeighbour();
+    virtual void SetLeftCombatNeighbour(RHElementActorHuman *neighbour);
+    virtual void SetRightCombatNeighbour(RHElementActorHuman *neighbour);
+    virtual int GetWeaponMaterial();
+    virtual int GetArmorMaterial();
+    virtual int GetSpeechID();
+    virtual void InitializeFromProtoStream(SBFile &) {}
+    virtual void InitializeFromMissionStream(SBFile &file);
+    virtual void Kill(RHElement *source);
     void Translate(RHSequenceElement *element, RHcommand command);
-    void *FUN_004a5190(RHSoldierActorCalls *target);
-    void *InteractionSequence(RHSoldierActorCalls *target);
+    virtual int Execute(RHOrder *order);
+    virtual void PostProcessPath(RHSequenceElementMovement *movement);
+    virtual RHUnk0045aaf0 *MouseFocus(RHElementActorPC *target);
+    RHUnk0045aaf0 *InteractionSequence(RHSoldierActorCalls *target);
     void FUN_004a4a40();
-    bool FUN_004a4aa0(const SBGeoPoint2D &point, RHElementActorHuman *pc, int focus);
+    virtual bool IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const;
     void GetTransitionFlags(RHSequenceElement *element, unsigned long &first, unsigned long &second, unsigned long &third);
     void SetAttentiveMode(bool value, bool flag);
-    bool FUN_004a5670();
-    virtual bool Vf4() const;
-    virtual bool Vf8();
-    bool FUN_004a56a0();
-    bool FUN_004a5340(unsigned flags, RHSoldierTransition *element);
-    bool FUN_004a53d0(unsigned flags, RHSoldierTransition *element);
-    bool FUN_004a5460();
-    bool FUN_004a54f0();
-    void FUN_004a55b0(RHSoldierActorCalls *neighbour);
-    void FUN_004a5610(RHSoldierActorCalls *neighbour);
-    int FUN_004a56d0(RHSoldierSequenceElement *element);
-    void FUN_004a5770(RHSoldierSequenceElement *element);
+    virtual bool IsHeavy() const;
+    virtual bool IsRider() const;
+    virtual bool IsVIP() const;
+    virtual bool IsSoldierObservingSwordfight();
+    virtual bool MakeFinalActionTransition(unsigned long flags, RHSequenceElement *element);
+    virtual bool MakeActionTransition(unsigned long flags, RHSequenceElement *element);
+    virtual bool MakePostureTransition(unsigned long flags, RHSequenceElement *element);
+    virtual bool IsAbleToFight();
+    virtual bool IsAbleToHelp();
+    virtual void UpdateLeftCombatNeighbour(RHElementActorHuman *neighbour);
+    virtual void UpdateRightCombatNeighbour(RHElementActorHuman *neighbour);
+    virtual int DeterminePriority(RHSequenceElement *element);
+    virtual void SendCondolationCard(RHSequenceElement *element);
     void SetAppleSmell(bool enabled);
-    void FUN_004a5890();
-    void FUN_004a5a00(void *first, void *second);
-    void FUN_004a5a50();
-    void FUN_004a5b70(void *actor);
-    unsigned short FUN_004a5b90();
-    unsigned short FUN_004a5ba0();
+    virtual char FUN_004b9f40();
+    virtual void GetWounded(unsigned long amount, RHElement *source);
+    virtual void UpdateShield();
+    virtual void WarnForStrike(RHElementActorHuman *actor);
+    virtual bool IsHurtableByArrow(RHElementArrow *arrow) const;
+    virtual unsigned short GetConcussionHealingSpeed() const;
+    virtual unsigned short GetShootingAbility();
     void SetOutlineColors();
     virtual int DetectionCamp();
-    void FUN_004a5d50(RHMalignityPosition position, unsigned short first, unsigned short second, void *actor);
+    virtual void SendBeforeDoorToFight(RHMalignityPosition position, unsigned short heading,
+                                       unsigned short delay, RHElementActorHuman *opponent);
     class RHArtificialMalignity &Malignity();
     unsigned short Company() const { return *(const unsigned short *)((const char *)this + 0xa20); }
     void ResetReactionFlags()
@@ -77,5 +80,53 @@ public:
 private:
     int m_unkA3c;
 };
+
+// SYNTHETIC: GAME 0x004a5e70
+// ?V00@RHArtificialMalignity@@W3AEXH@Z
+
+// SYNTHETIC: GAME 0x004a5e80
+// ?V04@RHArtificialMalignity@@W3AEXH@Z
+
+// SYNTHETIC: GAME 0x004a5e90
+// ?SerializeExactlyThisAI@RHArtificialMalignity@@W3AE_NAAVSBFile@@@Z
+
+// SYNTHETIC: GAME 0x004a5ea0
+// ?V0c@RHArtificialMalignity@@W3AEHAAVSBFile@@@Z
+
+// SYNTHETIC: GAME 0x004a5eb0
+// ?V10@RHArtificialMalignity@@W3AEXHH@Z
+
+// SYNTHETIC: GAME 0x004a5ec0
+// ?V14@RHArtificialMalignity@@W3AEXXZ
+
+// SYNTHETIC: GAME 0x004a5ed0
+// ?V18@RHArtificialMalignity@@W3AEXE@Z
+
+// SYNTHETIC: GAME 0x004a5ee0
+// ?V1c@RHArtificialMalignity@@W3AEXXZ
+
+// SYNTHETIC: GAME 0x004a5f00
+// ?V24@RHArtificialMalignity@@W3AE_NPAURHMalignityStimulus@@@Z
+
+// SYNTHETIC: GAME 0x004a5f10
+// ?V28@RHArtificialMalignity@@W3AE_NXZ
+
+// STUB: GAME 0x004a5f20
+// ?DisplayCharacterAttributes@RHArtificialMalignity@@W3AEXPAVSBDrawManager@@AAG@Z
+
+// STUB: GAME 0x004a5f30
+// ?DisplayBattleInfo@RHArtificialMalignity@@W3AEXPAVSBDrawManager@@AAG@Z
+
+// SYNTHETIC: GAME 0x004a5f40
+// ?NonScriptLockAI@RHElementActorNPC@@$4PPPPPPPM@DFI@AEXE@Z
+
+// SYNTHETIC: GAME 0x004a5f50
+// ?V40@RHArtificialMalignity@@W3AEXGGG@Z
+
+// GLOBAL: GAME 0x00678170
+// RHElementActorSoldier::`vbtable'{for `RHArtificialMalignity'}
+
+// GLOBAL: GAME 0x00678178
+// RHElementActorSoldier::`vbtable'{for `RHElementActorNPC'}
 
 #endif

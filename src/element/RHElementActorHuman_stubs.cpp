@@ -1,14 +1,18 @@
 #include "SBNullstr.h"
 #include "RHElementActorHuman.h"
+#include "RHElementActorPC.h"
+#include "RHElementActorSoldierCore.h"
 #include "RHActorPositionCalls.h"
 #include "RHActorAreaCalls.h"
-#include "RHFastFindMovementQuery.h"
+#include "RHFastFindGridCore.h"
 #include "RHOrderCore.h"
 #include "RHSequenceMovementConstruction.h"
+#include "RHSequenceInteractionAction.h"
 #include "RHSectorLift.h"
 #include "RHUnk0042fde0.h"
 
 #include "RHWeapon.h"
+#include "RHSword.h"
 
 extern char g_unk0x6c0691;
 extern RHElementActor *g_unk0x6c100c;
@@ -17,12 +21,11 @@ class RHProfileManager;
 RHProfileManager *RHUnk00436500GetProfileManager();
 
 // STUB: GAME 0x0046e2e0
-void RHElementActorHuman::FUN_0046e2e0(void *value)
+void RHElementActor::PostProcessPath(RHSequenceElementMovement *movement)
 {
-    RHUnk00588530 *movement = (RHUnk00588530 *)value;
-    RHElementActorHuman *volatile self = this;
+    RHElementActor *volatile self = this;
     if (movement->m_88 & 0x80)
-        FUN_0046e560(movement);
+        PostProcessPathToLine(movement);
 
     int index = 0x11b;
     int first;
@@ -153,7 +156,7 @@ after_switch:
 }
 
 // STUB: GAME 0x0046e560
-void RHElementActorHuman::FUN_0046e560(RHUnk00588530 *movement)
+void RHElementActor::PostProcessPathToLine(RHSequenceElementMovement *movement)
 {
     RHSequenceOrderList &orders = movement->m_orders;
     const RHUnk0042fde0 &segment = *(const RHUnk0042fde0 *)((const char *)movement->m_80 + 4);
@@ -172,9 +175,9 @@ void RHElementActorHuman::FUN_0046e560(RHUnk00588530 *movement)
 
     segment.FUN_0060b910(destination, origin);
     int style = *(int *)((char *)movement + 0x3c);
-    RHEngineReinforcementCalls *grid = (RHEngineReinforcementCalls *)Grid();
+    RHFastFindGrid *grid = m_64;
     unsigned short layer = *(unsigned short *)((char *)m_50 + 0xde);
-    if (!grid->FUN_004f6c20(origin, destination, layer, FUN_00468ee0(style)))
+    if (!grid->IsReachableThick(origin, destination, layer, FUN_00468ee0(style)))
         return;
 
     if (!orders.empty())
@@ -186,7 +189,7 @@ void RHElementActorHuman::FUN_0046e560(RHUnk00588530 *movement)
         SBGeoVector2D extent = FUN_00468ee0(style);
         layer = *(unsigned short *)((char *)m_50 + 0xde);
         orders.GoTo((unsigned short)candidate);
-        if (!grid->FUN_004f6c20((*orders.m_cursor)->m_14, destination, layer, extent))
+        if (!grid->IsReachableThick((*orders.m_cursor)->m_14, destination, layer, extent))
             break;
         orders.GoTo(removal);
         delete *orders.m_cursor;
@@ -198,12 +201,180 @@ void RHElementActorHuman::FUN_0046e560(RHUnk00588530 *movement)
         --removal;
     }
 }
-// Parked: return-zero placeholder; the 11031 B native slot-35 body is not reconstructed.
+// Several human-specific orders are still missing.
 // STUB: GAME 0x00475bd0
-int RHElementActorHuman::FUN_00475bd0(RHOrder *) { return 0; }
+int RHElementActorHuman::Execute(RHOrder *order)
+{
+    if (m_149)
+        return 2;
+    if (!order)
+        return 3;
+    int action = order->m_24;
+    int result;
+    switch (action)
+    {
+    case 0x132:
+        FUN_00485940(0, 2, order->m_2a != 0, order->m_float04);
+        return 3;
+    case 0x55:
+    case 0x110:
+        result = m_50->PerformAction(order, action, 0, false);
+        if (result == 1)
+        {
+            reinterpret_cast<RHScriptBatchCalls *>(this)->Unk0046bd10(4);
+            if (m_elementType == 12 && !m_130->m_60)
+                RHUnk00546050()->RHUnk005460c0(RHUnk00549250(0x16, this, 1));
+        }
+        return result;
+    case 0x56:
+    case 0x111:
+        result = m_50->PerformAction(order, action, 0, false);
+        if (result == 1)
+        {
+            if (action == 0x56)
+                FUN_00462940(1);
+            reinterpret_cast<RHScriptBatchCalls *>(this)->Unk0046bd10(0);
+            if (m_elementType == 12)
+            {
+                RHElementActorPC *pc = static_cast<RHElementActorPC *>(this);
+                if (!pc->GetAmmoAmount(static_cast<RHaction>(1)))
+                    pc->FUN_0049d890(pc->FUN_0049d590(1));
+                else if (!m_130->m_60)
+                    RHUnk00546050()->RHUnk005460c0(RHUnk00549250(0x17, this, 1));
+            }
+        }
+        return result;
+    case 0x58:
+    case 0x113:
+        result = m_50->PerformAction(order, action, 0, false);
+        if (result == 1)
+            reinterpret_cast<RHScriptBatchCalls *>(this)->Unk0046bd10(0);
+        return result;
+    case 0x5b:
+    case 0x116:
+    case 0x5a:
+    case 0x115:
+        result = m_50->PerformAction(order, action, 0, false);
+        if (result == 0 || result == 3)
+            reinterpret_cast<RHScriptBatchCalls *>(this)->Unk0046bd10(action == 0x5b || action == 0x116 ? 4 : 5);
+        return result;
+    case 0x5d:
+    case 0x118:
+    case 0x5e:
+    case 0x119:
+    {
+        RHSequenceElement *shot = m_130;
+        if (m_148)
+        {
+            if (!CheckSequenceElementValidity(shot, true))
+                return 4;
+            RHElement *target = static_cast<RHElement *>(reinterpret_cast<RHUnk00585ea0 *>(shot)->m_64);
+            m_50->SetHeading(target->FUN_004237d0().Unk005fc110(FUN_004237d0()).FUN_005fcc50(0.57357645f));
+        }
+        int turning = m_50->Turn() ? 11 : 0;
+        result = m_50->PerformAction(order, action, turning, false);
+        if (result == 0)
+        {
+            if (action == 0x5e || action == 0x119)
+                shot = m_130;
+            ShootWithBowAt(static_cast<RHElement *>(reinterpret_cast<RHUnk00585ea0 *>(shot)->m_64));
+            Unk0046bcf0(m_50->m_88 == 23 ? 23 : 1, 4);
+        }
+        return result;
+    }
+    case 0x34:
+        if (m_148)
+        {
+            if (order->m_30)
+                m_50->SetHeading(order->m_30->FUN_004237d0().Unk005fc110(FUN_004237d0()).FUN_005fcc50(0.57357645f));
+            Unk0046bcf0(1, 7);
+        }
+        m_50->Turn();
+        return m_50->PerformAction(order, action, 0, false);
+    case 0x35:
+        if (m_148)
+            Unk0046bcf0(1, 0);
+        m_50->Turn();
+    case 0x57:
+    case 0x10e:
+    case 0x112:
+        return m_50->PerformAction(order, action, 0, false);
+    case 0x36:
+        if (m_260.count)
+        {
+            RHElementActorHuman *opponent = static_cast<RHElementActorHuman *>(m_260.head->next->data);
+            m_50->SetHeading(opponent->FUN_004237d0().Unk005fc110(FUN_004237d0()).FUN_005fcc50(0.57357645f));
+        }
+        m_50->Turn();
+        m_50->PerformAction(order, action, 0, false);
+        if (!IsSoldierObservingSwordfight() && !FUN_0047d560())
+            EvaluateSwordfight();
+        return 2;
+    case 0x12f:
+    case 0x130:
+    {
+        RHSequenceElementMovement *movement = reinterpret_cast<RHSequenceElementMovement *>(m_130);
+        if (!m_260.count && movement->m_5c && !(movement->m_88 & 0x200))
+        {
+            if (movement->m_5c >= 5)
+                movement->FUN_00589c70(5);
+            RHUnk00584d60 *element = new RHUnk00584d60(1, 0x33, this);
+            static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, element);
+            if (m_kind5 == 0x14)
+                static_cast<RHArtificialMalignity *>(static_cast<RHElementActorSoldier *>(this))->DispatchWorldEvent(0x18);
+            return 4;
+        }
+        int animation = FUN_0047c130(order->m_14, action == 0x130);
+        int method = action == 0x130 ? 3 : 1;
+        movement = reinterpret_cast<RHSequenceElementMovement *>(m_130);
+        if (movement->m_88 & 4)
+            result = PerformSeek(order, movement->FollowingOrder(), animation, method);
+        else
+        {
+            RHOrder *following = movement->FollowingOrder();
+            result = m_50->PerformMotion(order, following, animation, method,
+                reinterpret_cast<RHSequenceElementMovement *>(m_130)->FUN_005882e0(), 0, false);
+        }
+        FUN_0047cb00();
+        if (result == 1)
+        {
+            Unk0046bcf0(1, action == 0x130 ? 9 : 8);
+            m_288 = 0;
+        }
+        else if (result == 3)
+            m_497 = m_130 && (reinterpret_cast<RHSequenceElementMovement *>(m_130)->m_88 & 0x100);
+        else
+            return result;
+
+        if (m_260.count)
+        {
+            RHElementActorHuman *opponent = static_cast<RHElementActorHuman *>(m_260.head->next->data);
+            if (opponent && opponent->m_260.count && opponent->m_260.head->next->data == this)
+            {
+                if (result == 1)
+                {
+                    opponent->m_288 = 1;
+                    opponent->m_289 = 1;
+                }
+                else
+                {
+                    float distance = RHUnk00613e90(m_50->m_c, opponent->m_50->m_c).Norm();
+                    if (m_25c->FUN_005c2130(distance, 2, 3) && opponent->m_25c->FUN_005c2130(distance, 2, 3))
+                    {
+                        RHUnk00584d60 *element = new RHUnk00584d60(1, 0x46, this);
+                        static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, element);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+    }
+    return RHElementActor::Execute(order);
+}
 
 // FUNCTION: GAME 0x00464230
-bool RHElementActor::FUN_00464230()
+char RHElementActor::FUN_004b9f40()
 {
     struct ElementSlot
     {
@@ -277,7 +448,7 @@ updated:
         m_114 = m_134->m_34;
     }
 
-    m_140 = ((RHHumanVirtualCalls *)this)->V08c(m_134);
+    m_140 = Execute(m_134);
     m_13c = 0;
 
     RHSequenceElement *current = m_130;
@@ -397,24 +568,25 @@ bool RHUnkHumanPositionRange::FUN_0051afe0(RHUnk00571160Position position)
 
 SBGeoPoint2D RHHumanActorCalls::FUN_004237d0() { return *(SBGeoPoint2D *)this; }
 
+#include "SBListTraversal.h"
+
+template<> void SBList<float>::GoTo(int wanted)
+{
+    GoToForTraversal(wanted);
+}
+
 // TEMPLATE: GAME 0x00424410 FOLDED
 // ?FUN_00424410@RHHumanFloatList@@QAE?AURHHumanFloatIterator@@U2@ABM@Z
 RHHumanFloatIterator RHHumanFloatList::FUN_00424410(RHHumanFloatIterator position, const float &value)
 {
-    RHHumanFloatNode *next = position.node;
-    RHHumanFloatNode *previous = next->previous;
-    RHHumanFloatNode *node = (RHHumanFloatNode *)operator new(sizeof(RHHumanFloatNode));
-    node->next = next ? next : node;
-    node->previous = previous ? previous : node;
-    next->previous = node;
-    node->previous->next = node;
-    new (&node->value) float(value);
-    ++m_count;
-    return RHHumanFloatIterator(node);
+    Node *next = position.position._Mynode();
+    Node *node = _Buynode(next, next->_Prev);
+    next->_Prev = node;
+    node->_Prev->_Next = node;
+    new (&node->_Value) float(value);
+    ++_Size;
+    return RHHumanFloatIterator(iterator(node));
 }
-
-RHHumanFloatIterator RHHumanFloatList::FUN_0044e8b0(RHHumanFloatIterator, RHHumanFloatIterator last) { return last; }
-RHHumanFloatIterator RHHumanFloatList::FUN_0046eb80() { return RHHumanFloatIterator(m_head->next); }
 
 class RHNPCBaseCalls
 {

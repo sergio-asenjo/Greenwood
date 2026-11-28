@@ -21,19 +21,13 @@ public:
         std::string &(std::string::*assign)(const char *, unsigned) = &std::string::assign;
         (((std::string *)this)->*assign)(value, count);
     }
-    explicit RHProfileText(const char *value, const std::allocator<char> &allocator = std::allocator<char>())
+    __forceinline explicit RHProfileText(const char *value, const std::allocator<char> &allocator = std::allocator<char>())
     {
         m_allocator = *(const char *)&allocator;
         FUN_00401ee0(false);
-        unsigned int size = strlen(value);
-        if (FUN_00402280(size, true))
-        {
-            memcpy(m_chars, value, size);
-            FUN_00402260(size);
-        }
+        *(std::string *)this = value;
     }
     const char *c_str() const { return m_chars ? m_chars : ""; }
-    bool FUN_00402280(unsigned int size, bool trim);
     void FUN_00402260(unsigned int size);
     void FUN_00401ee0(bool release);
     void FUN_00401ce0(const std::string &value, unsigned int first, unsigned int count);

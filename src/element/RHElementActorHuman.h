@@ -26,6 +26,7 @@ class RHSightObstacle
 {
 public:
     bool Serialize(SBFile &file);
+    void FUN_005a3ec0();
 };
 #include "RHSequenceManager.h"
 void RHSerializeName(SBFile &file, const char *name);
@@ -289,70 +290,35 @@ public:
 #include "SBGeoBoundingBox2DCore.h"
 #endif
 
-// SIZE 0x294
-class RHUnk0044d400
-{
-public:
-    void FUN_0044d400(int value, bool propagate);
-    void FUN_0044d6a0();
-    void *Actor() { return RHActorField<void *>(this, m_00[1] + 4); }
-    int *m_00; // 0x00
-    undefined m_04[0x284]; // 0x04
-    int m_288; // 0x288
-    int m_28c; // 0x28c
-    int m_290; // 0x290
-};
-
 #include "RHUnk0042fde0.h"
 
-// SIZE 0x0c
-struct RHHumanFloatNode
+#include "SBList.h"
+template<> void SBList<float>::GoTo(int wanted);
+
+template<> inline SBList<float>::~SBList()
 {
-    RHHumanFloatNode *next; // 0x00
-    RHHumanFloatNode *previous; // 0x04
-    float value; // 0x08
-};
+    typedef std::list<float> List;
+    List::iterator (List::*eraseRange)(List::iterator, List::iterator) = &List::erase;
+    (this->*eraseRange)(begin(), end());
+}
 // SIZE 0x04
 struct RHHumanFloatIterator
 {
-    RHHumanFloatIterator(RHHumanFloatNode *value) : node(value) {}
-    RHHumanFloatNode *node; // 0x00
+    RHHumanFloatIterator(std::list<float>::iterator value) : position(value) {}
+    std::list<float>::iterator position;
 };
-class RHMission;
-#include "RHUnk004e52a0.h"
-// SIZE 0x18
-class RHHumanFloatList
+// SIZE 0x24
+class RHHumanFloatList : public SBList<float>
 {
 public:
-    char m_allocator; // 0x00
-    RHHumanFloatNode *m_head; // 0x04
-    unsigned m_count; // 0x08
-    RHHumanFloatList(const char &allocator) : m_allocator(allocator), valid(1) {}
-    ~RHHumanFloatList()
-    {
-        if (m_head)
-        {
-            typedef RHProfilePointerList Missions;
-            void (Missions::*clear)() = &Missions::clear;
-            (((Missions *)this)->*clear)();
-            ((RHUnk004e52a0 *)this)->FUN_004e52a0();
-        }
-    }
+    typedef _Node Node;
+    explicit RHHumanFloatList(const std::allocator<float> &allocator) : SBList<float>(allocator) {}
     RHHumanFloatIterator FUN_00424410(RHHumanFloatIterator position, const float &value);
-    RHHumanFloatIterator FUN_0044e8b0(RHHumanFloatIterator first, RHHumanFloatIterator last);
-    RHHumanFloatIterator FUN_0046eb80();
-    __forceinline void At(int index) { ((RHSectorActorList *)this)->Unk005c8e40(index); }
-    void Release()
+    void Append(const float &value)
     {
-        FUN_0044e8b0(RHHumanFloatIterator(m_head->next), RHHumanFloatIterator(m_head));
-        ::operator delete(m_head);
-        m_head = 0;
-        m_count = 0;
+        FUN_00424410(RHHumanFloatIterator(end()), value);
+        m_dirty = true;
     }
-    RHHumanFloatNode *cursor; // 0x0c
-    undefined valid; // 0x10
-    undefined m_11[3]; // 0x11
-    int index; // 0x14
 };
 
 SBGeoVector2D operator*(float factor, const SBGeoVector2D &point);

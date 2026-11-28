@@ -83,7 +83,7 @@ public:
     void WalkSomewhere();
     void Startle();
     void GetRestless();
-    void Flee(bool run);
+    void Flee(bool useNearestSeekPoint);
     void *GetNearestSeekPoint(unsigned short layer);
     void ThisIsYourNewHome();
 
@@ -103,7 +103,9 @@ public:
     unsigned short m_1b8; // 0x1b8
     undefined m_1ba[0x2]; // 0x1ba
     int m_1bc; // 0x1bc
-    undefined m_1c0[0x5]; // 0x1c0
+    unsigned short m_fleeDistance;
+    undefined m_1c2[2];
+    bool m_1c4;
     char m_1c5; // 0x1c5
     undefined m_1c6[0x2]; // 0x1c6
     SBGeoPoint2D m_1c8; // 0x1c8

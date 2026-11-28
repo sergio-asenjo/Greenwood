@@ -3,24 +3,33 @@
 extern float g_unk0x006774e4;
 #include "RHElementActorHuman.h"
 #include "RHElementActorPC.h"
+#include "RHActorInteractionDistance.h"
+#include "RHArtificialIntelligenceActorCalls.h"
 #include "RHHumanStatus.h"
 #include "RHActorAreaCalls.h"
 #include "RHSectorBuilding.h"
+#include "RHSectorLift.h"
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
 #include <vector>
-#include "RHActorPCHumanCalls.h"
 #include "RHPlayerProfileAccess.h"
-#include "RHSequenceGenericCalls.h"
+#include "RHSequenceOrderListOps.h"
 #include "RHSequenceInteractionAction.h"
+#include "RHSequenceMovementConstruction.h"
 #include "RHSequenceElementDamage.h"
 #include "RHHtHWeaponProfile.h"
 #include "RHRepulsivePointList.h"
 #include "RHSword.h"
 #include "RHBow.h"
 #include "RHElementActorNPC.h"
+#include "RHElementActorSoldierCore.h"
+#include "RHElementArrow.h"
+#include "RHElementTarget.h"
+#include "RHProjectileVector.h"
 #include "RHArtificialIntelligenceCore.h"
+#include "RHUnk0060bd40.h"
+#include "RHSequenceTimedCalls.h"
 
 // TEMPLATE: GAME 0x0044ea00
 // ?insert@?$list@PAVRHElementActorHuman@@V?$allocator@PAVRHElementActorHuman@@@std@@@std@@QAEXViterator@12@Vconst_iterator@12@1@Z
@@ -35,9 +44,15 @@ float g_unk0x006ae494[16] = { 0, 6.1f, 11.3f, 14.8f, 16, 14.8f, 11.3f, 6.1f, 0, 
 float g_unk0x006ae4d4[16] = { -9.18f, -8.49f, -6.48f, -3.5f, 0, 3.5f, 6.48f, 8.49f, 9.18f, 8.49f, 6.48f, 3.5f, 0, -3.5f, -6.48f, -8.49f };
 class RHUnk0048a970;
 extern RHUnk0048a970 *g_unk0x6c0b3c;
+#include "RHSoundInstance.h"
 extern char g_unk0x6c0691;
 extern bool g_unk0x006c0754;
 extern bool g_unk0x006c0788;
+
+// FUNCTION: GAME 0x00470190
+void RHElementActorHuman::SendBeforeDoorToFight(RHMalignityPosition, unsigned short, unsigned short, RHElementActorHuman *)
+{
+}
 
 // FUNCTION: GAME 0x0049b6a0
 bool RHElementActorHuman::FUN_0049b6a0()
@@ -95,7 +110,7 @@ bool RHElementActorHuman::FUN_0049b6a0()
 
 
 // FUNCTION: GAME 0x0047a450
-bool RHElementActorHuman::FUN_0047a450(RHElementActorHuman *other)
+bool RHElementActorHuman::IsDangerousAsMenacer(RHElementActor *other)
 {
     void *current = *(void **)((char *)this + 0x134);
     if (!current)
@@ -142,14 +157,73 @@ DECOMP_SIZE_ASSERT(RHUnk00613e90, 0x0c)
 DECOMP_SIZE_ASSERT(RHUnk005866a0, 0x74)
 DECOMP_SIZE_ASSERT(RHSoundSettings, 0x18)
 DECOMP_SIZE_ASSERT(RHSoundChannelSettings, 0x20)
-DECOMP_SIZE_ASSERT(RHUnk0044d400, 0x294)
 DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
 DECOMP_SIZE_ASSERT(SBGeoVector2D, 0x08)
-DECOMP_SIZE_ASSERT(RHHumanFloatNode, 0x0c)
+DECOMP_STATIC_ASSERT(sizeof(RHHumanFloatList::Node) == 0x0c)
 DECOMP_SIZE_ASSERT(RHHumanFloatIterator, 0x04)
-DECOMP_SIZE_ASSERT(RHHumanFloatList, 0x18)
+DECOMP_SIZE_ASSERT(RHHumanFloatList, 0x24)
 DECOMP_SIZE_ASSERT(RHUnkHumanPlacementA, 0x08)
 DECOMP_SIZE_ASSERT(RHUnkHumanPlacementB, 0x08)
+
+// STUB: GAME 0x00471630
+RHElementActorHuman::RHElementActorHuman(unsigned long type, bool flag, RHHumanStatus *status)
+    : RHElementActor(type, flag)
+{
+    *(char *)&m_1b8.allocator = (char)flag;
+    m_1b8.head = (RHScriptNode *)operator new(0xc);
+    m_1b8.head->next = m_1b8.head;
+    m_1b8.head->prev = m_1b8.head;
+    m_1b8.count = 0;
+    m_status = status;
+    m_1c8 = 0;
+    m_1ca = 0;
+    m_1cc = 0;
+    m_1ce = 0;
+    RHActorField<char>(this, 0x1fc) = 0;
+    *(char *)&m_20c.allocator = (char)flag;
+    m_20c.head = (RHScriptNode *)operator new(0xc);
+    m_20c.head->next = m_20c.head;
+    m_20c.head->prev = m_20c.head;
+    m_20c.count = 0;
+    m_20c.valid = 1;
+    m_bow = 0;
+    m_25c = 0;
+    *(char *)&m_260.allocator = (char)(unsigned long)status;
+    m_260.head = (RHScriptNode *)operator new(0x10);
+    m_260.head->next = m_260.head;
+    m_260.head->prev = m_260.head;
+    m_260.count = 0;
+    m_260.valid = 1;
+    m_43c.SetForce(4.0f, 12.0f);
+    m_254 = 0;
+    RHActorField<float>(m_50, 0x120) = 12.0f;
+    RHActorField<float>(m_50, 0x11c) = 12.0f;
+    m_47c = 0;
+    m_480 = 0;
+    m_48a = 1;
+    m_48c = 1.0f;
+    m_490 = 0;
+    m_492 = 0;
+    RHActorField<int>(this, 0x1d0) = 0;
+    RHActorField<int>(this, 0x1d4) = 0;
+    RHActorField<short>(this, 0x1dc) = 0;
+    RHActorField<int>(this, 0x1d8) = 0;
+    RHActorField<short>(this, 0x1e4) = 0;
+    RHActorField<int>(this, 0x1e0) = 3;
+    m_497 = 0;
+    m_28c = 0xb;
+    m_290 = 0;
+    ((RHSightObstacle *)&m_294)->FUN_005a3ec0();
+    *(short *)((char *)this + 0x23c) = 0;
+    m_23e = 0;
+    m_23f = 0;
+    RHActorField<int>(this, 0x240) = 0;
+    RHActorField<int>(this, 0x244) = 0;
+    RHActorField<int>(this, 0x248) = 0;
+    RHActorField<int>(this, 0x24c) = 0;
+    RHActorField<short>(this, 0x250) = 0;
+    m_498 = 0;
+}
 
 // SYNTHETIC: GAME 0x00471870
 // RHElementActorHuman::`scalar deleting destructor'
@@ -181,7 +255,7 @@ char RHElementActorHuman::IsDead() const
 }
 
 // FUNCTION: GAME 0x00471a50
-bool RHElementActorHuman::FUN_00471a50()
+bool RHElementActorHuman::IsInMotion()
 {
     void *info = RHActorField<void *>(this, 0x50);
     if (RHActorField<SBGeoPoint2D>(info, 0x48).FUN_005fc0e0(RHActorField<SBGeoPoint2D>(info, 0x24)) &&
@@ -199,28 +273,28 @@ inline bool RHHumanPositionUnchanged(void *base)
 }
 
 // FUNCTION: GAME 0x00471b00
-bool RHElementActorHuman::FUN_00471b00()
+char RHElementActorHuman::FUN_004b9f40()
 {
-    if (RHActorField<unsigned short>(this, 0x1c8) > 0 && ((RHHumanVirtualCalls *)this)->V0c0() > 0)
+    if (m_1c8 > 0 && GetConcussionHealingSpeed() > 0)
     {
         short remaining = RHActorField<short>(this, 0x1ca);
         if (remaining == 0)
         {
-            ((RHHumanVirtualCalls *)this)->V0d8(-1, 0);
-            remaining = ((RHHumanVirtualCalls *)this)->V0c0();
+            AddConcussionOfTheBrain(-1, 0);
+            remaining = GetConcussionHealingSpeed();
         }
         else
             --remaining;
         RHActorField<unsigned short>(this, 0x1ca) = remaining;
     }
     FUN_00485d90();
-    if (!((RHElementActor *)this)->FUN_00464230())
+    if (!RHElementActor::FUN_004b9f40())
         return false;
     FUN_0047ef70();
     if ((((RHActorField<unsigned>(this, 0x0c) & 31) ^ RHActorField<unsigned>(g_pEngine, 0x4a94)) & 63) == 0 &&
         m_260.count == 0 && RHHumanPositionUnchanged((char *)RHActorField<void *>(this, 0x50) + 4))
     {
-        unsigned amount = (int)((RHHumanVirtualCalls *)this)->V12c() / 10;
+        unsigned amount = (int)GetEndurance() / 10;
         unsigned short previous = RHActorField<unsigned short>(this, 0x1cc);
         RHActorField<unsigned short>(this, 0x1cc) = previous - (amount > previous ? previous : amount);
     }
@@ -228,7 +302,7 @@ bool RHElementActorHuman::FUN_00471b00()
 }
 
 // FUNCTION: GAME 0x00471c00
-void RHElementActorHuman::FUN_00471c00(unsigned short amount, void *source, bool force)
+void RHElementActorHuman::SetConcussionOfTheBrain(unsigned short amount, RHElement *source, bool force)
 {
     if (RHActorField<unsigned char>(this, 0x496) && amount > RHActorField<unsigned short>(this, 0x1c8))
         return;
@@ -293,23 +367,23 @@ void RHElementActorHuman::FUN_00471c00(unsigned short amount, void *source, bool
         g_unk0x6c10e8->AddTitbit(point, 0, (RHtitbitKind)1, (RHElement *)this, 0, 0, false, -1);
     }
     if (RHActorField<char>(this, 0x1ce) == 1 && RHActorField<unsigned short>(this, 0x1ca) == 0)
-        RHActorField<unsigned short>(this, 0x1ca) = ((RHHumanVirtualCalls *)this)->V0c0();
+        m_1ca = GetConcussionHealingSpeed();
 }
 
 // FUNCTION: GAME 0x00471e50
-void RHElementActorHuman::FUN_00471e50(int amount, int source)
+void RHElementActorHuman::AddConcussionOfTheBrain(short amount, RHElement *source)
 {
     if (!RHActorField<unsigned char>(this, 0x496))
     {
-        if ((short)amount > 0)
-            ((RHHumanVirtualCalls *)this)->V0dc(GetNewConcussionValue(amount), (void *)source, false);
+        if (amount > 0)
+            SetConcussionOfTheBrain(GetNewConcussionValue(amount), source, false);
         else
         {
             unsigned short current = RHActorField<unsigned short>(this, 0x1c8);
-            if (current >= -(short)amount)
-                ((RHHumanVirtualCalls *)this)->V0dc(current + amount, (void *)source, false);
+            if (current >= -amount)
+                SetConcussionOfTheBrain(current + amount, source, false);
             else
-                ((RHHumanVirtualCalls *)this)->V0dc(0, (void *)source, false);
+                SetConcussionOfTheBrain(0, source, false);
         }
     }
 }
@@ -323,10 +397,8 @@ unsigned short RHElementActorHuman::GetNewConcussionValue(unsigned short amount)
     return value;
 }
 
-#include "RHActorPriorityCalls.h"
-
 // FUNCTION: GAME 0x00471f20
-int RHHumanPriorityCalls::FUN_00471f20(void *element)
+int RHElementActorHuman::DeterminePriority(RHSequenceElement *element)
 {
     int kind = *(int *)((char *)element + 0x5c);
     if (kind == 0xb)
@@ -356,13 +428,13 @@ int RHHumanPriorityCalls::FUN_00471f20(void *element)
             if (*(unsigned char *)((char *)this + 0x1ce))
                 return 3;
         }
-        return ((RHActorPriorityCalls *)this)->FUN_0046abd0(element);
+        return RHElementActor::DeterminePriority(element);
     }
     return kind;
 }
 
 // FUNCTION: GAME 0x00474890
-void RHElementActorHuman::FUN_00474890(void *value)
+void RHElementActorHuman::DetermineMovementAnimation(RHSequenceElementMovement *value)
 {
     if (RHActorField<int>(value, 0x3c) == 1 &&
         RHActorField<int>(value, 0x40) >= 7 && RHActorField<int>(value, 0x40) <= 11)
@@ -378,13 +450,14 @@ void RHElementActorHuman::FUN_00474890(void *value)
         }
     }
     else
-        ((RHElementActor *)this)->FUN_00468f40(value);
+        RHElementActor::DetermineMovementAnimation(value);
 }
 
 // FUNCTION: GAME 0x004748f0
-void RHElementActorHuman::FUN_004748f0(RHActorTranslationSequenceCalls *sequence)
+void RHElementActorHuman::TranslateArrowDamage(RHSequenceElementDamage *damage)
 {
-    ((RHHumanVirtualCalls *)this)->V164();
+    RHActorTranslationSequenceCalls *sequence = reinterpret_cast<RHActorTranslationSequenceCalls *>(damage);
+    SayOuch();
     RHOrder *order = new RHOrder;
     int standing;
     int knocked;
@@ -429,7 +502,7 @@ void RHElementActorHuman::FUN_004748f0(RHActorTranslationSequenceCalls *sequence
         }
         break;
     case 4: case 5:
-        FUN_004752d0(sequence);
+        TranslateLadderWallFall(damage);
         return;
     default:
         return;
@@ -440,13 +513,14 @@ void RHElementActorHuman::FUN_004748f0(RHActorTranslationSequenceCalls *sequence
         order->m_24 = standing;
     order->m_2a = 0;
     sequence->FUN_00585970(order);
-    ((RHHumanVirtualCalls *)this)->V154(sequence);
+    TranslateRoll(damage);
 }
 
 // FUNCTION: GAME 0x00474ad0
-void RHElementActorHuman::FUN_00474ad0(RHActorTranslationSequenceCalls *sequence)
+void RHElementActorHuman::TranslateDamage(RHSequenceElementDamage *damage)
 {
-    ((RHHumanVirtualCalls *)this)->V164();
+    RHActorTranslationSequenceCalls *sequence = reinterpret_cast<RHActorTranslationSequenceCalls *>(damage);
+    SayOuch();
     int concussed;
     int dead;
     int standing;
@@ -481,7 +555,7 @@ void RHElementActorHuman::FUN_00474ad0(RHActorTranslationSequenceCalls *sequence
         }
         break;
     case 4: case 5:
-        FUN_004752d0(sequence);
+        TranslateLadderWallFall(damage);
         return;
     default:
         concussed = 0x2c; dead = 0x29; standing = concussed;
@@ -506,8 +580,8 @@ void RHElementActorHuman::FUN_00474ad0(RHActorTranslationSequenceCalls *sequence
     }
     order->m_2a = 0;
     sequence->FUN_00585970(order);
-    if (RHActorField<int>(sequence, 0x10) != 0x2c)
-        ((RHHumanVirtualCalls *)this)->V154(sequence);
+    if (damage->m_10 != 0x2c)
+        TranslateRoll(damage);
 }
 
 inline SBGeoPoint2D &RHHumanDoorPoint(void *area)
@@ -521,9 +595,10 @@ inline RHUnk0057d490 *RHHumanDoorArea(void *area)
 }
 
 // FUNCTION: GAME 0x004752d0
-void RHElementActorHuman::FUN_004752d0(RHActorTranslationSequenceCalls *sequence)
+void RHElementActorHuman::TranslateLadderWallFall(RHSequenceElement *element)
 {
-    ((RHHumanVirtualCalls *)this)->V164();
+    RHActorTranslationSequenceCalls *sequence = reinterpret_cast<RHActorTranslationSequenceCalls *>(element);
+    SayOuch();
     void *area = RHActorField<void *>(RHActorField<void *>(this, 0x50), 0xe0);
     RHActorTranslationSequenceCalls *previous = RHActorField<RHActorTranslationSequenceCalls *>(sequence, 0x50);
     if (previous)
@@ -598,15 +673,16 @@ void RHElementActorHuman::GetTransitionFlags(RHSequenceElement *element, unsigne
     case 0x2c: case 0x47: case 0x4a:
         break;
     default:
-        ((RHElementActor *)this)->GetTransitionFlags(element, first, second, third);
+        RHElementActor::GetTransitionFlags(element, first, second, third);
     }
 }
 
 // FUNCTION: GAME 0x00475750
-bool RHElementActorHuman::FUN_00475750(unsigned flags, RHActorTranslationSequenceCalls *sequence)
+bool RHElementActorHuman::MakePostureTransition(unsigned long flags, RHSequenceElement *element)
 {
+    RHActorTranslationSequenceCalls *sequence = reinterpret_cast<RHActorTranslationSequenceCalls *>(element);
     if (RHActorField<int>(RHActorField<void *>(this, 0x50), 0x8c) != 24)
-        return ((RHElementActor *)this)->FUN_0046b2b0(flags, sequence);
+        return RHElementActor::MakePostureTransition(flags, element);
     if ((flags & 1) && !(flags & 0x20000))
     {
         RHOrder *order = new RHOrder;
@@ -637,7 +713,7 @@ static inline bool RHHumanStandingTransition(RHElementActorHuman *actor, unsigne
 }
 
 // FUNCTION: GAME 0x00475970
-bool RHElementActorHuman::FUN_00475970(unsigned flags, void *value)
+bool RHElementActorHuman::MakeActionTransition(unsigned long flags, RHSequenceElement *value)
 {
     RHSoldierTransition *element = (RHSoldierTransition *)value;
     switch (*(int *)((char *)this + 0x144))
@@ -686,13 +762,13 @@ bool RHElementActorHuman::FUN_00475970(unsigned flags, void *value)
         element->m_40 = 0;
         break;
     default:
-        return ((RHElementActor *)this)->FUN_0046b4b0(flags, (RHActorTranslationSequenceCalls *)element);
+        return RHElementActor::MakeActionTransition(flags, value);
     }
     return true;
 }
 
 // FUNCTION: GAME 0x00475b00
-bool RHElementActorHuman::FUN_00475b00(unsigned flags, void *value)
+bool RHElementActorHuman::MakeFinalActionTransition(unsigned long flags, RHSequenceElement *value)
 {
     if (flags & 8)
     {
@@ -730,7 +806,7 @@ bool RHElementActorHuman::FUN_00475b00(unsigned flags, void *value)
     }
     if (flags & 128)
         return true;
-    return ((RHElementActor *)this)->FUN_0046b760(flags, value);
+    return RHElementActor::MakeFinalActionTransition(flags, value);
 }
 
 struct RHHumanHeading
@@ -938,7 +1014,7 @@ void RHElementActorHuman::FUN_004621d0(RHUnk00613e90 &point) const
     switch (m_50->m_88)
     {
     case 1: case 4: case 5: case 6: case 9: case 11: case 14: case 15: case 21: case 23: case 24:
-        if (Vf4())
+        if (IsRider())
         {
             float height = point.z;
             point.z = height + g_unk0x677554;
@@ -1219,7 +1295,7 @@ public:
 };
 
 // FUNCTION: GAME 0x00479970
-void RHElementActorHuman::FUN_00479970(RHSequenceElement *element)
+void RHElementActorHuman::SendCondolationCard(RHSequenceElement *element)
 {
     if (element->m_10 == 0x54)
     {
@@ -1229,26 +1305,26 @@ void RHElementActorHuman::FUN_00479970(RHSequenceElement *element)
             g_pEngine->RemoveElement((RHElement *)value, false, true);
             ((RHElementNet *)value)->FUN_004b1270();
             if (((RHHumanTypeView *)this)->Type() == 12)
-                ((RHHumanVirtualCalls *)this)->V0e8(17, true);
+                IncreaseAmmoAmount((RHaction)17, 1);
         }
     }
-    ((RHElementActor *)this)->FUN_0046bd40(element);
+    RHElementActor::SendCondolationCard(element);
 }
 
 // FUNCTION: GAME 0x0047a870
-void RHElementActorHuman::FUN_0047a870(void *value)
+void RHElementActorHuman::PostProcessPath(RHSequenceElementMovement *movement)
 {
-    FUN_0046e2e0(value);
+    RHElementActor::PostProcessPath(movement);
 }
 
 // FUNCTION: GAME 0x0047a880
-void RHElementActorHuman::FUN_0047a880(RHSequenceElement *element)
+void RHElementActorHuman::ExecuteImmediately(RHSequenceElement *element)
 {
-    ((RHElementActor *)this)->ExecuteImmediately(element);
+    RHElementActor::ExecuteImmediately(element);
 }
 
 // FUNCTION: GAME 0x0047a890
-float RHElementActorHuman::FUN_0047a890()
+float RHElementActorHuman::GetAverageSpeed() const
 {
     float value = ((RHSprite *)(*(void **)((char *)this + 0x50)))->FUN_005bdcb0();
     return value;
@@ -1385,87 +1461,122 @@ void RHElementActorHuman::FUN_0047a960(void *first, void *second, char force)
         *(unsigned short *)((char *)this + 0x488), 1);
 }
 
-static bool RHHumanVirtualResult(void *object, unsigned offset)
-{
-    void **vtable = *(void ***)object;
-    typedef int (__fastcall *Method)(void *);
-    return ((Method)vtable[offset / 4])(object) != 0;
-}
-
-static float RHHumanDistanceSquared(void *first, void *second)
-{
-    char *firstProfile = *(char **)((char *)first + 0x50);
-    char *secondProfile = *(char **)((char *)second + 0x50);
-    float *a = (float *)(firstProfile + 0x24);
-    float *b = (float *)(secondProfile + 0x24);
-    float x = a[0] - b[0];
-    float y = a[1] - b[1];
-    float z = a[2] - b[2];
-    return x * x + y * y + z * z;
-}
-
-// Parked: action-specific filters, geometry construction and exception cleanup remain approximate.
 // STUB: GAME 0x0047ac90
-bool RHElementActorHuman::FUN_0047ac90(void *element, bool checkRange)
+bool RHElementActorHuman::CheckSequenceElementValidity(RHSequenceElement *element, bool checkRange)
 {
-    unsigned action = *(unsigned *)((char *)element + 0x10);
-    void *other = *(void **)((char *)element + 0x64);
-
-    switch (action)
+    RHUnk00585ea0 *interaction = reinterpret_cast<RHUnk00585ea0 *>(element);
+    switch (element->m_10)
     {
+    case 0x4b:
+    {
+        RHElement *target = static_cast<RHElement *>(interaction->m_64);
+        SBGeoVector2D delta(m_50->m_20, target->m_50->m_20);
+        if (checkRange)
+        {
+            float reach = RHActorInteractionDistance(m_50, 0xbd);
+            if (delta.Unk005fc6a0(1.0f) > reach + 20.0f)
+                return false;
+        }
+        return true;
+    }
+    case 0x56:
+    case 0x73:
+    {
+        RHElementActorHuman *target = static_cast<RHElementActorHuman *>(interaction->m_64);
+        if (m_elementType == 12 &&
+            (reinterpret_cast<RHArtificialIntelligenceActorCalls *>(this)->Unk00485e60() ||
+             target->RHElement::m_08 || target->DetectionCamp() != 1 || target->IsVIP() || target->IsRider() ||
+             target->FUN_004860b0() || (element->m_10 != 0x56 && target->m_kind5 == 4)))
+            return false;
+        return !checkRange || SBGeoVector2D(m_50->m_20, target->m_50->m_20).Unk005fc6d0(1.0f) <= 1600.0f;
+    }
+    case 0x32:
+    {
+        RHElementActorHuman *target = reinterpret_cast<RHElementActorHuman *>(element->Unk00587160(0x21));
+        if (m_elementType == 12 && target->RHElement::m_08)
+            return false;
+        if (target->IsRider() && target->m_144 == 3)
+            return false;
+        if (m_kind5 == 20 && IsVIP() && !static_cast<RHElementActorPC *>(target)->IsRobin())
+            return false;
+        return target->m_kind5 != 20 || !target->IsVIP() || static_cast<RHElementActorPC *>(this)->IsRobin();
+    }
     case 0x23:
     case 0xb2:
-        if (other == 0 || RHHumanVirtualResult(other, 0x130) == false ||
-            RHHumanVirtualResult(other, 0xf8) || RHHumanVirtualResult(other, 0xf4) ||
-            RHHumanVirtualResult(this, 0x168))
+    {
+        RHSector *area = static_cast<RHSector *>(m_50->m_dc);
+        if ((area->m_30 & 0x2000) || ((area->m_30 & 0x200) && static_cast<RHSectorLift *>(area)->m_f0 != 1))
             return false;
-        return !checkRange || RHHumanDistanceSquared(this, other) <= 2025.0f;
-    case 0x32:
-        if (other != 0 && RHHumanVirtualResult(other, 0xf4) &&
-            *(int *)((char *)other + 0x144) == 3)
+        RHElement *target = static_cast<RHElement *>(interaction->m_64);
+        if (m_elementType == 12)
+        {
+            if (target->m_08 || ((target->m_04 & 7) == 4 && static_cast<RHElementActorHuman *>(target)->FUN_004860b0()))
+                return false;
+            if (target->m_elementType == 4 &&
+                (static_cast<RHElementActorHuman *>(target)->DetectionCamp() == 0 ||
+                 target->m_kind5 == 4 || static_cast<RHElementActorHuman *>(target)->IsVIP()))
+                return false;
+            if (!static_cast<RHElementActorPC *>(this)->CanExecuteCommands(false, false))
+                return false;
+        }
+        int type;
+        return !FUN_004860b0() && FUN_0047b760(target, &type) == 0;
+    }
+    case 0x45:
+    {
+        if (m_elementType == 12 && !static_cast<RHElementActorPC *>(this)->CanExecuteCommands(true, checkRange))
             return false;
-        return other != 0;
+        SBGeoVector2D distance;
+        RHElementActorHuman *target = static_cast<RHElementActorHuman *>(interaction->m_64);
+        if (m_elementType == 12 &&
+            (!target->m_12 || target->RHElement::m_08 || target->IsDead() || !target->IsUnconscious() ||
+             (target->m_50->m_88 != 3 && target->m_50->m_88 != 0x12) ||
+             target->m_kind5 != 20 || target->IsVIP()))
+            return false;
+        if (!checkRange)
+            return true;
+        distance = SBGeoVector2D(m_50->m_20, target->m_50->m_20);
+        return distance.Unk005fc6d0(1.0f) <= 2025.0f;
+    }
     case 0x33:
     case 0x34:
     case 0x6a:
     case 0xb0:
         return true;
-    case 0x45:
-        if (other == 0 || RHHumanVirtualResult(other, 0x48) ||
-            *(unsigned char *)((char *)other + 0x1ce) == 0)
-            return false;
-        return !checkRange || RHHumanDistanceSquared(this, other) <= 2025.0f;
-    case 0x4b:
-        return !checkRange || other == 0 ||
-            RHHumanDistanceSquared(this, other) <= 20.0f;
     case 0x54:
-        if (other == 0)
-            return false;
-        switch (*(int *)((char *)other + 0xb0))
+    {
+        RHElementObject *object = static_cast<RHElementObject *>(interaction->m_64);
+        float range = 900.0f;
+        switch (object->m_b0)
         {
         case 7:
-            return *(unsigned char *)((char *)other + 0xfd) == 0 &&
-                (!checkRange || RHHumanDistanceSquared(this, other) <= 900.0f);
+            if (object->m_fd)
+                return false;
+            break;
         case 9:
-            return *(unsigned char *)((char *)other + 0x12) != 0 &&
-                (!checkRange || RHHumanDistanceSquared(this, other) <= 4900.0f);
+            if (!object->m_12)
+                return false;
+            range = 4900.0f;
+            break;
         case 12:
-            return *(unsigned char *)((char *)other + 0x12) != 0 &&
-                (!checkRange || RHHumanDistanceSquared(this, other) <= 900.0f);
+            if (!object->m_12 || reinterpret_cast<RHUnk004b9f30 *>(object)->Get() == 2)
+                return false;
+            break;
         default:
-            return *(unsigned char *)((char *)other + 0x12) != 0 &&
-                (!checkRange || RHHumanDistanceSquared(this, other) <= 900.0f);
+            if (!object->m_12 || (m_elementType == 12 && !object->FUN_004b2420(this)))
+                return false;
+            break;
         }
+        return !checkRange || object->m_50->m_20.Unk005fc110(m_50->m_20).Unk005fc6d0(1.0f) <= range;
+    }
     case 0x55:
-        return other != 0 && *(unsigned char *)((char *)other + 8) == 0 &&
-            *(unsigned char *)((char *)other + 0x12) != 0 &&
-            (!checkRange || RHHumanDistanceSquared(this, other) < 1600.0f);
-    case 0x56:
-    case 0x73:
-        if (other == 0 || RHHumanVirtualResult(other, 0x130) == false ||
-            RHHumanVirtualResult(other, 0xf8) || RHHumanVirtualResult(other, 0xf4))
+    {
+        RHElement *target = static_cast<RHElement *>(interaction->m_64);
+        if (target->m_08 || !target->m_12 ||
+            ((target->m_04 & 7) == 4 && !static_cast<RHElementActorHuman *>(target)->FUN_004860b0()))
             return false;
-        return !checkRange || RHHumanDistanceSquared(this, other) <= 1600.0f;
+        return !checkRange || target->m_50->m_20.Unk005fc110(m_50->m_20).Unk005fc6d0(1.0f) < 1600.0f;
+    }
     default:
         return false;
     }
@@ -1486,8 +1597,9 @@ struct RHUnk0047c420Message
 DECOMP_SIZE_ASSERT(RHUnk0047c420Message, 0x2c)
 
 // STUB: GAME 0x00474d60
-void RHElementActorHuman::FUN_00474d60(RHActorTranslationSequenceCalls *sequence, unsigned flags)
+void RHElementActorHuman::TranslateSwordDamage(RHSequenceElementDamage *damage, unsigned long flags)
 {
+    RHActorTranslationSequenceCalls *sequence = reinterpret_cast<RHActorTranslationSequenceCalls *>(damage);
     if (flags == 4)
     {
         int weapon = RHActorField<int>(this, 0x144);
@@ -1503,7 +1615,7 @@ void RHElementActorHuman::FUN_00474d60(RHActorTranslationSequenceCalls *sequence
     int second;
     int third;
     int fourth;
-    ((RHHumanVirtualCalls *)this)->V164();
+    SayOuch();
     switch (RHActorField<int>(RHActorField<void *>(this, 0x50), 0x8c))
     {
     case 1: case 6: case 8: case 11: case 14: case 15:
@@ -1537,7 +1649,7 @@ void RHElementActorHuman::FUN_00474d60(RHActorTranslationSequenceCalls *sequence
         second = 0x29;
         break;
     case 4: case 5:
-        FUN_004752d0(sequence);
+        TranslateLadderWallFall(damage);
         return;
     default:
         return;
@@ -1545,9 +1657,9 @@ void RHElementActorHuman::FUN_00474d60(RHActorTranslationSequenceCalls *sequence
     if (((RHHumanVirtualCalls *)this)->V048())
     {
         FUN_0047ca50();
-        if ((unsigned char)(RHActorField<unsigned>(((RHSequenceElementDamage *)sequence)->GetOrigin(), 4) & 0x1f) == 0x14)
+        if (damage->GetOrigin()->m_kind5 == 0x14)
         {
-            void *actor = ((RHSequenceElementDamage *)sequence)->GetOrigin();
+            void *actor = damage->GetOrigin();
             RHUnk0047c420Message message;
             message.m_20 = 0x42;
             *(unsigned short *)&message.m_00 = 0;
@@ -1555,7 +1667,7 @@ void RHElementActorHuman::FUN_00474d60(RHActorTranslationSequenceCalls *sequence
             ((RHHumanVirtualCalls *)((char *)actor + 0x6e8 + RHActorField<int *>(actor, 0x6e8)[1]))->V024(&message);
         }
         if (!((RHHumanVirtualCalls *)this)->V0f4() &&
-            ((RHHumanWeaponCalls *)((RHSequenceElementDamage *)sequence)->GetSword())->FUN_005c1db0(((RHSequenceElementDamage *)sequence)->GetSwordStrike()) != 0)
+            ((RHHumanWeaponCalls *)damage->GetSword())->FUN_005c1db0(damage->GetSwordStrike()) != 0)
         {
             RHOrder *order = new RHOrder;
             order->m_24 = second;
@@ -1569,13 +1681,13 @@ void RHElementActorHuman::FUN_00474d60(RHActorTranslationSequenceCalls *sequence
             order->m_2a = 0;
             sequence->FUN_00585970(order);
         }
-        ((RHHumanVirtualCalls *)this)->V154(sequence);
+        TranslateRoll(damage);
     }
     else
     {
-        if ((flags & 1) && (unsigned char)(RHActorField<unsigned>(((RHSequenceElementDamage *)sequence)->GetOrigin(), 4) & 0x1f) == 0x14)
+        if ((flags & 1) && damage->GetOrigin()->m_kind5 == 0x14)
         {
-            void *actor = ((RHSequenceElementDamage *)sequence)->GetOrigin();
+            void *actor = damage->GetOrigin();
             RHUnk0047c420Message message;
             message.m_20 = 0x41;
             *(unsigned short *)&message.m_00 = 0;
@@ -1589,7 +1701,7 @@ void RHElementActorHuman::FUN_00474d60(RHActorTranslationSequenceCalls *sequence
             order->m_24 = second;
             order->m_2a = 0;
             sequence->FUN_00585970(order);
-            ((RHHumanVirtualCalls *)this)->V154(sequence);
+            TranslateRoll(damage);
         }
         else if (flags & 2)
         {
@@ -1597,7 +1709,7 @@ void RHElementActorHuman::FUN_00474d60(RHActorTranslationSequenceCalls *sequence
             order->m_24 = second;
             order->m_2a = 0;
             sequence->FUN_00585970(order);
-            ((RHHumanVirtualCalls *)this)->V154(sequence);
+            TranslateRoll(damage);
         }
         else if (flags & 1)
         {
@@ -1624,19 +1736,6 @@ void RHElementActorHuman::FUN_00474d60(RHActorTranslationSequenceCalls *sequence
 }
 
 #include "RHMalignityGeometryCalls.h"
-
-class RHHumanAddressCalls
-{
-public:
-    unsigned short WeaponShort(void *target);
-    float WeaponFloat(void *target);
-    bool ActorFlag(int flag);
-    bool IsVisible();
-    void *Fallback(void *target);
-    int Fallback3(void *first, void *second, void *third);
-    void Queue(int command, int first, int second);
-    bool Spawn(int first, int second, int third, int fourth, int fifth, int sixth);
-};
 
 // FUNCTION: GAME 0x004820e0
 unsigned FUN_004820e0(unsigned value)
@@ -1685,7 +1784,7 @@ unsigned char FUN_005fcdb0(float value)
 double FUN_005fcdf0(unsigned short value);
 
 // FUNCTION: GAME 0x0047f4f0
-void RHElementActorHuman::FUN_0047f4f0(void *)
+void RHElementActorHuman::Kill(RHElement *)
 {
     FUN_0047ca50();
     g_unk0x6c10e8->RemoveUnconsciousStarsIf((RHElementActor *)this);
@@ -1992,30 +2091,82 @@ int RHElementActorHuman::FUN_004808f0(void *first, void *second, int weaponData)
     return result;
 }
 
-// Parked: the polygon construction and per-opponent attack event remain approximate.
 // STUB: GAME 0x00481150
-int RHElementActorHuman::FUN_00481150(int weaponData)
+int RHElementActorHuman::ExecuteRiderCharge(RHOrder *order)
 {
-    if (RHActorField<char>(this, 0x148))
+    RHUnk0060bd40 polygon;
+    RHUnk005fc3b0 forward;
+    RHUnk005fc3b0 side;
+    forward.Unk005fcd40(m_50->m_d4, 0.57357645f);
+    side.Unk005fcd40((m_50->m_d4 + 4) & 15, 0.57357645f);
+    SBGeoPoint2D center = m_50->m_20;
+    unsigned short layer = m_50->m_da;
+    if (m_148)
     {
-        FUN_00482390(&m_20c, weaponData, true);
-        FUN_00482600(&m_20c, weaponData);
+        m_20c.Clear();
+        polygon.FUN_0060c260(center.FUN_005fc200(20.0f * forward).FUN_005fc200(20.0f * side));
+        polygon.FUN_0060c260(center.Unk005fc190(180.0f * forward).FUN_005fc200(20.0f * side));
+        polygon.FUN_0060c260(center.Unk005fc190(180.0f * forward).Unk005fc190(80.0f * side));
+        polygon.FUN_0060c260(center.FUN_005fc200(20.0f * forward).Unk005fc190(80.0f * side));
+        unsigned short actors = g_pEngine->m_actors.size();
+        for (unsigned short i = 0; i < actors; ++i)
+        {
+            RHElementActorHuman *candidate = static_cast<RHElementActorHuman *>(g_pEngine->m_actors[i]);
+            if (FUN_00483070(candidate) && candidate->m_50->m_da == layer && polygon.FUN_0060be00(candidate->m_50->m_20))
+            {
+                m_20c.Insert(candidate);
+                m_20c.valid = true;
+            }
+        }
+        polygon.FUN_0060c280();
     }
-    unsigned short count = m_20c.count;
-    for (unsigned short index = 0; index < count; ++index)
+
+    m_50->Turn();
+    RHSequenceElementMovement *movement = reinterpret_cast<RHSequenceElementMovement *>(m_130);
+    RHOrder *following = movement->FollowingOrder();
+    float speed = reinterpret_cast<RHSequenceElementMovement *>(m_130)->FUN_005882e0();
+    int result = m_50->PerformMotion(order, following, 0x9c, 2, speed, 0, false);
+    unsigned frame = m_50->m_186;
+    RHSpriteFrameTable *frames = static_cast<RHSpriteFrameTable *>(reinterpret_cast<RHUnk005b5e00 *>(m_50)->Unk());
+    bool finished = frame == m_50->FUN_005bdcf0(frames->m_04[0x9c]) - 1;
+    int distance = frame * 5;
+    if (distance > 50)
+        distance = 50;
+    SBGeoPoint2D rear = center.Unk005fc190(-float(distance) * forward);
+    SBGeoPoint2D front = finished ? center.Unk005fc190(15.0f * forward) : center;
+    polygon.FUN_0060c260(rear);
+    polygon.FUN_0060c260(front);
+    polygon.FUN_0060c260(front.Unk005fc190(60.0f * side));
+    polygon.FUN_0060c260(rear.Unk005fc190(60.0f * side));
+    for (unsigned short index = 0; index < static_cast<unsigned short>(m_20c.count);)
     {
-        RHElementActorHuman *candidate =
-            (RHElementActorHuman *)RHHumanAt(m_20c, index);
-        if (candidate && FUN_00483070(candidate))
-            FUN_00483160(this, candidate, 16);
+        RHElementActorHuman *candidate = static_cast<RHElementActorHuman *>(m_20c.At(index));
+        if (candidate->m_50->m_da != layer || !polygon.FUN_0060be00(candidate->m_50->m_20))
+        {
+            ++index;
+            continue;
+        }
+        RHSequenceManager::Instance()->Unk0058a940("", 0, new RHUnk005861c0(1, 0x27, candidate, this, m_25c, 9));
+        m_20c.GoTo(index);
+        m_20c.erase(RHScriptIter(m_20c.cursor));
+        m_20c.valid = true;
     }
-    return FUN_00480e90(this, this, weaponData);
+    if (result == 1)
+        Unk0046bcf0(1, 3);
+    if (finished)
+    {
+        order->m_24 = 10;
+        order->FUN_0054e730();
+    }
+    return result;
 }
 
 
+#include "RHArtificialMalignityCore.h"
+
 // Parked: propagation register lifetimes and EH scheduling differ.
 // STUB: GAME 0x0044d400
-void RHUnk0044d400::FUN_0044d400(int value, bool propagate)
+void RHArtificialMalignity::FUN_0044d400(int value, bool propagate)
 {
     bool shared;
     switch (value)
@@ -2031,22 +2182,22 @@ void RHUnk0044d400::FUN_0044d400(int value, bool propagate)
     }
     if (propagate && shared)
     {
-        int offset = ((RHHumanVirtualCalls *)Actor())->V130() << 5;
+        int offset = ((RHHumanVirtualCalls *)VirtualBase().m_actor)->V130() << 5;
         void **first = RHActorField<void **>(g_pEngine, offset + 0x4ccc);
         unsigned short count = first ? RHActorField<void **>(g_pEngine, offset + 0x4cd0) - first : 0;
         SBGeoVector2D radius(400.0f, 400.0f);
-        SBGeoPoint2D center(RHActorField<SBGeoPoint2D>(RHActorField<void *>(Actor(), 0x50), 0x24));
+        SBGeoPoint2D center(RHActorField<SBGeoPoint2D>(RHActorField<void *>(VirtualBase().m_actor, 0x50), 0x24));
         SBGeoBoundingBox2D box(center.FUN_005fc200(radius), center.Unk005fc190(radius));
         for (unsigned short i = 0; i < count; ++i)
         {
             void *actor = RHActorField<void **>(g_pEngine, offset + 0x4ccc)[i];
-            if (actor != Actor() && (RHActorField<unsigned>(actor, 4) & 31) == 20)
+            if (actor != VirtualBase().m_actor && (RHActorField<unsigned>(actor, 4) & 31) == 20)
             {
                 int *base = RHActorField<int *>(actor, 0x49c);
                 if (RHActorField<int>(actor, base[1] + 0x4a8) == 4 &&
                     ((RHHumanVirtualCalls *)actor)->V124() >= 70 &&
                     box.FUN_00608400(((RHHumanActorCalls *)actor)->FUN_004237d0()))
-                    ((RHUnk0044d400 *)((char *)actor + 0x6e8))->FUN_0044d400(value, false);
+                    ((RHArtificialMalignity *)((char *)actor + 0x6e8))->FUN_0044d400(value, false);
             }
         }
     }
@@ -2056,25 +2207,12 @@ void RHUnk0044d400::FUN_0044d400(int value, bool propagate)
             m_290 = m_28c;
         m_28c = m_288;
         m_288 = value;
-        unsigned short amount = ((RHHumanVirtualCalls *)Actor())->V124();
+        unsigned short amount = ((RHHumanVirtualCalls *)VirtualBase().m_actor)->V124();
         if (amount < 50)
             m_28c = 0;
         if (amount < 80)
             m_290 = 0;
     }
-}
-
-// FUNCTION: GAME 0x0044d6a0
-void RHUnk0044d400::FUN_0044d6a0()
-{
-    m_288 = 0;
-    m_28c = 0;
-    m_290 = 0;
-}
-
-void EmitRHUnk0044d400(RHUnk0044d400 *a)
-{
-    a->FUN_0044d6a0();
 }
 
 #define RH_HUMAN_ACCESS(value, size, line) \
@@ -2103,6 +2241,296 @@ void RHElementActorHuman::Translate(RHSequenceElement *element, RHcommand comman
     bool target = true;
     switch (selected)
     {
+    case 0xa0:
+        m_14c = element->Unk00587160(2);
+    case 0xa1:
+    case 0xa9:
+    {
+        int posture = element->m_3c;
+        if (posture == 1)
+        {
+            bool unconscious = IsUnconscious();
+            if (unconscious || IsDead())
+            {
+                SBAssert(0, "P:\\Robin Hood\\RHelementactorhuman.cpp", unconscious ? 620 : 634,
+                    // STRING: GAME 0x006ae514
+                    "ACHTUNG ! Actor having heart-attack (posture : %d, action state : %d", m_50->m_88, m_144);
+                sequence->m_orders.DeleteAll();
+                sequence->m_orders.m_dirty = true;
+                RHOrder *fall = new RHOrder;
+                fall->m_24 = FUN_004838f0(true);
+                fall->m_2a = 0;
+                sequence->FUN_00585970(fall);
+                posture = unconscious ? 3 : 13;
+            }
+        }
+        else if (posture == 9)
+            posture = IsUnconscious() ? 3 : IsDead() ? 13 : 1;
+
+        RHOrder *order = new RHOrder;
+        int action = element->m_40;
+        switch (posture)
+        {
+        case 1:
+            if (m_260.count)
+            {
+                switch (action)
+                {
+                case 7: case 8: case 9: order->m_24 = 0x36; break;
+                case 10: case 11: order->m_24 = 0x4d; break;
+                default: order->m_24 = 0x34; break;
+                }
+            }
+            else
+            {
+                switch (action)
+                {
+                case 4: order->m_24 = 0x59; break;
+                case 5: order->m_24 = 0x5c; break;
+                case 7: case 8: case 9: order->m_24 = 0x36; break;
+                case 10: case 11: order->m_24 = 0x4d; break;
+                case 12: case 13: case 14: order->m_24 = 0xab; break;
+                case 15: order->m_24 = 0x98; break;
+                case 16: order->m_24 = 0xa2; break;
+                default: goto inherited;
+                }
+            }
+            break;
+        case 3:
+            if (IsUnconscious() || selected == 0xa0)
+            {
+                switch (action)
+                {
+                case 4: case 5: case 6: order->m_24 = 0x73; break;
+                case 7: case 8: case 9: case 10: case 11: case 15: order->m_24 = 0x6c; break;
+                default: order->m_24 = 0x30; break;
+                }
+                break;
+            }
+            if (!m_23c)
+            {
+                switch (action)
+                {
+                case 4: case 5: case 6: order->m_24 = 0x75; break;
+                case 7: case 8: case 9: case 10: case 11: case 15: order->m_24 = 0x6e; break;
+                default: order->m_24 = 0x31; break;
+                }
+                break;
+            }
+            FUN_00462940(17);
+        case 17:
+            order->m_24 = 0x144;
+            break;
+        case 7:
+            order->m_24 = m_254 && static_cast<RHElementActorHuman *>(m_254)->IsVIP() ? 0x77 : 0x79;
+            break;
+        case 12:
+            switch (action)
+            {
+            case 4: case 5: case 6: order->m_24 = 0x71; break;
+            case 7: case 8: case 9: case 10: case 11: case 15: order->m_24 = 0x6a; break;
+            default: order->m_24 = 0x2f; break;
+            }
+        case 15:
+        case 16:
+            sequence->FUN_00585970(order);
+            return;
+        case 13:
+            switch (action)
+            {
+            case 4: case 5: case 6: order->m_24 = 0x74; break;
+            case 7: case 8: case 9: case 10: case 11: case 15: order->m_24 = 0x6d; break;
+            default: goto inherited;
+            }
+            break;
+        case 18: order->m_24 = 0xdb; break;
+        case 24: order->m_24 = 0x10e; break;
+        default: goto inherited;
+        }
+        order->m_2a = 0;
+        sequence->FUN_00585970(order);
+        return;
+    }
+    case 0x2b:
+        m_50->SetHeadingInstantly(static_cast<RHSequenceElementDamage *>(element)->GetOrigin()->m_50->m_d4 & 15);
+    case 0x26:
+    {
+        RHSequenceElementDamage *damage = static_cast<RHSequenceElementDamage *>(element);
+        short concussion = damage->m_6a;
+        AddConcussionOfTheBrain(concussion, damage->GetOrigin());
+        unsigned short wound = damage->m_68;
+        GetWounded(wound, damage->GetOrigin());
+        TranslateDamage(damage);
+        return;
+    }
+    case 0x27:
+    {
+        RHSequenceElementDamage *damage = static_cast<RHSequenceElementDamage *>(element);
+        if (!damage->m_48->m_12)
+        {
+            sequence->V0c(0, true);
+            return;
+        }
+        unsigned long flags = ReceiveSwordDamage(damage);
+        int strike = damage->GetSwordStrike();
+        int kind = damage->GetSword()->GetStrikeKind(strike);
+        RHSound *sound = reinterpret_cast<RHSound *>(g_unk0x006c1070);
+        bool pushed = false;
+        if (kind == 2 || kind == 6 || kind == 4 || strike == 9)
+        {
+            TranslatePushDamage(damage, flags);
+            pushed = true;
+            RHScriptNode *last = m_1b8.head;
+            RHScriptNode *node = last->next;
+            while (node != last)
+            {
+                RHScriptNode *removed = node;
+                node = node->next;
+                m_1b8.erase(RHScriptIter(removed));
+            }
+        }
+        if (m_kind5 == 0x14 && damage->GetOrigin())
+        {
+            RHElementActor *source = static_cast<RHElementActor *>(damage->GetOrigin());
+            static_cast<RHElementActorSoldier *>(this)->FUN_0044d400(source->FUN_0046bd20(), true);
+        }
+        bool cutting = strike == 0 || strike == 1 || strike == 3 || strike == 4;
+        if (flags != 4)
+        {
+            RHElementActorHuman *source = static_cast<RHElementActorHuman *>(damage->GetOrigin());
+            sound->FUN_005a8330(cutting ? 0 : 1, source->GetWeaponMaterial(), GetArmorMaterial(), m_50->m_20);
+        }
+        if (m_144 == 10)
+        {
+            RHElementActorHuman *source = static_cast<RHElementActorHuman *>(damage->GetOrigin());
+            sound->FUN_005a8220(cutting ? 1 : 2, GetWeaponMaterial(), source->GetWeaponMaterial(), m_50->m_20);
+        }
+        if (!flags)
+            return;
+        if (!pushed)
+            TranslateSwordDamage(damage, flags);
+        if (flags != 4 && damage->GetSwordStrike() < 10)
+        {
+            RHElementActorHuman *source = static_cast<RHElementActorHuman *>(damage->GetOrigin());
+            float roll = rand() % 100;
+            if (roll < source->GetFightingAbility() * 0.2f)
+            {
+                bool selectedPC = false;
+                if (damage->GetOrigin()->m_elementType == 12)
+                {
+                    RHElementActor *pc = static_cast<RHElementActor *>(damage->GetOrigin());
+                    selectedPC = pc ? g_pEngine->m_49f8.Unk004b8f80(pc, true) != -1 : g_pEngine->m_49f8.m_count != 0;
+                }
+                if (!selectedPC)
+                {
+                    RHUnk00584d60 *reaction = new RHUnk00584d60(1, 0x46, damage->GetOrigin());
+                    static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, reaction);
+                }
+            }
+        }
+        if (damage->GetOrigin() && damage->GetOrigin()->m_elementType == 12 && DetectionCamp() == 1)
+        {
+            if (m_1ce)
+            {
+                unsigned short effect = damage->GetSword()->GetStrikeCuttingEffect(damage->GetSwordStrike(), damage->GetOrigin());
+                static_cast<RHElementActorPC *>(damage->GetOrigin())->HeroSpeaking(effect <= 50 ? 5 : 2, 0, 0xff);
+            }
+            if (IsDead())
+                static_cast<RHElementActorPC *>(damage->GetOrigin())->HeroSpeaking(7, 0, 0xff);
+        }
+        return;
+    }
+    case 0x2a:
+    {
+        RHSequenceElementDamage *damage = static_cast<RHSequenceElementDamage *>(element);
+        short concussion = damage->m_6a;
+        AddConcussionOfTheBrain(concussion, damage->GetOrigin());
+        if (m_elementType == 4)
+        {
+            RHElement *source = damage->GetOrigin();
+            RHElementActorNPC *npc = static_cast<RHElementActorNPC *>(this);
+            if (!m_1ce)
+            {
+                RHMalignityStimulus stimulus;
+                stimulus.m_20 = 14;
+                if (source && (source->m_04 & 7) == 4)
+                {
+                    stimulus.m_type = 3;
+                    stimulus.m_actor = static_cast<RHElementActor *>(source);
+                }
+                else
+                    *reinterpret_cast<unsigned short *>(stimulus.m_00) = 0;
+                npc->V24(&stimulus);
+            }
+            else if (source)
+            {
+                if (source->m_kind5 == 0x14 && static_cast<RHElementActorHuman *>(source)->DetectionCamp() == DetectionCamp())
+                {
+                    npc->m_2ac = true;
+                    npc->m_2ad = false;
+                }
+                else if (source->m_elementType == 12)
+                    static_cast<RHElementActorPC *>(source)->HeroSpeaking(5, 0, 0xff);
+            }
+        }
+        if (m_50->m_88 == 3)
+            sequence->V0c(0, true);
+        else
+        {
+            if (m_1ce)
+                FUN_0047ca50();
+            TranslateHitDamage(damage);
+        }
+        return;
+    }
+    case 0x4a:
+    {
+        GetWounded(GetLifePoints(), RHActorField<RHElement *>(element, 0x64));
+        SayOuch();
+        if (!IsRider())
+        {
+            if (IsDead())
+                FUN_00462940(IsDead() ? 13 : 3);
+            sequence->V0c(0, true);
+            return;
+        }
+        switch (m_144)
+        {
+        case 4: case 5: case 6: orderCode = 0x70; break;
+        case 7: case 8: case 9: case 10: case 11: case 15: orderCode = 0x69; break;
+        default: orderCode = 0x29; break;
+        }
+        target = false;
+        break;
+    }
+    case 0x28:
+    {
+        RHSequenceElementDamage *damage = static_cast<RHSequenceElementDamage *>(element);
+        if (!damage->m_48->m_12)
+        {
+            sequence->V0c(0, true);
+            return;
+        }
+        ReceivePiercingDamage(damage);
+        TranslateArrowDamage(damage);
+        if (IsDead())
+            static_cast<RHElementActorHuman *>(damage->GetOrigin())->AddExperience(RHHumanStatus::Shooting, 20);
+        if (damage->GetArrow())
+            m_50->SetHeadingInstantly((damage->GetArrow()->m_128 ^ 8) & 15);
+        return;
+    }
+    case 0x29:
+    {
+        RHSequenceElementDamage *damage = static_cast<RHSequenceElementDamage *>(element);
+        if (!damage->m_48->m_12)
+            sequence->V0c(0, true);
+        else
+        {
+            ReceivePiercingDamage(damage);
+            TranslateDamage(damage);
+        }
+        return;
+    }
     case 60: orderCode = 0x44; break;
     case 61: orderCode = 0x4b; break;
     case 62: orderCode = 0x46; break;
@@ -2154,12 +2582,6 @@ void RHElementActorHuman::Translate(RHSequenceElement *element, RHcommand comman
     case 33:
     case 34:
     case 35:
-    case 38:
-    case 39:
-    case 40:
-    case 41:
-    case 42:
-    case 43:
     case 50:
     case 51:
     case 52:
@@ -2170,19 +2592,16 @@ void RHElementActorHuman::Translate(RHSequenceElement *element, RHcommand comman
     case 57:
     case 58:
     case 59:
-    case 74:
     case 75:
     case 76:
     case 84:
     case 86:
-    case 160:
-    case 161:
-    case 169:
     case 176:
     case 178:
         return;
     default:
-        ((RHElementActor *)this)->Translate(element, command);
+inherited:
+        RHElementActor::Translate(element, command);
         return;
     }
     RHOrder *order = new RHOrder;
@@ -2372,7 +2791,7 @@ static inline bool RHHumanBowPathBlocked(const RHUnk00613e90 &launch, const RHUn
 // FUNCTION: GAME 0x0047b8a0
 int RHElementActorHuman::CanShootWithBowAt(const RHUnk00613e90 &point, int &type, bool extended)
 {
-    if (m_elementType == 12 && FUN_0049ec20(1) == 0)
+    if (m_elementType == 12 && GetAmmoAmount(static_cast<RHaction>(1)) == 0)
         return 1;
     RHUnk00613e90 origin;
     FUN_00479430(origin, -666.0f);
@@ -2414,6 +2833,114 @@ int RHElementActorHuman::CanShootWithBowAt(const RHUnk00613e90 &point, int &type
     if (blocked == true)
         type = 1;
     return 0;
+}
+
+static inline void SetBowVelocity(RHElementArrow *arrow, RHProjectileVector &velocity, float range,
+                                 int type, float gravity, const RHElement *target)
+{
+    switch (type)
+    {
+    case 0:
+    case 2:
+        velocity = arrow->ComputeInitialThrowVelocity(velocity, 0.001f, gravity,
+            1 - (int)(range * -0.003f), target);
+        break;
+    case 1:
+    {
+        float height = range * 0.1f;
+        if (height < 1.0f)
+            height = 1.0f;
+        velocity = arrow->ComputeInitialThrowVelocity(velocity, height, gravity, 0, target);
+        break;
+    }
+    }
+}
+
+// STUB: GAME 0x0047bb60
+void RHElementActorHuman::ShootWithBowAt(const RHElement *target)
+{
+    RHUnk00613e90 origin;
+    RHProjectileVector velocity;
+    RHUnk00613e90 destination;
+    RHElementArrow *arrow = new RHElementArrow(this, m_bow);
+    arrow->Create(true);
+    arrow->SetQuantity(1);
+    int type;
+    float gravity;
+    switch (m_144)
+    {
+    case 4:
+        arrow->SetPreviewTrajectory(true);
+        gravity = 0.1f;
+        type = 0;
+        break;
+    case 5:
+        arrow->SetPreviewTrajectory(false);
+        gravity = 0.9f;
+        type = 1;
+        break;
+    case 6:
+        arrow->SetPreviewTrajectory(true);
+        gravity = 0.1f;
+        type = 2;
+        break;
+    }
+
+    if ((target->m_04 & 7) == 4)
+    {
+        RHElementActorHuman *actor = static_cast<RHElementActorHuman *>(const_cast<RHElement *>(target));
+        actor->FUN_00479320(destination);
+        ComputeBowPoint(origin, type, -1);
+        int alternative;
+        if (actor->m_50->m_88 == 19 && type == 0 &&
+            (CanShootWithBowAt(destination, alternative, false) != 0 || alternative == 1))
+            actor->FUN_00478c20(destination, false);
+        velocity = RHProjectileVector(destination.FUN_005df550(origin));
+        float range = velocity.Norm();
+        SetBowVelocity(arrow, velocity, range, type, gravity, target);
+
+        if (target->m_kind5 == 20)
+        {
+            RHElementActorSoldier &soldier = static_cast<RHElementActorSoldier &>(*actor);
+            RHElementActorHuman *holder = static_cast<RHArtificialMalignity &>(soldier).m_npcActor;
+            if (holder->m_25c->m_profile->m_17 &&
+                static_cast<RHSpriteFrameTable *>(reinterpret_cast<RHUnk005b5e00 *>(holder->m_50)->Unk())->m_04[0xab] != 0xffff &&
+                soldier.IsDetecting(this))
+                static_cast<RHElementActorNPC &>(soldier).DispatchActorEvent(this, 0x36);
+        }
+        unsigned chance = m_bow->FUN_004500c0(GetShootingAbility(), (unsigned)range);
+        if ((unsigned)(rand() % 100 + 1) > chance)
+        {
+            RHUnk00613e90 miss((float)(rand() % 5 - 2), (float)(rand() % 5 - 2), (float)(rand() % 5 - 2));
+            float scale = 1.0f - (unsigned)m_status->m_entries[1].m_f4 * 0.01f;
+            miss.x *= scale;
+            miss.y *= scale;
+            miss.z *= scale;
+            velocity.x += miss.x;
+            velocity.y += miss.y;
+            velocity.z += miss.z;
+        }
+    }
+    else
+    {
+        ComputeBowPoint(origin, type, -1);
+        destination = static_cast<const RHElementTarget *>(target)->GetCenter();
+        velocity = RHProjectileVector(destination.FUN_005df550(origin));
+        float range = velocity.Norm();
+        if (g_pEngine->m_4aa8 && m_elementType == 12)
+            arrow->m_135 = true;
+        SetBowVelocity(arrow, velocity, range, type, gravity, 0);
+    }
+    arrow->ComputeTrajectory(origin, velocity);
+    arrow->FUN_004b9f40();
+    RHMalignityPosition position;
+    position.x = m_50->m_20.m_x;
+    position.y = m_50->m_20.m_y;
+    position.layer = m_50->m_da;
+    position.area = m_50->m_dc;
+    arrow->impactPosition = position;
+    g_pEngine->AddElement(arrow, false, true);
+    DecreaseAmmoAmount((RHaction)1, 1, true);
 }
 
 
@@ -2652,8 +3179,6 @@ void RHHumanActorCalls::FUN_0047d4c0()
         }
     }
 }
-
-#include "RHArtificialIntelligenceActorCalls.h"
 
 // Residual: the argument-load order and compare registers remain different after five source shapes.
 // STUB: GAME 0x0047d520
@@ -2903,21 +3428,73 @@ void RHElementActorHuman::FUN_0047cd40()
         FUN_0047d670();
 }
 
-// Residual: line-of-sight geometry, distance filtering, and actor-list insertion remain unimplemented.
+#include "RHJumpSector.h"
+#include "RHActorMessage.h"
+#include "RHMessenger.h"
+
 // STUB: GAME 0x0047c600
-bool RHElementActorHuman::FUN_0047c600(RHElementActorHuman *actor, int mode, bool flag)
+bool RHElementActorHuman::EnterSwordFight(RHElementActorHuman *actor, bool single, RHUnk0051e1e0 *line)
 {
-    if (!actor || !FUN_0047c4c0(actor))
+    FUN_00485e00();
+    if (!(unsigned char)FUN_0047c4c0(actor))
         return false;
-    if (FUN_0047d320(actor))
-        return true;
-    if (m_260.count == 0 && actor->m_260.count != 0)
+    bool existing = FUN_0047d320(actor);
+    if (!existing)
     {
-        RHHumanOpponentNode *node = (RHHumanOpponentNode *)actor->m_260.head->next;
-        FUN_0047ce70(actor, node->value.m_line);
+        RHUnk00613e90 eyes;
+        RHUnk00613e90 otherEyes;
+        FUN_00478c20(eyes, 1);
+        actor->FUN_00478c20(otherEyes, 1);
+        if (fabs(m_50->m_c.z - actor->m_50->m_c.z) > 40.0f && m_50->m_dc != actor->m_50->m_dc)
+            return false;
+        float distance = m_50->m_c.FUN_005df550(actor->m_50->m_c).Norm();
+        if (m_25c->GetRange(3) < distance || actor->m_25c->GetRange(3) < distance ||
+            !m_64->FUN_004eff80(eyes, otherEyes, 2))
+            return false;
+        if (single == true && (m_260.count ||
+            (actor->m_260.count && RHHumanFirstOpponent(actor)->m_260.count > 1)))
+            return false;
+        if (actor->IsRider() && actor->m_144 == 3)
+            return false;
     }
-    if (flag && mode != 0)
-        ((RHHumanActorCalls *)this)->FUN_0047d520(actor, mode);
+    m_497 = 0;
+    if (!actor->m_260.count)
+    {
+        RHUnk005866a0 *element = new RHUnk005866a0(1, 0x32, actor);
+        element->Unk00586ed0(0x21, (int)this);
+        element->Unk00586ed0(0x18, (int)(line ? line->m_other : 0));
+        element->Unk00586e00(0x22, false);
+        static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, element);
+    }
+    else if (!existing)
+    {
+        for (unsigned index = 0; index < actor->m_260.count; ++index)
+        {
+            RHElementActorHuman *other = static_cast<RHElementActorHuman *>(RHHumanOpponentAt(actor->m_260, index).m_actor);
+            if (other->m_260.count > 1)
+            {
+                ((RHHumanActorCalls *)other)->FUN_0047d270(actor);
+                ((RHHumanActorCalls *)actor)->FUN_0047d270(other);
+            }
+        }
+        if (m_260.count && actor->m_260.count)
+        {
+            RHElementActorHuman *fighter = DetectionCamp() == 0 ? this : actor;
+            for (unsigned index = 0; index < fighter->m_260.count; ++index)
+            {
+                RHElementActorHuman *other = static_cast<RHElementActorHuman *>(RHHumanOpponentAt(fighter->m_260, index).m_actor);
+                ((RHHumanActorCalls *)other)->FUN_0047d270(fighter);
+                ((RHHumanActorCalls *)fighter)->FUN_0047d270(other);
+            }
+        }
+    }
+    actor->FUN_0047ce70(this, line ? line->m_other : 0);
+    FUN_0047ce70(actor, line);
+    if (m_elementType == 12)
+    {
+        RHUnk00546050()->RHUnk005460c0(RHUnk00549250(0x16, this, 0));
+        static_cast<RHElementActorPC *>(this)->FUN_0049d6c0();
+    }
     return true;
 }
 
@@ -3070,12 +3647,12 @@ dispatch:
 }
 
 // FUNCTION: GAME 0x00482150
-void RHElementActorHuman::FUN_00482150(int value, int second, bool flag)
+void RHElementActorHuman::SetLifePoints(short value, RHElement *source, bool flag)
 {
     if (((RHHumanVirtualCalls *)this)->V048())
         return;
-    int amount = value;
-    if ((short)amount < 0)
+    short amount = value;
+    if (amount < 0)
         amount = 0;
     struct Kind4 { unsigned value : 4; };
     if (RHActorField<char>(g_unk0x6c0b3c, 0x5a) &&
@@ -3097,10 +3674,10 @@ void RHElementActorHuman::FUN_00482150(int value, int second, bool flag)
                 point, frame, (RHtitbitKind)4, (RHElement *)this, ((RHHumanVirtualCalls *)this)->V0cc() - amount, 0, false, -1);
         }
     }
-    ((RHHumanVirtualCalls *)this)->V0c4(RHActorField<char>(this, 0x496) ? 100 : (short)amount);
+    StoreLifePoints(m_496 ? 100 : amount);
     if (((RHHumanVirtualCalls *)this)->V048())
     {
-        ((RHHumanVirtualCalls *)this)->V05c((void *)second);
+        ((RHHumanVirtualCalls *)this)->V05c(source);
     }
 }
 
@@ -3419,8 +3996,9 @@ void RHElementActorHuman::FUN_00482fd0(RHHumanList *result, int weaponData, bool
 
 // Parked: recovered action eligibility needs byte-local and branch-layout alignment.
 // STUB: GAME 0x00483160
-bool RHElementActorHuman::FUN_00483160(void *context, RHElementActorHuman *target, unsigned type)
+bool RHElementActorHuman::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *target, RHfocus type) const
 {
+    void *context = const_cast<SBGeoPoint2D *>(&point);
     if (!RHActorField<char>(this, 0x12))
         return false;
     if (type != 5 && type != 16 && RHActorField<unsigned>(g_pEngine, 0x4a00) > 1)
@@ -3481,42 +4059,27 @@ bool RHElementActorHuman::FUN_00483160(void *context, RHElementActorHuman *targe
     }
 }
 
-// Parked: action allocation, coordinate/heading setup, and enqueue ABI remain mismatched.
 // STUB: GAME 0x00483500
-bool RHElementActorHuman::FUN_00483500(void *context, unsigned command, RHElementActorHuman *target)
+bool RHElementActorHuman::FUN_004b26a0(const SBGeoPoint2D *point, unsigned short flags, RHElementActorPC *actor)
 {
-    unsigned type = RHActorField<unsigned>(this, 4);
-    bool sameGroup = (type & 15) == 12;
-    if (!sameGroup && (type & 31) == 20)
-        sameGroup = ((RHHumanVirtualCalls *)target)->V130() ==
-            ((RHHumanVirtualCalls *)this)->V130();
-    if (sameGroup && RHActorField<char>(this, 0x1ce) &&
-        ((RHElementActorPC *)target)->HasContextualAction(0x18))
+    if ((m_elementType == 12 || (m_kind5 == 20 && actor->DetectionCamp() == DetectionCamp())) &&
+        IsUnconscious() && actor->HasContextualAction(0x18))
     {
-        union { unsigned long address; void *(RHHumanAddressCalls::*call)(int, int, void *, void *); } createCall;
-        createCall.address = 0x00585ea0;
-        void *action = (((RHHumanAddressCalls *)context)->*createCall.call)(1, 0x4b, target, this);
-        union { unsigned long address; unsigned (RHHumanAddressCalls::*call)(int, int, int, int, int, int, int); } enqueueCall;
-        enqueueCall.address = 0x0049ffe0;
-        (((RHHumanAddressCalls *)action)->*enqueueCall.call)(command, 0x28, 0, 0, 0, 0, 0);
-        return 1;
+        RHUnk00585ea0 *action = new RHUnk00585ea0(1, 0x4b, actor, this);
+        float distance = RHActorInteractionDistance(actor->m_50, 0xbd);
+        actor->FUN_0049ffe0(action, flags, (unsigned)distance, 0x28, 0, 0, 0);
+        return true;
     }
-    bool enabled = ((RHHumanVirtualCalls *)this)->V048() || RHActorField<char>(this, 0x1ce);
-    bool armed = ((RHElementActorPC *)target)->HasContextualAction(0x19) ||
-                 ((RHElementActorPC *)target)->HasContextualAction(0x1a);
-    if (enabled && armed && !((RHHumanVirtualCalls *)this)->V0f0())
+    if ((IsDead() || IsUnconscious()) &&
+        (actor->HasContextualAction(0x19) || actor->HasContextualAction(0x1a)) &&
+        !IsHeavy())
     {
-        union { unsigned long address; void *(RHHumanAddressCalls::*call)(int, int, void *, void *); } createCall;
-        createCall.address = 0x00585ea0;
-        void *action = (((RHHumanAddressCalls *)context)->*createCall.call)(1, 0x65, target, this);
-        union { unsigned long address; unsigned (RHHumanAddressCalls::*call)(int, int, int, int, int, int, int); } enqueueCall;
-        enqueueCall.address = 0x0049ffe0;
-        (((RHHumanAddressCalls *)action)->*enqueueCall.call)(command, 0x27, 0, 0, 0, 0, 0x80000);
-        return 1;
+        RHUnk00585ea0 *action = new RHUnk00585ea0(1, 0x65, actor, this);
+        float distance = RHActorInteractionDistance(actor->m_50, 0xb9);
+        actor->FUN_0049ffe0(action, flags, (unsigned)distance, 0x27, 0, 0, 0x80000);
+        return true;
     }
-    union { unsigned long address; bool (RHHumanAddressCalls::*call)(void *, unsigned, void *); } fallbackCall;
-    fallbackCall.address = 0x00463d80;
-    return (((RHHumanAddressCalls *)context)->*fallbackCall.call)(this, command, target);
+    return RHElementActor::FUN_004b26a0(point, flags, actor);
 }
 
 #define SBGEO_BOUNDINGBOX2D_VIEW
@@ -3524,7 +4087,7 @@ bool RHElementActorHuman::FUN_00483500(void *context, unsigned command, RHElemen
 
 // Parked: group-comparison registers and sequence-address scheduling remain different.
 // STUB: GAME 0x004837f0
-void *RHElementActorHuman::FUN_004837f0(RHElementActorHuman *target)
+RHUnk0045aaf0 *RHElementActorHuman::MouseFocus(RHElementActorPC *target)
 {
     RHUnk0045aaf0 *sequence;
     bool alternate;
@@ -3569,7 +4132,7 @@ changed:
         return sequence;
     }
 fallback:
-    return (void *)((RHElementActor *)this)->FUN_00463d90((unsigned)target);
+    return RHElementActor::MouseFocus(target);
 }
 
 // deferred: coupled to RHScript::StopActor pending reccmp #534.
@@ -3635,11 +4198,194 @@ void RHElementActorHuman::FUN_0047d920(RHElementActorHuman *actor)
     }
 }
 
+static inline unsigned RHHumanSquaredDistance(const RHUnk00613e90 &delta)
+{
+    return (unsigned)(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+}
+
+// STUB: GAME 0x0047dc00
+void RHElementActorHuman::EvaluateSwordfight()
+{
+    RHElementActorHuman *opponent = RHHumanFirstOpponent(this);
+    if (!m_260.count)
+    {
+        RHUnk00584d60 *end = new RHUnk00584d60(1, 0x33, this);
+        static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, end);
+        return;
+    }
+    if (!opponent->m_260.count)
+        return;
+
+    RHUnk00613e90 ownEyes;
+    RHUnk00613e90 otherEyes;
+    FUN_00478c20(ownEyes, 1);
+    opponent->FUN_00478c20(otherEyes, 1);
+    bool separated = (float)fabs(m_50->m_c.z - opponent->m_50->m_c.z) > 40.0f && m_50->m_dc != opponent->m_50->m_dc;
+    if (!separated)
+    {
+        float distance = m_50->m_c.FUN_005df550(opponent->m_50->m_c).Norm();
+        separated = m_25c->GetRange(3) < distance || opponent->m_25c->GetRange(3) < distance ||
+                    !m_64->FUN_004eff80(ownEyes, otherEyes, 2);
+    }
+    if (separated)
+    {
+        ((RHHumanActorCalls *)this)->FUN_0047d270(opponent);
+        ((RHHumanActorCalls *)opponent)->FUN_0047d270(this);
+        FUN_0047cd40();
+        opponent->FUN_0047cd40();
+        return;
+    }
+    if (m_1cc >= 100)
+    {
+        RHUnk00584d60 *end = new RHUnk00584d60(1, 0x44, this);
+        static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, end);
+        return;
+    }
+    if (!m_134 || m_134->m_24 != 0x36)
+        return;
+    if (m_elementType == 12 && (int)m_260.count >= 2 && rand() % 3 == 0)
+        FUN_0047d670();
+    opponent = RHHumanFirstOpponent(this);
+    if (RHHumanFirstOpponent(opponent) == this)
+    {
+        if (!m_288)
+        {
+            UpdateSwordfightDistance();
+            return;
+        }
+        if (m_289)
+            m_289 = 0;
+        else if (rand() % 100 <= (unsigned short)m_28a || FUN_0047f420())
+        {
+            m_288 = 0;
+            opponent->m_288 = 1;
+            opponent->m_289 = 1;
+            return;
+        }
+    }
+    else if (rand() % 100 >= 10)
+        return;
+
+    unsigned range = m_25c->GetRange(2);
+    if (RHHumanSquaredDistance(opponent->m_50->m_c.FUN_005df550(m_50->m_c)) > range * range)
+    {
+        UpdateSwordfightDistance();
+        return;
+    }
+    if (m_elementType == 12 && !g_pEngine->FUN_0049b590(this))
+    {
+        int strike = FUN_00485240(false);
+        if (strike)
+        {
+            RHUnk00585ea0 *action = new RHUnk00585ea0(1, strike, this, RHHumanFirstOpponent(this));
+            RHSequenceManager::Instance()->Unk0058a940("", 0, action);
+        }
+    }
+    SBGeoPoint2D destination;
+    if (IsStepBackNeeded(destination))
+    {
+        RHUnk00588530 *move = new RHUnk00588530(1, 0x14, this, 6, destination, 0, 0.0f, 0x100);
+        static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, move);
+    }
+    else if (rand() & 1)
+    {
+        RHUnk00585ea0 *action = new RHUnk00585ea0(1, 0x37, this, opponent);
+        static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, action);
+        ((RHHumanActorCalls *)opponent)->FUN_0047d520(this, 12);
+    }
+    else
+    {
+        RHUnk00585ea0 *action = new RHUnk00585ea0(1, 0x38, this, opponent);
+        static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, action);
+        ((RHHumanActorCalls *)opponent)->FUN_0047d520(this, 13);
+    }
+}
+
+RHUnk005fc3b0::RHUnk005fc3b0(const SBGeoPoint2D &point) : SBGeoVector2D(point) {}
+
+// STUB: GAME 0x0047e1e0
+bool RHElementActorHuman::UpdateSwordfightDistance()
+{
+    RHElementActorHuman *opponent = RHHumanFirstOpponent(this);
+    if (m_elementType == 12)
+    {
+        RHElementActor *actor = this;
+        if (actor ? g_pEngine->m_49f8.Unk004b8f80(actor, true) != -1 : g_pEngine->m_49f8.m_count != 0)
+            return false;
+    }
+    if (m_kind5 == 20 && RHActorField<char>(this, 0xa39))
+        return false;
+
+    m_260.GoTo(0);
+    void *line = ((RHHumanOpponentNode *)m_260.cursor)->value.m_line;
+    SBGeoPoint2D origin(m_50->m_20);
+    SBGeoPoint2D destination;
+    if (line)
+    {
+        if (!opponent->FUN_00484a70(m_50->m_dc) || !FUN_00484bb0(destination, opponent, line) ||
+            !(destination.Unk005fc110(origin).FUN_005fc700(1.0f) > 1.0f) ||
+            !m_64->Unk004f9170(origin, destination, m_50->m_da, &m_50->Box()))
+            return false;
+        RHUnk00588530 *move = new RHUnk00588530(1, 0x14, this, 6, destination, 0, 0.0f, 0);
+        RHSequenceManager::Instance()->Unk0058a940("", 0, move);
+        return true;
+    }
+
+    RHUnk00613e90 delta = opponent->m_50->m_c;
+    const RHUnk00613e90 &position = m_50->m_c;
+    delta.x -= position.x;
+    delta.y -= position.y;
+    delta.z -= position.z;
+    RHUnk005fc3b0 direction(opponent->m_50->m_20);
+    direction.FUN_005fc250(SBGeoVector2D(m_50->m_20));
+    float distance = (float)sqrt(delta.z * delta.z + delta.x * delta.x + delta.y * delta.y);
+    bool retreat = false;
+    float step;
+    if (m_25c->GetRange(2) < distance && opponent->m_25c->GetRange(2) < distance && !m_497)
+        step = (float)abs((short)m_50->FUN_005bddb0(0x38));
+    else if (m_25c->GetRange(0) > distance)
+    {
+        step = (float)-abs((short)m_50->FUN_005bddb0(0x38));
+        retreat = true;
+    }
+    else
+        return false;
+    if (step == 0.0f || (m_50->m_dc != opponent->m_50->m_dc && step <= 0.0f))
+        return false;
+
+    if (distance != 0.0f)
+        direction.FUN_005fc4d0(step / distance);
+    else
+    {
+        direction.Unk005fcd40(rand() % 16, 1.0f);
+        direction.FUN_005fc4d0(step);
+    }
+    destination = origin;
+    destination.FUN_005fc1e0(direction);
+    bool reachable = g_unk0x6c0a9c->Unk004f9170(origin, destination, m_50->m_da, &m_50->Box());
+    if (retreat && !reachable)
+    {
+        SBGeoBoundingBox2D box(m_50->Box());
+        box.Translate(SBGeoVector2D(destination));
+        if (g_unk0x6c0a9c->FUN_004f5e50(box, origin, m_50->m_da))
+        {
+            destination = box.FUN_00608f40();
+            reachable = true;
+        }
+    }
+    if (reachable)
+    {
+        RHUnk00588530 *move = new RHUnk00588530(1, 0x14, this, 6, destination, 0, 0.0f, 0);
+        RHSequenceManager::Instance()->Unk0058a940("", 0, move);
+    }
+    return reachable;
+}
+
 // Parked: word narrowing and posture-result liveness still disagree after two bounded shapes.
 // STUB: GAME 0x0047e7d0
-int RHElementActorHuman::FUN_0047e7d0(RHSequenceElementDamage *element)
+unsigned long RHElementActorHuman::ReceiveSwordDamage(const RHSequenceElementDamage *element)
 {
-    int result = 0;
+    unsigned long result = 0;
     const RHSword *weapon = element->GetSword();
     if (RHActorField<int>(this, 0x144) == 11 || RHActorField<int>(this, 0x144) == 10)
     {
@@ -3656,7 +4402,7 @@ int RHElementActorHuman::FUN_0047e7d0(RHSequenceElementDamage *element)
             chance = weapon->GetStrikeCuttingEffect(element->GetSwordStrike(), element->GetOrigin());
             if (chance > 0)
             {
-                ((RHHumanVirtualCalls *)this)->V0bc(chance, element->GetOrigin());
+                GetWounded(chance, element->GetOrigin());
                 if (((RHHumanVirtualCalls *)this)->V048())
                 {
                     unsigned count = m_status->m_entries[0].m_f4;
@@ -3665,7 +4411,7 @@ int RHElementActorHuman::FUN_0047e7d0(RHSequenceElementDamage *element)
                         ->m_status->m_entries[0].m_f4;
                     if (count > other)
                         amount += count - other;
-                    ((RHHumanVirtualCalls *)element->GetOrigin())->V0c8(0, amount);
+                    static_cast<RHElementActorHuman *>(element->GetOrigin())->AddExperience(RHHumanStatus::Fighting, amount);
                 }
                 result = 1;
             }
@@ -3676,7 +4422,7 @@ int RHElementActorHuman::FUN_0047e7d0(RHSequenceElementDamage *element)
             chance = ((RHHumanWeaponCalls *)weapon)->FUN_005c1db0(element->GetSwordStrike());
             if (chance > 0)
             {
-                ((RHHumanVirtualCalls *)this)->V0d8(chance, element->GetOrigin());
+                AddConcussionOfTheBrain(chance, element->GetOrigin());
                 return result | 2;
             }
         }
@@ -3714,20 +4460,18 @@ void RHElementActorHuman::FUN_0047b660(const RHUnk00613e90 &point)
 }
 
 // FUNCTION: GAME 0x0047e9a0
-void RHElementActorHuman::FUN_0047e9a0(int amount, int source)
+void RHElementActorHuman::GetWounded(unsigned long amount, RHElement *source)
 {
-    ((RHHumanVirtualCalls *)this)->V0d4(
-        ((RHHumanVirtualCalls *)this)->V0cc() - amount,
-        (void *)source, true);
+    SetLifePoints(GetLifePoints() - amount, source, true);
 }
 
 // FUNCTION: GAME 0x0047e9d0
-void RHElementActorHuman::FUN_0047e9d0(RHSequenceElementDamage *element)
+void RHElementActorHuman::ReceivePiercingDamage(const RHSequenceElementDamage *element)
 {
-    unsigned short value = RHActorField<unsigned short>(element, 0x68);
-    ((RHHumanVirtualCalls *)this)->V0bc(value, element->GetOrigin());
-    value = RHActorField<unsigned short>(element, 0x6a);
-    ((RHHumanVirtualCalls *)this)->V0d8(value, element->GetOrigin());
+    unsigned short value = element->m_68;
+    GetWounded(value, element->GetOrigin());
+    value = element->m_6a;
+    AddConcussionOfTheBrain(value, element->GetOrigin());
 }
 
 // FUNCTION: GAME 0x00470180
@@ -4065,7 +4809,7 @@ int RHElementActorHuman::ExecuteFallingHit(RHOrder *order, int animation, bool i
             if ((target->m_04 & 7) == 4)
             {
                 RHElementActorHuman *human = static_cast<RHElementActorHuman *>(target);
-                if (human->Vf4() && human->m_134 && human->m_134->m_24 == 0x122)
+                if (human->IsRider() && human->m_134 && human->m_134->m_24 == 0x122)
                     direction.Unk005fcd40(human->m_50->m_d4, 0.57357645f);
                 else
                 {
@@ -4110,21 +4854,22 @@ int RHElementActorHuman::ExecuteFallingHit(RHOrder *order, int animation, bool i
 }
 
 // FUNCTION: GAME 0x00483c90
-void RHElementActorHuman::FUN_00483c90(RHActorTranslationSequenceCalls *sequence)
+void RHElementActorHuman::TranslateHitDamage(RHSequenceElementDamage *damage)
 {
+    RHActorTranslationSequenceCalls *sequence = reinterpret_cast<RHActorTranslationSequenceCalls *>(damage);
     switch (RHActorField<int>(RHActorField<void *>(this, 0x50), 0x8c))
     {
     case 3: case 7: case 9: case 12: case 13: case 16: case 17: case 18:
         sequence->V0c(0, true);
         return;
     }
-    ((RHHumanVirtualCalls *)this)->V164();
+    SayOuch();
     RHOrder *order = new RHOrder;
-    order->m_24 = FUN_004838f0(((RHSequenceElementDamage *)sequence)->FUN_005864e0());
+    order->m_24 = FUN_004838f0(damage->FUN_005864e0());
     order->m_2a = 0;
-    order->m_30 = ((RHSequenceElementDamage *)sequence)->GetOrigin();
+    order->m_30 = damage->GetOrigin();
     sequence->FUN_00585970(order);
-    ((RHHumanVirtualCalls *)this)->V154(sequence);
+    TranslateRoll(damage);
 }
 
 #include "RHSectorProductionPC.h"
@@ -4175,7 +4920,7 @@ int RHElementActorHuman::ExecuteFallingPushed(RHOrder *order, int animation)
         m_50->SetHeading(heading);
         heading = (direction.FUN_005fcc50(1.0f) + 8) % 16;
         m_50->RHPositionInterface::SetHeadingInstantly(heading & 15);
-        if (Vf4())
+        if (IsRider())
         {
             direction.m_x = 0.0f;
             direction.m_y = 0.0f;
@@ -4216,12 +4961,13 @@ void RHSectorProductionPC::FUN_00484360(int amount)
 
 // Parked: neutral-constant lifetime changes the frame and switch scheduling; two complete shapes exhausted.
 // STUB: GAME 0x00483d90
-void RHElementActorHuman::FUN_00483d90(RHActorTranslationSequenceCalls *sequence, unsigned flags)
+void RHElementActorHuman::TranslatePushDamage(RHSequenceElementDamage *damage, unsigned long flags)
 {
+    RHActorTranslationSequenceCalls *sequence = reinterpret_cast<RHActorTranslationSequenceCalls *>(damage);
     int third = 0x11b;
     int second = third;
     int first;
-    ((RHHumanVirtualCalls *)this)->V164();
+    SayOuch();
     if (((RHHumanVirtualCalls *)this)->V0f4() && ((RHHumanVirtualCalls *)this)->V048())
         first = 0x29;
     else
@@ -4246,7 +4992,7 @@ void RHElementActorHuman::FUN_00483d90(RHActorTranslationSequenceCalls *sequence
             first = 0x13e;
             break;
         case 4: case 5:
-            FUN_004752d0(sequence);
+            TranslateLadderWallFall(damage);
             return;
         default:
             if (((RHHumanVirtualCalls *)this)->V048())
@@ -4259,29 +5005,29 @@ void RHElementActorHuman::FUN_00483d90(RHActorTranslationSequenceCalls *sequence
     RHOrder *order = new RHOrder;
     order->m_24 = first;
     order->m_2a = 0;
-    order->m_30 = ((RHSequenceElementDamage *)sequence)->GetOrigin();
+    order->m_30 = damage->GetOrigin();
     sequence->FUN_00585970(order);
     if (!((RHHumanVirtualCalls *)this)->V048() && !RHActorField<char>(this, 0x1ce) && (flags & 2))
     {
         order = new RHOrder;
         order->m_24 = second;
         order->m_2a = 0;
-        order->m_30 = ((RHSequenceElementDamage *)sequence)->GetOrigin();
+        order->m_30 = damage->GetOrigin();
         sequence->FUN_00585970(order);
         if (third != 0x11b && RHActorField<unsigned short>(this, 0x1c8) > 40)
         {
             order = new RHOrder;
             order->m_24 = third;
             order->m_2a = 0;
-            order->m_30 = ((RHSequenceElementDamage *)sequence)->GetOrigin();
+            order->m_30 = damage->GetOrigin();
             sequence->FUN_00585970(order);
         }
     }
-    ((RHHumanVirtualCalls *)this)->V154(sequence);
+    TranslateRoll(damage);
 }
 
 // FUNCTION: GAME 0x00484610
-void RHElementActorHuman::FUN_00484610(RHActorTranslationSequenceCalls *sequence)
+void RHElementActorHuman::TranslateRoll(RHSequenceElement *element)
 {
     RHSightObstacle *area = static_cast<RHSightObstacle *>(m_50->m_e8);
     SBGeoPoint2D point;
@@ -4290,7 +5036,7 @@ void RHElementActorHuman::FUN_00484610(RHActorTranslationSequenceCalls *sequence
         RHOrder *order = new RHOrder;
         order->m_24 = 0x7f;
         RHActorField<SBGeoPoint2D>(order, 0x14) = point;
-        sequence->FUN_00585970(order);
+        reinterpret_cast<RHUnk00584d60 *>(element)->FUN_00585970(order);
     }
 }
 
@@ -4385,50 +5131,54 @@ int RHElementActorHuman::FUN_00484a70(void *value)
     return result;
 }
 
-// Parked: cached-list expansion, local frame size and x87 scheduling differ.
+static inline bool RHHumanLongerDisplacement(const SBGeoVector2D &first, const SBGeoVector2D &second)
+{
+    return first.Unk005fc6d0(1.0f) > second.Unk005fc6d0(1.0f);
+}
+
 // STUB: GAME 0x00484bb0
-bool RHElementActorHuman::FUN_00484bb0(RHElementActorHuman *actor, SBGeoPoint2D &result, void *line)
+bool RHElementActorHuman::FUN_00484bb0(SBGeoPoint2D &result, RHElementActorHuman *actor, void *line)
 {
     unsigned count = actor->m_260.count;
-    void *area = RHActorField<void *>(RHActorField<void *>(this, 0x50), 0xe0);
+    void *area = m_50->m_dc;
     RHUnk0042fde0 *segment = (RHUnk0042fde0 *)((char *)line + 4);
     SBGeoVector2D direction = segment->FUN_0042fde0();
-    float margin = g_unk0x006774e4 / ((RHUnk005fc3b0 *)&direction)->Unk005fc6a0(1.0f);
-    char allocator;
+    const float margin = g_unk0x006774e4 / direction.Unk005fc6a0(1.0f);
+    std::allocator<float> allocator;
     RHHumanFloatList fractions(allocator);
-    float position = segment->FUN_0060ba80(RHActorField<SBGeoPoint2D>(RHActorField<void *>(this, 0x50), 0x24));
+    float position = segment->FUN_0060ba80(m_50->m_20);
     float fraction;
     for (unsigned i = 0; i < count; ++i)
     {
-        ((RHTitbitList *)&actor->m_260)->At((unsigned short)i);
-        void *opponent = actor->m_260.cursor->data;
-        if (opponent != this && RHActorField<void *>(RHActorField<void *>(opponent, 0x50), 0xe0) == area)
+        RHHumanList &opponents = actor->m_260;
+        opponents.GoTo((unsigned short)i);
+        RHElementActorHuman *opponent = static_cast<RHElementActorHuman *>(opponents.cursor->data);
+        if (opponent != this && opponent->m_50->m_dc == area)
         {
-            fraction = segment->FUN_0060ba80(RHActorField<SBGeoPoint2D>(RHActorField<void *>(opponent, 0x50), 0x24));
-            fractions.FUN_00424410(RHHumanFloatIterator(fractions.m_head), fraction);
-            fractions.valid = 1;
+            fraction = segment->FUN_0060ba80(opponent->m_50->m_20);
+            fractions.Append(fraction);
         }
     }
     float lower;
-    switch (fractions.m_count)
+    float upper;
+    switch (fractions.size())
     {
     case 0:
         if (position >= 1.0f)
-            result = RHActorField<SBGeoPoint2D>(line, 0x0c);
+            result = segment->m_8;
         else if (position <= 0.0f)
-            result = *(SBGeoPoint2D *)segment;
+            result = segment->m_0;
         else
-            result = ((SBGeoPoint2D *)segment)->Unk005fc190(operator*(position, (const SBGeoVector2D &)direction));
+            result = segment->m_0.Unk005fc190(position * direction);
         return true;
     case 1:
         lower = fraction - margin;
-        margin += fraction;
+        upper = fraction + margin;
         break;
     case 2:
     {
-        lower = fractions.m_head->next->value;
-        fractions.At(1);
-        float other = fractions.cursor->value;
+        lower = fractions.front();
+        float other = fractions.At(1);
         if (lower > other)
         {
             float temporary = lower;
@@ -4436,55 +5186,51 @@ bool RHElementActorHuman::FUN_00484bb0(RHElementActorHuman *actor, SBGeoPoint2D 
             other = temporary;
         }
         lower -= margin;
-        margin += other;
+        upper = other + margin;
         break;
     }
     default:
         return false;
     }
     if (position >= 0.0f && position <= 1.0f &&
-        (position <= lower || position >= margin))
+        (position <= lower || position >= upper))
     {
-        result = RHActorField<SBGeoPoint2D>(RHActorField<void *>(this, 0x50), 0x24);
+        result = m_50->m_20;
         return true;
     }
     if (lower >= 0.0f)
     {
-        if (margin <= 1.0f)
+        if (upper <= 1.0f)
         {
-            result = ((SBGeoPoint2D *)segment)->Unk005fc190(operator*(margin, (const SBGeoVector2D &)direction));
-            SBGeoPoint2D alternate = ((SBGeoPoint2D *)segment)->Unk005fc190(operator*(lower, (const SBGeoVector2D &)direction));
-            SBGeoPoint2D &current = RHActorField<SBGeoPoint2D>(RHActorField<void *>(this, 0x50), 0x24);
-            if (current.Unk005fc110(alternate).Unk005fc6d0(1.0f) < current.Unk005fc110(result).Unk005fc6d0(1.0f))
+            result = segment->m_0.Unk005fc190(upper * direction);
+            SBGeoPoint2D alternate = segment->m_0.Unk005fc190(lower * direction);
+            if (RHHumanLongerDisplacement(m_50->m_20.Unk005fc110(result), m_50->m_20.Unk005fc110(alternate)))
                 result = alternate;
+            return true;
         }
-        else
-            result = ((SBGeoPoint2D *)segment)->Unk005fc190(operator*(lower, (const SBGeoVector2D &)direction));
-        fractions.FUN_0044e8b0(fractions.FUN_0046eb80(), RHHumanFloatIterator(fractions.m_head));
+        result = segment->m_0.Unk005fc190(lower * direction);
         return true;
     }
-    if (margin <= 1.0f)
+    if (upper <= 1.0f)
     {
-        result = ((SBGeoPoint2D *)segment)->Unk005fc190(operator*(margin, (const SBGeoVector2D &)direction));
-        fractions.Release();
+        result = segment->m_0.Unk005fc190(upper * direction);
         return true;
     }
-    fractions.Release();
     return false;
 }
 
 // FUNCTION: GAME 0x004851b0
-void RHElementActorHuman::FUN_004851b0(unsigned short value, void *owner)
+void RHElementActorHuman::ChangeLayerAndSector(unsigned short layer, RHSector *sector)
 {
-    RHActorField<unsigned short>(RHActorField<void *>(this, 0x50), 0xde) = value;
-    RHActorField<void *>(RHActorField<void *>(this, 0x50), 0xe0) = owner;
+    RHActorField<unsigned short>(RHActorField<void *>(this, 0x50), 0xde) = layer;
+    RHActorField<RHSector *>(RHActorField<void *>(this, 0x50), 0xe0) = sector;
     if (((RHHumanTypeView *)this)->Type() == 12)
     {
         RHElementActorHuman *other = RHActorField<RHElementActorHuman *>(this, 0x5cc);
         if (other)
         {
-            RHActorField<unsigned short>(RHActorField<void *>(other, 0x50), 0xde) = value;
-            RHActorField<void *>(RHActorField<void *>(other, 0x50), 0xe0) = owner;
+            RHActorField<unsigned short>(RHActorField<void *>(other, 0x50), 0xde) = layer;
+            RHActorField<RHSector *>(RHActorField<void *>(other, 0x50), 0xe0) = sector;
         }
     }
     FUN_0047d1b0();
@@ -4495,6 +5241,12 @@ extern const unsigned char g_unk0x006779b0[9] = {0x00, 0x28, 0x5f, 0x14, 0x14, 0
 
 // GLOBAL: GAME 0x006779bc
 extern const unsigned char g_unk0x006779bc[9] = {0x50, 0x32, 0x00, 0x14, 0x14, 0x00, 0x00, 0x50, 0x50};
+
+// FUNCTION: GAME 0x00485200
+void RHElementActorHuman::AddExperience(RHHumanStatus::RHSkillName skill, unsigned long amount)
+{
+    m_status->AddExperience(skill, amount);
+}
 
 // STUB: GAME 0x00485240
 int RHElementActorHuman::FUN_00485240(bool flag)
@@ -4703,7 +5455,7 @@ short RHElementActorHuman::FUN_00485590(int weaponData, short *outCount)
     bool sameTeam = false;
     if ((RHActorField<unsigned>(this, 4) & 0x1f) == 0x14)
     {
-        if (((RHHumanVirtualCalls *)this)->V158())
+        if (GetBloodAlcohol())
             sameTeam = true;
     }
     FUN_00482fd0(&list, weaponData, false);
@@ -4762,14 +5514,14 @@ void RHElementActorHuman::FUN_00485940(int color, unsigned short value, bool com
     RHActorField<unsigned short>(this, 0xa4) = value;
 }
 
-inline unsigned RHHumanKind(void *actor, unsigned mask)
+inline unsigned RHHumanKind(const void *actor, unsigned mask)
 {
     return RHActorField<volatile unsigned>(actor, 4) & mask;
 }
 
 // Parked at 0.5524: kind-mask registers and virtual-call/return paths differ.
 // STUB: GAME 0x004859b0
-char RHActorPCHumanCalls::FUN_004859b0(void *target)
+bool RHElementActorHuman::IsHurtableByArrow(RHElementArrow *target) const
 {
     RHHumanVirtualCalls *actor = RHActorField<RHHumanVirtualCalls *>(target, 0x12c);
     unsigned type = RHHumanKind(actor, 15);
@@ -5050,7 +5802,7 @@ void RHElementActorHuman::FUN_00485f20()
 }
 
 // FUNCTION: GAME 0x004860b0
-bool RHElementActorHuman::FUN_004860b0()
+bool RHElementActorHuman::FUN_004860b0() const
 {
     int state = *(int *)(*(char **)((char *)this + 0x50) + 0x8c);
     return ((RHHumanVisibilityDispatch *)this)->V48() ||
@@ -5210,10 +5962,10 @@ unsigned short RHSword::GetStrikeCuttingEffect(int index, void *actor) const
 void RHElementActorHuman::Emit(SBFile &file, RHSequenceElement *element, RHcommand command)
 {
     FUN_0047c130(m_128, false);
-    FUN_00471a50();
-    FUN_00471b00();
+    RHElementActorHuman::IsInMotion();
+    RHElementActorHuman::FUN_004b9f40();
     GetNewConcussionValue(0);
-    FUN_004851b0(0, 0);
+    RHElementActorHuman::ChangeLayerAndSector(0, 0);
     FUN_004857b0(*(RHHumanList *)element);
     FUN_00485940(0, 0, false, 0.0f);
     FUN_00485a40(element, *(unsigned short *)element);
@@ -5222,32 +5974,27 @@ void RHElementActorHuman::Emit(SBFile &file, RHSequenceElement *element, RHcomma
     FUN_00485e00();
     RHElementActorHuman::FUN_00462940(0);
     FUN_00485f20();
-    FUN_00474890(element);
-    FUN_004748f0((RHActorTranslationSequenceCalls *)element);
-    FUN_00475750(command, (RHActorTranslationSequenceCalls *)element);
-    FUN_00475b00(command, element);
+    RHElementActorHuman::DetermineMovementAnimation(reinterpret_cast<RHSequenceElementMovement *>(element));
+    RHElementActorHuman::MakePostureTransition(command, element);
+    RHElementActorHuman::MakeFinalActionTransition(command, element);
     FUN_00479920((RHElementActorHuman *)element);
-    FUN_00479970(element);
+    RHElementActorHuman::SendCondolationCard(element);
     Translate(element, command);
-    ((RHUnk0044d400 *)this)->FUN_0044d400(59, false);
     Serialize(file);
     FUN_004838f0(false);
     FUN_0047c4c0(this);
     FUN_0047b760(this, (int *)element);
     FUN_0047c420(element);
     ((RHUnk0047ca50 *)this)->Unk();
-    FUN_0047e7d0(static_cast<RHSequenceElementDamage *>(element));
     FUN_0047d920(this);
     FUN_00484a70(element);
     FUN_004847c0(0.0f, element);
     FUN_00484870(this);
-    FUN_00484bb0(this, *(SBGeoPoint2D *)element, element);
+    FUN_00484bb0(*(SBGeoPoint2D *)element, this, element);
     ((RHSound *)this)->FUN_005a8220(0, 0, 0, *(SBGeoPoint2D *)element);
     ((RHSound *)this)->FUN_005a8330(0, 0, 0, *(SBGeoPoint2D *)element);
-    FUN_0047e9d0(static_cast<RHSequenceElementDamage *>(element));
     FUN_0047ebc0();
     FUN_0047b660(*(RHUnk00613e90 *)element);
-    FUN_00484610((RHActorTranslationSequenceCalls *)element);
     FUN_0046bd20();
     static_cast<RHSequenceElementDamage *>(element)->GetOrigin();
     static_cast<RHSequenceElementDamage *>(element)->GetSword();

@@ -15,9 +15,9 @@ class RHScriptBatchCalls
 {
 public:
     void Unk00464630();
-    void Unk00485200(int index, int amount);
     void Unk0048ec00(void *scroll);
     RHScriptBatchCalls *Unk004e3cc0();
+    void Unk0046b9e0();
 };
 
 class RHActorPCVTableCalls
@@ -214,12 +214,7 @@ struct RHbeamMe
     std::string m_20;
 };
 
-class RHEngineReinforcementCalls
-{
-public:
-    void FUN_00491fd0(const RHbeamMe &beamMe);
-    void *FUN_00452130(void *profile);
-};
+#include "RHEngineReinforcementCalls.h"
 
 class RHActorPCTemplateCalls
 {
@@ -235,11 +230,11 @@ inline T &RHActorPCField(void *actor, unsigned offset)
     return *(T *)((char *)actor + offset);
 }
 
-class RHUnk00471630
+template<class T>
+inline const T &RHActorPCField(const void *actor, unsigned offset)
 {
-public:
-    RHUnk00471630(int type, int value, void *description);
-};
+    return *reinterpret_cast<const T *>(static_cast<const char *>(actor) + offset);
+}
 
 // SIZE 0x14
 #include "RHActorSequenceStorage.h"
@@ -259,12 +254,6 @@ bool FUN_005e0c90(SBFile &file, std::string &value);
 
 #include "RHPortraitBar.h"
 typedef RHPortraitBar RHActorPCMenuCalls;
-
-class RHPCCombatCalls
-{
-public:
-    void FUN_0049bb20(int action, int flag);
-};
 
 class RHActorPCEngineCalls
 {
@@ -330,6 +319,5 @@ public:
     undefined m_d4[0x14]; // 0xd4
 };
 
-#include "RHActorPCHumanCalls.h"
 
 #endif

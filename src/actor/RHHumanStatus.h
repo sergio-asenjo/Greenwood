@@ -26,10 +26,11 @@ public:
 class RHHumanStatus
 {
 public:
+    enum RHSkillName { Fighting, Shooting };
     RHHumanStatus();
     RHHumanStatus(const RHCharacterProfile &profile);
     RHHumanStatus(const RHSoldierProfile &profile);
-    void FUN_0051d4e0(int index, unsigned int amount);
+    void AddExperience(RHSkillName skill, unsigned long amount);
     void FUN_0051d540(int index, int value);
     void FUN_0051d550(int index, float factor);
     // Virtual so the object layout carries the vptr at +0x00 the target

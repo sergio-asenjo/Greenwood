@@ -63,7 +63,7 @@ RHHumanStatus::RHHumanStatus(const RHSoldierProfile &profile)
 }
 
 // FUNCTION: GAME 0x0051d4e0
-void RHHumanStatus::FUN_0051d4e0(int index, unsigned int amount)
+void RHHumanStatus::AddExperience(RHSkillName index, unsigned long amount)
 {
     m_entries[index].m_f0 += amount;
     if ((unsigned int)m_entries[index].m_f4 < 100 && (unsigned int)m_entries[index].m_f0 >= 100) {
@@ -132,7 +132,7 @@ void RHHumanStatus::Emit(SBFile &file)
     RHHumanStatus status;
     status.Serialize(file);
     FUN_0051d550(0, 1.0f);
-    FUN_0051d4e0(0, 1);
+    AddExperience(Fighting, 1);
     FUN_0051d540(0, 1);
     Serialize(file);
 }

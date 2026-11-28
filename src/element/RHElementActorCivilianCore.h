@@ -19,37 +19,32 @@ struct RHCivilianProfileView;
 class RHElementActorCivilian : public RHElementActorNPC, public RHArtificialBonhomie
 {
 public:
+    RHElementActorCivilian();
     virtual ~RHElementActorCivilian();
     virtual bool Serialize(SBFile &file);
-    virtual bool V08(SBFile &file) { return RHElementActorNPC::V08(file); }
-    virtual int V0c(SBFile &file) { return RHElementActorNPC::V0c(file); }
-    virtual void V10(int first, int second) { RHElementActorNPC::V10(first, second); }
-    virtual void V30(void *target, bool flag) { RHElementActorNPC::V30(target, flag); }
-    virtual void V38(bool enabled) { RHElementActorNPC::V38(enabled); }
     void Translate(RHSequenceElement *element, RHcommand command);
     void GetTransitionFlags(RHSequenceElement *element, unsigned long &first, unsigned long &second, unsigned long &third);
-    int FUN_00470390(class RHOrder *order);
-    bool FUN_00470ca0();
+    virtual int Execute(RHOrder *order);
+    bool FUN_00470ca0() const;
     bool FUN_00470cc0();
     bool FUN_00470ce0();
-    void FUN_00470190(unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned);
-    char FUN_004701a0();
-    void FUN_004701c0(int remark, unsigned flags);
-    int FUN_004701f0();
+    virtual int GetSpeechID();
     virtual int DetectionCamp();
     bool FUN_00470310();
     void FUN_00470a10(SBFile &file);
-    void FUN_00470480(SBFile &file);
-    bool FUN_00470d00(const SBGeoPoint2D &point, RHElementActorHuman *pc, int kind);
-    bool FUN_00470e50(void *context, unsigned flags, RHElementActorHuman *target);
-    void *FUN_00470f70(void *element);
+    virtual void InitializeFromMissionStream(SBFile &file);
+    virtual bool IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus kind) const;
+    virtual bool FUN_004b26a0(const SBGeoPoint2D *point, unsigned short flags, RHElementActorPC *actor);
+    virtual RHUnk0045aaf0 *MouseFocus(RHElementActorPC *pc);
     void FUN_00471090();
-    void FUN_00471400(int first, int second);
-    void FUN_00471420(int first, int second);
-    bool FUN_00471240(RHElementActorCivilian *arg);
-    int FUN_004712b0(RHSoldierSequenceElement *element);
-    bool FUN_00475810(RHElementActorCivilian *arg);
-    bool FUN_004646e0(RHElementActorCivilian *arg);
+    virtual void AddConcussionOfTheBrain(short amount, RHElement *source);
+    virtual void GetWounded(unsigned long amount, RHElement *source);
+    virtual unsigned short GetConcussionHealingSpeed() const;
+    virtual unsigned short GetMaxLifePoints() { return 100; }
+    virtual int GetWeaponMaterial() { return 0; }
+    virtual int GetArmorMaterial() { return 0; }
+    virtual char Instruct(RHSequenceElementCalls *element);
+    virtual int DeterminePriority(RHSequenceElement *element);
     void Emit(SBFile &file);
 
 private:
@@ -57,5 +52,20 @@ private:
     int m_704;
     RHCivilianProfileView *m_708;
 };
+
+// SYNTHETIC: GAME 0x004714f0
+// ?SerializeExactlyThisAI@RHArtificialBonhomie@@WM@AE_NAAVSBFile@@@Z
+
+// SYNTHETIC: GAME 0x00471500
+// ?V0c@RHArtificialBonhomie@@WM@AEHAAVSBFile@@@Z
+
+// SYNTHETIC: GAME 0x00471510
+// ?V10@RHArtificialBonhomie@@WM@AEXHH@Z
+
+// STUB: GAME 0x00471560
+// ?DisplayCharacterAttributes@RHArtificialBonhomie@@WM@AEXPAVSBDrawManager@@AAG@Z
+
+// SYNTHETIC: GAME 0x00471570
+// ?V38@RHArtificialBonhomie@@WM@AEX_N@Z
 
 #endif

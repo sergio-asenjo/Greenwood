@@ -24,6 +24,17 @@ struct RHActorPointIterator
 class RHActorPointList
 {
 public:
+    RHActorPointList()
+    {
+        m_0 = 0;
+        head = (RHActorPointNode *)operator new(sizeof(RHActorPointNode));
+        head->next = head;
+        head->previous = head;
+        count = 0;
+        cursor = 0;
+        dirty = 1;
+        index = 0;
+    }
     void Clear()
     {
         while (count != 0)

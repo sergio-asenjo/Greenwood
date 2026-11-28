@@ -51,6 +51,17 @@ DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
 DECOMP_SIZE_ASSERT(std::vector<unsigned short>, 0x10)
 DECOMP_SIZE_ASSERT(RHProfileManager, 0x70)
 
+// STUB: GAME 0x0046ffe0
+RHElementActorCivilian::RHElementActorCivilian()
+    : RHElementActorNPC(4, new RHHumanStatus), m_layers(0), m_704(0), m_708(0)
+{
+    RHElement::m_10 = 0x102;
+    m_12 = 1;
+    RHElement::m_98 = g_unk0x6c11d0->Unk(0, 0xbe, 0xff);
+    m_94w = g_unk0x6c11d0->Unk(0, 0xbe, 0xff);
+    m_96 = g_unk0x6c11d0->Unk(0, 0xbe, 0xff);
+}
+
 // SYNTHETIC: GAME 0x00470200
 // RHElementActorCivilian::`scalar deleting destructor'
 
@@ -61,30 +72,22 @@ RHElementActorCivilian::~RHElementActorCivilian()
     delete[] m_layers;
 }
 
-// FUNCTION: GAME 0x00470190
-void RHElementActorCivilian::FUN_00470190(unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned)
-{
-}
-
 // FUNCTION: GAME 0x004701a0
-char RHElementActorCivilian::FUN_004701a0()
+unsigned char RHElementActorNPC::GetBloodAlcohol()
 {
-    void *table = RHCivilianField<void *>(this, 0x49c);
-    unsigned offset = RHCivilianField<unsigned>(table, 4);
-    return RHCivilianField<char>((char *)this + offset, 0x4c0);
+    return RHArtificialIntelligence::m_24;
 }
 
 #include "RHArtificialIntelligenceCore.h"
 
 // FUNCTION: GAME 0x004701c0
-void RHElementActorCivilian::FUN_004701c0(int remark, unsigned flags)
+void RHElementActorNPC::SayRemark(int remark, unsigned short flags)
 {
-    int *table = RHCivilianField<int *>(this, 0x49c);
-    ((RHArtificialIntelligence *)((char *)this + table[1] + 0x49c))->Unk00418c40(remark, flags);
+    RHArtificialIntelligence::Unk00418c40(remark, flags);
 }
 
 // FUNCTION: GAME 0x004701f0
-int RHElementActorCivilian::FUN_004701f0()
+int RHElementActorCivilian::GetSpeechID()
 {
     return RHCivilianField<int>(m_708, 0x38);
 }
@@ -121,7 +124,7 @@ bool FUN_00470350(const std::vector<unsigned short> &values)
 #include "RHSpriteCore.h"
 
 // FUNCTION: GAME 0x00470390
-int RHElementActorCivilian::FUN_00470390(RHOrder *order)
+int RHElementActorCivilian::Execute(RHOrder *order)
 {
     if (m_149)
         return 2;
@@ -148,9 +151,15 @@ int RHElementActorCivilian::FUN_00470390(RHOrder *order)
         case 0x10a:
             return RHCivilianField<RHSprite *>(this, 0x50)->PerformAction(order, 0x10a, 0, false);
         }
-        return RHElementActorNPC::FUN_0048d510(order);
+        return RHElementActorNPC::Execute(order);
     }
     return 3;
+}
+
+// FUNCTION: GAME 0x00470450
+unsigned short RHElementActorCivilian::GetConcussionHealingSpeed() const
+{
+    return 500;
 }
 
 // FUNCTION: GAME 0x00470460
@@ -161,7 +170,7 @@ int RHElementActorCivilian::DetectionCamp()
 
 // Parked: scalar slots, geometry temporaries and named callees differ.
 // STUB: GAME 0x00470480
-void RHElementActorCivilian::FUN_00470480(SBFile &file)
+void RHElementActorCivilian::InitializeFromMissionStream(SBFile &file)
 {
     unsigned short mapX, mapY, projectionIndex, animationIndex, direction;
     unsigned flags, state, identifier;
@@ -290,7 +299,7 @@ void RHElementActorCivilian::FUN_00470a10(SBFile &file)
 // ??_F?$vector@GV?$allocator@G@std@@@std@@QAEXXZ
 
 // FUNCTION: GAME 0x00470ca0
-bool RHElementActorCivilian::FUN_00470ca0()
+bool RHElementActorCivilian::FUN_00470ca0() const
 {
     return m_708->m_30 == 4;
 }
@@ -307,9 +316,7 @@ bool RHElementActorCivilian::FUN_00470ce0()
     return m_708->m_30 == 5;
 }
 
-bool RHCivilianVirtualBool(void *object, unsigned offset);
-
-#include "../ai/RHMalignityActorCalls.h"
+#include "RHElementActorPC.h"
 #include "../engine/RHMessenger.h"
 #include "RHActorSequenceStorage.h"
 #include "../mission/RHCampaignValueCalls.h"
@@ -318,7 +325,7 @@ extern RHUnk00452030 *g_unk0x6c07fc;
 
 RHMessenger *RHUnk00546050();
 
-static inline bool RHCivilianFocusedSprite(RHElementActorCivilian *actor, const SBGeoPoint2D &point, unsigned char state)
+static inline bool RHCivilianFocusedSprite(const RHElementActorCivilian *actor, const SBGeoPoint2D &point, unsigned char state)
 {
     if (state)
     {
@@ -333,7 +340,7 @@ static inline bool RHCivilianFocusedSprite(RHElementActorCivilian *actor, const 
 }
 
 // FUNCTION: GAME 0x00470d00
-bool RHElementActorCivilian::FUN_00470d00(const SBGeoPoint2D &point, RHElementActorHuman *pc, int kind)
+bool RHElementActorCivilian::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus kind) const
 {
     if (!RHCivilianField<char>(this, 0x12))
         return false;
@@ -344,16 +351,16 @@ bool RHElementActorCivilian::FUN_00470d00(const SBGeoPoint2D &point, RHElementAc
 
     unsigned char state = *(unsigned char *)((char *)RHUnk00546050() + 0x20);
     if (!state && RHCivilianField<void *>(this, 0x500))
-        return FUN_0048af40(point, pc, kind);
+        return RHElementActorNPC::IsFocusable(point, pc, kind);
 
-    RHElementActorHuman *pcArg = pc;
+    RHElementActorPC *pcArg = pc;
     switch (kind)
     {
     case 3:
         if (!RHCivilianField<char>(this, 8) &&
             !FUN_004860b0() &&
             FUN_00470ca0() &&
-            ((RHMalignityActorCalls *)pcArg)->Vf8())
+            pcArg->IsVIP())
         {
             int action = RHCivilianField<int>(RHCivilianField<void *>(this, 0x50), 0x1dc);
             if (action == 0x108 || action == 0x109 || action == 0x10a)
@@ -365,7 +372,7 @@ bool RHElementActorCivilian::FUN_00470d00(const SBGeoPoint2D &point, RHElementAc
     case 0xf:
         return RHCivilianFocusedSprite(this, point, state);
     }
-    return FUN_0048af40(point, pcArg, kind);
+    return RHElementActorNPC::IsFocusable(point, pcArg, kind);
 }
 
 #include "RHElementScroll.h"
@@ -381,22 +388,21 @@ bool FUN_00470e30(unsigned int index)
     return scrolls[index]->IsRevealable();
 }
 
-#include "RHElementActorPC.h"
 #include "RHSequenceInteractionAction.h"
 
 // FUNCTION: GAME 0x00470e50
-bool RHElementActorCivilian::FUN_00470e50(void *context, unsigned flags, RHElementActorHuman *target)
+bool RHElementActorCivilian::FUN_004b26a0(const SBGeoPoint2D *point, unsigned short flags, RHElementActorPC *target)
 {
-    if (((RHMalignityActorCalls *)this)->V48() ||
+    if (IsDead() ||
         RHCivilianField<char>(this, 0x1ce) ||
         RHCivilianField<void *>(this, 0x500) ||
         !FUN_00470ca0() ||
-        !((RHMalignityActorCalls *)target)->Vf8())
-        return FUN_0048be40(context, flags, target);
+        !target->IsVIP())
+        return RHElementActorNPC::FUN_004b26a0(point, flags, target);
     if (g_unk0x6c07fc->Get(1) >= 50)
     {
         RHUnk00585ea0 *event = new RHUnk00585ea0(1, 0x71, target, this);
-        ((RHElementActorPC *)target)->FUN_0049ffe0(event, flags, 0, 0x24, 1, 1, 0);
+        target->FUN_0049ffe0(event, flags, 0, 0x24, 1, 1, 0);
         RHCivilianField<unsigned short>(this, 0x6fc) = 3;
         return true;
     }
@@ -415,15 +421,15 @@ void FUN_00471060(unsigned int index)
 }
 
 // FUNCTION: GAME 0x00470f70
-void *RHElementActorCivilian::FUN_00470f70(void *element)
+RHUnk0045aaf0 *RHElementActorCivilian::MouseFocus(RHElementActorPC *element)
 {
     // GLOBAL: GAME 0x006c0838
     static RHUnk0045aaf0 result;
-    if (((RHMalignityActorCalls *)this)->V48() ||
+    if (IsDead() ||
         RHCivilianField<char>(this, 0x1ce) ||
         FUN_00470ca0() != true ||
-        ((RHMalignityActorCalls *)element)->Vf8() != true)
-        return FUN_0048c380((RHElementActorHuman *)element);
+        element->IsVIP() != true)
+        return RHElementActorNPC::MouseFocus(element);
     if (g_unk0x6c07fc->Get(1) >= 50)
     {
         m_92 = 1;
@@ -437,7 +443,7 @@ void *RHElementActorCivilian::FUN_00470f70(void *element)
 }
 
 // LIBRARY: GAME 0x00471050
-// $E25
+// $E28
 
 // FUNCTION: GAME 0x00471090
 void RHElementActorCivilian::FUN_00471090()
@@ -501,20 +507,12 @@ bool RHElementActorCivilian::Serialize(SBFile &file)
     return true;
 }
 
-class RHCivilianAdjustedReceiver
-{
-public:
-    void FUN_00471590(unsigned char flags);
-};
-
-bool RHElementActorCivilian::FUN_004646e0(RHElementActorCivilian *) { return false; }
-
 // FUNCTION: GAME 0x00471240
-bool RHElementActorCivilian::FUN_00471240(RHElementActorCivilian *arg)
+char RHElementActorCivilian::Instruct(RHSequenceElementCalls *arg)
 {
     unsigned type = RHCivilianField<unsigned>(arg, 0x10);
     if (!FUN_00470ca0() || type == 0x76 || type == 0x8f || type == 0xa1)
-        return FUN_00475810(arg);
+        return RHElementActorHuman::Instruct(arg);
     return false;
 }
 
@@ -527,14 +525,16 @@ void RHElementActorCivilian::GetTransitionFlags(RHSequenceElement *element, unsi
         first = 1;
 }
 
+#include "RHHumanSequenceElement.h"
+
 // FUNCTION: GAME 0x004712b0
-int RHElementActorCivilian::FUN_004712b0(RHSoldierSequenceElement *element)
+int RHElementActorCivilian::DeterminePriority(RHSequenceElement *element)
 {
     int type = element->m_5c;
     if (type == 0xb)
     {
         if (element->m_10 != 0x76)
-            return ((RHSoldierNPCCalls *)this)->FUN_0048d100(element);
+            return RHElementActorNPC::DeterminePriority(element);
         return 8;
     }
     return type;
@@ -567,17 +567,17 @@ void RHElementActorCivilian::Translate(RHSequenceElement *element, RHcommand com
 }
 
 // FUNCTION: GAME 0x00471400
-void RHElementActorCivilian::FUN_00471400(int first, int second)
+void RHElementActorCivilian::AddConcussionOfTheBrain(short amount, RHElement *source)
 {
     if (!RHCivilianField<int>(this, 0x500))
-        ((RHElementActorHuman *)this)->FUN_00471e50(first, second);
+        RHElementActorHuman::AddConcussionOfTheBrain(amount, source);
 }
 
 // FUNCTION: GAME 0x00471420
-void RHElementActorCivilian::FUN_00471420(int first, int second)
+void RHElementActorCivilian::GetWounded(unsigned long amount, RHElement *source)
 {
     if (!RHCivilianField<int>(this, 0x500))
-        ((RHElementActorHuman *)this)->FUN_0047e9a0(first, second);
+        RHElementActorHuman::GetWounded(amount, source);
 }
 
 // SYNTHETIC: GAME 0x004714d0
@@ -597,18 +597,6 @@ void RHElementActorCivilian::FUN_00471420(int first, int second)
 
 // SYNTHETIC: GAME 0x00471550
 // ?V24@RHArtificialBonhomie@@WM@AE_NPAURHMalignityStimulus@@@Z
-
-// FUNCTION: GAME 0x00471590
-void RHCivilianAdjustedReceiver::FUN_00471590(unsigned char flags)
-{
-    char *receiver = (char *)this + (*(int **)((char *)this - 0x250))[1] - 0x250;
-    receiver[0x174] |= flags;
-}
-
-void EmitRHCivilianAdjustedReceiver(RHCivilianAdjustedReceiver *receiver, unsigned char flags)
-{
-    receiver->FUN_00471590(flags);
-}
 
 // FUNCTION: GAME 0x00485990
 bool RHElementActorHuman::IsTrueOrFalseBeggar()
@@ -662,17 +650,14 @@ SBGeoBoundingBox2D::SBGeoBoundingBox2D(const SBGeoPoint2D &first, const SBGeoPoi
 void RHElementActorCivilian::Emit(SBFile &file)
 {
     Translate(0, (RHcommand)0);
-    FUN_00470190(0, 0, 0, 0, 0, 0, 0);
-    FUN_004701a0();
-    FUN_004701c0(0, 0);
-    FUN_004701f0();
+    RHElementActorCivilian::GetSpeechID();
     RHElementActorCivilian::DetectionCamp();
     FUN_00470cc0();
     Serialize(file);
     FUN_00470ca0();
     FUN_00470ce0();
-    FUN_00471240(0);
-    FUN_004712b0(0);
+    RHElementActorCivilian::Instruct(0);
+    RHElementActorCivilian::DeterminePriority(0);
     IsTrueOrFalseBeggar();
 }
 
@@ -701,7 +686,7 @@ public:
 };
 
 // FUNCTION: GAME 0x00475810
-bool RHElementActorCivilian::FUN_00475810(RHElementActorCivilian *arg)
+char RHElementActorHuman::Instruct(RHSequenceElementCalls *arg)
 {
     m_149 = 0;
     int kind = RHCivilianField<int>(arg, 0x10);
@@ -727,7 +712,7 @@ bool RHElementActorCivilian::FUN_00475810(RHElementActorCivilian *arg)
             return false;
         }
     }
-    bool result;
+    char result;
     if (kind == 0x23 && (RHCivilianField<unsigned>(this, 4) & 0xf) == 0xc)
     {
         switch (RHCivilianField<int>(RHCivilianField<void *>(this, 0x50), 0x1dc))
@@ -742,7 +727,7 @@ bool RHElementActorCivilian::FUN_00475810(RHElementActorCivilian *arg)
             goto done;
         }
     }
-    result = FUN_004646e0(arg);
+    result = RHElementActor::Instruct(arg);
 done:
     return result;
 }

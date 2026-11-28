@@ -10,6 +10,9 @@
 #include "RHScriptCore.h"
 #include "SBSimpleVirtualMachineCore.h"
 #include "RHSpriteCore.h"
+#include "RHSequenceElementCalls.h"
+#include "RHGate.h"
+#include "RHSequenceMovementConstruction.h"
 
 class RHActorActionCalls
 {
@@ -51,7 +54,7 @@ public:
     virtual bool V88(unsigned, RHSequenceElement *) = 0;
     virtual void V8c() = 0;
     virtual void V90(RHActorTranslationSequenceCalls *) = 0;
-    virtual void V94() = 0;
+    virtual int V94(RHSequenceElementCalls *element) = 0;
     virtual void V98(RHSequenceElement *) = 0;
     virtual void V9c() = 0;
     virtual void Va0() = 0;
@@ -375,7 +378,7 @@ bool RHElementActor::Serialize(SBFile &file)
     m_128.Serialize(file);
     RHEngine *engine = g_pEngine;
     ((RHReconnaissanceEngine *)engine)->Unk004c3cb0(file, m_11c);
-    engine->SerializeElementPointer(file, *(RHElement **)(&m_150));
+    engine->SerializeElementPointer(file, m_150);
     engine->SerializeElementPointer(file, *(RHElement **)(&m_170));
     ((RHUnkPathGeometry *)g_unk0x6c0a9c)->Unk004fbec0(file, m_120);
     ((RHUnkPathGeometry *)g_unk0x6c0a9c)->Unk004fbec0(file, reinterpret_cast<void *&>(m_168));
@@ -437,11 +440,47 @@ bool RHElementActor::Serialize(SBFile &file)
     return RHElement::Serialize(file);
 }
 
+// STUB: GAME 0x00462f90
+RHElementActor::RHElementActor(unsigned long type, bool flag) : RHElement((int)type, flag)
+{
+    m_108.m_0 = 0;
+    m_1a8.m_4 = 0;
+    m_1a8.m_0 = flag;
+    m_1a8.m_8 = 0;
+    m_1a8.m_c = 0;
+    m_144 = 0;
+    *(void **)((char *)this + 0x6c) = g_pEngine->m_pathFinder;
+    m_119 = 0;
+    m_118 = 0;
+    m_110 = 0;
+    m_114 = -1;
+    m_12 = 1;
+    m_128.m_x = 19841984.0f;
+    m_128.m_y = 19841984.0f;
+    m_148 = 1;
+    m_130 = 0;
+    m_138 = 0;
+    m_13c = 0;
+    m_120 = 0;
+    m_11c = 0;
+    m_150 = 0;
+    m_15c = 0;
+    m_168 = 0;
+    m_16c = 0;
+    m_164 = 0;
+    m_16e = 0;
+    m_170 = 0;
+    m_134 = 0;
+    m_149 = 0;
+    m_10c = 0x123;
+    m_1a5 = 0;
+}
+
 // FUNCTION: GAME 0x00463200
-char RHElementActor::FUN_00463200() const { return 0; }
+bool RHElementActor::IsIgnored() { return false; }
 
 // FUNCTION: GAME 0x00463210
-SBGeoVector2D RHElementActor::FUN_00463210()
+SBGeoVector2D RHElementActor::GetMotionDirection()
 {
     return SBGeoVector2D(RHActorField<float>(Info(), 0x138), RHActorField<float>(Info(), 0x13c));
 }
@@ -464,7 +503,7 @@ inline void RHClearActorPoints(RHActorPointList &points)
 }
 
 // FUNCTION: GAME 0x00463260
-void RHElementActor::FUN_00463260(unsigned first, unsigned second, unsigned third, unsigned fourth) {}
+void RHElementActor::ShowDetectionPolygon(SBGeoBoundingBox2D &, float, unsigned long, bool) {}
 
 // SYNTHETIC: GAME 0x00463270
 // ??_GRHElementActor@@UAEPAXI@Z
@@ -489,8 +528,17 @@ RHElementActor::~RHElementActor()
     m_17c.Clear();
 }
 
-// FUNCTION: GAME 0x00463d90
-int RHElementActor::FUN_00463d90(unsigned value) const { return 0; }
+bool RHElementActor::FUN_004b26a0(const SBGeoPoint2D *, unsigned short, RHElementActorPC *)
+{
+    return false;
+}
+
+// TEMPLATE: GAME 0x00463d90 FOLDED
+// ?MouseFocus@RHElementFX@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z
+
+// TEMPLATE: GAME 0x00463d90 FOLDED
+// ?MouseFocus@RHElementActor@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z
+RHUnk0045aaf0 *RHElementActor::MouseFocus(RHElementActorPC *) { return 0; }
 
 #include "RHElementActorNPC.h"
 #include "RHElementActorPC.h"
@@ -539,7 +587,7 @@ void RHElementActor::ApplyDominoEffect(RHElement *target)
 }
 
 // FUNCTION: GAME 0x004640c0
-bool RHElementActor::FUN_004640c0()
+bool RHElementActor::IsInMotion()
 {
     void *info = Info();
     if (RHActorField<SBGeoPoint2D>(info, 0x48).FUN_005fc0e0(RHActorField<SBGeoPoint2D>(info, 0x24)) &&
@@ -715,6 +763,477 @@ inline void *&RHActorSequenceList::Get(int wanted)
     return cursor->data;
 }
 
+// STUB: GAME 0x004646e0
+char RHElementActor::Instruct(RHSequenceElementCalls *element)
+{
+    m_149 = 0;
+    if (!element->m_10)
+    {
+        element->Slot0c(0, 1);
+        return true;
+    }
+    element->m_3c = RHActorField<int>(m_50, 0x8c);
+    element->m_40 = m_144;
+    RHSequenceElementCalls *active = (RHSequenceElementCalls *)m_130;
+    RHActorActionCalls *actor = (RHActorActionCalls *)this;
+    if (active && active->m_5c == 0)
+    {
+        if (element->m_5c == 0xb)
+            element->m_5c = DeterminePriority(reinterpret_cast<RHSequenceElement *>(element));
+        if (m_13c && m_130->m_10 == 0x13 && element->m_10 == 0x14)
+            element->Slot0c(5, 1);
+        else
+            element->FUN_005857c0((RHSequenceElementCalls *)m_130);
+        return true;
+    }
+    if (!FUN_0046b210((RHSequenceElement *)element) || element->m_58 == 5)
+    {
+        element->Slot0c(5, 1);
+        if (element->m_50)
+            ((RHSequenceManager *)m_5c)->FUN_0058bb80((RHSequenceElement *)element->m_50);
+        return false;
+    }
+    if (!element->m_58 || element->m_58 == 6)
+        return false;
+    if (element->m_5c == 0xb)
+        element->m_5c = DeterminePriority(reinterpret_cast<RHSequenceElement *>(element));
+    if (m_130)
+    {
+        switch (FUN_0046ad00(m_130, element))
+        {
+        case 0:
+            ((RHSequenceElementCalls *)m_130)->FUN_00585940(element);
+            element->Slot0c(5, 1);
+            return false;
+        case 1:
+            element->FUN_005857c0((RHSequenceElementCalls *)m_130);
+            return true;
+        case 2:
+            if (((RHSequenceElementCalls *)m_130)->FUN_005d51b0())
+            {
+                active = (RHSequenceElementCalls *)m_130;
+                m_130 = (RHSequenceElement *)element;
+                active->FUN_005857c0(element);
+            }
+            else
+            {
+                active = (RHSequenceElementCalls *)m_130;
+                ((RHSequence *)active->m_54)->Unk005849e0(m_130, (RHSequenceElement *)element);
+            }
+            break;
+        case 3:
+            if (((RHSequenceElementCalls *)m_130)->FUN_005d51b0())
+            {
+                active = (RHSequenceElementCalls *)m_130;
+                m_130 = (RHSequenceElement *)element;
+                element->FUN_00585940(active);
+                active->Slot0c(6, 1);
+            }
+            else
+            {
+                RHActorSequenceCursor *orders = (RHActorSequenceCursor *)m_130;
+                while ((int)orders->m_list.size() > 0)
+                {
+                    delete orders->m_list.back();
+                    orders->m_list.pop_back();
+                    orders->m_dirty = true;
+                }
+                element->FUN_005857c0((RHSequenceElementCalls *)m_130);
+            }
+            break;
+        }
+    }
+    else
+        m_130 = (RHSequenceElement *)element;
+    if (m_130 != (RHSequenceElement *)element)
+        return false;
+    actor->V78(m_130, 0);
+    if (m_130 != (RHSequenceElement *)element)
+        return true;
+    m_140 = 2;
+    ((RHSequenceElementCalls *)m_130)->Slot0c(2, 1);
+    m_13c = 1;
+    RHActorSequenceAccessors *sequence = (RHActorSequenceAccessors *)m_130;
+    m_134 = sequence->values.count > 0 ? (RHOrder *)sequence->values.Get(0) : 0;
+    if (!m_134)
+    {
+        m_130 = 0;
+        element->Slot0c(0, 1);
+        return true;
+    }
+    m_148 = 1;
+    return true;
+}
+
+#include "RHActorOrderMotion.h"
+#include "RHActorMessage.h"
+#include "RHMessenger.h"
+#include "RHSequenceGenericConstruction.h"
+#include "RHSectorLift.h"
+
+RHMessenger *RHUnk00546050();
+extern unsigned short g_unk0x6c0fa4;
+
+static __forceinline int ExecutePostureMotion(RHElementActor *actor, RHOrder *order, int animation,
+                                              int posture, int state)
+{
+    int result;
+    if ((animation == 8 || animation == 0xc || animation == 0x11) && RHActorMovement(actor)->m_04 != 4)
+        result = actor->m_50->PerformAction(order, animation, 0, false);
+    else
+        result = RHActorOrderMotion(actor, order, animation, 5);
+    if (result == 0 || result == 3)
+    {
+        actor->Unk0046bcf0(posture, state);
+        if (animation >= 0x51 && actor->m_elementType == 12)
+            RHUnk00546050()->RHUnk005460c0(RHUnk5490f0(0x22));
+    }
+    return result;
+}
+
+// STUB: GAME 0x00464b20
+int RHElementActor::Execute(RHOrder *order)
+{
+    if (m_149)
+        return 2;
+    if (!order)
+        return 3;
+
+    int command = order->m_24;
+    int result;
+    switch (command)
+    {
+    case 0:
+        result = m_50->PerformAction(order, 0, 0, false);
+        if (result == 1)
+        {
+            Unk0046bcf0(1, 1);
+            return 1;
+        }
+        if (result == 3 && m_130->m_10 != 0xa0 && rand() % 10 == 0)
+        {
+            m_134->m_24 = 1;
+            m_134->FUN_0054e730();
+        }
+        return 2;
+    case 1:
+        result = m_50->PerformAction(order, 1, 0, false);
+        if (result == 1)
+            Unk0046bcf0(1, 1);
+        else if (result == 3)
+        {
+            m_134->m_24 = 0;
+            m_134->FUN_0054e730();
+        }
+        if (m_kind5 == 0x14 && RHActorField<int>(RHActorField<void *>(this, 0xa1c), 0x58) == 1)
+        {
+            if (result == 0)
+                static_cast<RHElementActorNPC *>(this)->FUN_00486f30(1);
+            else if (result == 1)
+                static_cast<RHElementActorNPC *>(this)->FUN_00486f30(3);
+        }
+        return 2;
+    case 2:
+    case 3:
+    case 4:
+        result = m_50->PerformAction(order, command, 0, false);
+        if (command == 3 ? result == 1 : result == 0 || result == 3)
+            Unk0046bcf0(1, command == 4 ? 1 : 0);
+        return result;
+    case 5:
+        return ExecutePostureMotion(this, order, 5, 1, 0);
+    case 8:
+        return ExecutePostureMotion(this, order, 8, 1, 0);
+    case 9:
+        return ExecutePostureMotion(this, order, 9, 1, 3);
+    case 0xb:
+        return ExecutePostureMotion(this, order, 0xb, 1, 2);
+    case 0xc:
+        return ExecutePostureMotion(this, order, 0xc, 1, 0);
+    case 0xf:
+        return ExecutePostureMotion(this, order, 0xf, 10, 2);
+    case 0x11:
+        return ExecutePostureMotion(this, order, 0x11, 10, 0);
+    case 0x33:
+        return ExecutePostureMotion(this, order, 0x33, 1, 3);
+    case 0x51:
+        return ExecutePostureMotion(this, order, 0x51, 10, 2);
+    case 0x52:
+        return ExecutePostureMotion(this, order, 0x52, 1, 2);
+    case 0x53:
+        return ExecutePostureMotion(this, order, 0x53, 10, 2);
+    case 0x54:
+        return ExecutePostureMotion(this, order, 0x54, 1, 3);
+    case 6:
+    {
+        bool seek = (RHActorMovement(this)->m_88 & 4) != 0;
+        if (!seek)
+            m_50->Turn();
+        RHActorSequenceAccessors *element = reinterpret_cast<RHActorSequenceAccessors *>(m_130);
+        RHOrder *following = element->values.count > 1 ? static_cast<RHOrder *>(element->values.Get(1)) : 0;
+        if (seek)
+            result = PerformSeek(order, following, 6, 1);
+        else
+            result = m_50->PerformMotion(order, following, 6, 1, RHActorMovement(this)->FUN_005882e0(), 0, false);
+        if (result == 1)
+            Unk0046bcf0(1, 2);
+        return result;
+    }
+    case 7:
+    {
+        RHActorSequenceAccessors *element = reinterpret_cast<RHActorSequenceAccessors *>(m_130);
+        if (element->FUN_004671c0() & 4)
+            result = PerformSeek(order, static_cast<RHOrder *>(element->FUN_00466ff0()), 7, 1);
+        else
+        {
+            FUN_00467210();
+            float speed = RHActorMovement(this)->FUN_005882e0();
+            RHOrder *following = static_cast<RHOrder *>(reinterpret_cast<RHActorSequenceAccessors *>(m_130)->FUN_00466ff0());
+            result = m_50->PerformMotion(order, following, 7, 1, speed, 0, false);
+        }
+        if (result == 1)
+            Unk0046bcf0(1, 2);
+        return result;
+    }
+    case 10:
+    {
+        if (RHActorMovement(this)->m_88 & 4)
+        {
+            RHActorSequenceAccessors *element = reinterpret_cast<RHActorSequenceAccessors *>(m_130);
+            RHOrder *following = element->values.count > 1 ? static_cast<RHOrder *>(element->values.Get(1)) : 0;
+            result = PerformSeek(order, following, 10, 2);
+        }
+        else
+        {
+            FUN_00467210();
+            float speed = RHActorMovement(this)->FUN_005882e0();
+            RHOrder *following = static_cast<RHOrder *>(reinterpret_cast<RHActorSequenceAccessors *>(m_130)->FUN_00466ff0());
+            result = m_50->PerformMotion(order, following, 10, 2, speed, 0, false);
+        }
+        Unk0046bcf0(1, 3);
+        if (result == 1)
+            Unk0046bcf0(1, 3);
+        return result;
+    }
+    case 0xd:
+    case 0x12:
+        m_50->Turn();
+        result = m_50->PerformAction(order, command, 0, false);
+        if (result == 0 || result == 3)
+        {
+            Unk0046bcf0(command == 0xd ? 10 : 1, 0);
+            if (m_elementType == 12)
+                RHUnk00546050()->RHUnk005460c0(RHUnk5490f0(0x22));
+        }
+        else if (command == 0xd && result == 1 && m_elementType == 12 && RHActorField<char>(m_50->m_dc, 0xec))
+            RHUnk00546050()->RHUnk005460c0(RHUnk00549250(0x20, this));
+        return result;
+    case 0x14: case 0x15:
+    case 0x23: case 0x26:
+    case 0xe4: case 0xe7:
+    case 0x128: case 0x129: case 0x12a: case 0x12b:
+    {
+        if (m_148)
+        {
+            m_50->SetHeading(RHActorField<unsigned char>(m_50->m_dc, 0xfa));
+            order->m_2a = 0;
+        }
+        static const int doubleStepAnimations[] = {0x23, 0x26, 0x14, 0x15};
+        bool doubleStep = command >= 0x128;
+        int animation = doubleStep ? doubleStepAnimations[command - 0x128] : command;
+        for (int i = 0; i < (doubleStep ? 2 : 1); ++i)
+        {
+            m_50->Turn();
+            RHOrder *following = RHActorMovement(this)->FollowingOrder();
+            result = m_50->PerformMotion(order, following, animation, doubleStep ? 2 : 1,
+                RHActorMovement(this)->FUN_005882e0(), 0, false);
+            if (result == 3)
+                break;
+        }
+        if ((command == 0x14 || command == 0x15) && result == 1)
+            Unk0046bcf0(5, 2);
+        return result;
+    }
+    case 0x13: case 0x16: case 0x17: case 0x18:
+    case 0x22: case 0x24: case 0x25: case 0x27:
+    case 0xe3: case 0xe5: case 0xe6: case 0xe8:
+    case 0xff: case 0x100:
+    {
+        if (m_148)
+        {
+            unsigned short heading = RHActorField<unsigned short>(RHActorField<void *>(m_50->m_f0, 0x10), 0xfa);
+            m_50->SetHeading(command == 0x100 ? heading - 8 : heading);
+            if (command == 0xff || command == 0x100)
+                FUN_00462940(9);
+        }
+        m_50->Turn();
+        result = m_50->PerformMotion(order, RHActorMovement(this)->FollowingOrder(), command, 5, 1.0f, 0, false);
+        switch (command)
+        {
+        case 0x13:
+            if (result == 0 || result == 3)
+                Unk0046bcf0(5, 2);
+            if (result == 3)
+            {
+                m_50->SetPoint(RHActorField<SBGeoPoint2D>(m_50->m_f0, 0x94));
+                Position()->FUN_0055f290();
+            }
+            break;
+        case 0x16:
+            if (!result)
+            {
+                m_50->SetPoint(RHActorField<SBGeoPoint2D>(m_50->m_f0, 0x94));
+                Position()->FUN_0055f290();
+                Unk0046bcf0(m_elementType == 12 ? 10 : 1, 0);
+            }
+            break;
+        case 0x18:
+            if (!result)
+            {
+                Unk0046bcf0(5, 2);
+                m_50->SetPoint(RHActorField<SBGeoPoint2D>(m_50->m_f0, 0x20));
+                Position()->FUN_0055f290();
+            }
+            break;
+        case 0x17: case 0x27: case 0xe8:
+            if (!result || result == 3)
+                Unk0046bcf0(1, 0);
+            break;
+        case 0x22: case 0xe3:
+        case 0x25: case 0xe6:
+            if (result == 3 || (!result && (command == 0x22 || command == 0xe3)))
+                Unk0046bcf0(4, 2);
+            if (result == 3)
+            {
+                int offset = command == 0x22 || command == 0xe3 ? 0x94 : 0x20;
+                reinterpret_cast<RHActorPositionCalls *>(Position())->FUN_00464530(RHActorField<SBGeoPoint2D>(m_50->m_f0, offset));
+                Position()->FUN_0055f290();
+            }
+            break;
+        case 0x24: case 0xe5:
+            if (result == 0)
+                Unk0046bcf0(m_elementType == 12 ? 10 : 1, 0);
+            else if (result == 1)
+            {
+                reinterpret_cast<RHActorPositionCalls *>(Position())->FUN_00464530(RHActorField<SBGeoPoint2D>(m_50->m_f0, 0x94));
+                Position()->FUN_0055f290();
+            }
+            break;
+        case 0xff:
+            if (result == 3)
+                Unk0046bcf0(m_elementType == 12 ? 10 : 1, 0);
+            else if (!result)
+            {
+                m_50->SetPoint(RHActorField<SBGeoPoint2D>(m_50->m_f0, 0x94));
+                RHUnk0057d490 *area = RHActorField<RHUnk0057d490 *>(m_50->m_f0, 0xc);
+                m_50->SetObstacleAndMaterial(area->FUN_0057d800(RHActorField<SBGeoPoint2D>(m_50->m_f0, 0x18)));
+                m_50->m_3c = RHActorField<SBGeoPoint2D>(m_50->m_f0, 0x18);
+                m_50->ResetTarget(RHActorField<SBGeoPoint2D>(m_50->m_f0, 0x18));
+                Position()->FUN_0055f290();
+                reinterpret_cast<RHMobilePosition *>(Position())->FUN_0055fc20(true);
+            }
+            break;
+        case 0x100:
+            if (!result)
+            {
+                Unk0046bcf0(5, 2);
+                RHUnk0057d490 *area = RHActorField<RHUnk0057d490 *>(m_50->m_f0, 0x10);
+                m_50->SetHeadingInstantly(RHActorField<unsigned short>(area, 0xfa) & 15);
+                m_50->SetObstacleAndMaterial(area->FUN_0057d800(RHActorField<SBGeoPoint2D>(m_50->m_f0, 0x20)));
+                m_50->SetPoint(RHActorField<SBGeoPoint2D>(m_50->m_f0, 0x20));
+                m_50->m_28 = m_50->m_c;
+                m_50->m_3c = m_50->m_20;
+                Position()->FUN_0055f290();
+                reinterpret_cast<RHMobilePosition *>(Position())->FUN_0055fc20(false);
+            }
+            break;
+        }
+        return result;
+    }
+    case 0x32:
+    {
+        bool turning = m_130->m_10 == 0x1c ? m_50->TurnFast() : m_50->Turn();
+        m_50->PerformAction(order, command, 0, false);
+        return turning ? 2 : 3;
+    }
+    case 0x11c:
+    case 0x11d:
+    case 0x11e:
+    case 0x11f:
+    {
+        int animation = m_130->Unk00587160(0x15);
+        int mode = command == 0x11d ? 1 : command == 0x11f ? 12 : 0;
+        result = m_50->PerformAction(order, animation, mode, false);
+        if (command == 0x11e && result == 3)
+        {
+            RHUnk005866a0 *element = new RHUnk005866a0(g_unk0x6c0fa4, 0xa7, this);
+            element->Unk00586ed0(0x15, animation);
+            reinterpret_cast<RHSequenceManager *>(FUN_00466fe0())->Unk0058a940("", 0, element);
+        }
+        return command == 0x11f ? 2 : result;
+    }
+    case 0x124:
+        return 2;
+    case 0x125:
+    {
+        RHActorSequenceAccessors *element = reinterpret_cast<RHActorSequenceAccessors *>(m_130);
+        RHUnk0051aa00 *door = static_cast<RHUnk0051aa00 *>(element->FUN_00467180());
+        RHSectorLift *lift = static_cast<RHSectorLift *>(element->FUN_00467190());
+        if (FUN_00467200() != door->SecondSector())
+            return 5;
+        if (door->m_88 == 4)
+        {
+            if (!lift->FUN_0057dec0())
+                return 2;
+            reinterpret_cast<RHActorAreaCalls *>(lift)->FUN_0057df20(this, true);
+        }
+        else
+        {
+            if (!lift->FUN_0057def0())
+                return 2;
+            reinterpret_cast<RHActorAreaCalls *>(lift)->FUN_0057dfc0(this, true);
+        }
+        return 3;
+    }
+    case 0x126:
+        if (reinterpret_cast<RHActorSequenceAccessors *>(m_130)->FUN_004671c0() & 4)
+        {
+            for (int i = 0; i < 2; ++i)
+            {
+                RHOrder *following = static_cast<RHOrder *>(reinterpret_cast<RHActorSequenceAccessors *>(m_130)->FUN_00466ff0());
+                result = PerformSeek(order, following, command, 2);
+            }
+        }
+        else
+        {
+            for (int i = 0; i < 2; ++i)
+            {
+                FUN_00467210();
+                float speed = RHActorMovement(this)->FUN_005882e0();
+                RHOrder *following = static_cast<RHOrder *>(reinterpret_cast<RHActorSequenceAccessors *>(m_130)->FUN_00466ff0());
+                result = m_50->PerformMotion(order, following, 7, 2, speed, 0, false);
+            }
+        }
+        if (result == 1)
+            Unk0046bcf0(1, 2);
+        return result;
+    case 0x127:
+        if (FUN_00467220())
+            FUN_0046d5f0(FUN_00467220(), Position()->FUN_004671d0() != 0);
+        else
+            Position()->FUN_004671e0(1);
+        RHUnk00546050()->RHUnk005460c0(RHUnk5490f0(0x21));
+        return 3;
+    case 0x148:
+        if (m_165)
+            return 3;
+        RefreshSeek(m_150, reinterpret_cast<RHActorSequenceAccessors *>(m_130)->FUN_004671a0());
+        return 2;
+    default:
+        return 4;
+    }
+}
+
 // FUNCTION: GAME 0x00466ff0
 void *RHActorSequenceAccessors::FUN_00466ff0()
 {
@@ -775,9 +1294,9 @@ void RHBonusInfoBase::FUN_004671e0(char value)
 }
 
 // FUNCTION: GAME 0x00467200
-int RHElementActor::FUN_00467200() const
+RHSector *RHElementActor::FUN_00467200() const
 {
-    return *(const int *)((const char *)Info() + 0xe0);
+    return static_cast<RHSector *>(m_50->m_dc);
 }
 
 // FUNCTION: GAME 0x00467210
@@ -978,21 +1497,140 @@ void RHElementActor::Translate(RHSequenceElement *element, RHcommand command)
     {
     case 2:
     {
-        void *area = RHActorField<void *>(element, 0x78);
-        void *other = RHActorField<void *>(element, 0x84);
-        void *position = RHActorField<void *>(other, 0x50);
-        if (area)
+        RHSequenceElementMovement *movement = reinterpret_cast<RHSequenceElementMovement *>(element);
+        RHElement *other = static_cast<RHElement *>(movement->m_84);
+        if (!movement->m_78)
         {
-            sequence->V0c(RHActorField<void *>(position, 0xe0) == area ? 0 : 6, true);
+            if (other->m_50->m_20.Unk005fc110(movement->m_6c).FUN_005fc700(1.0f) < movement->m_8c + 5.0f)
+                movement->FUN_00589c00(0, true);
+            else
+                movement->FUN_00589c00(6, true);
+        }
+        else if (other->GetSector() == movement->m_78)
+            movement->FUN_00589c00(0, true);
+        else
+            movement->FUN_00589c00(6, true);
+        break;
+    }
+    case 0xb1:
+        RefreshSeek(m_150, reinterpret_cast<RHSequenceElementMovement *>(element)->m_94);
+        break;
+    case 0x15:
+    case 0x14:
+    {
+        RHSequenceElementMovement *movement = reinterpret_cast<RHSequenceElementMovement *>(element);
+        if (selected == 0x15 && movement->m_84 == this)
+        {
+            movement->FUN_00589c00(0, true);
+            if (m_15c)
+            {
+                static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, m_15c);
+                m_15c = 0;
+            }
+            else if (movement->m_68)
+            {
+                static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, movement->m_68);
+                movement->m_68 = 0;
+            }
+            break;
+        }
+        if (!m_64->FUN_004f5750(const_cast<SBGeoBoundingBox2D &>(m_50->GetMoveBoxMap()), m_50->Layer()))
+        {
+            SBGeoBoundingBox2D bounds(m_50->GetMoveBoxMap());
+            bounds.SetValue0(bounds.Value0() - 0.5f);
+            bounds.SetValue4(bounds.Value4() - 0.5f);
+            bounds.SetValue8(bounds.Value8() + 0.5f);
+            bounds.SetValueC(bounds.ValueC() + 0.5f);
+            if (m_64->FUN_004f5890(bounds, m_50->Layer()))
+            {
+                reinterpret_cast<RHActorPositionCalls *>(Position())->FUN_00464530(bounds.FUN_00608f40());
+                Position()->FUN_0055f290();
+            }
+        }
+        if (movement->m_84 == this)
+        {
+            movement->FUN_00589c00(0, true);
+            break;
+        }
+        if (m_50->m_88 == 0x17 && m_elementType == 12)
+        {
+            static_cast<RHElementActorPC *>(this)->HeroSpeaking(14, 0, 255);
+            movement->FUN_00589c00(5, true);
+            break;
+        }
+        if (IsDead())
+        {
+            SBAssert(0, "P:\\Robin Hood\\RHelementactor.cpp", 3106,
+                     // STRING: GAME 0x006ae278
+                     "VERBOTEN: Dead man walking !");
+            break;
+        }
+        if (selected != 0x15)
+            DetermineMovementAnimation(movement);
+        unsigned flags = movement->m_88;
+        if (flags & 2)
+        {
+            m_50->m_fd = 0;
+            m_50->m_fe = 0;
+            m_50->m_fc = 0;
+        }
+        if (selected == 0x14)
+        {
+            if (RHActorField<unsigned>(GetSector(), 0x30) & 0x2000)
+            {
+                if (!(flags & 4) || movement->m_4c)
+                {
+                    reinterpret_cast<RHActorPositionCalls *>(Position())->FUN_00464530(movement->m_6c);
+                    Position()->FUN_0055f290();
+                    movement->FUN_00589c00(0, true);
+                }
+                else if (m_15c && !movement->m_84)
+                    static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, m_15c);
+                else
+                {
+                    RHOrder *order = new RHOrder;
+                    order->m_24 = 0x148;
+                    movement->FUN_00585970(order);
+                }
+            }
+            else if (flags & 3)
+            {
+                RHOrder *order = new RHOrder;
+                order->m_24 = movement->m_94;
+                order->m_14 = movement->m_6c;
+                order->m_float04 = movement->m_8c;
+                if (!(flags & 4) || !(flags & 0x400))
+                    order->m_30 = static_cast<RHElement *>(movement->m_84);
+                order->m_29 = (flags >> 4) & 1;
+                movement->FUN_00585970(order);
+                movement->m_10 = 0x16;
+                PostProcessPath(movement);
+            }
+            break;
+        }
+        if (movement->m_68)
+        {
+            FUN_0046c8e0(movement->m_68);
+            movement->m_68 = 0;
+        }
+        m_160 = movement->m_8c;
+        if (movement->m_84)
+        {
+            m_165 = false;
+            if (m_160 < g_unk0x006777c4)
+                m_160 = 4.0f;
+            m_14c = 25;
+            RefreshSeek(static_cast<RHElement *>(movement->m_84), movement->m_94);
         }
         else
         {
-            SBGeoPoint2D difference = RHActorField<SBGeoPoint2D>(position, 0x24).Unk005fc110(element->m_6c);
-            float x = difference.m_x < 0.0f ? -difference.m_x : difference.m_x;
-            float y = difference.m_y < 0.0f ? -difference.m_y : difference.m_y;
-            float distance = x > y ? x : y;
-            sequence->V0c(distance >= RHActorField<float>(element, 0x8c) + 1.0f ? 6 : 0, true);
+            m_165 = true;
+            m_16c = movement->m_74;
+            m_168 = static_cast<RHSector *>(movement->m_78);
+            FUN_0046c6b0(movement->m_6c, movement->m_94);
         }
+        movement->m_10 = 0x14;
+        movement->m_88 = flags | 4;
         break;
     }
     case 18:
@@ -1000,6 +1638,78 @@ void RHElementActor::Translate(RHSequenceElement *element, RHcommand command)
         RHOrder *order = new RHOrder;
         order->m_24 = 0x124;
         sequence->FUN_00585970(order);
+        break;
+    }
+    case 0x13:
+    {
+        RHSequenceElementMovement *movement = (RHSequenceElementMovement *)element;
+        RHUnk0051aa00 *door = (RHUnk0051aa00 *)movement->m_7c;
+        RHSector *firstSector = door->m_10;
+        Position()->FUN_004671e0(0);
+        int kind = door->m_88;
+        if ((unsigned)kind > 8)
+            break;
+        bool passage = kind == 0 || kind == 3 || kind == 7 || kind == 8;
+        bool special = false;
+        if (passage)
+        {
+            DetermineMovementAnimation(movement);
+            special = movement->m_94 == 0xc9;
+        }
+        bool reverse = RHActorField<RHSector *>(Info(), 0xe0) != firstSector;
+        if (!door->FUN_0051abe0(reverse, this, true, false, passage && (movement->m_88 & 2)))
+        {
+            sequence->V0c(5, true);
+            break;
+        }
+        if (kind == 1 || kind == 2)
+            DetermineMovementAnimation(movement);
+        RHActorField<RHUnk0051aa00 *>(Info(), 0xf4) = door;
+        RHActorField<bool>(Info(), 0xf8) = reverse;
+        if (passage)
+        {
+            RHOrder *order = new RHOrder;
+            order->m_14 = door->m_94;
+            order->m_24 = movement->m_94;
+            order->m_29 = special;
+            sequence->FUN_00585970(order);
+            order = new RHOrder;
+            order->m_24 = 0x127;
+            sequence->FUN_00585970(order);
+            RHSector *destination = reverse ? door->m_10 : door->m_0c;
+            if (Type() == 12 && RHActorField<bool>(destination, 0xec) && RHActorField<int>(element, 0x3c) != 10)
+            {
+                movement->FUN_00588d40(16);
+                order = new RHOrder;
+                order->m_24 = 13;
+                sequence->FUN_00585970(order);
+                order = new RHOrder;
+                order->m_14 = reverse ? door->m_20 : door->m_18;
+                order->m_24 = 16;
+            }
+            else
+            {
+                order = new RHOrder;
+                order->m_14 = reverse ? door->m_20 : door->m_18;
+                order->m_24 = movement->m_94;
+                order->m_29 = special;
+            }
+            sequence->FUN_00585970(order);
+            order = new RHOrder;
+            order->m_24 = 0x127;
+            sequence->FUN_00585970(order);
+        }
+        else if (kind == 1 || kind == 2)
+            FUN_00469300(movement, reverse);
+        else
+        {
+            switch (RHActorField<int>(firstSector, 0xf0))
+            {
+            case 1: FUN_0046a900(sequence, kind != 5, reverse); break;
+            case 2: FUN_00469770(movement, kind != 5, reverse); break;
+            case 3: TranslatePassDoorWall(movement, kind != 5, reverse); break;
+            }
+        }
         break;
     }
     case 160:
@@ -1054,12 +1764,10 @@ SBGeoVector2D RHElementActor::FUN_00468ee0(int value) const
 // GLOBAL: GAME 0x006777c8
 float g_unk0x006777c8 = 0.03f;
 
-#include "RHGate.h"
-#include "RHSequenceMovementConstruction.h"
 #include "RHSectorLift.h"
 
 // STUB: GAME 0x00468f40
-void RHElementActor::FUN_00468f40(void *value)
+void RHElementActor::DetermineMovementAnimation(RHSequenceElementMovement *value)
 {
     unsigned flags = RHActorField<unsigned>(value, 0x88);
     int animation = RHActorField<int>(value, 0x94);
@@ -1421,6 +2129,178 @@ void RHElementActor::FUN_00469770(RHUnk00588530 *sequence, bool first, bool reve
     }
 }
 
+// STUB: GAME 0x0046a000
+void RHElementActor::TranslatePassDoorWall(RHSequenceElementMovement *sequence, bool first, bool reverse)
+{
+    RHUnk0051aa00 *door = (RHUnk0051aa00 *)sequence->m_7c;
+    m_1a4 = reverse;
+    RHOrder *order;
+    if (first)
+    {
+        if (reverse)
+        {
+            if (door->m_88 != 6)
+            {
+                order = new RHOrder;
+                order->m_14 = door->m_94;
+                order->m_24 = 6;
+                int duration = (short)m_50->FUN_005bddb0(0x18);
+                duration += (short)m_50->FUN_005bddb0(0xd);
+                order->m_float04 = (float)abs(duration);
+                order->m_29 = 1;
+                sequence->FUN_00585970(order);
+                order = new RHOrder;
+                order->m_24 = 0x32;
+                order->m_29 = 1;
+                sequence->FUN_00585970(order);
+                if (Type() == 12)
+                {
+                    order = new RHOrder;
+                    order->m_24 = 0xd;
+                    order->m_29 = 1;
+                    sequence->FUN_00585970(order);
+                }
+                order = new RHOrder;
+                order->m_14 = door->m_94;
+                order->m_24 = 0x18;
+                order->m_29 = 1;
+                order->m_2a = 0;
+                sequence->FUN_00585970(order);
+            }
+            else
+            {
+                order = new RHOrder;
+                order->m_14 = door->m_94;
+                order->m_24 = 6;
+                order->m_float04 = (float)abs((int)(short)m_50->FUN_005bddb0(0x100));
+                sequence->FUN_00585970(order);
+                order = new RHOrder;
+                order->m_14 = door->m_94;
+                order->m_24 = 0x100;
+                order->m_2a = 0;
+                sequence->FUN_00585970(order);
+            }
+            order = new RHOrder;
+            order->m_24 = 0x127;
+            sequence->FUN_00585970(order);
+            order = new RHOrder;
+            order->m_14 = door->m_20;
+            order->m_24 = 0x15;
+            order->m_29 = 1;
+            order->m_2a = 0;
+            sequence->FUN_00585970(order);
+            order = new RHOrder;
+        }
+        else
+        {
+            order = new RHOrder;
+            order->m_14 = door->m_94;
+            order->m_24 = 0x14;
+            order->m_2a = 0;
+            order->m_float04 = 60.0f;
+            sequence->FUN_00585970(order);
+            if (door->m_88 == 6)
+            {
+                order = new RHOrder;
+                order->m_14 = door->m_18;
+                order->m_24 = 0xff;
+                order->m_2a = 0;
+                sequence->FUN_00585970(order);
+            }
+            else
+            {
+                order = new RHOrder;
+                order->m_14 = door->m_94;
+                order->m_24 = 0x16;
+                order->m_2a = 0;
+                sequence->FUN_00585970(order);
+            }
+            order = new RHOrder;
+            order->m_24 = 0x127;
+            sequence->FUN_00585970(order);
+            if (Type() == 12 && !((RHUnk0057d490 *)door->m_0c)->m_ec)
+            {
+                order = new RHOrder;
+                order->m_24 = 0x12;
+                sequence->FUN_00585970(order);
+            }
+            if (Type() != 12 || !((RHUnk0057d490 *)door->m_0c)->m_ec)
+            {
+                order = new RHOrder;
+                order->m_14 = door->m_18;
+                order->m_24 = 6;
+            }
+            else
+            {
+                sequence->FUN_00588d40(16);
+                order = new RHOrder;
+                order->m_14 = door->m_18;
+                order->m_24 = 0x10;
+            }
+            sequence->FUN_00585970(order);
+            order = new RHOrder;
+        }
+    }
+    else if (reverse)
+    {
+        order = new RHOrder;
+        order->m_14 = door->m_94;
+        order->m_24 = 6;
+        order->m_float04 = (float)(short)m_50->FUN_005bddb0(0x13);
+        sequence->FUN_00585970(order);
+        order = new RHOrder;
+        order->m_14 = door->m_94;
+        order->m_24 = 0x13;
+        order->m_2a = 0;
+        sequence->FUN_00585970(order);
+        order = new RHOrder;
+        order->m_24 = 0x127;
+        sequence->FUN_00585970(order);
+        order = new RHOrder;
+        order->m_14 = door->m_20;
+        order->m_24 = 0x14;
+        order->m_2a = 0;
+        sequence->FUN_00585970(order);
+        order = new RHOrder;
+    }
+    else
+    {
+        order = new RHOrder;
+        order->m_14 = door->m_94;
+        order->m_24 = 0x15;
+        order->m_2a = 0;
+        sequence->FUN_00585970(order);
+        order = new RHOrder;
+        order->m_14 = door->m_94;
+        order->m_24 = 0x17;
+        order->m_2a = 0;
+        sequence->FUN_00585970(order);
+        order = new RHOrder;
+        order->m_24 = 0x127;
+        sequence->FUN_00585970(order);
+        if (Type() == 12 && ((RHUnk0057d490 *)door->m_0c)->m_ec)
+        {
+            sequence->FUN_00588d40(16);
+            order = new RHOrder;
+            order->m_24 = 0xd;
+            sequence->FUN_00585970(order);
+            order = new RHOrder;
+            order->m_14 = door->m_18;
+            order->m_24 = 0x10;
+        }
+        else
+        {
+            order = new RHOrder;
+            order->m_14 = door->m_18;
+            order->m_24 = 6;
+        }
+        sequence->FUN_00585970(order);
+        order = new RHOrder;
+    }
+    order->m_24 = 0x127;
+    sequence->FUN_00585970(order);
+}
+
 static void RHActorApplyCrossingFlags(RHElementActor *actor, RHElevationLine *line)
 {
     SBGeoPoint2D &point = RHActorField<SBGeoPoint2D>(actor->Info(), 0x24);
@@ -1480,15 +2360,13 @@ static void RHActorApplyCrossingFlags(RHElementActor *actor, RHElevationLine *li
     }
 }
 
-#include "RHActorPriorityCalls.h"
-
 // Parked: narrow flag load omits the target's full DWORD load and byte-extension mask.
 // FUNCTION: GAME 0x0046a900
 void RHElementActor::FUN_0046a900(RHActorTranslationSequenceCalls *sequence, bool first, bool reverse)
 {
     void *door = RHActorField<void *>(sequence, 0x7c);
     m_1a4 = reverse;
-    ((RHActorActionCalls *)this)->V90(sequence);
+    DetermineMovementAnimation(reinterpret_cast<RHSequenceElementMovement *>(sequence));
     int animation = RHActorField<int>(sequence, 0x94);
     int firstCommand;
     int secondCommand;
@@ -1559,7 +2437,7 @@ void RHElementActor::FUN_0046a900(RHActorTranslationSequenceCalls *sequence, boo
 }
 
 // FUNCTION: GAME 0x0046abd0
-int RHActorPriorityCalls::FUN_0046abd0(void *element)
+int RHElementActor::DeterminePriority(RHSequenceElement *element)
 {
     switch (*(int *)((char *)element + 0x10))
     {
@@ -1857,7 +2735,7 @@ void RHScriptBatchCalls::Unk0046b9e0()
                 RHActorField<RHPathFinder *>(actor, 0x6c)->FUN_005539a0(
                     RHActorField<RHElementActor *>(actor->m_130, 0x48));
             else
-                ((RHActorActionCalls *)actor)->V98(actor->m_130);
+                actor->PostProcessPath(RHActorMovement(actor));
             return;
         }
     }
@@ -1877,7 +2755,7 @@ void RHElementActor::FUN_0046bab0()
                 RHActorField<RHPathFinder *>(this, 0x6c)->FUN_00553850(
                     RHActorField<RHElementActor *>(m_130, 0x48));
             else
-                ((RHActorActionCalls *)this)->V98(m_130);
+                PostProcessPath(RHActorMovement(this));
             return;
         }
     }
@@ -1898,7 +2776,7 @@ void RHElementActor::FUN_0046bb80()
         if (m_130->m_10 == 0x17)
             RHActorField<RHPathFinder *>(this, 0x6c)->FUN_00553760(RHActorField<RHElementActor *>(m_130, 0x48));
         else
-            ((RHActorActionCalls *)this)->V98(m_130);
+            PostProcessPath(RHActorMovement(this));
     }
 }
 
@@ -1929,7 +2807,7 @@ int RHElementActor::FUN_0046bd20()
 }
 
 // FUNCTION: GAME 0x0046bd40
-void RHElementActor::FUN_0046bd40(RHSequenceElement *element)
+void RHElementActor::SendCondolationCard(RHSequenceElement *element)
 {
     if (!m_130 || !RHFirstSequenceOrder(m_130) || RHActorField<int>(RHFirstSequenceOrder(m_130), 0x24) != 0x12e)
     {
@@ -1965,8 +2843,151 @@ inline bool RHActorSectorFlag(void *sector, unsigned bit)
     return (RHActorField<unsigned>(sector, 0x30) >> bit) & 1;
 }
 
+// Posture dispatch, geometry temporary placement and route-failure cleanup differ.
+// STUB: GAME 0x0046bea0
+void RHElementActor::RefreshSeek(RHElement *target, int animation)
+{
+    RHSequenceElementMovement *movement = reinterpret_cast<RHSequenceElementMovement *>(m_130);
+    unsigned long flags = movement->m_88;
+    if (!(target->m_04 & 3) && GetSector() == target->GetSector())
+    {
+        if (RHActorSectorFlag(GetSector(), 13))
+        {
+            if ((flags & 0x80000) && m_15c)
+            {
+                reinterpret_cast<RHActorPositionCalls *>(Position())->FUN_00464530(target->m_50->m_20);
+                Position()->FUN_0055f290();
+                FUN_0046e270();
+            }
+            return;
+        }
+        RHSequenceElement *targetSequence = static_cast<RHElementActor *>(target)->m_130;
+        if (targetSequence && targetSequence->m_10 == 0x13)
+            return;
+    }
+
+    unsigned short level = 1;
+    m_14c = 25;
+    m_150 = target;
+    RHSequence *route = new RHSequence;
+    if (flags & 0x400)
+    {
+        SBGeoPoint2D destination;
+        SBGeoBoundingBox2D bounds = m_50->Box().FUN_006090d0(SBGeoVector2D(target->FUN_00462920()));
+        if (!m_64->FUN_004f5e50(bounds, target->m_50->m_20, target->m_50->m_da))
+        {
+            delete route;
+            movement->FUN_00589c00(5, true);
+            return;
+        }
+        destination = bounds.FUN_00608f40();
+        if (!route->FUN_00582640(level, this, animation, m_50->m_20, m_50->m_dc, m_50->m_da,
+                destination, target->m_50->m_dc, target->m_50->m_da, target, m_160, flags | 4, 1.0f))
+        {
+            delete route;
+            movement->FUN_00589c00(5, true);
+            return;
+        }
+    }
+    else
+    {
+        SBGeoPoint2D destination;
+        SBGeoBoundingBox2D bounds(m_50->Box());
+        int seekPosture = 0;
+        bool keepSpeed = false;
+        if (!(target->m_04 & 3))
+        {
+            switch (static_cast<RHElementActor *>(target)->m_144)
+            {
+            case 2:
+                if (m_144 >= 2 && m_144 <= 3)
+                    seekPosture = 2;
+                break;
+            case 3:
+                switch (m_144)
+                {
+                case 2:
+                    seekPosture = 2;
+                    keepSpeed = true;
+                    break;
+                case 3:
+                    seekPosture = 3;
+                    break;
+                }
+                break;
+            }
+        }
+        float distance;
+        float speed;
+        float notifyDistanceSquared;
+        switch (seekPosture)
+        {
+        case 2:
+            distance = m_160 * 0.5f;
+            speed = keepSpeed ? 1.0f : 1.2f;
+            notifyDistanceSquared = m_160 * m_160 * g_unk0x006777c4;
+            break;
+        case 3:
+            distance = 1.0f;
+            speed = 1.2f;
+            notifyDistanceSquared = m_160 * m_160 * 9.0f;
+            break;
+        default:
+            distance = m_160;
+            speed = 1.0f;
+            notifyDistanceSquared = -1.0f;
+            break;
+        }
+        if ((flags & 0x40000) && seekPosture && target->m_elementType == 4 && notifyDistanceSquared > 0.0f)
+        {
+            const RHUnk00613e90 &delta = target->m_50->m_c.FUN_005df550(m_50->m_c);
+            if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < notifyDistanceSquared)
+            {
+                RHArtificialIntelligence &intelligence = *static_cast<RHElementActorNPC *>(m_150);
+                RHMalignityStimulus stimulus;
+                *reinterpret_cast<unsigned short *>(stimulus.m_00) = 0;
+                stimulus.m_20 = 0x46;
+                intelligence.V24(&stimulus);
+            }
+        }
+        if (m_elementType == 12 && (flags & 0x20000))
+        {
+            RHUnk00613e90 point = RHActorField<RHUnk00613e90>(this, 0x5d4);
+            RHSprite *sprite = RHActorField<RHElement *>(this, 0x5e0)->m_50;
+            float height = sprite->m_c.z;
+            SBGeoPoint2D origin(sprite->m_20);
+            SBGeoVector2D direction;
+            direction = SBGeoPoint2D(point.x, point.y - height).Unk005fc110(origin);
+            direction.FUN_005fc7c0(1.0f);
+            direction.FUN_005fc4d0(50.0f);
+            destination = origin.Unk005fc190(direction);
+        }
+        else
+            destination = target->m_50->m_20;
+        bounds.Translate(SBGeoVector2D(destination));
+        if (!m_64->FUN_004f5e50(bounds, target->m_50->m_20, target->m_50->m_da))
+        {
+            delete route;
+            movement->FUN_00589c00(5, true);
+            return;
+        }
+        destination = bounds.FUN_00608f40();
+        if (!route->FUN_00582640(level, this, animation, m_50->m_20, m_50->m_dc, m_50->m_da,
+                destination, target->m_50->m_dc, target->m_50->m_da, target, distance, flags | 4, speed))
+        {
+            delete route;
+            movement->FUN_00589c00(5, true);
+            return;
+        }
+    }
+    if (movement)
+        movement->FUN_00589c00(6, true);
+    m_154 = target->m_50->m_20;
+    static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, route);
+}
+
 // STUB: GAME 0x0046c6b0
-void RHElementActor::FUN_0046c6b0(int style, const SBGeoPoint2D &destination)
+void RHElementActor::FUN_0046c6b0(const SBGeoPoint2D &destination, int style)
 {
     unsigned short level = 1;
     RHActorTranslationSequenceCalls *current = (RHActorTranslationSequenceCalls *)m_130;
@@ -2018,13 +3039,13 @@ void RHElementActor::FUN_0046c6b0(int style, const SBGeoPoint2D &destination)
     }
     if (current)
         current->V0c(6, true);
-    RHActorField<RHSequenceManager *>(this, 0x5c)->Unk0058a940("", 0, sequence);
+    static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, sequence);
 }
 
 // FUNCTION: GAME 0x0046c8e0
-void RHElementActor::FUN_0046c8e0(int value)
+void RHElementActor::FUN_0046c8e0(RHSequence *sequence)
 {
-    m_15c = (RHSequence *)value;
+    m_15c = sequence;
 }
 
 // Parked: intersection sorting and original list/EH scheduling remain incomplete.
@@ -2166,59 +3187,14 @@ public:
     void Unk(int mode);
 };
 
-class RHActorAreaTransitionView
-{
-public:
-    virtual void V00() = 0;
-    virtual void V04() = 0;
-    virtual void V08() = 0;
-    virtual void V0c() = 0;
-    virtual void V10() = 0;
-    virtual void V14() = 0;
-    virtual void V18() = 0;
-    virtual void V1c() = 0;
-    virtual void V20() = 0;
-    virtual void V24() = 0;
-    virtual void V28() = 0;
-    virtual void V2c() = 0;
-    virtual void V30() = 0;
-    virtual void V34() = 0;
-    virtual void V38() = 0;
-    virtual void V3c() = 0;
-    virtual void V40() = 0;
-    virtual void V44() = 0;
-    virtual void V48() = 0;
-    virtual void V4c() = 0;
-    virtual void V50() = 0;
-    virtual void V54() = 0;
-    virtual void V58() = 0;
-    virtual void V5c() = 0;
-    virtual void V60() = 0;
-    virtual void V64() = 0;
-    virtual void V68() = 0;
-    virtual void V6c() = 0;
-    virtual void V70() = 0;
-    virtual void V74() = 0;
-    virtual void V78() = 0;
-    virtual void V7c() = 0;
-    virtual void V80() = 0;
-    virtual void V84() = 0;
-    virtual void V88() = 0;
-    virtual void V8c() = 0;
-    virtual void V90() = 0;
-    virtual void V94() = 0;
-    virtual void V98() = 0;
-    virtual void V9c() = 0;
-    virtual void Va0(unsigned short layer, void *area) = 0;
-};
-
 #include "RHMessenger.h"
 
 RHMessenger *RHUnk00546050();
 
 // FUNCTION: GAME 0x0046b2b0
-bool RHElementActor::FUN_0046b2b0(unsigned flags, RHActorTranslationSequenceCalls *sequence)
+bool RHElementActor::MakePostureTransition(unsigned long flags, RHSequenceElement *element)
 {
+    RHActorTranslationSequenceCalls *sequence = reinterpret_cast<RHActorTranslationSequenceCalls *>(element);
     if (flags & 1)
     {
         switch (RHActorField<int>(sequence, 0x3c))
@@ -2299,8 +3275,9 @@ bool RHElementActor::FUN_0046b2b0(unsigned flags, RHActorTranslationSequenceCall
 #include "RHSequenceInteractionCalls.h"
 
 // STUB: GAME 0x0046b4b0
-bool RHElementActor::FUN_0046b4b0(unsigned flags, RHActorTranslationSequenceCalls *element)
+bool RHElementActor::MakeActionTransition(unsigned long flags, RHSequenceElement *transition)
 {
+    RHActorTranslationSequenceCalls *element = reinterpret_cast<RHActorTranslationSequenceCalls *>(transition);
     int weapon;
     if ((flags & 1) && (weapon = RHActorField<int>(this, 0x144)) != 0)
     {
@@ -2371,7 +3348,7 @@ bool RHElementActor::FUN_0046b4b0(unsigned flags, RHActorTranslationSequenceCall
 }
 
 // FUNCTION: GAME 0x0046b760
-bool RHElementActor::FUN_0046b760(unsigned flags, void *element)
+bool RHElementActor::MakeFinalActionTransition(unsigned long flags, RHSequenceElement *element)
 {
     RHActorTranslationSequenceCalls *sequence = (RHActorTranslationSequenceCalls *)element;
     RHOrder *order;
@@ -2468,7 +3445,7 @@ public:
 // STUB: GAME 0x0046d5f0
 void RHElementActor::FUN_0046d5f0(void *door, bool reverse)
 {
-    void *area = RHActorField<void *>(Info(), 0xe0);
+    RHSector *area = RHActorField<RHSector *>(Info(), 0xe0);
     bool building;
     unsigned flags = RHActorField<unsigned>(area, 0x30);
     if ((unsigned char)(flags >> 13) & 1)
@@ -2492,13 +3469,13 @@ void RHElementActor::FUN_0046d5f0(void *door, bool reverse)
     }
     if (reverse == true)
     {
-        area = RHActorField<void *>(door, 0x10);
-        ((RHActorAreaTransitionView *)this)->Va0(RHActorField<unsigned short>(door, 0x16), area);
+        area = RHActorField<RHSector *>(door, 0x10);
+        ChangeLayerAndSector(RHActorField<unsigned short>(door, 0x16), area);
     }
     else
     {
-        area = RHActorField<void *>(door, 0x0c);
-        ((RHActorAreaTransitionView *)this)->Va0(RHActorField<unsigned short>(door, 0x14), area);
+        area = RHActorField<RHSector *>(door, 0x0c);
+        ChangeLayerAndSector(RHActorField<unsigned short>(door, 0x14), area);
         if (building)
         {
             void *projection = ((RHUnk0057d490 *)area)->FUN_0057d800(RHActorField<SBGeoPoint2D>(door, 0x18));
@@ -2607,6 +3584,104 @@ void *RHElementActor::FUN_0046d750(const SBGeoPoint2D &origin, unsigned short ra
     return result;
 }
 
+// Next-order registers, vector temporaries and the shared replan exits differ.
+// STUB: GAME 0x0046dae0
+int RHElementActor::PerformSeek(RHOrder *order, RHOrder *following, int animation, int method)
+{
+    if (m_165)
+    {
+        m_50->Turn();
+        following = reinterpret_cast<RHUnk00584d60 *>(m_130)->FollowingOrder();
+        int result = m_50->PerformMotion(order, following, animation, method,
+            reinterpret_cast<RHSequenceElementMovement *>(m_130)->FUN_005882e0(), 0, false);
+        if (result == 3 && m_168 == GetSector() &&
+            !reinterpret_cast<RHUnk00584d60 *>(m_130)->FollowingOrder() && FUN_0046e270())
+            return 3;
+        return result;
+    }
+    if (!m_150)
+        return 3;
+
+    unsigned long flags = reinterpret_cast<RHSequenceElementMovement *>(m_130)->m_88;
+    bool useSeekPoint = (flags >> 10) & 1;
+    if (useSeekPoint && m_150->FUN_00462920() == m_150->m_50->m_20)
+        useSeekPoint = false;
+
+    SBGeoVector2D delta;
+    float distanceSquared;
+    if (m_elementType == 12 && (flags & 0x20000))
+    {
+        if (m_14c <= 0 && m_154.Unk005fc110(m_150->m_50->m_20).FUN_005fc700(1.0f) > 10.0f)
+        {
+            RefreshSeek(m_150, reinterpret_cast<RHSequenceElementMovement *>(m_130)->m_94);
+            return 2;
+        }
+        distanceSquared = m_130->m_6c.Unk005fc110(m_50->m_20).Unk005fc6d0(1.0f);
+    }
+    else
+    {
+        delta = useSeekPoint ? m_150->FUN_00462920().Unk005fc110(m_50->m_20)
+                             : m_150->m_50->m_20.Unk005fc110(m_50->m_20);
+        if (flags & 0x10000)
+            delta.m_y *= 1.7434468f;
+        distanceSquared = delta.Unk005fc6d0(1.0f);
+    }
+
+    if (!(m_150->m_04 & 3) && m_144 == 14)
+        reinterpret_cast<RHSequenceElementMovement *>(m_130)->m_98 =
+            distanceSquared < 25.0f ? 1.0f : (distanceSquared < 100.0f ? 1.5f : 2.0f);
+    if (m_150->GetSector() == GetSector() && distanceSquared < m_160 * m_160 * 1.1025f)
+    {
+        if (FUN_0046e270())
+            return 3;
+        m_50->PerformAction(order, animation, 10, false);
+        order->FUN_0054e730();
+        --m_14c;
+        return 2;
+    }
+    if (m_14c > 0 || !(m_154.Unk005fc110(m_150->m_50->m_20).FUN_005fc700(1.0f) > 10.0f))
+    {
+        --m_14c;
+        m_50->Turn();
+        following = reinterpret_cast<RHUnk00584d60 *>(m_130)->FollowingOrder();
+        if (m_50->PerformMotion(order, following, animation, method,
+                reinterpret_cast<RHSequenceElementMovement *>(m_130)->FUN_005882e0(), 0, false) != 3)
+            return 2;
+        if (!reinterpret_cast<RHUnk00584d60 *>(m_130)->FollowingOrder())
+        {
+            if (reinterpret_cast<RHUnk00584d60 *>(m_130)->m_4c)
+                return 3;
+            if (m_150->GetSector() == GetSector() && (m_154 == m_150->m_50->m_20 ||
+                    distanceSquared < m_160 * m_160 * 1.1025f))
+            {
+                if (FUN_0046e270())
+                    return 3;
+                m_14c = 0;
+                return 2;
+            }
+        }
+        else
+        {
+            if (!m_154.FUN_005fc0e0(m_150->m_50->m_20))
+                return 3;
+            int nextAnimation = reinterpret_cast<RHUnk00584d60 *>(m_130)->FollowingOrder()->m_24;
+            if (nextAnimation != 8 && nextAnimation != 12 && nextAnimation != 17)
+                return 3;
+            delta = useSeekPoint ? m_150->FUN_00462920().Unk005fc110(m_50->m_20)
+                                 : m_150->m_50->m_20.Unk005fc110(m_50->m_20);
+            if (flags & 0x10000)
+                delta.m_y *= 1.7434468f;
+            distanceSquared = delta.Unk005fc6d0(1.0f);
+            float reach = (static_cast<short>(m_50->FUN_005bddb0(nextAnimation)) + m_160) * 1.05f;
+            if (!(distanceSquared > reach * reach))
+                return 3;
+        }
+    }
+    FUN_0046e980(false, false);
+    RefreshSeek(m_150, reinterpret_cast<RHSequenceElementMovement *>(m_130)->m_94);
+    return 2;
+}
+
 // FUNCTION: GAME 0x0046e270
 bool RHElementActor::FUN_0046e270()
 {
@@ -2624,11 +3699,15 @@ bool RHElementActor::FUN_0046e270()
 }
 
 // FUNCTION: GAME 0x0046e7c0
-void RHElementActor::FUN_0046e7c0(unsigned short layer, void *sector)
+void RHElementActor::ChangeLayerAndSector(unsigned short layer, RHSector *sector)
 {
     RHActorField<unsigned short>(Info(), 0xde) = layer;
-    RHActorField<void *>(Info(), 0xe0) = sector;
+    RHActorField<RHSector *>(Info(), 0xe0) = sector;
 }
+
+#define SB_NARROW_STRING_OUTLINE_TIDY
+#include "SBNarrowStringAssignment.h"
+#undef SB_NARROW_STRING_OUTLINE_TIDY
 
 // FUNCTION: GAME 0x0046e7e0
 void RHElementActor::InitializeScript(std::string &name)
@@ -2636,7 +3715,7 @@ void RHElementActor::InitializeScript(std::string &name)
     if (g_unk0x6c0691 == 1)
     {
         m_1a5 = 1;
-        m_1a8.Assign((const RHActorString &)name);
+        ((std::string &)m_1a8).assign(name);
         RHUnkSectorScript *script = (RHUnkSectorScript *)((char *)this + 0xa8);
         if (!script->Unk00639a30(name))
             SBAssert(1,
@@ -2819,7 +3898,7 @@ unsigned short RHUnk00560410::FUN_00560410(int value) const
 }
 
 // FUNCTION: GAME 0x00585970
-void RHActorTranslationSequenceCalls::FUN_00585970(RHOrder *order)
+void RHUnk00584d60::FUN_00585970(RHOrder *order)
 {
     if (order->m_24 == 0x123)
         delete order;
@@ -3108,7 +4187,7 @@ void RHElementActor::FUN_0046ea20()
 
 void RHElementActor::Emit(SBFile &file, std::string &name)
 {
-    FUN_0046c6b0(0, m_128);
+    FUN_0046c6b0(m_128, 0);
     FUN_00469300(0, false);
     FUN_00469770(0, false, false);
     FUN_0046a900(0, false, false);
@@ -3117,15 +4196,13 @@ void RHElementActor::Emit(SBFile &file, std::string &name)
     RHElement::FUN_00462940(0);
     FUN_0046bbf0();
     FUN_0046ad00(this, this);
-    FUN_00463200();
+    RHElementActor::IsIgnored();
     FUN_00463250(0);
-    FUN_00463260(0, 0, 0, 0);
-    FUN_00463d90(0);
+    RHElementActor::MouseFocus(0);
     FUN_0046d710();
     FUN_0046d5f0(this, false);
     FUN_0046d750(m_128, 10000);
     FUN_0046e270();
-    FUN_0046e7c0(0, 0);
     FUN_0046e960();
     FUN_0046e980(false, false);
     IsDead();

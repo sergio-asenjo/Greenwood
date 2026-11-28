@@ -20,6 +20,11 @@ template<class T> T &RHCivilianField(void *object, unsigned offset)
     return *(T *)((char *)object + offset);
 }
 
+template<class T> const T &RHCivilianField(const void *object, unsigned offset)
+{
+    return *reinterpret_cast<const T *>(static_cast<const char *>(object) + offset);
+}
+
 // SIZE 0x34
 struct RHCivilianProfileView
 {

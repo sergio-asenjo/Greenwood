@@ -1,4 +1,6 @@
 #include "RHElementActorAnimal.h"
+#include "RHSeekPoint.h"
+#include "RHSequenceConstructionCalls.h"
 #include "RHSequenceManager.h"
 #include "RHFastFindGridCore.h"
 #include <stdlib.h>
@@ -272,10 +274,113 @@ void RHElementActorAnimal::GetRestless()
     }
 }
 
-// Not attempted: 0x726-byte RHSequence builder with several EH-guarded allocations.
-// STUB: GAME 0x0046f3c0
-void RHElementActorAnimal::Flee(bool run)
+static inline void RHAnimalTurnToFlee(RHUnk005fc3b0 &direction)
 {
+    unsigned char heading = direction.FUN_005fcc50(1.0f);
+    direction.Unk005fcd40((heading + 15 + rand() % 3) % 15, 1.0f);
+    direction.FUN_005fc4d0(50 + rand() % 50);
+}
+
+static inline float RHAnimalRandomStopDistance(const SBGeoVector2D &separation)
+{
+    unsigned short range = (unsigned short)(separation.FUN_005fc700(1.0f) * 0.5f + 1.0f);
+    return (float)(rand() % range);
+}
+
+// STUB: GAME 0x0046f3c0
+void RHElementActorAnimal::Flee(bool useNearestSeekPoint)
+{
+    SBGeoPoint2D origin;
+    RHUnk00613e90 firstPoint, secondPoint;
+    RHUnk005fc3b0 direction;
+    SBGeoVector2D otherDirection;
+    RHElementActor *actor = reinterpret_cast<RHElementActor *>(this);
+    if (!actor->m_12)
+        return;
+
+    RHSequence *sequence;
+    switch (m_1d0)
+    {
+    case 0:
+    {
+        RHSeekPoint *seek;
+        if (useNearestSeekPoint)
+            seek = static_cast<RHSeekPoint *>(GetNearestSeekPoint(50));
+        else
+            seek = static_cast<RHSeekPoint *>(actor->FUN_0046d750(m_1c8, (rand() + 50) & 1000));
+        m_1c4 = true;
+        unsigned short level = 1;
+        sequence = new RHSequence;
+        m_1d4 = 5;
+        (new RHUnk00584d60(level++, 0x91, this))->AppendToSequence(sequence);
+        if (seek)
+        {
+            if (!sequence->FUN_00582640(level, this, 10, m_50->m_24, m_50->Position()->m_dc, m_50->m_de,
+                    SBGeoPoint2D(seek->Position().x, seek->Position().y), seek->Position().area,
+                    seek->Position().layer, 0, RHAnimalRandomStopDistance(m_1c8.Unk005fc110(m_50->m_24)),
+                    0, 1.0f))
+            {
+                delete sequence;
+                return;
+            }
+        }
+        else
+        {
+            bool allowed;
+            unsigned short attempts = 0;
+            do
+            {
+                RHAnimalTurnToFlee(direction);
+                RHPositionInterface *position = m_50->Position();
+                void *box = position->Unk0055fa10(position->m_88);
+                allowed = g_unk0x6c0a9c->Unk004f9170(origin, origin.Unk005fc190(direction), m_50->m_de, box);
+                ++attempts;
+            } while (!allowed && attempts < 20);
+            if (allowed)
+            {
+                RHSequenceElementMovement *move = new RHSequenceElementMovement(level++, 0x14, this, 10,
+                    origin.Unk005fc190(direction), 0, 0.0f, 1);
+                move->AppendToSequence(sequence);
+            }
+        }
+        break;
+    }
+    default:
+        if (useNearestSeekPoint)
+        {
+            RHSeekPoint *seek = static_cast<RHSeekPoint *>(GetNearestSeekPoint(50));
+            m_1c4 = true;
+            m_1d4 = 5;
+            if (!seek)
+                return;
+            unsigned short level = 1;
+            sequence = new RHSequence;
+            if (!sequence->FUN_00582640(level, this, 10, m_50->m_24, m_50->Position()->m_dc, m_50->m_de,
+                    SBGeoPoint2D(seek->Position().x, seek->Position().y), seek->Position().area,
+                    seek->Position().layer, 0, 0.0f, 0, 1.0f))
+            {
+                delete sequence;
+                return;
+            }
+            break;
+        }
+        origin = m_50->m_24;
+        direction.FUN_005fc430(origin.Unk005fc110(m_1c8));
+        m_1d4 = 5;
+        if (direction.FUN_005fc700(1.0f) <= m_fleeDistance)
+        {
+            bool moved;
+            unsigned short attempts = 0;
+            do
+            {
+                RHAnimalTurnToFlee(direction);
+                moved = GoTo(origin.Unk005fc190(direction), 0x15);
+                ++attempts;
+            } while (!moved && attempts < 20);
+        }
+        return;
+    }
+    RHSequenceManager::Instance()->Launch("", 0, sequence);
 }
 
 #include "RHSeqList.h"

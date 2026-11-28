@@ -8,6 +8,12 @@
 #include "RHFastFindGridCore.h"
 #include "RHEngine.h"
 #include "RHElementActorSoldierCore.h"
+#include "RHUnk0057ee90.h"
+#include "RHspriteRenderingInfoCore.h"
+#include "SBDrawManagerCore.h"
+#include "../engine/RHMessenger.h"
+
+RHMessenger *RHUnk00546050();
 
 DECOMP_SIZE_ASSERT(RHNPCDetectableRecord, 0x14)
 DECOMP_SIZE_ASSERT(RHNPCDetectableNode, 0x1c)
@@ -15,6 +21,12 @@ DECOMP_SIZE_ASSERT(RHNPCDetectableStorage, 0x18)
 DECOMP_SIZE_ASSERT(RHNPCDetectableList, 0x34)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_detectables) == 0x504)
 DECOMP_SIZE_ASSERT(RHElementActorNPC, 0xa78)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_lifePoints) == 0x4c8)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_arrowCount) == 0x4ca)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_4ec) == 0x4ec)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_4ee) == 0x4ee)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_4f0) == 0x4f0)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_4f8) == 0x4f8)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_4cc) == 0x4cc)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_detectableStrength) == 0x63c)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_654) == 0x654)
@@ -29,6 +41,12 @@ DECOMP_STATIC_ASSERT(offsetof(RHSprite, m_d4) == 0xd8)
 DECOMP_STATIC_ASSERT(offsetof(RHSprite, m_dc) == 0xe0)
 DECOMP_STATIC_ASSERT(offsetof(RHElement, m_64) == 0x64)
 DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_showSightRadius) == 0x4b3c)
+DECOMP_STATIC_ASSERT(offsetof(RHSprite, m_88) == 0x8c)
+DECOMP_STATIC_ASSERT(offsetof(RHSprite, m_e8) == 0xec)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005a3450, m_viewObserver) == 0x198)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005a3450, m_viewRadius) == 0x19c)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005a3450, m_viewFrame) == 0x1a0)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_box) == 0x3e84)
 
 #define RHNPC_ACCESS(buffer, size, line) \
     if (file.Access(buffer, size) < 0) \
@@ -45,6 +63,78 @@ DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_showSightRadius) == 0x4b3c)
         return false; \
     }
 
+// GLOBAL: GAME 0x006c068a
+unsigned char g_unk0x006c068a = 0;
+
+// GLOBAL: GAME 0x006c08ec
+unsigned short g_unk0x006c08ec = 0;
+
+#define RHNPCCTOR_FIELD(type, offset) (*(type *)((char *)this + (offset)))
+
+// Parked: vbase AI member writes and the 0x005c2ec0 notification call remain unreconstructed.
+// STUB: GAME 0x004863f0
+RHElementActorNPC::RHElementActorNPC(unsigned long type, RHHumanStatus *status)
+    : RHElementActorHuman(type, true, status)
+{
+    m_lifePoints = 100;
+    m_arrowCount = 0x14;
+    RHNPCCTOR_FIELD(unsigned char, 0x4f4) = 0;
+    RHNPCCTOR_FIELD(unsigned short, 0x4ec) = g_unk0x006c08ec++;
+    m_4cc = *(RHShadowPolygon **)((char *)g_pEngine + 0x43f4);
+    RHNPCCTOR_FIELD(int, 0x670) = 0;
+    RHNPCCTOR_FIELD(unsigned long, 0x66c) = 0x3ec90ff9;
+    RHNPCCTOR_FIELD(int, 0x664) = 0;
+    RHNPCCTOR_FIELD(unsigned long, 0x668) = 0x3d20d994;
+    RHNPCCTOR_FIELD(float, 0x660) = 0.8f;
+    RHNPCCTOR_FIELD(float, 0x674) = 0.5f;
+    RHNPCCTOR_FIELD(float, 0x678) = 0.5f;
+    RHNPCCTOR_FIELD(float, 0x67c) = 0.877582551f;
+    RHNPCCTOR_FIELD(float, 0x680) = 0.5f;
+    RHNPCCTOR_FIELD(float, 0x684) = 0.1f;
+    RHNPCCTOR_FIELD(unsigned char, 0x688) = 0;
+    RHNPCCTOR_FIELD(unsigned short, 0x65e) = 0x9a;
+    RHNPCCTOR_FIELD(unsigned short, 0x6c0) = *(unsigned short *)((char *)g_pEngine + 0x4cc0);
+    RHNPCCTOR_FIELD(unsigned short, 0x6c2) = *(unsigned short *)((char *)g_pEngine + 0x4cc0);
+    RHNPCCTOR_FIELD(float, 0x6c8) = 1.0f;
+    RHNPCCTOR_FIELD(unsigned short, 0x6c4) = 1000;
+    RHNPCCTOR_FIELD(unsigned short, 0x6cc) = *(unsigned short *)((char *)g_pEngine + 0x4cc0);
+    RHNPCCTOR_FIELD(unsigned short, 0x6c6) = 10;
+    RHNPCCTOR_FIELD(unsigned char, 0x65d) = 1;
+    RHNPCCTOR_FIELD(void *, 0x6bc) = 0;
+    RHNPCCTOR_FIELD(unsigned long, 0x6d0) = 0;
+    RHNPCCTOR_FIELD(unsigned long, 0x6d4) = 0;
+    RHNPCCTOR_FIELD(unsigned long, 0x6d8) = 0;
+    RHNPCCTOR_FIELD(unsigned long, 0x6dc) = 0;
+    RHNPCCTOR_FIELD(int, 0x658) = 0;
+    RHNPCCTOR_FIELD(int, 0x68c) = 0;
+    RHNPCCTOR_FIELD(float, 0x690) = 1.4f;
+    RHNPCCTOR_FIELD(float, 0x698) = 0.15f;
+    RHNPCCTOR_FIELD(unsigned char, 0x694) = 0;
+    RHNPCCTOR_FIELD(unsigned char, 0x6e0) = 0;
+    RHNPCCTOR_FIELD(unsigned char, 0x654) = 0;
+    RHNPCCTOR_FIELD(unsigned char, 0x65c) = 1;
+    RHElement::m_10 = 0x101;
+    RHElement::m_12 = 1;
+    RHNPCCTOR_FIELD(unsigned char, 0x6e4) = 0;
+    RHNPCCTOR_FIELD(unsigned short, 0x4f6) = 0;
+    RHNPCCTOR_FIELD(unsigned char, 0x4ee) = 0;
+    RHNPCCTOR_FIELD(unsigned char, 0x92) = 0;
+    RHNPCCTOR_FIELD(unsigned short, 0x4f8) = 0;
+    RHNPCCTOR_FIELD(unsigned short, 0x4fa) = 0;
+    RHNPCCTOR_FIELD(int, 0x4fc) = 0;
+    RHNPCCTOR_FIELD(unsigned long, 0x63c) = 0;
+    RHNPCCTOR_FIELD(unsigned long, 0x640) = 0;
+    RHNPCCTOR_FIELD(unsigned long, 0x644) = 0;
+    RHNPCCTOR_FIELD(unsigned short, 0x648) = 0;
+    RHNPCCTOR_FIELD(int, 0x64c) = 7;
+    RHNPCCTOR_FIELD(int, 0x4f0) = 0;
+    RHNPCCTOR_FIELD(unsigned char, 0x496) = g_unk0x006c068a;
+    memset((char *)this + 0x4a0, 0, 0x28);
+    RHNPCCTOR_FIELD(unsigned char, 0x652) = 0;
+    RHNPCCTOR_FIELD(void *, 0x500) = 0;
+    RHNPCCTOR_FIELD(unsigned char, 0x6e5) = 0;
+}
+
 // SYNTHETIC: GAME 0x004867a0
 // RHElementActorNPC::`scalar deleting destructor'
 
@@ -53,27 +143,15 @@ RHElementActorNPC::~RHElementActorNPC()
 {
 }
 
-bool RHElementActorNPC::V08(SBFile &)
+// FUNCTION: GAME 0x00471590
+void RHElementActorNPC::NonScriptLockAI(unsigned char flags)
 {
-    return false;
+    RHArtificialIntelligence *intelligence = Intelligence(AIBaseOffsetsRef()[1]);
+    intelligence->m_174 |= flags;
 }
 
-int RHElementActorNPC::V0c(SBFile &)
-{
-    return 0;
-}
-
-void RHElementActorNPC::V10(int, int)
-{
-}
-
-void RHElementActorNPC::V30(void *, bool)
-{
-}
-
-void RHElementActorNPC::V38(bool)
-{
-}
+// SYNTHETIC: GAME 0x0048f1f0
+// ?NonScriptLockAI@RHElementActorNPC@@$4PPPPPPPM@A@AEXE@Z
 
 // FUNCTION: GAME 0x00486260
 bool RHDetectable::Serialize(SBFile &file)
@@ -86,7 +164,7 @@ bool RHDetectable::Serialize(SBFile &file)
     RHNPC_ACCESS(&m_0a, 1, 146);
     RHNPC_ACCESS(&m_0c, 1, 147);
     RHNPC_ACCESS(&m_09, 1, 148);
-    RHNPC_ACCESS(&m_10, 4, 149);
+    RHNPC_ACCESS(&m_visibility, 4, 149);
     if (!FUN_00416b30(m_00, file))
     {
         SBAssert(1,
@@ -185,6 +263,10 @@ struct RHNPCCachedList
 
 extern unsigned *g_unk0x006c08a4;
 
+void RHElementActorNPC::InitializeFromMissionStream(SBFile &)
+{
+}
+
 // FUNCTION: GAME 0x00486790
 int RHElementActorHuman::DetectionCamp()
 {
@@ -247,6 +329,114 @@ void RHElementActorNPC::FUN_00486940(unsigned long first, unsigned long second, 
     } while (--count);
 }
 
+// STUB: GAME 0x00486a80
+void *RHElementActorNPC::Refresh(unsigned long surface, float scale, const SBGeoBoundingBox2D &view, unsigned long)
+{
+    SBGeoBoundingBox2D sourceBox;
+    RHspriteRenderingInfo info;
+    SBGeoBoundingBox2D destinationBox;
+    void *sequence;
+
+    if (!m_12)
+    {
+        RHElement::m_71 = 0;
+        RHElement::m_70 = 0;
+        FUN_0047a8a0();
+        if (m_480)
+        {
+            if (m_50->FUN_005b9b60(view, scale))
+                FUN_0047a960((void *)&view, (void *)*(unsigned long *)&scale, 0);
+        }
+        else
+            m_50->FUN_005b9ce0();
+        return 0;
+    }
+
+    sequence = 0;
+    unsigned short frame = m_50->FUN_005bb5f0();
+    if (frame)
+    {
+        sequence = (void *)((char *)this + 0x14);
+        RHElement::m_14.FUN_0045abf0(frame, *(const SBGeoPoint2D *)((char *)m_50 + 0x24), *(int *)((char *)m_50 + 0xfc), 0);
+    }
+    if (!m_50->FUN_005b9b60(view, scale))
+        goto completed;
+
+    {
+        void *sector = *(void **)((char *)m_50 + 0xe0);
+        if (sector && ((*(unsigned *)((char *)sector + 0x30) >> 13) & 1))
+        {
+            FUN_0047a8a0();
+            FUN_0047a960((void *)&view, (void *)*(unsigned long *)&scale, RHElementActorHuman::m_254 == 0);
+            return 0;
+        }
+    }
+
+    info.m_surface = *(unsigned long *)((char *)this + 0x54);
+    info.m_05 = RHUnk00546050()->SpriteMaskMode();
+    info.m_color = RHElement::m_98;
+    info.m_masks = 1;
+    info.m_18 = g_pEngine->FUN_004c7d50();
+    if (m_50->m_88 == 9)
+        info.m_kind = 2;
+    if (RHElement::m_92 == 1)
+        info.m_flags = 4;
+    FUN_0047a8a0();
+    if (m_480)
+        info.m_flags = 4;
+    if ((info.m_18 == 2 || info.m_18 == 1) &&
+        g_unk0x6c0a9c->FUN_004e9570(*(const SBGeoPoint2D *)((char *)m_50 + 0x24),
+            *(unsigned short *)((char *)m_50 + 0xde)))
+        info.m_18 = 0;
+    m_50->CreateTargetSprite(info);
+    if (!m_50->FUN_005ba130(view, scale, sourceBox, destinationBox))
+        goto completed;
+
+    if (RHElement::m_8e == 1)
+    {
+        unsigned short color = *(char *)((char *)m_50 + 0x194)
+            ? *(unsigned short *)((char *)m_68 + 0x4a)
+            : *(unsigned short *)((char *)m_68 + 0x48);
+        ((SBDrawManager *)m_60)->BlitAlphaKeying(*(unsigned long *)((char *)this + 0x54), &sourceBox,
+            surface, &destinationBox, color, RHElement::m_90, 1);
+    }
+    else
+    {
+        ((SBDrawManager *)m_60)->FUN_005e6440(*(unsigned long *)((char *)this + 0x54), &sourceBox,
+            surface, &destinationBox, 1);
+    }
+
+    if (RHElement::m_92 == 1)
+    {
+        SBGeoVector2D offset;
+        unsigned long channels = *(unsigned long *)((char *)this + 0x58);
+        ((SBDrawManager *)m_60)->FUN_005e61e0(channels, 0,
+            ((SBDrawManager *)m_60)->FUN_005e5f60(channels), 0);
+        m_50->FUN_005bb850(channels, *(unsigned short *)((char *)this + 0x94 + RHElement::m_a0 * 2), RHElement::m_a4, offset, 1);
+        m_50->FUN_005ba6c0(view, scale, sourceBox, destinationBox, offset);
+        ((SBDrawManager *)m_60)->FUN_005e6440(channels, &sourceBox, 0, &destinationBox, 1);
+        RHElement::m_92 = 0;
+    }
+    else if (m_480)
+    {
+        SBGeoVector2D offset;
+        unsigned long channels = *(unsigned long *)((char *)this + 0x58);
+        ((SBDrawManager *)m_60)->FUN_005e61e0(channels, 0,
+            ((SBDrawManager *)m_60)->FUN_005e5f60(channels), 0);
+        m_50->FUN_005bb850(channels, *(unsigned short *)((char *)this + 0x94 + RHElement::m_a0 * 2), RHElement::m_a4, offset, 1);
+        m_50->FUN_005ba6c0(view, scale, sourceBox, destinationBox, offset);
+        ((SBDrawManager *)m_60)->BlitAlphaConstant(channels, &sourceBox, 0, &destinationBox, m_488, 1);
+    }
+
+completed:
+    if (m_6e5)
+    {
+        g_pEngine->FUN_004d5a90(this);
+        m_6e5 = false;
+    }
+    return sequence;
+}
+
 // FUNCTION: GAME 0x00486f30
 void RHElementActorNPC::FUN_00486f30(unsigned char status)
 {
@@ -306,8 +496,8 @@ void RHElementActorNPC::FUN_00487b70()
 }
 
 // FUNCTION: GAME 0x00487b90
-void RHElementActorNPC::FUN_00487b90(
-    const SBGeoBoundingBox2D &box, float zoom, unsigned long flags, int)
+void RHElementActorNPC::ShowDetectionPolygon(
+    SBGeoBoundingBox2D &box, float zoom, unsigned long surface, bool)
 {
     SBGeoVector2D vector;
     RHUnk00613e90 origin;
@@ -332,7 +522,7 @@ void RHElementActorNPC::FUN_00487b90(
         RHShadowPolygon *polygon = m_4cc;
         unsigned short redChannel = red;
         polygon->m_c6 = blueChannel;
-        unsigned long displayFlags = flags;
+        unsigned long displayFlags = surface;
         polygon->m_c4 = greenChannel;
         polygon->m_c2 = redChannel;
         m_4cc->DisplayDebug(box, zoom, this, origin, m_654, displayFlags);
@@ -342,7 +532,7 @@ void RHElementActorNPC::FUN_00487b90(
 }
 
 // FUNCTION: GAME 0x00487ce0
-void RHElementActorNPC::FUN_00487ce0()
+void RHElementActorNPC::RevealBlip()
 {
     RHNPC_FIELD(RHSprite *, 0x50)->FUN_005bd8b0();
     RHNPC_FIELD(unsigned char, 0x08) = 0;
@@ -518,6 +708,150 @@ void EmitRHNPCDetectableTimer(RHElementActorNPC &actor)
 
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_5e8) == 0x5e8)
 
+#include "RHArtificialIntelligenceActorCalls.h"
+
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_peakStrength) == 0x648)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_priorityKind) == 0x64c)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_peakVisibility) == 0x650)
+DECOMP_STATIC_ASSERT(offsetof(RHDetectable, m_visibility) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHviewParameters, m_alert) == 0x04)
+
+// STUB: GAME 0x00487d00
+void RHElementActorNPC::RefreshDetection()
+{
+    SBList<RHStimulus> queue;
+    RHArtificialIntelligenceValueList<RHStimulus> &stimuli =
+        reinterpret_cast<RHArtificialIntelligenceValueList<RHStimulus> &>(queue);
+    SBGeoBoundingBox2D bounds;
+    SBGeoVector2D extent;
+    SBGeoPoint2D center;
+    RHArtificialIntelligenceActorCalls *observer = reinterpret_cast<RHArtificialIntelligenceActorCalls *>(this);
+    if (!RHElement::m_12 && !observer->Unk00485e60())
+        return;
+
+    unsigned short frame = RHElement::m_0c + g_pEngine->m_frameCount;
+    if (RHElement::m_08 && (m_kind5 == 0x14 || m_kind5 == 4) && frame % 16 == 0)
+    {
+        RHUnk00613e90 eye;
+        if (DetectionCamp() == 0 && m_kind5 == 0x14)
+            RevealBlip();
+        else
+        {
+            FUN_00478c20(eye, 0);
+            for (unsigned char i = 0; i < (unsigned char)g_pEngine->PCCount(); ++i)
+            {
+                RHElementActorPC *pc = g_pEngine->m_pcs[i];
+                if (pc->m_12 && pc->m_4e8 && !pc->IsDead() && !pc->IsUnconscious() && pc->FUN_004a0a30(eye))
+                {
+                    RevealBlip();
+                    break;
+                }
+            }
+        }
+    }
+    if (IsDead() || IsUnconscious() || m_50->m_88 == 0x12)
+        return;
+
+    if (RHArtificialIntelligence::m_0c != 4 && frame % 3 == 0)
+    {
+        RHNPCDetectableList &list = m_detectables[0];
+        unsigned short count = list.size();
+        for (unsigned short i = 0; i < count; ++i)
+        {
+            RHElementActorHuman *actor = static_cast<RHElementActorHuman *>(list.At(i).m_00);
+            if (actor->m_elementType == 12 &&
+                reinterpret_cast<SBGeoBoundingBox2D &>(actor->m_1ec).FUN_00608400(m_50->m_20))
+                FUN_00488a40((unsigned char)i, FUN_0048cec0(reinterpret_cast<const RHnoise *>(actor->m_1d0)));
+        }
+    }
+    m_peakStrength = 0;
+    m_peakVisibility = 0;
+    if (!RHElement::m_12)
+    {
+        const RHSector *sector = static_cast<const RHSector *>(m_50->m_dc);
+        if (!sector || !((unsigned char)((unsigned)sector->m_30 >> 13) & 1))
+            return;
+    }
+
+    center = FUN_004237d0();
+    extent.Set(m_654.m_78, m_654.m_78 * 0.57357645f);
+    bounds.FUN_00609050(center.FUN_005fc200(extent), center.Unk005fc190(extent));
+    for (int kind = 0; kind < 6; ++kind)
+    {
+        unsigned short total = 0;
+        CleanUpDetectables(kind);
+        RHNPCDetectableList &list = m_detectables[kind];
+        unsigned short count = list.size();
+        for (int index = 0; index < count; ++index)
+        {
+            RHDetectable &entry = list.At(index);
+            if (entry.m_visibility > 0.0f || observer->Unk00485e60() ||
+                bounds.FUN_00608400(static_cast<RHElement *>(entry.m_00)->FUN_004237d0()))
+            {
+                float visibility = ComputeVisibility(entry, frame);
+                unsigned short amount = (unsigned short)(m_654.m_00 == 1 ? visibility * 200.0f : visibility * 20.0f);
+                HandlePredetection(entry, amount, stimuli);
+                if (!entry.m_08)
+                    total += amount;
+                if (amount > m_peakVisibility)
+                    m_peakVisibility = amount;
+                entry.m_visibility = visibility;
+                entry.m_0a = amount > 0;
+            }
+            else
+            {
+                entry.m_0a = false;
+                entry.m_visibility = 0.0f;
+            }
+        }
+
+        unsigned short &strength = m_detectableStrength[kind];
+        strength += total;
+        if (total && kind < m_priorityKind)
+            m_priorityKind = kind;
+        if (strength >= 1000 || (FUN_004887a0(kind) && total != 0))
+        {
+            strength = 0;
+            for (unsigned short i = 0; i < count; ++i)
+            {
+                RHDetectable &entry = list.At(i);
+                if (HandleDetection(entry, entry.m_0a != 0, stimuli))
+                {
+                    list.RemoveAt(i);
+                    --i;
+                    --count;
+                }
+            }
+        }
+        else
+        {
+            for (unsigned short i = 0; i < count; ++i)
+            {
+                RHDetectable &entry = list.At(i);
+                if (!entry.m_0a && HandleDetection(entry, false, stimuli))
+                {
+                    list.RemoveAt(i);
+                    --i;
+                    --count;
+                }
+            }
+        }
+        if (!total && strength && g_pEngine->m_frameCount % 20 == 0)
+            --strength;
+        if (kind < 3 && strength > m_peakStrength)
+            m_peakStrength = strength;
+    }
+    if (!m_peakStrength)
+        m_priorityKind = 7;
+    while ((int)queue.size() > 0)
+    {
+        queue.SeekForRemoval(0, true);
+        V24(reinterpret_cast<RHMalignityStimulus *>(&*queue.m_current));
+        queue.pop_front();
+        queue.m_dirty = true;
+    }
+}
+
 static inline int RHNPCDetectionCamp(RHElementActorNPC *actor)
 {
     typedef int (__fastcall *GetCamp)(RHElementActorNPC *);
@@ -557,7 +891,7 @@ bool RHElementActorNPC::HandleDetection(RHDetectable &value, bool visible,
             stimuli.m_dirty = true;
             value.m_08 = true;
             if (actor->m_elementType == 4 && RHNPCDetectionCamp(this) == 0 && actor->m_08)
-                actor->FUN_004621f0();
+                actor->RevealBlip();
             break;
         }
         case 3:
@@ -643,13 +977,10 @@ void RHElementActorNPC::HandlePredetection(RHDetectable &value, unsigned short a
     ++stimuli.m_count;
 }
 
-#include "../engine/RHMessenger.h"
-
-RHMessenger *RHUnk00546050();
 extern bool g_unk0x006c068d;
 
 // STUB: GAME 0x0048af40
-bool RHElementActorNPC::FUN_0048af40(const SBGeoPoint2D &point, RHElementActorHuman *pc, int focus)
+bool RHElementActorNPC::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const
 {
     if (!RHNPC_FIELD(char, 0x12))
         return false;
@@ -732,13 +1063,13 @@ bool RHElementActorNPC::FUN_0048af40(const SBGeoPoint2D &point, RHElementActorHu
         if (RHNPC_FIELD(void *, 0x500))
         {
             if (RHNPC_FIELD(char, 8))
-                return ((RHElementActorHuman *)this)->FUN_00483160((void *)&point, pc, focus);
+                return RHElementActorHuman::IsFocusable(point, pc, focus);
             if (!FUN_004860b0())
                 return ((RHSprite *)RHNPC_FIELD(void *, 0x50))->FUN_005b9e30(
                     (void *)&point, RHNPC_FIELD(void *, 0x54), false);
         }
         if (RHNPC_FIELD(char, 8))
-            return ((RHElementActorHuman *)this)->FUN_00483160((void *)&point, pc, focus);
+            return RHElementActorHuman::IsFocusable(point, pc, focus);
         if (RHNPC_FIELD(int, 0x4f0) &&
             FUN_004860b0() &&
             RHNPC_FIELD(unsigned short, 0x23c) == 0 &&
@@ -753,7 +1084,7 @@ bool RHElementActorNPC::FUN_0048af40(const SBGeoPoint2D &point, RHElementActorHu
                     (void *)&point, RHNPC_FIELD(void *, 0x54), false);
         }
         if (RHNPC_FIELD(char, 8))
-            return ((RHElementActorHuman *)this)->FUN_00483160((void *)&point, pc, focus);
+            return RHElementActorHuman::IsFocusable(point, pc, focus);
         if (!self->V48() &&
             RHNPC_FIELD(char, 0x1ce) &&
             *(int *)((char *)RHNPC_FIELD(void *, 0x50) + 0x8c) == 3 &&
@@ -764,7 +1095,7 @@ bool RHElementActorNPC::FUN_0048af40(const SBGeoPoint2D &point, RHElementActorHu
             return ((RHSprite *)RHNPC_FIELD(void *, 0x50))->FUN_005b9e30(
                 (void *)&point, RHNPC_FIELD(void *, 0x54), false);
         if (RHNPC_FIELD(char, 8))
-            return ((RHElementActorHuman *)this)->FUN_00483160((void *)&point, pc, focus);
+            return RHElementActorHuman::IsFocusable(point, pc, focus);
         if (RHNPC_FIELD(char, 0x1ce) &&
             !self->V48() &&
             *(int *)((char *)RHNPC_FIELD(void *, 0x50) + 0x8c) != 0x12 &&
@@ -775,9 +1106,9 @@ bool RHElementActorNPC::FUN_0048af40(const SBGeoPoint2D &point, RHElementActorHu
             ((RHElementActorPC *)pc)->HasContextualAction(0x1b))
             return ((RHSprite *)RHNPC_FIELD(void *, 0x50))->FUN_005b9e30(
                 (void *)&point, RHNPC_FIELD(void *, 0x54), false);
-        return ((RHElementActorHuman *)this)->FUN_00483160((void *)&point, pc, focus);
+        return RHElementActorHuman::IsFocusable(point, pc, focus);
     default:
-        return ((RHElementActorHuman *)this)->FUN_00483160((void *)&point, pc, focus);
+        return RHElementActorHuman::IsFocusable(point, pc, focus);
     }
 }
 
@@ -804,7 +1135,7 @@ public:
 #define RHNPC_AI(type) ((type *)((char *)this + 0x49c + (*(int **)((char *)this + 0x49c))[1]))
 
 // FUNCTION: GAME 0x0048b510
-void RHSoldierNPCCalls::FUN_0048b510(void *element)
+void RHElementActorNPC::Kill(RHElement *element)
 {
     RHNPC_AI(RHArtificialIntelligence)->SetMusicState(0, true);
     RHNPC_AI(RHNPCAIStateCalls)->V10(0, true);
@@ -815,13 +1146,14 @@ void RHSoldierNPCCalls::FUN_0048b510(void *element)
     RHNPC_AI(RHArtificialIntelligence)->SetReactionState(0);
     RHElementActorNPC::FUN_0048c6a0(this, 3);
     RHElementActorNPC::FUN_0048c6a0(this, 4);
-    ((RHElementActorHuman *)this)->FUN_0047f4f0(element);
+    RHElementActorHuman::Kill(element);
 }
 
 // STRING: GAME 0x006ae570
 static const char *g_rhelementactornpcFile = "P:\\Robin Hood\\RHelementactornpc.cpp";
 
-// parked: 0x0048b5d0, 84.82%; unannotated to preserve coupled callers.
+// Parked: list cursor/iterator shape and the zero-register local colouring differ; 706 verbose diff lines, 87.01%.
+// STUB: GAME 0x0048b5d0
 bool RHElementActorNPC::Serialize(SBFile &file)
 {
     unsigned count;
@@ -831,8 +1163,8 @@ bool RHElementActorNPC::Serialize(SBFile &file)
     RHSerializeName(file,
                     // STRING: GAME 0x006ae5cc
                     "RHElementActorNPC");
-    RHNPC_ACCESS((char *)this + 0x4c8, 2, 3973);
-    RHNPC_ACCESS((char *)this + 0x4ca, 2, 3974);
+    RHNPC_ACCESS(&m_lifePoints, 2, 3973);
+    RHNPC_ACCESS(&m_arrowCount, 2, 3974);
     RHNPC_ACCESS((char *)this + 0x4d0, 2, 3975);
     RHNPC_ACCESS((char *)this + 0x4ec, 2, 3976);
     if (file.m_version >= 3)
@@ -897,7 +1229,7 @@ bool RHElementActorNPC::Serialize(SBFile &file)
         *(short *)((char *)this + 0x4f8) = 0;
         m_6e5 = false;
     }
-    return ((RHNPCBaseCalls *)this)->FUN_004799e0(file);
+    return RHElementActorHuman::Serialize(file);
 }
 
 #define SBGEO_BOUNDINGBOX2D_VIEW
@@ -909,7 +1241,7 @@ bool RHElementActorNPC::Serialize(SBFile &file)
 #include "RHSequenceGenericConstruction.h"
 
 // STUB: GAME 0x0048be40
-bool RHElementActorNPC::FUN_0048be40(void *context, unsigned flags, RHElementActorHuman *target)
+bool RHElementActorNPC::FUN_004b26a0(const SBGeoPoint2D *point, unsigned short flags, RHElementActorPC *target)
 {
     if (RHNPC_FIELD(void *, 0x500))
     {
@@ -985,11 +1317,11 @@ bool RHElementActorNPC::FUN_0048be40(void *context, unsigned flags, RHElementAct
         ((RHElementActorPC *)target)->FUN_0049ffe0(action, flags, (int)duration, 0x20, 0, 0, 0x80000);
         return true;
     }
-    return ((RHElementActorHuman *)this)->FUN_00483500(context, flags, target);
+    return RHElementActorHuman::FUN_004b26a0(point, flags, target);
 }
 
 // FUNCTION: GAME 0x0048c380
-void *RHElementActorNPC::FUN_0048c380(RHElementActorHuman *target)
+RHUnk0045aaf0 *RHElementActorNPC::MouseFocus(RHElementActorPC *target)
 {
     if (!((RHNPCActorCalls *)this)->V48() && !RHNPC_FIELD(char, 0x1ce) && RHNPC_FIELD(void *, 0x500))
     {
@@ -1031,7 +1363,7 @@ void *RHElementActorNPC::FUN_0048c380(RHElementActorHuman *target)
             return sequence;
         }
     }
-    return ((RHElementActorHuman *)this)->FUN_004837f0(target);
+    return RHElementActorHuman::MouseFocus(target);
 }
 
 inline unsigned short RHNPCActorCount()
@@ -1069,7 +1401,7 @@ void RHElementActorNPC::FUN_0048c6a0(void *actor, unsigned mode)
         (*(RHMalignityActorCalls ***)((char *)g_pEngine + 0x495c))[i]->FUN_0048ca20(actor, mode);
 }
 
-#include "RHActorPriorityCalls.h"
+#include "RHHumanSequenceElement.h"
 #include "RHSoldierNPCCalls.h"
 
 struct RHUnk00571160Position;
@@ -1157,7 +1489,7 @@ unsigned short RHElementActorNPC::FUN_0048cec0(const RHnoise *noise)
 }
 
 // FUNCTION: GAME 0x0048d100
-int RHSoldierNPCCalls::FUN_0048d100(RHSoldierSequenceElement *element)
+int RHElementActorNPC::DeterminePriority(RHSequenceElement *element)
 {
     int kind = element->m_5c;
     if (kind == 0xb)
@@ -1173,7 +1505,7 @@ int RHSoldierNPCCalls::FUN_0048d100(RHSoldierSequenceElement *element)
         case 0x83: case 0x84: case 0x85:
             return 1;
         }
-        return ((RHHumanPriorityCalls *)this)->FUN_00471f20(element);
+        return RHElementActorHuman::DeterminePriority(element);
     }
     return kind;
 }
@@ -1220,7 +1552,7 @@ void RHElementActorNPC::Translate(RHSequenceElement *element, RHcommand command)
         return;
     }
     default:
-        ((RHElementActorHuman *)this)->Translate(element, command);
+        RHElementActorHuman::Translate(element, command);
     }
 }
 
@@ -1238,36 +1570,15 @@ void RHElementActorNPC::GetTransitionFlags(RHSequenceElement *element, unsigned 
     case 0x90:
         first = 1; second = 0x20001; break;
     default:
-        ((RHElementActorHuman *)this)->GetTransitionFlags(element, first, second, third);
+        RHElementActorHuman::GetTransitionFlags(element, first, second, third);
     }
 }
 
-class RHNPCAIReactionCalls
-{
-public:
-    virtual void V00(int value) = 0;
-    virtual void V04() = 0;
-    virtual void V08() = 0;
-    virtual void V0c() = 0;
-    virtual void V10() = 0;
-    virtual void V14() = 0;
-    virtual void V18(int value) = 0;
-    virtual void V1c() = 0;
-    virtual void V20() = 0;
-    virtual void V24() = 0;
-    virtual void V28() = 0;
-    virtual void V2c() = 0;
-    virtual void V30() = 0;
-    virtual void V34() = 0;
-    virtual void V38() = 0;
-    virtual void V3c(int reaction) = 0;
-};
-
 // FUNCTION: GAME 0x0048d790
-void RHSoldierNPCCalls::FUN_0048d790(RHSoldierSequenceElement *element)
+void RHElementActorNPC::SendCondolationCard(RHSequenceElement *element)
 {
-    ((RHElementActorHuman *)this)->FUN_00479970((RHSequenceElement *)element);
-    if (!FUN_0048da40((RHUnk0048da10 *)element) || *((char *)RHNPC_AI(char) + 0x204))
+    RHElementActorHuman::SendCondolationCard(element);
+    if (!((RHSoldierNPCCalls *)this)->FUN_0048da40((RHUnk0048da10 *)element) || *((char *)RHNPC_AI(char) + 0x204))
         return;
     switch (element->m_10)
     {
@@ -1278,7 +1589,7 @@ void RHSoldierNPCCalls::FUN_0048d790(RHSoldierSequenceElement *element)
             {
                 if (!*((char *)RHNPC_AI(char) + 0x175) && ((RHElementActor *)this)->FUN_0046d710())
                 {
-                    RHNPC_AI(RHNPCAIReactionCalls)->V3c(2);
+                    RHNPC_AI(RHArtificialIntelligence)->NonScriptLockAI(2);
                     *((char *)RHNPC_AI(char) + 0x175) = 1;
                 }
                 RHNPC_AI(RHArtificialIntelligence)->DispatchWorldEvent(4);
@@ -1314,10 +1625,10 @@ void RHSoldierNPCCalls::FUN_0048d790(RHSoldierSequenceElement *element)
 }
 
 // FUNCTION: GAME 0x0048d990
-void RHElementActorNPC::FUN_0048d990(unsigned short amount, void *source, bool force)
+void RHElementActorNPC::SetConcussionOfTheBrain(unsigned short amount, RHElement *source, bool force)
 {
     char previous = RHNPC_FIELD(char, 0x1ce);
-    ((RHElementActorHuman *)this)->FUN_00471c00(amount, source, force);
+    RHElementActorHuman::SetConcussionOfTheBrain(amount, source, force);
     if (previous)
     {
         if (!RHNPC_FIELD(char, 0x1ce) && *(int *)((char *)RHNPC_AI(char) + 0x14) == 2)
@@ -1331,7 +1642,7 @@ void RHElementActorNPC::FUN_0048d990(unsigned short amount, void *source, bool f
     }
 }
 
-#include "RHArtificialBonhomie.h"
+#include "RHElementActorCivilianCore.h"
 #include "RHArtificialIntelligenceCore.h"
 #include "RHPathCore.h"
 
@@ -1347,92 +1658,88 @@ RHPath &RHElementActorNPC::ActorPath()
 }
 
 // STUB: GAME 0x0048a980
-void RHSoldierNPCCalls::FUN_0048a980()
+char RHElementActorNPC::FUN_004b9f40()
 {
-    if (!((RHElementActorHuman *)this)->FUN_00471b00())
-        return;
-    if (RHNPC_FIELD(bool, 0x4ee) && !*((char *)g_pEngine + 0x4d84))
+    RHMalignityStimulus stimulus;
+    if (!g_pEngine->m_4d84)
+        RefreshPatrol();
+    if (!RHElementActorHuman::FUN_004b9f40())
+        return false;
+    if (m_4ee && !g_pEngine->m_4d84)
     {
-        RHNPC_FIELD(bool, 0x4ee) = false;
-        ((RHElementActorNPC *)this)->FUN_0048c4d0();
+        m_4ee = false;
+        FUN_0048c4d0();
     }
-    if (!*((char *)g_pEngine + 0x4d84))
+    if (!g_pEngine->m_4d84)
     {
-        RHNPC_AI(RHNPCAIReactionCalls)->V1c();
-        ((RHElementActorNPC *)this)->FUN_0048a830();
+        RefreshView();
+        RefreshDetection();
+        V1c();
+        FUN_0048a830();
     }
-    if (!*((char *)RHNPC_AI(char) + 0x175))
+    if (!m_175 && FUN_0046d710())
+        NonScriptLockAI(2);
+    else if (m_175 && !FUN_0046d710())
+        RHArtificialIntelligence::m_174 &= ~2;
+    m_175 = FUN_0046d710();
+    if (m_50->m_88 == 4 && (FUN_0046bd20() == 0xa1 || FUN_0046bd20() == 0x17) &&
+        !m_1c4 && !(static_cast<RHSector *>(m_50->m_dc)->m_30 & 0x2000))
     {
-        if (((RHElementActor *)this)->FUN_0046d710())
+        if (++m_4f8 > 25)
         {
-            RHNPC_AI(RHNPCAIReactionCalls)->V3c(2);
-            goto awake;
+            V00(0);
+            m_4f8 = 0;
         }
     }
-    if (*((char *)RHNPC_AI(char) + 0x175) && !((RHElementActor *)this)->FUN_0046d710())
-        *((char *)RHNPC_AI(char) + 0x174) &= ~2;
-awake:
-    *((char *)RHNPC_AI(char) + 0x175) = ((RHElementActor *)this)->FUN_0046d710();
-    if (*(int *)(RHNPC_FIELD(char *, 0x50) + 0x8c) == 4)
+    else
+        m_4f8 = 0;
+    unsigned char frame = (unsigned char)(*g_unk0x006c08a4 - m_4ec - 100);
+    if (m_kind5 == 4)
+        static_cast<RHElementActorCivilian *>(this)->RandomSpeech(frame);
+    if (!RHArtificialIntelligence::m_174 && !m_1c4 && !g_pEngine->m_4d84)
     {
-        if (((RHElementActor *)this)->FUN_0046bd20() == 0xa1 ||
-            ((RHElementActor *)this)->FUN_0046bd20() == 0x17)
+        if (!IsDead() && (frame & 15) == 0)
+            V18(frame);
+        if (RHArtificialIntelligence::m_98 &&
+            (RHArtificialIntelligence::m_9c <= *g_unk0x006c08a4 ||
+             RHArtificialIntelligence::m_9c > *g_unk0x006c08a4 + 1000000))
         {
-            if (!*((char *)RHNPC_AI(char) + 0x1c4) &&
-                (*(unsigned int *)(*(char **)(RHNPC_FIELD(char *, 0x50) + 0xe0) + 0x30) & 0x2000) == 0)
-            {
-                if (++RHNPC_FIELD(unsigned short, 0x4f8) > 0x19)
-                    RHNPC_AI(RHNPCAIReactionCalls)->V00(0);
-            }
+            RHArtificialIntelligence::m_98 = false;
+            RHMalignityStimulus timeout;
+            timeout.m_20 = 7;
+            *(unsigned short *)timeout.m_00 = 0;
+            V24(&timeout);
         }
-    }
-    RHNPC_FIELD(unsigned short, 0x4f8) = 0;
-    unsigned char delta = (unsigned char)*g_unk0x006c08a4 - RHNPC_FIELD(unsigned char, 0x4ec) - 100;
-    if ((RHNPC_FIELD(unsigned int, 0x4) & 0x1f) == 4)
-        ((RHArtificialBonhomie *)((char *)this + 0x6e8))->FUN_0040dbe0((bool)delta);
-    RHArtificialIntelligence *intelligence = RHNPC_AI(RHArtificialIntelligence);
-    if (!(intelligence->m_174 > 0) && !intelligence->m_1c4 &&
-        !*((char *)g_pEngine + 0x4d84))
-    {
-        if (!((RHNPCActorCalls *)this)->V48() && (delta & 0xf) == 0)
-            RHNPC_AI(RHNPCAIReactionCalls)->V18(delta);
-        if (intelligence->m_98)
+        if (RHArtificialIntelligence::m_a0 && RHArtificialIntelligence::m_a4 <= *g_unk0x006c08a4)
         {
-            if (intelligence->m_a4 <= *g_unk0x006c08a4)
-            {
-                intelligence->m_98 = false;
-                if (intelligence->m_14 == 0xf)
-                    intelligence->Unk00410010(false);
-            }
+            RHArtificialIntelligence::m_a0 = false;
+            if (RHArtificialIntelligence::m_14 == 0xf)
+                Unk00410010(false);
         }
-        if (intelligence->m_268)
+        if (m_268 && m_264 <= *g_unk0x006c08a4)
+            SetReactionState(0);
+        while ((int)m_178.size() > 0 && !RHArtificialIntelligence::m_174 && !m_1c4)
         {
-            if (intelligence->m_264 <= *g_unk0x006c08a4)
-                RHNPC_AI(RHArtificialIntelligence)->SetReactionState(0);
-        }
-        while (!intelligence->m_178.empty())
-        {
-            if (intelligence->m_174 > 0 || intelligence->m_1c4)
-                break;
-            RHStimulus stimulus = intelligence->m_178.front();
-            intelligence->m_178.pop_front();
-            intelligence->m_178.dirty = true;
-            intelligence->V24((RHMalignityStimulus *)&stimulus);
+            reinterpret_cast<RHProfileListCursor *>(&m_178)->GoTo(0);
+            memcpy(&stimulus, &m_178.cursor->_Value, sizeof(stimulus));
+            m_178.pop_front();
+            m_178.dirty = true;
+            V24(&stimulus);
         }
     }
     else
     {
-        ++intelligence->m_9c;
-        ++intelligence->m_a4;
-        ++intelligence->m_264;
+        ++RHArtificialIntelligence::m_9c;
+        ++RHArtificialIntelligence::m_a4;
+        ++m_264;
     }
+    return true;
 }
 
-#include "RHHumanSequenceElement.h"
 #include "RHActorTranslationSequenceCalls.h"
 
 // FUNCTION: GAME 0x0048d510
-int RHElementActorNPC::FUN_0048d510(RHOrder *order)
+int RHElementActorNPC::Execute(RHOrder *order)
 {
     if (RHNPC_FIELD(char, 0x149))
         return 2;
@@ -1490,7 +1797,7 @@ int RHElementActorNPC::FUN_0048d510(RHOrder *order)
             }
             return result;
         }
-        return ((RHElementActorHuman *)this)->FUN_00475bd0(order);
+        return RHElementActorHuman::Execute(order);
     }
     return 3;
 }
@@ -1503,7 +1810,7 @@ public:
 };
 
 // FUNCTION: GAME 0x0048da80
-void RHElementActorNPC::FUN_0048da80(RHSequenceElement *element)
+void RHElementActorNPC::ExecuteImmediately(RHSequenceElement *element)
 {
     switch (element->m_10)
     {
@@ -1517,15 +1824,15 @@ void RHElementActorNPC::FUN_0048da80(RHSequenceElement *element)
         return;
     case 0x81:
         if (RHNPC_FIELD(char, 8))
-            ((RHNPCActorCalls *)this)->V34();
+            RevealBlip();
         ((RHActorTranslationSequenceCalls *)element)->V0c(0, true);
         return;
     case 0x92:
-        ((RHNPCActorCalls *)this)->V100(element->Unk00587160(15), element->Unk00587160(16));
+        SayRemark(element->Unk00587160(15), element->Unk00587160(16));
         ((RHActorTranslationSequenceCalls *)element)->V0c(0, true);
         return;
     default:
-        ((RHElementActorHuman *)this)->FUN_0047a880(element);
+        RHElementActorHuman::ExecuteImmediately(element);
     }
 }
 
@@ -1548,35 +1855,48 @@ void RHMalignityActorCalls::FUN_0048e580()
 }
 
 // FUNCTION: GAME 0x0048e5b0
-void RHMalignityActorCalls::FUN_0048e5b0(unsigned operation, unsigned short value, unsigned)
+void RHElementActorNPC::DecreaseAmmoAmount(RHaction action, unsigned short value, bool)
 {
-    switch (operation)
+    switch ((unsigned)action)
     {
     case 1:
-        unsigned short current = RHNPC_FIELD(unsigned short, 0x4ca);
-        RHNPC_FIELD(unsigned short, 0x4ca) = value >= current ? 0 : current - value;
+        unsigned short current = m_arrowCount;
+        m_arrowCount = value >= current ? 0 : current - value;
     }
 }
 
 // FUNCTION: GAME 0x0048e5f0
-unsigned short RHMalignityActorCalls::FUN_0048e5f0(unsigned operation)
+unsigned short RHElementActorNPC::GetAmmoAmount(RHaction action) const
 {
-    switch (operation)
+    switch ((unsigned)action)
     {
     default:
         return 0xffff;
     case 1:
-        return RHNPC_FIELD(unsigned short, 0x4ca);
+        return m_arrowCount;
     }
+}
+
+// FUNCTION: GAME 0x0048e610
+short RHElementActorNPC::GetLifePoints() const
+{
+    return m_lifePoints;
+}
+
+// FUNCTION: GAME 0x0048e620
+void RHElementActorNPC::StoreLifePoints(short value)
+{
+    m_lifePoints = value;
 }
 
 #include "RHActorTranslationSequenceCalls.h"
 
 // FUNCTION: GAME 0x0048d460
-bool RHElementActorNPC::FUN_0048d460(unsigned flags, RHActorTranslationSequenceCalls *sequence)
+bool RHElementActorNPC::MakePostureTransition(unsigned long flags, RHSequenceElement *element)
 {
+    RHActorTranslationSequenceCalls *sequence = reinterpret_cast<RHActorTranslationSequenceCalls *>(element);
     if (*(int *)((char *)RHNPC_FIELD(void *, 0x50) + 0x8c) != 8)
-        return ((RHElementActorHuman *)this)->FUN_00475750(flags, sequence);
+        return RHElementActorHuman::MakePostureTransition(flags, element);
     if (flags & 1)
     {
         RHOrder *order = new RHOrder;
@@ -1588,11 +1908,8 @@ bool RHElementActorNPC::FUN_0048d460(unsigned flags, RHActorTranslationSequenceC
     return true;
 }
 
-#include "RHElementActorCivilianCore.h"
-#include "RHSoundActorCalls.h"
+#include "RHSoundCore.h"
 #include "RHMalignityPosition.h"
-
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
 
 inline float RHNPCNoiseHeight(void *sprite)
 {
@@ -1600,7 +1917,7 @@ inline float RHNPCNoiseHeight(void *sprite)
 }
 
 // FUNCTION: GAME 0x0048ec70
-void RHElementActorNPC::FUN_0048ec70()
+void RHElementActorNPC::SayOuch()
 {
     int state = *(int *)((char *)RHNPC_AI(char) + 0x14);
     if (state >= 41 && state <= 52)
@@ -1609,7 +1926,7 @@ void RHElementActorNPC::FUN_0048ec70()
     {
         if (*(int *)((char *)RHNPC_AI(char) + 0x258) != 121)
         {
-            g_unk0x006c1070->Unk005a8d10((RHArtificialIntelligenceActor *)this);
+            g_unk0x006c1070->StopExclamation(this);
             *(int *)((char *)RHNPC_AI(char) + 0x258) = 121;
         }
         return;
@@ -1634,7 +1951,7 @@ void RHElementActorNPC::FUN_0048ec70()
 }
 
 // FUNCTION: GAME 0x0048ed90
-void RHElementActorNPC::FUN_0048ed90(unsigned short state)
+void RHElementActorNPC::SoundIsFinished(unsigned short remark)
 {
     unsigned short current;
     RHNPCActorCalls *actor = *(RHNPCActorCalls **)((char *)RHNPC_AI(char) + 4);
@@ -1649,7 +1966,7 @@ void RHElementActorNPC::FUN_0048ed90(unsigned short state)
         current = *(unsigned short *)((char *)RHNPC_AI(char) + 0x258) - 106;
     else
         current = *(unsigned short *)((char *)RHNPC_AI(char) + 0x258) - 78;
-    if (current == state)
+    if (current == remark)
     {
         unsigned short flags = *(unsigned short *)((char *)RHNPC_AI(char) + 0x25c);
         *(int *)((char *)RHNPC_AI(char) + 0x258) = 121;
@@ -1666,7 +1983,7 @@ void *RHMalignityActorCalls::FUN_0048ee90(unsigned short index)
 }
 
 // FUNCTION: GAME 0x0048efa0
-int RHElementActorNPC::FUN_0048efa0()
+int RHElementActorNPC::FUN_0048efa0() const
 {
     if (((RHNPCActorCalls *)this)->V130() == 0 &&
         *(char *)((char *)g_pEngine + 0x4aa8) &&
@@ -1711,9 +2028,9 @@ void RHElementActorNPC::Emit(SBFile &file)
 {
     Translate(0, (RHcommand)0);
     FUN_00487ad0(*(RHMalignityPosition *)this);
-    FUN_0048d460(0, 0);
-    FUN_0048c380(0);
-    FUN_00487ce0();
+    RHElementActorNPC::MakePostureTransition(0, 0);
+    RHElementActorNPC::MouseFocus(0);
+    RHElementActorNPC::RevealBlip();
     FUN_0048c620(this);
     FUN_0048c6a0(this, 0);
     Serialize(file);
@@ -1753,7 +2070,75 @@ void RHElementActorNPC::FUN_0048c4d0()
 }
 
 extern float g_unk0x006774cc;
+extern float g_unk0x00677de4;
 extern float g_actorStepScale;
+extern char g_consoleInvisible;
+SBGeoVector2D FUN_005fc580(const SBGeoVector2D &vector, float scale);
+
+// FUNCTION: GAME 0x00489680
+float RHElementActorNPC::ComputeVisibility(RHElementActorHuman *actor)
+{
+    SBGeoVector2D planar;
+    RHUnk00613e90 offset;
+    RHUnk00613e90 eye;
+    RHUnk00613e90 target;
+    if (g_consoleInvisible == 1 && actor->m_elementType == 12)
+        return 0.0f;
+    if (actor->m_50->m_88 >= 21 && actor->m_50->m_88 <= 23)
+        return 0.0f;
+    if (!m_654.m_viewStatus || m_654.m_viewStatus == 5)
+        return 0.0f;
+    RHSector *sector = static_cast<RHSector *>(m_50->m_dc);
+    if ((unsigned char)((unsigned)sector->m_30 >> 13) & 1)
+    {
+        if (actor->m_50->m_dc == sector && !actor->IsDead() &&
+            !actor->IsUnconscious() && !(char)actor->FUN_0046e960())
+            return 0.5f;
+        return 0.0f;
+    }
+    if (!actor->m_12)
+        return 0.0f;
+    RHSector *targetSector = static_cast<RHSector *>(actor->m_50->m_dc);
+    if (targetSector && ((unsigned char)((unsigned)targetSector->m_30 >> 13) & 1))
+        return 0.0f;
+    if (g_pEngine->m_4aa8 && DetectionCamp() == 0)
+        return IsDetecting180Degrees(actor) ? 1.0f : 0.0f;
+    FUN_00478c20(eye, 0);
+    actor->FUN_004621d0(target);
+    offset = target.FUN_005df550(eye).ScaleY(1.7434468269348145f);
+    planar.Set(offset.x, offset.y);
+    float distance = planar.Unk005fc6d0(1.0f);
+    int range = m_654.m_78;
+    if (distance <= range * range &&
+        (!(planar.FUN_005fc660(m_654.m_48) < 0.0f) || distance <= 3600.0f))
+    {
+        if (offset.z * offset.z + offset.x * offset.x + offset.y * offset.y < 400.0f)
+            return 1.0f;
+        RHUnk005a3450 *obstacle = static_cast<RHUnk005a3450 *>(actor->m_50->m_e8);
+        float radius = ComputeViewRadius(eye, obstacle);
+        radius *= radius;
+        if (distance <= radius && IsDetecting(target, false))
+        {
+            float visibility = FUN_00489d00(offset);
+            if (actor->m_50->m_88 == 10)
+                return visibility * 0.5f;
+            switch (actor->m_144)
+            {
+            case 2: case 8: case 14:
+                return visibility * 3.0f;
+            case 3: case 9:
+                return visibility * 20.0f;
+            case 4: case 5: case 6:
+                return visibility * 2.0f;
+            case 7: case 10: case 11:
+                return visibility * 1.5f;
+            default:
+                return visibility;
+            }
+        }
+    }
+    return 0.0f;
+}
 
 // FUNCTION: GAME 0x00489b30
 float RHElementActorNPC::ComputeVisibility(RHElementObject *object)
@@ -1849,6 +2234,133 @@ bool RHElementActorNPC::IsDetecting(RHUnk00613e90 &point, bool checkRange)
     return false;
 }
 
+// FUNCTION: GAME 0x0048a350
+bool RHElementActorNPC::IsDetecting180Degrees(RHElementActorHuman *actor)
+{
+    SBGeoVector2D delta;
+    SBGeoVector2D heading;
+    RHUnk00613e90 eye;
+    RHUnk00613e90 target;
+    RHSector *sector = static_cast<RHSector *>(m_50->m_dc);
+    if (((unsigned char)((unsigned)sector->m_30 >> 13) & 1) || !actor->m_12 || !RHElement::m_12)
+        return false;
+    FUN_00478c20(eye, 0);
+    actor->FUN_004621d0(target);
+    delta.Set(target.x - eye.x, (target.y - eye.y) * 1.7434468269348145f);
+    float distance = delta.Unk005fc6d0(1.0f);
+    heading = FUN_004135b0();
+    heading.m_y *= 1.7434468269348145f;
+    int range = m_654.m_78;
+    if (range * range < distance)
+        return false;
+    if (distance < g_unk0x00677de4)
+    {
+        float along = delta.FUN_005fc660(heading);
+        SBGeoVector2D projection = FUN_005fc580(heading, along);
+        if (SBGeoPoint2D(delta).Unk005fc110(SBGeoPoint2D(projection)).Unk005fc6d0(1.0f) >= along)
+            return true;
+    }
+    if (!(delta.FUN_005fc660(heading) < 0.0f))
+    {
+        RHUnk005a3450 *obstacle = static_cast<RHUnk005a3450 *>(actor->m_50->m_e8);
+        float radius = ComputeViewRadius(eye, obstacle);
+        if (distance <= radius * radius)
+            return RHElement::m_64->FUN_004eff80(eye, target, 2);
+    }
+    return false;
+}
+
+static inline float LightContribution(const SBGeoPoint2D &probe, const SBGeoPoint2D &light)
+{
+    float distance = probe.Unk005fc110(light).Unk005fc6a0(1.0f);
+    if (distance < 10.0f)
+        return 1.0f;
+    if (distance > 110.0f)
+        return 0.5f;
+    return 1.05f - distance * 0.005f;
+}
+
+// STUB: GAME 0x0048db80
+float RHElementActorNPC::ComputeViewRadius(const RHUnk00613e90 &eye, RHUnk005a3450 *obstacle)
+{
+    float radius;
+    if (!obstacle)
+    {
+        float cached = FUN_005a5ce0(this);
+        if (cached != 0.0f)
+            return cached;
+        int range = m_654.m_78;
+        radius = (float)sqrt(range * range - eye.z * eye.z);
+    }
+    else
+    {
+        RHUnk00613e90 offset;
+        float cached = obstacle->FUN_005a5c60(this);
+        if (cached != 0.0f)
+            return cached;
+        RHUnk005df860 &plane = obstacle->FirstPlane();
+        offset = eye.FUN_005df550(plane.m_00);
+        float height = offset.FUN_005df5f0(plane.Normal());
+        int range = m_654.m_78;
+        if (height >= range || -height >= range)
+            return 0.0f;
+        radius = (float)sqrt(range * range - height * height);
+    }
+    if (g_pEngine->m_4ad0 == 4 || g_pEngine->m_4ad0 == 2)
+    {
+        SBGeoPoint2D start(eye.x, eye.y);
+        SBGeoPoint2D center;
+        SBGeoBoundingBox2D box;
+        SBListUnique<RHSector *> lights((std::allocator<RHSector *>()));
+        float half = radius * 0.5f;
+        center = start.Unk005fc190(half * m_654.m_48);
+        if (obstacle)
+            center.m_y -= obstacle->FirstPlane().FUN_005df9e0(center.m_x, center.m_y);
+        box.SetBounds(center.m_x - 400.0f, center.m_y - 400.0f, center.m_x + 400.0f, center.m_y + 400.0f);
+        box.FUN_00607da0(g_unk0x6c0a9c->m_box.FUN_006092c0(box));
+        if (box.Unk00608f30())
+            RHElement::m_64->FUN_004e8ae0(lights, obstacle ? obstacle->m_layer : 0, box, 0x4000);
+        SBGeoPoint2D left;
+        SBGeoPoint2D right;
+        left = start.Unk005fc190(half * m_654.m_50);
+        right = start.Unk005fc190(half * m_654.m_58);
+        if (obstacle)
+        {
+            left.m_y -= obstacle->FirstPlane().FUN_005df9e0(left.m_x, left.m_y);
+            right.m_y -= obstacle->FirstPlane().FUN_005df9e0(right.m_x, right.m_y);
+        }
+        float factor = 0.5f;
+        unsigned short count = (unsigned short)lights.size();
+        for (int i = 0; i < count; ++i)
+        {
+            RHUnk0057ee90 *light = static_cast<RHUnk0057ee90 *>(lights.At(i));
+            if (RHElement::m_64->FUN_004eff80(eye, light->m_64, 2))
+            {
+                float value = LightContribution(center, light->m_5c);
+                if (value > factor)
+                    factor = value;
+                value = LightContribution(left, light->m_5c);
+                if (value > factor)
+                    factor = value;
+                value = LightContribution(right, light->m_5c);
+                if (value > factor)
+                    factor = value;
+            }
+        }
+        if (factor > 1.0f)
+            factor = 1.0f;
+        else if (factor < 0.5f)
+            factor = 0.5f;
+        float weight = factor + factor - 1.0f;
+        radius = weight * 400.0f + (1.0f - weight) * radius;
+    }
+    if (obstacle)
+        obstacle->FUN_005a5ca0(this, radius);
+    else
+        FUN_005a5d10(this, radius);
+    return radius;
+}
+
 // STUB: GAME 0x0048a650
 void RHElementActorNPC::FUN_0048a650(unsigned char &red, unsigned char &green, unsigned char &blue)
 {
@@ -1915,11 +2427,11 @@ unsigned short RHElementActorNPC::FUN_0048a830()
     }
     position = *(RHUnk00613e90 *)((char *)RHNPC_FIELD(void *, 0x50) + 0x10);
     unsigned short maximum = RHNPC_FIELD(unsigned short, 0x4fa);
-    RHArtificialIntelligenceSoundCalls *sound = g_unk0x006c1070;
-    unsigned short count = (unsigned short)(*(RHSoundSourceManager **)((char *)sound + 0x200))->m_sources.GetSize();
+    RHSound *sound = g_unk0x006c1070;
+    unsigned short count = (unsigned short)sound->m_200->m_sources.GetSize();
     for (unsigned short index = 0; index < count; ++index)
     {
-        RHSoundSource *source = (*(RHSoundSourceManager **)((char *)sound + 0x200))->GetSoundSource(index);
+        RHSoundSource *source = sound->m_200->GetSoundSource(index);
         if (source)
         {
             unsigned short value = source->FUN_005b3c40(position);

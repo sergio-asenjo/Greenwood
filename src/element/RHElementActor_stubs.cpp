@@ -43,8 +43,6 @@ void RHUnk0060fbf0::FUN_0060fa30(const RHUnk0060fbf0 &other)
 }
 
 
-void RHActorString::FUN_00402780() {}
-bool RHActorString::FUN_00402280(unsigned, bool) { return true; }
 // TEMPLATE: GAME 0x00402260 FOLDED
 // ?FUN_00402260@RHActorString@@QAEXI@Z
 void RHActorString::FUN_00402260(unsigned length)
