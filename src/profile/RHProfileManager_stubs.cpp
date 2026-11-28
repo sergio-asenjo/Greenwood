@@ -96,9 +96,3 @@ void RHProfileText::FUN_00401ce0(const std::string &, unsigned int, unsigned int
 
 
 
-
-bool RHProfileText::FUN_00402280(unsigned int, bool) { return false; }
-RHProfileText operator+(const RHProfileText &, const RHProfileText &) { return RHProfileText(); }
-RHProfileFile::RHProfileFile() {}
-RHProfileFile::~RHProfileFile() {}
-int RHProfileFile::FUN_005f5090(const RHProfileText &, int) { return -1; }

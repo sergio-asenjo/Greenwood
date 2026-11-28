@@ -1,4 +1,5 @@
 #include "SBNullstr.h"
+#include "SBNarrowStringLiteral.h"
 #include "RHProfileManager.h"
 #include "RHActorProfiles.h"
 #include "RHMissionProfile.h"
@@ -11,7 +12,6 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include "RHSoundCacheCore.h"
-#include "RHSoundCacheString.h"
 #include <stddef.h>
 
 DECOMP_SIZE_ASSERT(RHCivilianProfileText, 0x10)
@@ -280,7 +280,7 @@ class RHProfileManagerParseCalls
 {
 public:
     int FUN_0056c100(void *, unsigned, unsigned);
-    bool FUN_0056c200(void *, unsigned, unsigned);
+    bool FUN_0056c200(const std::string &, unsigned, unsigned);
     unsigned FUN_0056c250(const char *);
     unsigned FUN_0056c290(void *, unsigned, unsigned);
     unsigned FUN_0056c360(void *, unsigned, unsigned);
@@ -289,9 +289,9 @@ public:
     unsigned FUN_0056c5b0(void *, unsigned, unsigned);
     unsigned FUN_0056c700(void *, unsigned, unsigned);
     unsigned FUN_0056cab0(void *, unsigned, unsigned);
-    unsigned FUN_0056cb00(void *, unsigned, unsigned);
-    unsigned FUN_0056cc40(void *, unsigned, unsigned);
-    unsigned FUN_0056cdb0(void *, unsigned, unsigned);
+    unsigned FUN_0056cb00(const std::string &, unsigned, unsigned);
+    unsigned FUN_0056cc40(const std::string &, unsigned, unsigned);
+    unsigned FUN_0056cdb0(const std::string &, unsigned, unsigned);
     int FUN_0056ce70(void *);
 };
 
@@ -417,21 +417,6 @@ public:
     T **m_end;
 };
 
-class RHProfileImportText : public RHProfileText
-{
-public:
-    RHProfileImportText(const char *value, unsigned count)
-    {
-        std::string &(std::string::*assign)(const char *, unsigned) = &std::string::assign;
-        (((std::string *)this)->*assign)(value, count);
-    }
-    explicit RHProfileImportText(const char *value)
-    {
-        std::string &(std::string::*assign)(const char *, unsigned) = &std::string::assign;
-        (((std::string *)this)->*assign)(value, strlen(value));
-    }
-};
-
 static inline void RHProfileImportAssign(std::string &destination, const std::string &value)
 {
     std::string &(std::string::*assign)(const std::string &, unsigned, unsigned) = &std::string::assign;
@@ -442,12 +427,13 @@ static inline void RHProfileImportAssign(std::string &destination, const std::st
 class RHProfileStringVectors
 {
 public:
-    RHProfileStringVectors(const RHProfileText &text, const RHProfileText &delimiters)
+    RHProfileStringVectors(const std::string &text, const std::string &delimiters)
     {
         FUN_0056d890(text, delimiters);
     }
-    virtual ~RHProfileStringVectors();
-    void FUN_0056d890(const RHProfileText &text, const RHProfileText &delimiters);
+    // FUNCTION: GAME 0x0056d7b0
+    virtual ~RHProfileStringVectors() {}
+    void FUN_0056d890(const std::string &text, const std::string &delimiters);
     std::vector<std::string> first;
     std::vector<std::string> second;
 };
@@ -482,7 +468,7 @@ void RHProfileManager::FUN_00565c10(const char *name)
             case 3:
             {
                 RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 3)));
-                profile->m_35 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 3);
+                profile->m_35 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((const std::string &)value, row, 3);
                 break;
             }
             case 4: profile->m_36 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 4))); break;
@@ -523,7 +509,7 @@ void RHProfileManager::FUN_00565c10(const char *name)
     }
 }
 
-// Parked at 0.5429: tokenizer/string lifetimes, stack slots and constructor boundaries.
+// The length spills, temporary slots and late string-constructor inline boundaries differ.
 // STUB: GAME 0x005672d0
 void RHProfileManager::FUN_005672d0(const char *name)
 {
@@ -538,65 +524,39 @@ void RHProfileManager::FUN_005672d0(const char *name)
         {
             switch (column)
             {
-            case 0:
-            {
-                RHProfileImportText value(RHProfileToken((void *)table.FUN_00401a80(row, 0)));
-                profile->m_00 = ((RHProfileManagerParseCalls *)this)->FUN_0056cdb0(&value, row, 0);
-                break;
-            }
-            case 1: RHProfileImportAssign(*(std::string *)&profile->m_04, *(const std::string *)table.FUN_00401a80(row, 1)); break;
-            case 2: RHProfileImportAssign(profile->m_14, *(const std::string *)table.FUN_00401a80(row, 2)); break;
-            case 3: RHProfileImportAssign(profile->m_24, *(const std::string *)table.FUN_00401a80(row, 3)); break;
-            case 4:
-            {
-                RHProfileImportText value(RHProfileToken((void *)table.FUN_00401a80(row, 4)));
-                profile->m_34 = ((RHProfileManagerParseCalls *)this)->FUN_0056cb00(&value, row, 4);
-                break;
-            }
-            case 5:
-            {
-                RHProfileImportText value(RHProfileToken((void *)table.FUN_00401a80(row, 5)));
-                *(unsigned *)(profile->m_38 + 4) = ((RHProfileManagerParseCalls *)this)->FUN_0056cc40(&value, row, 5);
-                break;
-            }
-            case 6:
-            {
-                RHProfileImportText value(RHProfileToken((void *)table.FUN_00401a80(row, 6)));
-                profile->m_38[0] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 6);
-                break;
-            }
+            case 0: profile->m_00 = ((RHProfileManagerParseCalls *)this)->FUN_0056cdb0(table.FUN_00401a80(row, 0)->c_str(), row, 0); break;
+            case 1: RHProfileImportAssign(profile->m_04, *table.FUN_00401a80(row, 1)); break;
+            case 2: RHProfileImportAssign(profile->m_14, *table.FUN_00401a80(row, 2)); break;
+            case 3: RHProfileImportAssign(profile->m_24, *table.FUN_00401a80(row, 3)); break;
+            case 4: profile->m_34 = ((RHProfileManagerParseCalls *)this)->FUN_0056cb00(table.FUN_00401a80(row, 4)->c_str(), row, 4); break;
+            case 5: *(unsigned *)(profile->m_38 + 4) = ((RHProfileManagerParseCalls *)this)->FUN_0056cc40(table.FUN_00401a80(row, 5)->c_str(), row, 5); break;
+            case 6: profile->m_38[0] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 6)->c_str(), row, 6); break;
             case 7: *(short *)(profile->m_38 + 0x14) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 7))); break;
-            case 8:
-            {
-                RHProfileImportText value(RHProfileToken((void *)table.FUN_00401a80(row, 8)));
-                profile->m_38[0x27] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 8);
-                break;
-            }
+            case 8: profile->m_38[0x27] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 8)->c_str(), row, 8); break;
             case 9: *(short *)(profile->m_38 + 0x1a) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 9))); break;
             case 10: break;
             case 11: *(int *)(profile->m_38 + 8) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 11))); break;
             case 12: *(int *)(profile->m_38 + 12) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 12))); break;
             case 13:
             {
-                RHProfileStringVectors values(RHProfileImportText(RHProfileToken((void *)table.FUN_00401a80(row, 13))), RHProfileImportText(
+                RHProfileStringVectors values(table.FUN_00401a80(row, 13)->c_str(),
                     // STRING: GAME 0x006b1a68
-                    ",;-"));
-                if (values.first.size() != 0 && values.first.front().size() != 0)
+                    ",;-");
+                if (values.first.size() > 0 && values.first.front().size() > 0)
                     for (std::string *entry = values.first.begin(); entry != values.first.end(); ++entry)
                     {
-                        unsigned long value = ((RHProfileManagerParseCalls *)this)->FUN_0056cdb0(entry, unsigned(-1), unsigned(-1));
+                        unsigned long value = ((RHProfileManagerParseCalls *)this)->FUN_0056cdb0(*entry, unsigned(-1), unsigned(-1));
                         profile->m_94.FUN_004e5820(profile->m_94.end(), value);
                     }
                 break;
             }
             case 14:
             {
-                RHProfileStringVectors values(RHProfileImportText(RHProfileToken((void *)table.FUN_00401a80(row, 14))), RHProfileImportText(
-                    ",;-"));
-                if (values.first.size() != 0 && values.first.front().size() != 0)
+                RHProfileStringVectors values(table.FUN_00401a80(row, 14)->c_str(), ",;-");
+                if (values.first.size() > 0 && values.first.front().size() > 0)
                     for (std::string *entry = values.first.begin(); entry != values.first.end(); ++entry)
                     {
-                        unsigned long value = ((RHProfileManagerParseCalls *)this)->FUN_0056cdb0(entry, unsigned(-1), unsigned(-1));
+                        unsigned long value = ((RHProfileManagerParseCalls *)this)->FUN_0056cdb0(*entry, unsigned(-1), unsigned(-1));
                         profile->m_a4.FUN_004e5820(profile->m_a4.end(), value);
                     }
                 break;
@@ -607,9 +567,8 @@ void RHProfileManager::FUN_005672d0(const char *name)
             case 18: *(short *)(profile->m_38 + 0x18) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 18))); break;
             case 19:
             {
-                RHProfileStringVectors values(RHProfileImportText(RHProfileToken((void *)table.FUN_00401a80(row, 19))), RHProfileImportText(
-                    ",;-"));
-                if (values.first.size() != 0 && values.first.front().size() != 0)
+                RHProfileStringVectors values(table.FUN_00401a80(row, 19)->c_str(), ",;-");
+                if (values.first.size() > 0 && values.first.front().size() > 0)
                     for (std::string *entry = values.first.begin(); entry != values.first.end(); ++entry)
                     {
                         RHCharacterProfile *value = (RHCharacterProfile *)((RHProfileManagerParseCalls *)this)->FUN_0056ce70(entry);
@@ -617,72 +576,17 @@ void RHProfileManager::FUN_005672d0(const char *name)
                     }
                 break;
             }
-            case 20:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 20)));
-                profile->m_38[0x1c] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 20);
-                break;
-            }
-            case 21:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 21)));
-                profile->m_38[0x1d] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 21);
-                break;
-            }
-            case 22:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 22)));
-                profile->m_38[0x1e] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 22);
-                break;
-            }
-            case 23:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 23)));
-                profile->m_38[0x1f] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 23);
-                break;
-            }
-            case 24:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 24)));
-                profile->m_38[0x20] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 24);
-                break;
-            }
-            case 25:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 25)));
-                profile->m_38[0x21] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 25);
-                break;
-            }
-            case 26:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 26)));
-                profile->m_38[0x22] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 26);
-                break;
-            }
-            case 27:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 27)));
-                profile->m_38[0x23] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 27);
-                break;
-            }
-            case 28:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 28)));
-                profile->m_38[0x24] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 28);
-                break;
-            }
-            case 29:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 29)));
-                profile->m_38[0x25] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 29);
-                break;
-            }
-            case 30:
-            {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 30)));
-                profile->m_38[0x26] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 30);
-                break;
-            }
+            case 20: profile->m_38[0x1c] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 20)->c_str(), row, 20); break;
+            case 21: profile->m_38[0x1d] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 21)->c_str(), row, 21); break;
+            case 22: profile->m_38[0x1e] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 22)->c_str(), row, 22); break;
+            case 23: profile->m_38[0x1f] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 23)->c_str(), row, 23); break;
+            case 24: profile->m_38[0x20] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 24)->c_str(), row, 24); break;
+            case 25: profile->m_38[0x21] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 25)->c_str(), row, 25); break;
+            case 26: profile->m_38[0x22] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 26)->c_str(), row, 26); break;
+            case 27: profile->m_38[0x23] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 27)->c_str(), row, 27); break;
+            case 28: profile->m_38[0x24] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 28)->c_str(), row, 28); break;
+            case 29: profile->m_38[0x25] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 29)->c_str(), row, 29); break;
+            case 30: profile->m_38[0x26] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 30)->c_str(), row, 30); break;
             case 31: profile->m_38[0x28] = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 31))); break;
             case 32: profile->m_38[0x29] = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 32))); break;
             case 33: profile->m_38[0x2a] = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 33))); break;
@@ -693,9 +597,9 @@ void RHProfileManager::FUN_005672d0(const char *name)
             case 38: *(short *)(profile->m_38 + 0x34) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 38))); break;
             case 39: *(short *)(profile->m_38 + 0x36) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 39))); break;
             case 40: *(short *)(profile->m_38 + 0x38) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 40))); break;
-            case 41: *(std::string *)&profile->m_c4 = *(const std::string *)table.FUN_00401a80(row, 41); break;
-            case 42: *(std::string *)&profile->m_d4 = *(const std::string *)table.FUN_00401a80(row, 42); break;
-            case 43: *(std::string *)&profile->m_e4 = *(const std::string *)table.FUN_00401a80(row, 43); break;
+            case 41: profile->m_c4 = *table.FUN_00401a80(row, 41); break;
+            case 42: profile->m_d4 = *table.FUN_00401a80(row, 42); break;
+            case 43: profile->m_e4 = *table.FUN_00401a80(row, 43); break;
             default:
                 AddWarning(
                     // STRING: GAME 0x006b1a34
@@ -738,13 +642,13 @@ void RHProfileManager::FUN_00569570(const char *name)
             case 11:
             {
                 std::string value(RHProfileToken((void *)table.FUN_00401a80(row, 11)));
-                profile->m_16 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 11);
+                profile->m_16 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((const std::string &)value, row, 11);
                 break;
             }
             case 12:
             {
                 std::string value(RHProfileToken((void *)table.FUN_00401a80(row, 12)));
-                profile->m_17 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(&value, row, 12);
+                profile->m_17 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((const std::string &)value, row, 12);
                 break;
             }
             case 13: profile->m_18 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 13))); break;
@@ -812,7 +716,7 @@ void RHProfileManager::FUN_0056a310(const char *name)
                 profile->m_02 = abs(atoi(RHProfileToken((void *)table.FUN_00401a80(row, 19))));
                 break;
             case 20:
-                profile->m_78 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((void *)table.FUN_00401a80(row, 20), row, 20);
+                profile->m_78 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 20), row, 20);
                 break;
             case 21:
                 profile->m_28 = abs(atoi(RHProfileToken((void *)table.FUN_00401a80(row, 21))));
@@ -876,7 +780,7 @@ void RHProfileManager::FUN_0056aee0(const char *name)
             case 5: profile->m_34 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 5))); break;
             case 6: profile->m_36 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 6))); break;
             case 7: profile->m_38 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 7))); break;
-            case 8: profile->m_3a[0] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((void *)table.FUN_00401a80(row, 8), row, 8); break;
+            case 8: profile->m_3a[0] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 8), row, 8); break;
             case 9: profile->m_3c = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 9))); break;
             case 10: profile->m_3e = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 10))); break;
             case 11: profile->m_40 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 11))); break;
@@ -894,16 +798,16 @@ void RHProfileManager::FUN_0056aee0(const char *name)
                 break;
             case 13: profile->m_44 = ((RHProfileManagerParseCalls *)this)->FUN_0056c250(RHProfileToken((void *)table.FUN_00401a80(row, 13))); break;
             case 14: profile->m_42 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 14))); break;
-            case 15: ((RHProfileSoldierFlags *)profile->m_5c)->m_0 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((void *)table.FUN_00401a80(row, 15), row, 15); break;
-            case 16: ((RHProfileSoldierFlags *)profile->m_5c)->m_1 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((void *)table.FUN_00401a80(row, 16), row, 16); break;
-            case 17: ((RHProfileSoldierFlags *)profile->m_5c)->m_2 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((void *)table.FUN_00401a80(row, 17), row, 17); break;
-            case 18: ((RHProfileSoldierFlags *)profile->m_5c)->m_3 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((void *)table.FUN_00401a80(row, 18), row, 18); break;
-            case 19: ((RHProfileSoldierFlags *)profile->m_5c)->m_4 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((void *)table.FUN_00401a80(row, 19), row, 19); break;
+            case 15: ((RHProfileSoldierFlags *)profile->m_5c)->m_0 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 15), row, 15); break;
+            case 16: ((RHProfileSoldierFlags *)profile->m_5c)->m_1 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 16), row, 16); break;
+            case 17: ((RHProfileSoldierFlags *)profile->m_5c)->m_2 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 17), row, 17); break;
+            case 18: ((RHProfileSoldierFlags *)profile->m_5c)->m_3 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 18), row, 18); break;
+            case 19: ((RHProfileSoldierFlags *)profile->m_5c)->m_4 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 19), row, 19); break;
             case 20: profile->m_54 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 20))); break;
             case 21: profile->m_52 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 21))); break;
             case 22: profile->m_50 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 22))); break;
             case 23: profile->m_56 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 23))); break;
-            case 24: ((RHProfileSoldierFlags *)profile->m_5c)->m_5 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((void *)table.FUN_00401a80(row, 24), row, 24); break;
+            case 24: ((RHProfileSoldierFlags *)profile->m_5c)->m_5 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 24), row, 24); break;
             case 25: profile->m_48 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 25))); break;
             case 26: profile->m_4c = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 26))); break;
             case 27: profile->m_5c[1] = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 27))); break;
@@ -952,12 +856,12 @@ int RHProfileManagerParseCalls::FUN_0056c100(void *profile, unsigned line, unsig
 }
 
 // FUNCTION: GAME 0x0056c200
-bool RHProfileManagerParseCalls::FUN_0056c200(void *token, unsigned, unsigned)
+bool RHProfileManagerParseCalls::FUN_0056c200(const std::string &token, unsigned, unsigned)
 {
     // STRING: GAME 0x006b1bf8
-    if (RHProfileTokenEquals(RHProfileToken(token), "yes") ||
+    if (RHProfileTokenEquals(token.c_str(), "yes") ||
         // STRING: GAME 0x006b1bf4
-        RHProfileTokenEquals(RHProfileToken(token), "x"))
+        RHProfileTokenEquals(token.c_str(), "x"))
         return true;
     return false;
 }
@@ -1195,7 +1099,7 @@ unsigned RHProfileManagerParseCalls::FUN_0056cab0(void *value, unsigned, unsigne
 }
 
 // FUNCTION: GAME 0x0056cb00
-unsigned RHProfileManagerParseCalls::FUN_0056cb00(void *profile, unsigned line, unsigned column)
+unsigned RHProfileManagerParseCalls::FUN_0056cb00(const std::string &profile, unsigned line, unsigned column)
 {
     unsigned short index = 0;
     struct Entry { const char *name; unsigned value; };
@@ -1217,7 +1121,7 @@ unsigned RHProfileManagerParseCalls::FUN_0056cb00(void *profile, unsigned line, 
         // STRING: GAME 0x006b1f0c
         {"end", 7}
     };
-    while (!RHProfileTokenEquals(entries[index].name, RHProfileToken(profile)) &&
+    while (!RHProfileTokenEquals(entries[index].name, profile.c_str()) &&
         !RHProfileTokenEquals(entries[index].name, "end"))
         ++index;
     unsigned value = entries[index].value;
@@ -1225,12 +1129,12 @@ unsigned RHProfileManagerParseCalls::FUN_0056cb00(void *profile, unsigned line, 
         ((RHProfileManager *)this)->AddWarning(
             // STRING: GAME 0x006b2064
             "In mission profile at (%d,%d) : mission type not recognized (%s) defaulting to none\n",
-            line, column, RHProfileToken(profile));
+            line, column, profile.c_str());
     return value;
 }
 
 // FUNCTION: GAME 0x0056cc40
-unsigned RHProfileManagerParseCalls::FUN_0056cc40(void *profile, unsigned line, unsigned column)
+unsigned RHProfileManagerParseCalls::FUN_0056cc40(const std::string &profile, unsigned line, unsigned column)
 {
     unsigned short index = 0;
     struct Entry { const char *name; unsigned value; };
@@ -1255,7 +1159,7 @@ unsigned RHProfileManagerParseCalls::FUN_0056cc40(void *profile, unsigned line, 
         {"York", 9},
         {"end", 10}
     };
-    while (!RHProfileTokenEquals(entries[index].name, RHProfileToken(profile)) &&
+    while (!RHProfileTokenEquals(entries[index].name, profile.c_str()) &&
         !RHProfileTokenEquals(entries[index].name, "end"))
         ++index;
     unsigned value = entries[index].value;
@@ -1263,14 +1167,13 @@ unsigned RHProfileManagerParseCalls::FUN_0056cc40(void *profile, unsigned line, 
         ((RHProfileManager *)this)->AddWarning(
             // STRING: GAME 0x006b20f8
             "In mission profile at (%d,%d) : mission location not recognized (%s) defaulting to none\n",
-            line, column, RHProfileToken(profile));
+            line, column, profile.c_str());
     return value;
 }
 
 // FUNCTION: GAME 0x0056cdb0
-unsigned RHProfileManagerParseCalls::FUN_0056cdb0(void *profile, unsigned line, unsigned column)
+unsigned RHProfileManagerParseCalls::FUN_0056cdb0(const std::string &value, unsigned line, unsigned column)
 {
-    const std::string &value = *(const std::string *)profile;
     if (value.size() != 2)
         ((RHProfileManager *)this)->AddWarning(
             // STRING: GAME 0x006b219c
@@ -1906,11 +1809,14 @@ extern std::string g_unk0x006c05f0;
 // STUB: GAME 0x0056b8d0
 void RHProfileManager::ImportBeamMes(RHMissionProfile *profile)
 {
-    RHProfileFile file;
+    RHUnk005f4fc0 file;
     // STRING: GAME 0x006af37c
     const char *extension = ".rhm";
-    RHProfileText path((*(RHProfileText *)&g_unk0x006c05f0 + RHProfileText("\\") + *(RHProfileText *)&profile->m_14 + RHProfileText(extension)).c_str());
-    if (file.FUN_005f5090(RHProfileText(path.c_str()), 1) != 0)
+    typedef std::string (*Concatenate)(const std::string &, const std::string &);
+    Concatenate concatenate = std::operator+;
+    RHProfileText path(concatenate(concatenate(concatenate(g_unk0x006c05f0,
+        (const std::string &)RHProfileText("\\")), profile->m_14), (const std::string &)RHProfileText(extension)).c_str());
+    if (file.FUN_005f5090((const std::string &)RHProfileText(path.c_str()), 1) != 0)
     {
         SBAssert(0, "P:\\Robin Hood\\RHProfileManager.cpp", 0x522,
             // STRING: GAME 0x006af308
@@ -1946,7 +1852,7 @@ void RHProfileManager::ImportBeamMes(RHMissionProfile *profile)
                         profile->m_72 = actors;
                         for (unsigned int actor = 0; (unsigned short)actor < actors; ++actor)
                         {
-                            file.FUN_005f5370(0x16, 1);
+                            ((RHProfileFile &)file).FUN_005f5370(0x16, 1);
                             char enabled;
                             file.Access(&enabled, 1);
                             if (enabled) profile->m_84.InsertLast(21);
@@ -2263,17 +2169,51 @@ bool RHProfileManager::SerializeProfilePointer(SBFile &file, const RHCharacterPr
     return true;
 }
 
-// FUNCTION: GAME 0x0056d7b0
-RHProfileStringVectors::~RHProfileStringVectors()
-{
-}
-
 // SYNTHETIC: GAME 0x0056d870
 // ??_GRHProfileStringVectors@@UAEPAXI@Z
 
-// Parked at 0.6648: array-reference registers, string boundaries and slot colouring.
+namespace std {
+template<> inline string &string::append(const char *source, size_type count)
+{
+    if (size_type(-1) - _Len <= count)
+        _Xlen();
+    size_type length = _Len + count;
+    bool (string::*grow)(size_type, bool) = &string::_Grow;
+    if (count && (this->*grow)(length, false))
+    {
+        traits_type::copy(_Ptr + _Len, source, count);
+        _Eos(length);
+    }
+    return *this;
+}
+
+template<> inline void string::resize(size_type position)
+{
+    if (position > _Len)
+    {
+        append(position - _Len, char(0));
+        return;
+    }
+    void (string::*split)() = &string::_Split;
+    (this->*split)();
+    size_type count = size_type(-1);
+    if (_Len - position < count)
+        count = _Len - position;
+    if (count > 0)
+    {
+        char *destination = _Ptr + position;
+        traits_type::move(destination, destination + count, _Len - position - count);
+        size_type length = _Len - count;
+        bool (string::*grow)(size_type, bool) = &string::_Grow;
+        if ((this->*grow)(length, false))
+            _Eos(length);
+    }
+}
+}
+
+// Array-reference registers, string boundaries and temporary slots differ.
 // STUB: GAME 0x0056d890
-void RHProfileStringVectors::FUN_0056d890(const RHProfileText &text, const RHProfileText &delimiters)
+void RHProfileStringVectors::FUN_0056d890(const std::string &text, const std::string &delimiters)
 {
     typedef void (std::vector<std::string>::*Insert)(std::string *, unsigned, const std::string &);
     typedef std::string *(std::vector<std::string>::*Erase)(std::string *, std::string *);
@@ -2288,41 +2228,18 @@ void RHProfileStringVectors::FUN_0056d890(const RHProfileText &text, const RHPro
     ((RHSoundCacheMusicArray *)&tokens)->FUN_0056dac0(next, tokens.end());
     *(std::string **)((char *)&tokens + 8) = next;
     (separators.*erase)(separators.begin(), separators.end());
-    const char *current = text.m_chars;
-    for (; current != (text.m_chars ? text.m_chars + text.m_size : 0); ++current)
+    const char *current = text.begin();
+    for (; current != text.end(); ++current)
     {
         char value = *current;
-        if ((((const std::string *)&delimiters)->*find)(&value, 0, 1) == unsigned(-1))
+        if ((delimiters.*find)(&value, 0, 1) == unsigned(-1))
         {
-            RHProfileText &destination = (RHProfileText &)token;
-            if (unsigned(-1) - destination.m_size <= 1)
-                std::_Xlen();
-            unsigned length = destination.m_size + 1;
-            if (destination.FUN_00402280(length, false))
-            {
-                destination.m_chars[destination.m_size] = *current;
-                destination.m_size = length;
-                destination.m_chars[length] = 0;
-            }
+            token.append(current, 1);
         }
         else
         {
             (tokens.*insert)(tokens.end(), 1, token);
-            RHSoundCacheString &destination = (RHSoundCacheString &)token;
-            unsigned count = unsigned(-1);
-            destination.FUN_00402780();
-            if (destination.m_08 < count)
-                count = destination.m_08;
-            if (count > 0)
-            {
-                memmove(destination.m_04, destination.m_04 + count, destination.m_08 - count);
-                unsigned length = destination.m_08 - count;
-                if (((RHProfileText *)&destination)->FUN_00402280(length, false))
-                {
-                    destination.m_08 = length;
-                    destination.m_04[length] = 0;
-                }
-            }
+            token.resize(0);
             (separators.*insert)(separators.end(), 1, (const std::string &)RHProfileText(current, 1));
         }
     }
