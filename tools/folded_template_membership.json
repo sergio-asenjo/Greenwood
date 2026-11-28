@@ -114,6 +114,20 @@
       ]
     },
     {
+      "original": "0x00463d90",
+      "canonical_symbol": "?MouseFocus@RHElementActor@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z",
+      "members": [
+        {
+          "path": "src/element/RHElementActor.cpp",
+          "symbol": "?MouseFocus@RHElementFX@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z"
+        },
+        {
+          "path": "src/element/RHElementActor.cpp",
+          "symbol": "?MouseFocus@RHElementActor@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z"
+        }
+      ]
+    },
+    {
       "original": "0x00486170",
       "canonical_symbol": "?deallocate@?$allocator@VRHUnk0063c8b0@@@std@@QAEXPAXI@Z",
       "members": [
@@ -885,7 +899,7 @@
         },
         {
           "path": "src/element/RHElementTarget.cpp",
-          "symbol": "?insert@?$vector@PAVRHMobileUnk006100e0@@V?$allocator@PAVRHMobileUnk006100e0@@@std@@@std@@QAEXPAPAVRHMobileUnk006100e0@@IABQAV3@@Z"
+          "symbol": "?insert@?$vector@PAVRHElementFX@@V?$allocator@PAVRHElementFX@@@std@@@std@@QAEXPAPAVRHElementFX@@IABQAV3@@Z"
         }
       ]
     },
@@ -1176,6 +1190,10 @@
           "symbol": "?_Ucopy@?$vector@KV?$allocator@K@std@@@std@@IAEPAKPBK0PAK@Z"
         },
         {
+          "path": "src/mission/RHCampaign.cpp",
+          "symbol": "?_Ucopy@?$vector@W4RHobjectType@@V?$allocator@W4RHobjectType@@@std@@@std@@IAEPAW4RHobjectType@@PBW43@0PAW43@@Z"
+        },
+        {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?_Ucopy@?$vector@PAVRHUnk005a3450@@V?$allocator@PAVRHUnk005a3450@@@std@@@std@@IAEPAPAVRHUnk005a3450@@PBQAV3@0PAPAV3@@Z"
         },
@@ -1236,6 +1254,10 @@
         {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?_Ufill@?$vector@KV?$allocator@K@std@@@std@@IAEXPAKIABK@Z"
+        },
+        {
+          "path": "src/mission/RHCampaign.cpp",
+          "symbol": "?_Ufill@?$vector@W4RHobjectType@@V?$allocator@W4RHobjectType@@@std@@@std@@IAEXPAW4RHobjectType@@IABW43@@Z"
         },
         {
           "path": "src/ai/RHFastFindGrid.cpp",
@@ -1306,6 +1328,10 @@
         {
           "path": "src/profile/RHProfileManager.cpp",
           "symbol": "?_Destroy@?$vector@KV?$allocator@K@std@@@std@@IAEXPAK0@Z"
+        },
+        {
+          "path": "src/mission/RHCampaign.cpp",
+          "symbol": "?_Destroy@?$vector@W4RHobjectType@@V?$allocator@W4RHobjectType@@@std@@@std@@IAEXPAW4RHobjectType@@0@Z"
         },
         {
           "path": "src/ai/RHFastFindGrid.cpp",
@@ -1690,6 +1716,10 @@
           "symbol": "?_Construct@std@@YAXPAKABK@Z"
         },
         {
+          "path": "src/mission/RHCampaign.cpp",
+          "symbol": "?_Construct@std@@YAXPAW4RHobjectType@@ABW42@@Z"
+        },
+        {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?_Construct@std@@YAXPAPAVRHUnk005a3450@@ABQAV2@@Z"
         },
@@ -1838,6 +1868,44 @@
         {
           "path": "src/ui/RHMenuCampaignMap.cpp",
           "symbol": "?_Growmap@?$deque@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@V?$allocator@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@@2@@std@@IAEPAPAV?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@2@I@Z"
+        }
+      ]
+    },
+    {
+      "original": "0x00578c50",
+      "canonical_symbol": "?SetCorpseExistsInBuilding@RHScript@@SAXPAX@Z",
+      "members": [
+        {
+          "path": "src/script/RHScript.cpp",
+          "symbol": "?SetCorpseExistsInBuilding@RHScript@@SAXPAX@Z"
+        },
+        {
+          "path": "src/common/SBGeoPoint2D.cpp",
+          "symbol": "?Destroy@SBGeoPoint2D@@QAEXXZ"
+        },
+        {
+          "path": "src/common/SBGeoVector2D.cpp",
+          "symbol": "?Destroy@SBGeoVector2D@@QAEXXZ"
+        },
+        {
+          "path": "src/common/SBGeoBoundingBox2D.cpp",
+          "symbol": "?Destroy@SBGeoBoundingBox2D@@QAEXXZ"
+        },
+        {
+          "path": "src/element/RHElementMobile_stubs.cpp",
+          "symbol": "?Destroy@RHMobileUnk006100e0@@QAEXXZ"
+        },
+        {
+          "path": "src/element/RHElementFX.cpp",
+          "symbol": "?SetHighlightAnimation@RHElementFX@@QAEXXZ"
+        },
+        {
+          "path": "src/engine/SBDrawManager_stubs.cpp",
+          "symbol": "??1SBDrawViewport@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/rh_005f94c0.cpp",
+          "symbol": "??1RHUnk005f9760@@QAE@XZ"
         }
       ]
     },
