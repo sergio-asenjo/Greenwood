@@ -9,12 +9,11 @@ DECOMP_STATIC_ASSERT(offsetof(SBDrawViewport, m_pitch) == 0x08)
 DECOMP_STATIC_ASSERT(offsetof(SBDrawViewport, m_pixels) == 0x10)
 DECOMP_SIZE_ASSERT(RHShadowAlphaIterator, 0x24)
 
-void RHShadowPolygon::FUN_00590c90(RHUnk00597a70 *) {}
-void RHShadowPolygon::FUN_00592080(RHUnk00597a70 *) {}
-
 namespace
 {
-    RHShadowEvent *PopSliceEvent(RHShadowPolygonList &events)
+    enum SliceScale { SliceNormal, SliceHalf, SliceDouble };
+
+    __forceinline RHShadowEvent *PopSliceEvent(RHShadowPolygonList &events)
     {
         if (events.m_list.m_count <= 0)
             return 0;
@@ -29,7 +28,7 @@ namespace
         return event;
     }
 
-    RHShadowIterator *ReadSliceEdge(RHShadowPolygonFindList &edges, unsigned short &index,
+    __forceinline RHShadowIterator *ReadSliceEdge(RHShadowPolygonFindList &edges, unsigned short &index,
         unsigned short &remaining, bool &inside, unsigned short *coverage, bool cached)
     {
         if (cached)
@@ -50,165 +49,158 @@ namespace
         return edge;
     }
 
-    bool EarlierSliceEdge(const RHShadowIterator *edge, const RHShadowIterator *previous)
+    inline bool EarlierSliceEdge(const RHShadowIterator *edge, const RHShadowIterator *previous, bool doubleScale)
     {
         return edge->m_14 < previous->m_14 || (edge->m_14 == previous->m_14
-            && ((previous->m_2 && !edge->m_2) || edge->m_18 < previous->m_18));
+            && ((previous->m_2 && !edge->m_2) || ((doubleScale || edge->m_2 == previous->m_2)
+                && edge->m_18 < previous->m_18)));
     }
+}
+
+// STUB: GAME 0x00590c90
+void RHShadowPolygon::DisplaySlice(RHUnk00597a70 *)
+{
+    const SliceScale scale = SliceNormal;
+#include "RHShadowSliceColumns.inl"
+}
+
+// STUB: GAME 0x00592080
+void RHShadowPolygon::DisplaySliceHalf(RHUnk00597a70 *)
+{
+    const SliceScale scale = SliceHalf;
+#include "RHShadowSliceColumns.inl"
 }
 
 // STUB: GAME 0x005934b0
 void RHShadowPolygon::FUN_005934b0(RHUnk00597a70 *)
 {
-    const RHUnk005a3450 *obstacle = reinterpret_cast<const RHUnk005a3450 *>(m_11c.m_14->m_0);
-    const unsigned short layer = obstacle ? obstacle->m_layer : 0;
-    SBDrawViewport &destination = reinterpret_cast<SBDrawViewport &>(m_8);
-    SBDrawViewport &source = reinterpret_cast<SBDrawViewport &>(m_2c);
-    RHShadowEvent *event = PopSliceEvent(m_1e0);
-    int x = m_17c;
-    do
-    {
-        while (event && event->m_10 <= x)
-        {
-            if (event->m_4 == 0)
-            {
-                RHUnk00597a70 *item = reinterpret_cast<RHUnk00597a70 *>(event->m_c);
-                if (event->m_8 == 3)
-                    FUN_00594800(item);
-                else if (event->m_8 == 4)
-                    FUN_005949e0(item);
-                else if (event->m_8 == 5)
-                    FUN_00594b40(item);
-            }
-            else if (event->m_4 == 1)
-            {
-                unsigned short &coverage = event->m_limit ? m_18e : m_18c;
-                coverage += event->m_8 == 3 ? 1 : -1;
-            }
-            else if (event->m_4 == 2)
-                (event->m_8 == 3 ? m_204 : m_208) = event->m_c;
-            event = PopSliceEvent(m_1e0);
-        }
-
-        unsigned short coverage[2] = { m_18c, m_18e };
-        unsigned short remaining = (unsigned short)m_1bc.m_list.m_count;
-        unsigned short index = 0;
-        bool inside = false;
-        bool startAtEdge = true;
-        bool locked = false;
-        int previousEnd = m_184 - 1;
-        int alphaY = 0;
-        int alphaStep = 0;
-        RHShadowIterator *edge = 0;
-        while (remaining)
-        {
-            if (startAtEdge || !inside)
-                edge = ReadSliceEdge(m_1bc, index, remaining, inside, coverage, false);
-            for (unsigned shade = 0; shade != 2 && inside; ++shade)
-            {
-                if (coverage[shade] != 0)
-                    continue;
-                int first = startAtEdge ? edge->m_14 >> 16 : previousEnd + 1;
-                if (startAtEdge && first == previousEnd)
-                    ++first;
-                do
-                {
-                    edge = ReadSliceEdge(m_1bc, index, remaining, inside, coverage, shade != 0);
-                } while (inside && coverage[shade] == 0);
-                startAtEdge = coverage[1 - shade] != 0;
-                previousEnd = edge->m_14 >> 16;
-                if (first > previousEnd)
-                    continue;
-                if (!locked)
-                {
-                    if (!m_4->FUN_005e5a00(m_28, destination, 0))
-                        return;
-                    m_24 = destination.m_pitch >> 1;
-                    m_20 = reinterpret_cast<int>(destination.m_pixels);
-                    if (!m_4->FUN_005e5a00(m_4c, source, 0))
-                    {
-                        m_4->FUN_005e5ea0(destination);
-                        return;
-                    }
-                    m_48 = source.m_pitch >> 1;
-                    m_44 = reinterpret_cast<int>(source.m_pixels);
-                    locked = true;
-                    alphaY = m_204->m_14 >> 16;
-                    const int height = (m_208->m_14 >> 16) - alphaY;
-                    alphaStep = height ? (static_cast<RHShadowAlphaIterator *>(m_208)->m_1c
-                        - static_cast<RHShadowAlphaIterator *>(m_204)->m_1c) / height : 0;
-                }
-                int alpha = static_cast<RHShadowAlphaIterator *>(m_204)->m_1c;
-                if (first > alphaY)
-                    alpha += (first - alphaY) * alphaStep;
-                const unsigned short red = m_c2, green = m_c4, blue = m_c6;
-                if (shade)
-                {
-                    m_c2 >>= 1;
-                    m_c4 >>= 1;
-                    m_c6 >>= 1;
-                }
-                (this->*m_210)(layer, x, first, previousEnd, alpha, alphaStep);
-                if (shade)
-                {
-                    m_c2 = red;
-                    m_c4 = green;
-                    m_c6 = blue;
-                }
-            }
-        }
-        if (locked)
-        {
-            m_4->FUN_005e5ea0(destination);
-            m_4->FUN_005e5ea0(source);
-        }
-
-        const unsigned short count = (unsigned short)m_1bc.m_list.m_count;
-        if (count)
-        {
-            RHShadowIterator *previous = m_1bc.m_list.m_head->m_next->m_iterator;
-            previous->m_14 += previous->m_18;
-            bool needsResort = false;
-            for (unsigned short i = 1; i < count; ++i)
-            {
-                RHShadowIterator *next = reinterpret_cast<RHShadowIterator *>(m_1bc.GetAt(i));
-                next->m_14 += next->m_18;
-                if (EarlierSliceEdge(next, previous))
-                {
-                    m_1bc.SwapWithNext(i - 1);
-                    if (i > 1 && EarlierSliceEdge(next, reinterpret_cast<RHShadowIterator *>(m_1bc.GetAt(i - 2))))
-                        needsResort = true;
-                }
-                else
-                    previous = next;
-            }
-            for (unsigned short end = count - 1; needsResort && end; --end)
-            {
-                needsResort = false;
-                previous = reinterpret_cast<RHShadowIterator *>(m_1bc.GetAt(0));
-                for (unsigned short i = 1; i <= end; ++i)
-                {
-                    RHShadowIterator *next = reinterpret_cast<RHShadowIterator *>(m_1bc.GetAt(i));
-                    if (EarlierSliceEdge(next, previous))
-                    {
-                        m_1bc.SwapWithNext(i - 1);
-                        needsResort = true;
-                    }
-                    else
-                        previous = next;
-                }
-            }
-        }
-        if (++x > m_180)
-            break;
-        m_204->m_14 += m_204->m_18;
-        static_cast<RHShadowAlphaIterator *>(m_204)->m_1c += static_cast<RHShadowAlphaIterator *>(m_204)->m_20;
-        m_208->m_14 += m_208->m_18;
-        static_cast<RHShadowAlphaIterator *>(m_208)->m_1c += static_cast<RHShadowAlphaIterator *>(m_208)->m_20;
-    } while (true);
+    const SliceScale scale = SliceDouble;
+#include "RHShadowSliceColumns.inl"
 }
 
-void RHShadowPolygon::FUN_005959e0() {}
+DECOMP_SIZE_ASSERT(RHShadowEdge, 4)
+DECOMP_STATIC_ASSERT(offsetof(RHShadowEdge, upper) == 2)
+DECOMP_SIZE_ASSERT(RHSpriteListNode, 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHSpriteListNode, edge) == 8)
+DECOMP_SIZE_ASSERT(RHShadowEdgeList, 0x24)
+DECOMP_STATIC_ASSERT(offsetof(RHShadowEdgeList, dirty) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005977e0, m_upperFacing) == 8)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005977e0, m_lowerFacing) == 9)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005977e0, m_10) == 0x10)
+
+static void MergeWrappedBoundary(RHShadowEdgeList &boundary, const RHShadowEdgeList &prefix)
+{
+    unsigned short count = (unsigned short)prefix.size();
+    int half = count / 2;
+    RHSpriteListNode *middle = prefix.head->next;
+    for (int i = 0; i < half; ++i)
+        middle = middle->next;
+    RHSpriteListNode *front = middle;
+    for (int left = half; left > 0; --left)
+    {
+        front = front->previous;
+        boundary.Insert(true, front->edge);
+    }
+    for (int right = half; right < count; ++right)
+    {
+        boundary.Insert(false, middle->edge);
+        middle = middle->next;
+    }
+}
+
+template<bool UpperFacing, bool LowerFacing>
+static __forceinline void AddBoundaryEdge(RHUnk005977e0 &area, RHShadowEdgeList *&boundary,
+    RHShadowEdgeList *&prefix, RHShadowEdge &edge, unsigned short index, unsigned short previousIndex,
+    bool side, bool previousSide)
+{
+    if (UpperFacing != LowerFacing)
+    {
+        if (side != previousSide)
+            boundary->Insert(!UpperFacing, edge.Set(previousIndex, side));
+        boundary->Insert(!UpperFacing, edge.Set(index, side));
+    }
+    else if (side)
+    {
+        if (!previousSide)
+        {
+            boundary = area.AddBoundary();
+            boundary->Insert(false, edge.Set(index, !UpperFacing));
+            boundary->Insert(false, edge.Set(previousIndex, !UpperFacing));
+            boundary->Insert(false, edge.Set(previousIndex, UpperFacing));
+            boundary->Insert(false, edge.Set(index, UpperFacing));
+        }
+        else
+        {
+            if (!boundary)
+                prefix = boundary = new RHShadowEdgeList;
+            boundary->Insert(!UpperFacing, edge.Set(index, true));
+            boundary->Insert(UpperFacing, edge.Set(index, false));
+        }
+    }
+}
+
+template<bool UpperFacing, bool LowerFacing>
+static __forceinline void BuildObstacleBoundaries(RHUnk005977e0 &area, RHFastFindSightList &vertices,
+    unsigned short count, const SBGeoPoint2D &eye, SBGeoPoint2D &previous, SBGeoPoint2D &point, RHShadowEdge &edge)
+{
+    RHShadowEdgeList *boundary = UpperFacing != LowerFacing ? area.AddBoundary() : 0;
+    RHShadowEdgeList *prefix = 0;
+    bool firstPositive = point.Unk005fc110(previous).FUN_005fc680(point.Unk005fc110(eye), 1.0f) > 0.0f;
+    bool firstSide = firstPositive != UpperFacing;
+    bool previousSide = firstSide;
+    previous = point;
+    for (unsigned short index = 1; index < count; ++index)
+    {
+        const RHFastFindSightVertex &vertex = vertices.At(index);
+        point.Set(vertex.x, vertex.y);
+        float cross = point.Unk005fc110(previous).FUN_005fc680(point.Unk005fc110(eye), 1.0f);
+        bool side = UpperFacing && LowerFacing ? cross < 0.0f : (cross > 0.0f) != UpperFacing;
+        AddBoundaryEdge<UpperFacing, LowerFacing>(area, boundary, prefix, edge, index, index - 1, side, previousSide);
+        previousSide = side;
+        previous = point;
+    }
+    vertices.GoTo(0);
+    AddBoundaryEdge<UpperFacing, LowerFacing>(area, boundary, prefix, edge, 0, count - 1, firstSide, previousSide);
+    if (UpperFacing == LowerFacing && prefix)
+    {
+        if (prefix != boundary)
+            MergeWrappedBoundary(*boundary, *prefix);
+        RHShadowEdgeList::Destroy(prefix);
+    }
+}
+
+// STUB: GAME 0x005959e0
+void RHShadowPolygon::BuildBoundaries()
+{
+    SBGeoPoint2D previous;
+    SBGeoPoint2D point;
+    RHShadowEdge edge;
+    unsigned short areas = (unsigned short)m_158.m_list.size();
+    for (unsigned short item = 0; item < areas; ++item)
+    {
+        RHUnk005977e0 *area = (RHUnk005977e0 *)m_158.GetAt(item);
+        RHFastFindSightList &vertices = ((RHUnk005a3450 *)area->m_0)->m_vertices;
+        unsigned short count = (unsigned short)vertices.size();
+        if (!count)
+            continue;
+        const RHFastFindSightVertex &last = vertices.At(count - 1);
+        previous.Set(last.x, last.y);
+        const RHFastFindSightVertex &first = vertices.At(0);
+        point.Set(first.x, first.y);
+
+        if (area->m_upperFacing)
+        {
+            if (area->m_lowerFacing)
+                BuildObstacleBoundaries<true, true>(*area, vertices, count, m_b0, previous, point, edge);
+            else
+                BuildObstacleBoundaries<true, false>(*area, vertices, count, m_b0, previous, point, edge);
+        }
+        else if (area->m_lowerFacing)
+            BuildObstacleBoundaries<false, true>(*area, vertices, count, m_b0, previous, point, edge);
+        else
+            BuildObstacleBoundaries<false, false>(*area, vertices, count, m_b0, previous, point, edge);
+    }
+}
 
 RHUnk005c9010Iterator RHUnk0058e7f0List::FUN_0044e8b0(RHUnk005c9010Iterator, RHUnk005c9010Iterator last) { return last; }
 

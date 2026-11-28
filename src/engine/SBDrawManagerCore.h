@@ -20,7 +20,9 @@ extern SBDrawManager *g_unk0x6c11d0;
 class SBDrawManager
 {
 public:
+    SBDrawManager(void *instance, void *icon, int show, bool fullscreen, void *proc, void *param);
     ~SBDrawManager();
+    bool FUN_005e41d0(unsigned short width, unsigned short height, unsigned long flags);
     unsigned short Unk(int red, int green, int blue);
     bool FUN_005ef380(int);
     bool FUN_005e3f40(const std::string &);

@@ -1,6 +1,5 @@
 #ifndef RHSHADOWPOLYGON_H
 #define RHSHADOWPOLYGON_H
-#define RHMOBILEUNK006100E0_PLAIN
 #include "RHSectorActorList.h"
 #include "RHEngine.h"
 
@@ -1016,45 +1015,41 @@ public:
     }
 };
 
-// SIZE 0x04
-struct RHShadowEdge
-{
-    unsigned short m_0; // 0x00
-    bool m_2; // 0x02
-};
-
-// SIZE 0x0c
-struct RHShadowEdgeNode
-{
-    RHShadowEdgeNode *m_next; // 0x00
-    RHShadowEdgeNode *m_prev; // 0x04
-    RHShadowEdge m_data; // 0x08
-};
-
 struct RHShadowEdgeIterator
 {
-    RHShadowEdgeNode *m_node;
-    RHShadowEdgeIterator(RHShadowEdgeNode *node) : m_node(node) {}
+    RHSpriteListNode *m_node;
+    RHShadowEdgeIterator(RHSpriteListNode *node) : m_node(node) {}
     RHShadowEdgeIterator &operator--()
     {
-        m_node = m_node->m_prev;
+        m_node = m_node->previous;
         return *this;
     }
-    RHShadowEdge &operator*() const { return m_node->m_data; }
+    RHShadowEdge &operator*() const { return m_node->edge; }
 };
 
-// SIZE 0x18 (accessed prefix)
-class RHShadowEdgeList
+class RHShadowEdgeList : public RHUnk00564020
 {
 public:
-    undefined m_00[4]; // 0x00
-    RHShadowEdgeNode *m_head; // 0x04
-    int m_count; // 0x08
-    RHShadowEdgeNode *m_current; // 0x0c
-    bool m_dirty; // 0x10
-    int m_index; // 0x14
-    int size() { return m_count; }
-    RHShadowEdge &back() { return *--RHShadowEdgeIterator(m_head); }
+    bool m_searching;
+    int m_found;
+    RHShadowEdge m_value;
+
+    static __forceinline void Destroy(RHShadowEdgeList *boundary)
+    {
+        if (boundary)
+        {
+            boundary->RHUnk00564020::~RHUnk00564020();
+            ::operator delete(boundary);
+        }
+    }
+    int size() const { return count; }
+    RHShadowEdge &back() { return *--RHShadowEdgeIterator(head); }
+    RHSpriteListIterator InsertBefore(RHSpriteListIterator position, const RHShadowEdge &edge);
+    __forceinline void Insert(bool front, const RHShadowEdge &edge)
+    {
+        InsertBefore(RHSpriteListIterator(front ? head->next : head), edge);
+        dirty = true;
+    }
 };
 
 class RHShadowPolygonEraseFindList : public RHShadowPolygonEraseList
@@ -1117,9 +1112,19 @@ public:
         : m_10(allocator), m_34(allocator) {}
 
     undefined *m_0; // 0x00
-    undefined m_pad4[0x0c]; // 0x04
+    undefined m_pad4[4];
+    bool m_upperFacing;
+    bool m_lowerFacing;
+    undefined m_pad0a[6];
     RHShadowPolygonEraseFindList m_10; // 0x10
     RHShadowProjectionList m_34; // 0x34
+    __forceinline RHShadowEdgeList *AddBoundary()
+    {
+        RHShadowEdgeList *boundary = new RHShadowEdgeList;
+        m_10.m_list.FUN_00424410(m_10.m_list.end(), (RHUnk00597a70 *)boundary);
+        m_10.m_dirty = true;
+        return boundary;
+    }
     ~RHUnk005977e0();
 };
 
@@ -1159,16 +1164,6 @@ extern SBDrawManager *g_unk0x6c11d0;
 class __single_inheritance RHShadowPolygon;
 typedef void (RHShadowPolygon::*RHShadowDrawLine)(unsigned short, int, int, int, int, int);
 
-struct RHShadowRawEmpty18
-{
-    RHUnk00613e90 m_normal;
-    char m_data[0x0c];
-    ~RHShadowRawEmpty18()
-    {
-        ((RHMobileUnk006100e0 *)this)->FUN_00578c50();
-    }
-};
-
 struct RHShadowRawPair18
 {
     SBGeoBoundingBox2D m_bounds;
@@ -1180,11 +1175,11 @@ class RHShadowPolygon
 public:
     RHFastFindGrid *m_grid;
     SBDrawManager *m_4; // 0x04
-    RHShadowRawEmpty18 m_8; // 0x08
+    SBDrawViewport m_8; // 0x08
     int m_20; // 0x20
     int m_24; // 0x24
     unsigned long m_28; // +0x28
-    RHShadowRawEmpty18 m_2c; // 0x2c
+    SBDrawViewport m_2c; // 0x2c
     int m_44; // 0x44
     int m_48; // 0x48
     undefined4 m_4c; // 0x4c
@@ -1266,12 +1261,12 @@ public:
     void FUN_00594b40(RHUnk00597a70 *);
     bool FUN_00595630(const SBGeoBoundingBox2D &);
     void FUN_0058ffa0(RHUnk00597a70 *);
-    void FUN_00590c90(RHUnk00597a70 *);
-    void FUN_00592080(RHUnk00597a70 *);
+    void DisplaySlice(RHUnk00597a70 *);
+    void DisplaySliceHalf(RHUnk00597a70 *);
     void FUN_005934b0(RHUnk00597a70 *);
     void FUN_00594bf0(const SBGeoBoundingBox2D &, float, RHElementActor *, RHUnk00613e90 &, RHviewParameters &);
     void FUN_00595020();
-    void FUN_005959e0();
+    void BuildBoundaries();
     void FUN_005971f0();
     void FUN_005973f0();
     void FUN_00597910();

@@ -16,7 +16,7 @@ DECOMP_SIZE_ASSERT(RHShadowEraseNodeList, 0x0c)
 DECOMP_SIZE_ASSERT(RHShadowPolygonList, 0x18)
 DECOMP_SIZE_ASSERT(RHShadowPolygonEraseList, 0x18)
 DECOMP_SIZE_ASSERT(RHShadowPolygonFindList, 0x24)
-DECOMP_SIZE_ASSERT(RHShadowRawEmpty18, 0x18)
+DECOMP_SIZE_ASSERT(SBDrawViewport, 0x18)
 DECOMP_SIZE_ASSERT(RHShadowRawPair18, 0x18)
 DECOMP_SIZE_ASSERT(RHShadowPointListBase, 0x0c)
 DECOMP_SIZE_ASSERT(RHUnk0060bd40, 0x30)
@@ -206,6 +206,20 @@ void RHEngine::FUN_004c9d20(void *box)
 RHUnk00564020::~RHUnk00564020()
 {
     RHShadowDestroyCachedList(*(RHUnk0058e7f0List *)this);
+}
+
+RHSpriteListIterator RHShadowEdgeList::InsertBefore(RHSpriteListIterator position, const RHShadowEdge &edge)
+{
+    RHSpriteListNode *next = position.node;
+    RHSpriteListNode *previous = next->previous;
+    RHSpriteListNode *node = new RHSpriteListNode;
+    node->next = next ? next : node;
+    node->previous = previous ? previous : node;
+    next->previous = node;
+    node->previous->next = node;
+    new (&node->edge) RHShadowEdge(edge);
+    ++count;
+    return RHSpriteListIterator(node);
 }
 
 // FUNCTION: GAME 0x0058c590
@@ -665,7 +679,7 @@ void RHShadowPolygon::DisplayDebug(const SBGeoBoundingBox2D &box, float zoom, RH
     FUN_005973f0();
     FUN_0058d990();
     FUN_00595020();
-    FUN_005959e0();
+    BuildBoundaries();
     FUN_005971f0();
     FUN_0058ec60();
     g_pEngine->FUN_004c9d20(&m_11c);
@@ -678,11 +692,11 @@ void RHShadowPolygon::DisplayDebug(const SBGeoBoundingBox2D &box, float zoom, RH
         {
             FUN_0058ffa0(area);
             if (*(unsigned long *)&m_8c == 0x3f800000)
-                FUN_00590c90(area);
+                DisplaySlice(area);
             else if (m_8c > 1.0f)
                 FUN_005934b0(area);
             else
-                FUN_00592080(area);
+                DisplaySliceHalf(area);
         }
     }
 }
@@ -1800,9 +1814,9 @@ void RHShadowPolygon::FUN_00595020()
                 RHUnk005977e0 *area = new RHUnk005977e0(allocator);
                 m_158.InsertLast((RHUnk00597a70 *)area);
                 area->m_0 = (undefined *)obstacle;
-                RHShadowField<bool>(area, 8) = upperFacing;
+                area->m_upperFacing = upperFacing;
                 RHShadowField<unsigned long>(area, 4) = 0;
-                RHShadowField<bool>(area, 9) = lowerFacing;
+                area->m_lowerFacing = lowerFacing;
                 RHShadowField<bool>(area, 0xa) = upperNeeded;
                 RHShadowField<bool>(area, 0xb) = lowerNeeded;
             }
@@ -2078,10 +2092,10 @@ void RHShadowPolygon::FUN_005971f0()
             unsigned short limit = (unsigned short)area->m_10.m_list.size();
             for (unsigned short item = 0; item < limit; ++item)
             {
-                RHUnk00564020 *boundary = (RHUnk00564020 *)area->m_10.GetAt(item);
+                RHShadowEdgeList *boundary = (RHShadowEdgeList *)area->m_10.GetAt(item);
                 if (!FUN_0059e7e0(field, boundary))
                 {
-                    delete boundary;
+                    RHShadowEdgeList::Destroy(boundary);
                     area->m_10.RemoveAt(item);
                     --item;
                     --limit;
@@ -2129,7 +2143,7 @@ void RHShadowPolygon::FUN_005973f0()
                 do
                 {
                     boundaries.FUN_005c8e40(item);
-                    delete (RHUnk00564020 *)*boundaries.m_current;
+                    RHShadowEdgeList::Destroy((RHShadowEdgeList *)*boundaries.m_current);
                     ++item;
                 } while (--left != 0);
             }
@@ -3313,8 +3327,8 @@ void RHShadowPolygon::FUN_0059b850(RHUnk005977e0 *area, RHShadowUnk005df9e0 *pla
             RHShadowEdgeList *edges = (RHShadowEdgeList *)*boundaries.m_current;
             RHShadowProjection *projection = new RHShadowProjection;
             unsigned short items = (unsigned short)edges->size();
-            bool previousUpper = edges->back().m_2;
-            unsigned short previousVertex = edges->back().m_0;
+            bool previousUpper = edges->back().upper;
+            unsigned short previousVertex = edges->back().vertex;
             previous.m_0 = vertices.VertexAt(previousVertex).m_00;
             previous.m_4 = vertices.VertexAt(previousVertex).m_04;
             if (previousUpper)
@@ -3331,9 +3345,9 @@ void RHShadowPolygon::FUN_0059b850(RHUnk005977e0 *area, RHShadowUnk005df9e0 *pla
                 do
                 {
                     ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
-                    bool currentUpper = edges->m_current->m_data.m_2;
+                    bool currentUpper = edges->current.node->edge.upper;
                     ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
-                    unsigned short currentVertex = edges->m_current->m_data.m_0;
+                    unsigned short currentVertex = edges->current.node->edge.vertex;
                     current.m_0 = vertices.VertexAt(currentVertex).m_00;
                     current.m_4 = vertices.VertexAt(currentVertex).m_04;
                     if (currentUpper)
@@ -3432,8 +3446,8 @@ void RHShadowPolygon::FUN_0059bfb0(RHUnk005977e0 *area, RHShadowUnk005df9e0 *pla
             RHShadowEdgeList *edges = (RHShadowEdgeList *)*boundaries.m_current;
             RHShadowProjection *projection = new RHShadowProjection;
             unsigned short items = (unsigned short)edges->size();
-            bool previousUpper = edges->back().m_2;
-            unsigned short previousVertex = edges->back().m_0;
+            bool previousUpper = edges->back().upper;
+            unsigned short previousVertex = edges->back().vertex;
             previous.m_0 = vertices.VertexAt(previousVertex).m_00;
             previous.m_4 = vertices.VertexAt(previousVertex).m_04;
             if (previousUpper)
@@ -3450,9 +3464,9 @@ void RHShadowPolygon::FUN_0059bfb0(RHUnk005977e0 *area, RHShadowUnk005df9e0 *pla
                 do
                 {
                     ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
-                    bool currentUpper = edges->m_current->m_data.m_2;
+                    bool currentUpper = edges->current.node->edge.upper;
                     ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
-                    unsigned short currentVertex = edges->m_current->m_data.m_0;
+                    unsigned short currentVertex = edges->current.node->edge.vertex;
                     current.m_0 = vertices.VertexAt(currentVertex).m_00;
                     current.m_4 = vertices.VertexAt(currentVertex).m_04;
                     if (currentUpper)
@@ -3554,8 +3568,8 @@ void RHShadowPolygon::FUN_0059c720(RHUnk005977e0 *area, RHShadowUnk005df9e0 *pla
             RHShadowEdgeList *edges = (RHShadowEdgeList *)*boundaries.m_current;
             RHShadowProjection *projection = new RHShadowProjection;
             unsigned short items = (unsigned short)edges->size();
-            bool previousUpper = edges->back().m_2;
-            unsigned short previousVertex = edges->back().m_0;
+            bool previousUpper = edges->back().upper;
+            unsigned short previousVertex = edges->back().vertex;
             previous.m_0 = vertices.VertexAt(previousVertex).m_00;
             previous.m_4 = vertices.VertexAt(previousVertex).m_04;
             if (previousUpper)
@@ -3576,9 +3590,9 @@ void RHShadowPolygon::FUN_0059c720(RHUnk005977e0 *area, RHShadowUnk005df9e0 *pla
                 do
                 {
                     ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
-                    bool currentUpper = edges->m_current->m_data.m_2;
+                    bool currentUpper = edges->current.node->edge.upper;
                     ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
-                    unsigned short currentVertex = edges->m_current->m_data.m_0;
+                    unsigned short currentVertex = edges->current.node->edge.vertex;
                     current.m_0 = vertices.VertexAt(currentVertex).m_00;
                     current.m_4 = vertices.VertexAt(currentVertex).m_04;
                     if (currentUpper)
@@ -3685,8 +3699,8 @@ void RHShadowPolygon::FUN_0059ce90(RHUnk005977e0 *area)
             RHShadowEdgeList *edges = (RHShadowEdgeList *)*boundaries.m_current;
             RHShadowProjection *projection = new RHShadowProjection;
             unsigned short items = (unsigned short)edges->size();
-            bool previousUpper = edges->back().m_2;
-            unsigned short previousVertex = edges->back().m_0;
+            bool previousUpper = edges->back().upper;
+            unsigned short previousVertex = edges->back().vertex;
             previous.m_0 = vertices.VertexAt(previousVertex).m_00;
             previous.m_4 = vertices.VertexAt(previousVertex).m_04;
             if (previousUpper)
@@ -3706,9 +3720,9 @@ void RHShadowPolygon::FUN_0059ce90(RHUnk005977e0 *area)
                 do
                 {
                     ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
-                    bool currentUpper = edges->m_current->m_data.m_2;
+                    bool currentUpper = edges->current.node->edge.upper;
                     ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
-                    unsigned short currentVertex = edges->m_current->m_data.m_0;
+                    unsigned short currentVertex = edges->current.node->edge.vertex;
 
 
                     current.m_0 = vertices.VertexAt(currentVertex).m_00;
@@ -3816,9 +3830,9 @@ void RHShadowPolygon::FUN_0059d5b0(RHUnk005977e0 *area)
                 do
                 {
                     ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
-                    bool upper = edges->m_current->m_data.m_2;
+                    bool upper = edges->current.node->edge.upper;
                     ((RHShadowPolygonList *)edges)->FUN_005c8e40(item);
-                    unsigned short vertex = edges->m_current->m_data.m_0;
+                    unsigned short vertex = edges->current.node->edge.vertex;
                     vertices.FUN_005c8e40(vertex);
                     point.m_0 = ((RHShadowVertex *)&vertices.m_current.m_node->m_data)->m_00;
                     vertices.FUN_005c8e40(vertex);
@@ -3906,7 +3920,7 @@ bool RHShadowPolygon::FUN_0059e7e0(undefined *field, RHUnk00564020 *boundary)
     for (unsigned short index = 0; index < count; ++index)
     {
         ((RHShadowPolygonList *)edges)->FUN_005c8e40(index);
-        unsigned short corner = edges->m_current->m_data.m_0;
+        unsigned short corner = edges->current.node->edge.vertex;
         vertices->FUN_005c8e40(corner);
         RHShadowVertex vertex = *(RHShadowVertex *)&vertices->m_current.m_node->m_data;
         point.Set(vertex.m_00, vertex.m_04);
@@ -4831,7 +4845,7 @@ inline RHShadowPoolVectorStorage::~RHShadowPoolVectorStorage()
     m_last = 0;
     m_end = 0;
 }
-
+// STUB: GAME 0x0059f7c0
 inline RHShadowPoolBlocks::~RHShadowPoolBlocks() { Destroy(); }
 
 // FUNCTION: GAME 0x0059f750
@@ -4856,7 +4870,7 @@ inline RHShadowIteratorPoolVectorStorage::~RHShadowIteratorPoolVectorStorage()
     m_last = 0;
     m_end = 0;
 }
-
+// STUB: GAME 0x0059f9a0
 inline RHShadowIteratorPoolBlocks::~RHShadowIteratorPoolBlocks() { Destroy(); }
 
 inline void RHShadowIteratorPoolBlocks::Destroy()

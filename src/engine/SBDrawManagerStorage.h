@@ -140,6 +140,7 @@ struct SBDrawUnk005e5ec0Surface
 class SBDrawDriverList
 {
 public:
+    // STUB: GAME 0x005f01f0
     ~SBDrawDriverList()
     {
         typedef std::list<std::string>::iterator (std::list<std::string>::*Erase)(

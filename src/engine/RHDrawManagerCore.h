@@ -15,6 +15,7 @@ class RHDrawManager : public SBGeoBoundingBox2D
 {
 public:
     RHDrawManager(SBDrawManager *drawManager);
+    void FUN_004d1640(unsigned long surface, SBGeoBoundingBox2D box, float scale);
     bool CheckPointForDrawing(short x, short y, unsigned short width, unsigned short height);
     void DrawSegment(const SBGeoSegment2D &segment, unsigned short color);
     void DrawPolyLine(const SBGeoPolyLine2DList &list, unsigned short color);

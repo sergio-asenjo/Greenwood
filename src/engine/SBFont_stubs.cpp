@@ -1,9 +1,84 @@
 #include "SBNullstr.h"
 #include "SBFont.h"
+#include "rh_005f7ff0.h"
+#include "rh_005f9760.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdarg.h>
+#include <string.h>
 
-// LIBRARY: GAME 0x005f8030
+void SBSimpleUnk005f9510(void *, const char *, ...);
+std::string FUN_005f7c30();
+int FUN_00579a20();
+
+extern char g_unk0x006c13c0[16];
+
+// GLOBAL: GAME 0x006b9f64
+char g_unk0x006b9f64[16] = { 0 };
+
+// GLOBAL: GAME 0x006c13c8
+RHUnk005f9760 g_unk0x006c13c8;
+
+// GLOBAL: GAME 0x006c1410
+void (__cdecl *g_unk0x006c1410)(const char *, int, const char *) = 0;
+
+// GLOBAL: GAME 0x006c1414
+int g_unk0x006c1414 = 0;
+
+// Parked: cdecl stack-cleanup batching and the FUN_00579a20 string argument differ.
+// STUB: GAME 0x005f8030
 // ?SBAssert@@YAXHPBDH0ZZ
-void SBAssert(int, const char *, int, const char *, ...) {}
+void SBAssert(int fatal, const char *file, int line, const char *message, ...)
+{
+    char text[0x400];
+    va_list arguments;
+    va_start(arguments, message);
+    vsprintf(text, message, arguments);
+
+    sprintf(g_unk0x006b9f64, "%d", line);
+
+    if (fatal != 0)
+    {
+        SBSimpleUnk005f9510(g_unk0x006c13c0,
+            // STRING: GAME 0x006ba0a0
+            "================================================================");
+        // STRING: GAME 0x006ba078
+        SBSimpleUnk005f9510(g_unk0x006c13c0, "Fatal Exception in File %s, Line %li:", file, line);
+        SBSimpleUnk005f9510(g_unk0x006c13c0, text);
+    }
+
+    if (FUN_00579a20() != 0)
+    {
+        g_unk0x006c1400.FUN_005f7f10();
+        __asm int 3
+    }
+    else
+        g_unk0x006c1400.FUN_005f7f10();
+
+    if (fatal != 0)
+    {
+        for (int i = 0; i < 1000; ++i)
+        {
+            std::string directory = FUN_005f7c30();
+            // STRING: GAME 0x006ba058
+            sprintf(text, "%s\\crash%03li.dat", directory.c_str(), (long)i);
+            FILE *existing = fopen(text, "rb");
+            if (!existing)
+                break;
+            fclose(existing);
+        }
+        // STRING: GAME 0x006ba038
+        SBSimpleUnk005f9510(g_unk0x006c13c0, "Writing error information to %s", text);
+        g_unk0x006c13c8.FUN_005f9780(text);
+        if (g_unk0x006c1414 == 0)
+        {
+            g_unk0x006c1400.FUN_005f7f10();
+            g_unk0x006c1414 = 1;
+            g_unk0x006c1410(file, line, message);
+        }
+        exit(-1);
+    }
+}
 
 // FUNCTION: GAME 0x00620c70
 SBFontNode0061fcb0 *SBFontTree0061fcb0::FUN_00620c70(SBFontNode0061fcb0 *parent, int color)

@@ -5,6 +5,9 @@
 // TEMPLATE: GAME 0x00613e90 FOLDED
 // ??0SBDrawViewport@@QAE@XZ
 SBDrawViewport::SBDrawViewport() {}
+
+// TEMPLATE: GAME 0x00578c50 FOLDED
+// ??1SBDrawViewport@@QAE@XZ
 SBDrawViewport::~SBDrawViewport() {}
 
 
