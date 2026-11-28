@@ -14,6 +14,16 @@
 #include "RHTitbitsCore.h"
 #include "RHGroundMark.h"
 #include "RHMessage.h"
+#include "RHEngineScroll.h"
+#include "RHHikingGuideStorage.h"
+#include "RHMapDescription.h"
+#include "RHMissionStatCore.h"
+#include "RHSelectionMark.h"
+#include "RHShortBriefings.h"
+#include "RHUnk005f4fc0.h"
+#include "RHUnk006114c0.h"
+#include "RHUnk00613e90.h"
+#include "RHviewParameters.h"
 
 class SBFile;
 class RHElement;
@@ -22,6 +32,8 @@ class RHSector;
 class RHPCDescription;
 class RHCharacterProfile;
 class RHElementActor;
+class RHDrawManager;
+struct RHChange;
 class RHElementActorPC;
 class RHElementActorNPC;
 class RHElementActorHuman;
@@ -47,10 +59,13 @@ class RHSequenceElementCalls;
 class SBPicture;
 class RHSound;
 class RHElementProjectile;
+class RHShadowPolygon;
+class RHMapResources;
 
 class RHUnkEngineScriptRef
 {
 public:
+    RHUnkEngineScriptRef() : m_0(0) {}
     int FUN_00404080(int value);
     int FUN_00404180(int value);
     int FUN_00404280(int value);
@@ -99,7 +114,6 @@ void FUN_005e20c0(SBFile &file);
 void FUN_004be5c0(SBFile &file, void *&value);
 void SerializeLocation(SBFile &file, void *&value);
 
-// SIZE 0x4d68 (partial layout)
 class RHElementActorPC;
 
 class RHUnk0051e5e0;
@@ -108,17 +122,25 @@ class RHUnk0051e1e0;
 class RHPathFinder;
 struct RHpathRequest;
 
-class RHEngine : public VMCoreCustom, public RHReceiverInterface
+// VTABLE: GAME 0x00678b3c SBSimpleVirtualMachine
+// VTABLE: GAME 0x00678b38 RHScript
+// VTABLE: GAME 0x00678b34
+// SIZE 0x4d9c
+class RHEngine : public RHUnkEngineScriptRef, public VMCoreCustom, public RHReceiverInterface
 {
 public:
+    RHEngine(SBDrawManager *draw, RHSound *sound);
+    virtual ~RHEngine();
     void AddElement(RHElement *element, bool initialize, bool registerElement);
     bool RemoveElement(RHElement *element, bool uninitialize, bool deferred);
     void FUN_004da7a0(unsigned long surface, const SBGeoBoundingBox2D &view, float scale);
     void FUN_004dae10(unsigned long surface, const SBGeoBoundingBox2D &view, float scale);
+    void DisplayThunderBolts(unsigned long surface, const SBGeoBoundingBox2D &view, float scale);
     void FUN_004e39b0(RHElementActorHuman *actor, bool value);
     bool TurnPathFinderOn();
     void FUN_004c9d20(void *box);
-    void FUN_004c9da0();
+    void PerformOrientation();
+    void MarkPCInMissionTeam() {}
     void FUN_004ca410(RHSequenceElementCalls *element);
     // FUNCTION: GAME 0x0049b590
     bool FUN_0049b590(void *actor)
@@ -138,7 +160,7 @@ public:
     bool FUN_004c04a0();
     bool FUN_004da2f0();
     void FUN_004da390(SBPicture &picture);
-    unsigned short FUN_004d16b0(void *first, void *second, unsigned third);
+    unsigned short PerformProcessChange(const RHChange *change, const SBGeoBoundingBox2D &view, float scale);
     bool FUN_004d1840();
     bool FUN_004d1aa0();
     void FUN_004d1d00();
@@ -227,7 +249,7 @@ public:
     void FUN_004d4230(const SBGeoBoundingBox2D &bounds, unsigned second);
     void FUN_004d7800(unsigned long surface, const SBGeoBoundingBox2D &bounds, float scale);
     void FUN_004d7820(unsigned long surface, const SBGeoBoundingBox2D &bounds, float scale);
-    void FUN_004d7f40(SBGeoBoundingBox2D &bounds, float scale);
+    void DisplayFreeShadowPolygon(const SBGeoBoundingBox2D &bounds, float scale);
     void FUN_004d7460(void *first, void *second, float third);
     void FUN_004d7490(unsigned long surface, SBGeoBoundingBox2D &view, float scale);
     void FUN_004d5a90(void *actor);
@@ -266,8 +288,8 @@ public:
     void FUN_004de840();
     void InitializeActorsFromMissionStream(SBFile &file, std::vector<RHbeamMe> &beamMes);
     void InitializeBuildingTenantsFromMissionStream(SBFile &file);
-    void FUN_004c1d20(SBFile &file);
-    void FUN_004c1df0(SBFile &file);
+    void InitializeCiviliansFromMissionStream(SBFile &file);
+    void InitializeSoldiersFromMissionStream(SBFile &file);
     void FUN_004c2150(SBFile &file);
     void FUN_004c2200(SBFile &file, std::vector<RHbeamMe> &beamMes);
     void FUN_004c2720(std::vector<RHbeamMe> &beamMes);
@@ -278,6 +300,7 @@ public:
     bool IsValidTrajectory(const SBGeoPoint2D &point, const RHUnk00613e90 &position, RHElement *target);
     unsigned short FUN_004cc970(bool &first, const SBGeoPoint2D &second, RHSectorGateCalls *third);
     void FUN_004ccad0(const SBGeoPoint2D &first, bool second);
+    bool SelectFocusedElement(RHElement *target);
     void FUN_004cd400(void *first, void *second);
     void FUN_004e35f0(SBFile &file);
     void FUN_004e2390(void *actor);
@@ -288,13 +311,13 @@ public:
     bool FUN_004cdab0(const SBGeoPoint2D &destination);
     void FUN_004cdcc0();
     void FUN_004cde00();
-    void FUN_004cdfc0();
+    void PerformDirectorWork();
     bool FUN_004cec60();
     void FUN_004cede0();
     bool FUN_004cf610();
     bool FUN_004cfce0();
     void FUN_004d0400();
-    void FUN_004d0a10(void *a);
+    void PerformRefreshAllElements(unsigned long surface);
     bool SerializeElementPointer(SBFile &file, RHElement *&element);
     bool FUN_004c4110(SBFile &file, RHElementObject *&value);
     bool SerializeNestedB(SBFile &file, void *value);
@@ -321,21 +344,24 @@ public:
     }
     void Emit(SBFile &file, void *&value);
 
-    RHUnkEngineScriptRef m_script;
     RHMessenger *m_0068;
     bool m_mouseMessagesEnabled;
     undefined m_006d[5];
     bool m_0072;
     bool m_0073;
     bool m_0074;
-    undefined m_0075[0x13];
+    undefined m_0075[3];
+    SBGeoPoint2D m_0078;
+    SBGeoPoint2D m_0080;
     bool m_0088;
     bool m_0089;
     bool m_008a;
     undefined m_008b;
     RHElement *m_008c;
     void *m_0090;
-    undefined m_0094[0x30];
+    std::string m_missionPath;
+    std::string m_protoPath;
+    std::string m_00b4;
     unsigned short m_moveLayer;
     undefined m_00c6[2];
     RHSector *m_moveSector;
@@ -343,19 +369,24 @@ public:
     undefined m_00d0;
     bool m_00d1;
     undefined m_00d2[2];
-    RHElement *m_focusElement;
-    undefined m_00d8[4];
+    RHElementActor *m_focusElement;
+    RHElementActor *m_followedActor;
     SBDrawManager *m_draw;
-    undefined m_00e0[0x3c];
+    RHMapResources *m_resources;
+    RHUnk006114c0 m_background;
     RHFastFindGrid m_grid;
     RHFrameHolder *m_frameHolder;
-    undefined m_42f4[0x104];
+    RHShortBriefings m_shortBriefings;
+    RHShadowPolygon *m_shadow;
     RHSequenceManager m_sequenceManager;
-    undefined m_45ac[0xc];
+    RHSequenceElementCalls *m_45ac;
+    float m_45b0;
+    unsigned short m_45b4;
     RHPathFinder *m_pathFinder;
     SBList<RHpathRequest *> m_failedPathRequests;
     RHSound *m_45e0;
-    undefined m_45e4[0x40];
+    RHHikingGuide m_hikingGuide;
+    RHUnk00581c40 m_selectionMark;
     RHGroundMark m_groundMark;
     undefined m_4664[4];
     RHTitbits m_titbits;
@@ -363,16 +394,32 @@ public:
     bool m_4719;
     bool m_trajectoryValid;
     bool m_trajectoryObstructed;
-    undefined m_471c[8];
+    RHElement *m_471c;
+    RHElement *m_4720;
     RHElementProjectile *m_projectilePreview;
     SBGeoVector2D m_viewSize;
-    undefined m_4730[8];
+    SBGeoVector2D m_mapSize;
     SBGeoPoint2D m_viewOrigin;
-    undefined m_4740[0x1c];
+    SBGeoPoint2D m_lastViewOrigin;
+    SBGeoPoint2D m_4748;
+    SBGeoPoint2D m_4750;
+    unsigned short m_4758;
     float m_475c;
-    undefined m_4760[0x164];
+    float m_4760;
+    float m_4764;
+    bool m_4768;
+    SBGeoPoint2D m_476c;
+    SBGeoVector2D m_4774;
+    unsigned short m_followTicks;
+    undefined m_477e[2];
+    RHUnk004bf6d0 m_scroll;
+    unsigned char m_48c0;
     void *m_48c4;
-    undefined m_48c8[0x10];
+    unsigned long m_48c8;
+    unsigned long m_viewSurface;
+    bool m_48d0;
+    bool m_48d1;
+    undefined m_48d2[6];
     RHEngineElementArray<RHElement> m_elements;
     RHEngineElementArray<RHElement> m_48f8;
     RHEngineElementArray<RHElementActor> m_actors;
@@ -383,23 +430,30 @@ public:
     RHEngineElementArray<RHElementFX> m_groundFX;
     RHEngineElementArray<RHElement> m_activeElements;
     RHSectorActorList m_49f8;
-    undefined m_4a1c[0x36];
+    SBList<RHElement *> m_4a1c;
+    unsigned m_4a40;
+    undefined m_4a44[0xc];
+    bool m_4a50;
+    bool m_4a51;
     char m_4a52;
     char m_4a53;
     char m_4a54;
     char m_4a55;
     undefined m_4a56[2];
     unsigned long m_debriefing;
-    undefined m_4a5c[0x38];
-    unsigned m_frameCount;
-    undefined m_4a98[0xe];
+    RHMissionStat m_missionStat;
+    unsigned long m_frameCount;
+    undefined m_4a98;
+    bool m_4a99;
+    SBGeoVector2D m_4a9c;
+    unsigned char m_4aa4;
     unsigned short m_shadowColor;
     bool m_4aa8;
     undefined m_4aa9[3];
     SBListAutoDelete<RHUnk004e4660Entry *> m_4aac;
     undefined m_4ac4[0xc];
     unsigned m_4ad0;
-    undefined m_4ad4[0x58];
+    RHUnk005f4fc0 m_cacheLog;
     char m_4b2c;
     char m_4b2d;
     char m_4b2e;
@@ -419,15 +473,18 @@ public:
     bool m_showSightRadius;
     char m_4b3d;
     char m_4b3e;
-    undefined m_4b3f[0x9d];
+    bool m_4b3f;
+    RHviewParameters m_viewParameters;
+    RHUnk00613e90 m_4bd0;
     char m_4bdc;
-    undefined m_4bdd[7];
+    unsigned long m_4be0;
     char m_4be4;
     undefined m_4be5[7];
     SBListAutoDelete<RHEngineDrawEntry *> m_4bec;
     undefined m_4c04[0xc];
     SBList<unsigned short> m_noiseRadii;
-    undefined m_4c34[0x44];
+    SBList<RHSequenceElementCalls *> m_4c34;
+    SBArray<int> m_4c58;
     SBListAutoDelete<RHUnk004e48b0Entry *> m_4c78;
     undefined m_4c90[0xc];
     SBListAutoDelete<RHUnk004e49f0Entry *> m_4c9c;
@@ -437,12 +494,16 @@ public:
     RHEngineElementArray<RHElementActorHuman> m_teamHumans[2];
     RHEngineElementArray<RHElementActorSoldier> m_teamSoldiers[2];
     RHEngineElementArray<RHElementActorSoldier> m_soldiers;
-    undefined m_4d68[0x1d];
+    RHMapDescription m_mapDescription;
+    bool m_4d84;
     bool m_4d85;
-    undefined m_4d86[0x16];
+    undefined m_4d86[2];
+    RHUnk00613e90 m_4d88;
+    RHElement *m_4d94;
+    unsigned m_4d98;
 };
 
-void *FUN_004d1630();
+RHDrawManager *FUN_004d1630();
 
 class RHEngineMissionElementCalls
 {
@@ -463,22 +524,6 @@ public:
     virtual void Unk34(); // vtable+0x34
     virtual void Unk38(SBFile &file); // vtable+0x38
     virtual void Unk3c(SBFile &file); // vtable+0x3c
-};
-
-// SIZE 0xa9c
-class RHUnk0046ffe0 : public RHEngineMissionElementCalls
-{
-public:
-    RHUnk0046ffe0(bool flag);
-    undefined m_04[0xa98]; // 0x04
-};
-
-// SIZE 0xdd0 (partial layout)
-class RHUnk004a1bc0
-{
-public:
-    RHUnk004a1bc0(bool flag);
-    undefined m_00[0xdd0]; // 0x00
 };
 
 class RHEngineExtendedMissionElementCalls : public RHEngineMissionElementCalls
@@ -571,12 +616,6 @@ class RHUnk00486170
 {
 public:
     void FUN_00486170(void *value, unsigned count);
-};
-
-class RHUnk004a66d0
-{
-public:
-    bool FUN_004a66d0(bool flag);
 };
 
 #include "RHUnk004a6310.h"

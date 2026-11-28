@@ -12,6 +12,10 @@
 #include "RHPlaneCalls.h"
 class RHUnk005a3450;
 class RHElement;
+class RHElementActor;
+class RHUnk00520ae0;
+class RHMobileUnk0051fd10;
+template<class T> class SBList;
 struct RHUnk00571160Position;
 #include <math.h>
 
@@ -37,6 +41,11 @@ public:
     void ComputePositionSprite();
     void ComputePosition3D();
     SBGeoBoundingBox2D *Unk0055fa10(int value);
+    SBGeoVector2D FUN_004a4a10();
+    bool UpdatePositionAntiCollision(RHElementActor *actor, float distance, bool &blockedByMobile, bool reverse);
+    bool IsBlockedByMobile(const SBGeoPoint2D &origin, const SBGeoPoint2D &destination, SBList<RHElement *> *mobiles);
+    void SortRepulsiveObjects(const SBGeoPoint2D &destination, SBList<RHUnk00520ae0 *> points,
+                              SBList<float> pointDistances, SBList<RHMobileUnk0051fd10 *> lines, SBList<float> lineDistances);
     const SBGeoBoundingBox2D &GetMoveBoxMap() const;
     void GetPosition(RHUnk00571160Position &position) const;
     void *Current() { return Unk0055fa10(*(volatile int *)&m_88); }
@@ -149,7 +158,7 @@ public:
     char m_124; // +0x124
     char m_pad125[3];
     SBGeoVector2D m_128; // +0x128
-    int m_130; // +0x130
+    RHElement *m_130; // +0x130
     RHUnk00613e90 m_134; // +0x134
 };
 

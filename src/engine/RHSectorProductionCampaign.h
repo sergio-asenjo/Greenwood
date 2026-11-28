@@ -1,12 +1,13 @@
 #ifndef RHSECTORPRODUCTIONCAMPAIGN_H
 #define RHSECTORPRODUCTIONCAMPAIGN_H
 
-class RHSectorProductionRelics;
+#include "RHElementObjectTypeBits.h"
+#include <vector>
 
 class RHSectorProductionCampaign
 {
 public:
-    RHSectorProductionRelics *FUN_005cb6f0();
+    const std::vector<RHobjectType> *FUN_005cb6f0() const;
 };
 
 #endif

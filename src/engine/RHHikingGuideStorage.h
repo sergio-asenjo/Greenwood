@@ -57,6 +57,7 @@ class RHHikingGroupArray : public RHHikingGroupArrayStorage
 {
 public:
     RHHikingGroupArray() { m_dirty = true; }
+    // STUB: GAME 0x0051d170
     ~RHHikingGroupArray()
     {
         typedef std::vector<RHUnk0051d2c0 *> Values;

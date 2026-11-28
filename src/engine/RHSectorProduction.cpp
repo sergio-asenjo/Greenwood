@@ -74,22 +74,22 @@ struct RHSectorProductionInfo : RHSectorProductionInfoHead, RHSectorProductionPo
 
 #include "RHElementBonusCore.h"
 
-class RHSectorProductionRelics : public std::vector<unsigned long>
+#include "RHSectorProductionCampaign.h"
+
+class RHSectorProductionRelics : public std::vector<RHobjectType>
 {
 public:
-    unsigned long &At(unsigned int index)
+    static const RHobjectType &At(const std::vector<RHobjectType> &relics, unsigned index)
     {
-        if (size() <= index)
+        if (relics.size() <= index)
         {
-            typedef void (std::vector<unsigned long>::*Xran)() const;
+            typedef void (std::vector<RHobjectType>::*Xran)() const;
             Xran xran = &RHSectorProductionRelics::_Xran;
-            (this->*xran)();
+            (relics.*xran)();
         }
-        return *(begin() + index);
+        return relics[index];
     }
 };
-
-#include "RHSectorProductionCampaign.h"
 
 struct RHSectorProductionActorNode
 {
@@ -634,13 +634,13 @@ void RHSectorProduction::FUN_00580dc0()
 // FUNCTION: GAME 0x00580e80
 void RHSectorProduction::FUN_00580e80()
 {
-    RHSectorProductionRelics &relics = *((RHSectorProductionCampaign *)g_unk0x6c07fc)->FUN_005cb6f0();
+    const std::vector<RHobjectType> &relics = *((RHSectorProductionCampaign *)g_unk0x6c07fc)->FUN_005cb6f0();
     RHEngine *engine = g_pEngine;
     unsigned int index = 0;
     for (Points::iterator it = m_points.begin(); it != m_points.end() && index < relics.size(); ++it)
     {
         Point point = *it;
-        RHElementBonus *bonus = new RHElementBonus(relics.At(index), false, 1);
+        RHElementBonus *bonus = new RHElementBonus(RHSectorProductionRelics::At(relics, index), false, 1);
         ((RHActorPositionCalls *)((char *)bonus->Info() + 4))->FUN_00464530(point.m_point);
         ((RHSectorProductionInfo *)bonus->Info())->SetLayer(point.m_8);
         ((RHElementActor *)bonus)->FUN_00462700(point.m_a);
@@ -686,9 +686,9 @@ void RHSectorProduction::FUN_005810c0(const RHMission *mission)
         for (Occupant *it = m_occupants.begin(); it != m_occupants.end(); ++it)
         {
             if (m_0 == 10)
-                ((RHHumanStatus *)it->m_0)->FUN_0051d4e0(0, amount);
+                ((RHHumanStatus *)it->m_0)->AddExperience(RHHumanStatus::Fighting, amount);
             else if (m_0 == 9 && ((RHSectorProductionPC *)it->m_0)->FUN_0055bb00(1))
-                ((RHHumanStatus *)it->m_0)->FUN_0051d4e0(1, amount);
+                ((RHHumanStatus *)it->m_0)->AddExperience(RHHumanStatus::Shooting, amount);
         }
     }
 }
@@ -898,6 +898,6 @@ void RHSectorProduction::Emit(SBFile &file)
 }
 
 // TEMPLATE: GAME 0x00581220
-// ?_Xran@?$vector@KV?$allocator@K@std@@@std@@IBEXXZ
+// ?_Xran@?$vector@W4RHobjectType@@V?$allocator@W4RHobjectType@@@std@@@std@@IBEXXZ
 // TEMPLATE: GAME 0x0051c0c0 FOLDED
 // ??1Point@RHSectorProduction@@QAE@XZ

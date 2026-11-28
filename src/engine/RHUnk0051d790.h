@@ -19,10 +19,10 @@ public:
     bool FUN_0051d8a0();
     void FUN_0051dba0(RHGameLifetime005161a0 *widgets, const SBGeoPoint2D &position, int style);
     void FUN_0051dd10(RHGameLifetime005161a0 *widgets);
-    void FUN_0051dd40(const SBGeoPoint2D &position);
-    void FUN_0051ddb0(const SBGeoBoundingBox2D &bounds);
-    RHGameLifetime00517300 m_b0;
-    RHGameLifetime00517300 m_180;
+    virtual void FUN_0061ac80(const SBGeoPoint2D &position);
+    virtual void FUN_0061ad20(const SBGeoBoundingBox2D &bounds);
+    RHGameLifetime0050e6c0 m_b0;
+    RHGameLifetime0050e6c0 m_180;
     RHGameLifetime005161a0 m_250[5];
     RHGameLifetime005161a0 m_660[5];
 };

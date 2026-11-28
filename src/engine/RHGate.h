@@ -72,7 +72,9 @@ public:
     RHFastFindCursorList m_2c;
     unsigned char m_44[0xc];
     RHFastFindCursorList m_50;
-    unsigned char m_68[0x20];
+    unsigned char m_68[0x19];
+    bool m_pathDirection;
+    unsigned char m_82[6];
 };
 
 // VTABLE: GAME 0x006790a4

@@ -295,11 +295,7 @@ public:
     void FUN_00493660(int);
 };
 
-class RHEngineReinforcementCalls
-{
-public:
-    void FUN_004936a0(int);
-};
+#include "RHEngineReinforcementCalls.h"
 
 template<class T>
 T &RHConsoleField(void *object, unsigned offset)

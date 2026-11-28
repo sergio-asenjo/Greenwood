@@ -10,6 +10,7 @@
 
 class SBGeoBoundingBox2D;
 struct RHPortraitWidgetInput;
+class RHUnk5490f0;
 
 // VTABLE: GAME 0x0067a630
 // SIZE 0x80
@@ -41,7 +42,8 @@ public:
     bool ContainsWidgetPoint(const SBGeoPoint2D &point);
     RHPortraitWidgetEvent *MakeWidgetEvent(int type);
     RHPortraitWidgetEvent *MakeButtonRelease(const RHPortraitWidgetInput &input);
-    bool ApplyButtonEnable(bool enabled)
+    bool SetButtonResource(long resource);
+    bool ApplyButtonEnable(char enabled)
     {
         if (enabled == 1)
         {
@@ -66,7 +68,7 @@ public:
 
     bool Create(const std::wstring &name, const SBGeoBoundingBox2D &box, unsigned long flags);
     void FUN_0060d290(const SBGeoPoint2D &position);
-    bool m_04;
+    char m_04;
     bool m_05;
     bool m_06;
     bool m_07;
@@ -196,6 +198,8 @@ class RHGameLifetime005161a0 : public RHGameLifetime00515b40
 public:
     RHGameLifetime005161a0() {}
     ~RHGameLifetime005161a0() {}
+    virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
+    virtual int WidgetState() { return m_04 != 1 ? 255 : 0; }
     RHGameLifetime005161a0 &operator=(const RHGameLifetime005161a0 &other);
     void *FUN_005173e0(unsigned flags);
 };
@@ -244,6 +248,9 @@ class RHGameLifetime00516430 : public RHGameLifetime00517590
 public:
     RHGameLifetime00516430() { m_state = 0; }
     ~RHGameLifetime00516430() {}
+    virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
+    virtual int WidgetState();
+    virtual void SetWidgetResource(long id) { SetButtonResource(id); }
     void *FUN_005dee10(unsigned flags);
     virtual RHPortraitWidgetEvent *LeaveWidget(const RHPortraitWidgetInput &) { return MakeWidgetEvent(1); }
     virtual RHPortraitWidgetEvent *EnterWidget(const RHPortraitWidgetInput &) { return MakeWidgetEvent(0); }
@@ -252,18 +259,22 @@ public:
     virtual RHPortraitWidgetEvent *OtherWidgetButton(const RHPortraitWidgetInput &) { return MakeWidgetEvent(4); }
     virtual int HitTestButton(const SBGeoPoint2D &point);
     virtual long WidgetResource() { return m_renderer.m_widgetResource; }
-    virtual bool SetWidgetEnabled(bool enabled) { return ApplyButtonEnable(enabled); }
+    virtual bool SetWidgetEnabled(char enabled) { return ApplyButtonEnable(enabled); }
 };
 
 // VTABLE: GAME 0x00678e50
-class RHGameLifetime00516750 : public RHGameLifetime00517590
+class RHGameLifetime00516750 : public RHGameLifetime00516430
 {
 public:
     RHGameLifetime00516750();
     ~RHGameLifetime00516750() {}
     void *FUN_00517420(unsigned flags);
-    unsigned m_strategy;
-    int m_value;
+    virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
+    virtual int WidgetState();
+    virtual RHPortraitWidgetEvent *ReleaseWidgetButton(const RHPortraitWidgetInput &input);
+    virtual int HitTestButton(const SBGeoPoint2D &point);
+    virtual bool SetWidgetEnabled(char enabled) { m_04 = enabled; return true; }
+    char m_selected;
 };
 
 // VTABLE: GAME 0x00679000
@@ -272,6 +283,7 @@ class RHGameLifetime00516a60 : public RHGameWidgetLifetimeBase
 public:
     RHGameLifetime00516a60() {}
     ~RHGameLifetime00516a60() {}
+    virtual void DrawWidget();
     void *FUN_00517440(unsigned flags);
     RHGameRenderer005c9270 m_renderer;
 };
@@ -280,7 +292,11 @@ public:
 class RHGameLifetime00516c50 : public RHGameLifetime00516a60
 {
 public:
+    RHGameLifetime00516c50() { m_state = 0; }
     ~RHGameLifetime00516c50() {}
+    virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
+    virtual int WidgetState();
+    virtual void SetWidgetResource(long id) { SetButtonResource(id); }
     void *FUN_00517460(unsigned flags);
     virtual RHPortraitWidgetEvent *LeaveWidget(const RHPortraitWidgetInput &) { return MakeWidgetEvent(1); }
     virtual RHPortraitWidgetEvent *EnterWidget(const RHPortraitWidgetInput &) { return MakeWidgetEvent(0); }
@@ -289,7 +305,7 @@ public:
     virtual RHPortraitWidgetEvent *OtherWidgetButton(const RHPortraitWidgetInput &) { return MakeWidgetEvent(4); }
     virtual int HitTestButton(const SBGeoPoint2D &point);
     virtual long WidgetResource() { return m_renderer.m_widgetResource; }
-    virtual bool SetWidgetEnabled(bool enabled) { return ApplyButtonEnable(enabled); }
+    virtual bool SetWidgetEnabled(char enabled) { return ApplyButtonEnable(enabled); }
 };
 
 // VTABLE: GAME 0x00678ca8
@@ -298,6 +314,8 @@ class RHGameLifetime005174a0 : public RHGameWidgetLifetimeBase
 public:
     RHGameLifetime005174a0() {}
     ~RHGameLifetime005174a0() {}
+    virtual void DrawWidget();
+    virtual unsigned SelectWidgetResource(unsigned id);
     void *FUN_00517480(unsigned flags);
     RHUIRendererShifting m_renderer;
 };
@@ -313,10 +331,21 @@ class RHGameLifetime00517630 : public RHGameLifetime005174a0
 {
 public:
     RHGameLifetime00517630();
-    unsigned m_d4;
-    unsigned m_d8;
-    unsigned m_dc;
-    unsigned m_e0;
+    virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
+    virtual int WidgetState();
+    virtual void SetWidgetResource(long id) { SetButtonResource(id); }
+    virtual RHPortraitWidgetEvent *LeaveWidget(const RHPortraitWidgetInput &) { return MakeWidgetEvent(1); }
+    virtual RHPortraitWidgetEvent *EnterWidget(const RHPortraitWidgetInput &input);
+    virtual RHPortraitWidgetEvent *ReleaseWidgetButton(const RHPortraitWidgetInput &input);
+    virtual RHPortraitWidgetEvent *PressWidgetButton(const RHPortraitWidgetInput &input);
+    virtual RHPortraitWidgetEvent *OtherWidgetButton(const RHPortraitWidgetInput &input);
+    virtual int HitTestButton(const SBGeoPoint2D &point);
+    virtual long WidgetResource() { return m_renderer.m_widgetResource; }
+    virtual bool SetWidgetEnabled(char enabled);
+    RHUnk5490f0 *m_d4;
+    RHUnk5490f0 *m_d8;
+    RHUnk5490f0 *m_dc;
+    RHUnk5490f0 *m_e0;
 };
 
 // VTABLE: GAME 0x006791e0

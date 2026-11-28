@@ -8,6 +8,23 @@
 #include "SBGeoSegment2D.h"
 #include <vector>
 
+template<> inline void std::vector<SBGeoSegment2D>::_Destroy(iterator first, iterator last)
+{
+    for (; first != last; ++first)
+        reinterpret_cast<RHMobileUnk0060a820 *>(first->m_00)->RHMobileUnk0060a820::~RHMobileUnk0060a820();
+}
+
+template<> inline std::vector<SBGeoSegment2D>::~vector()
+{
+    iterator last = _Last;
+    for (iterator segment = _First; segment != last; ++segment)
+        segment->SBGeoSegment2D::~SBGeoSegment2D();
+    allocator.deallocate(_First, _End - _First);
+    _First = 0;
+    _Last = 0;
+    _End = 0;
+}
+
 // SIZE 0x2c
 class RHUnk004e4500
 {
@@ -27,6 +44,9 @@ public:
 };
 
 DECOMP_SIZE_ASSERT(RHUnk004e4500, 0x2c)
+
+// TEMPLATE: GAME 0x004e62b0
+// ?insert@?$vector@VSBGeoSegment2D@@V?$allocator@VSBGeoSegment2D@@@std@@@std@@QAEXPAVSBGeoSegment2D@@IABV3@@Z
 
 // FUNCTION: GAME 0x004e4500
 inline RHUnk004e4500::RHUnk004e4500()

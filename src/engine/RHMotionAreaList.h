@@ -22,7 +22,9 @@ public:
     bool m_dirty;
     char m_11[3];
     int m_index;
-    char m_18[0xc];
+    bool m_searching;
+    int m_found;
+    T m_value;
     __forceinline void GoTo(int index)
     {
         ((RHProfileListCursor *)this)->GoTo(index);

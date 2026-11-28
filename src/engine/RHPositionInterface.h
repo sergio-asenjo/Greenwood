@@ -30,6 +30,16 @@ inline void RHPositionInterface::SetPoint(SBGeoPoint2D &point, float x, float y)
     point.m_y = y;
 }
 
+inline void RHPositionInterface::SetPoint(const SBGeoPoint2D &point)
+{
+    m_20 = point;
+    {
+        SBGeoVector2D vector(point);
+        ((RHMobileUnk00607da0 *)&m_c0)->FUN_00607da0((const RHMobileUnk00607da0 &)Box().FUN_006090d0(vector));
+    }
+    m_4 = 2;
+}
+
 inline void RHPositionInterface::MapFrom3D()
 {
     SetPoint(m_20, m_c.x, m_c.y - m_c.z);
@@ -78,14 +88,12 @@ inline void RHPositionInterface::Position3DFromMap()
 class RHSpritePositionCalls : public RHPositionInterface
 {
 public:
-    SBGeoVector2D FUN_004a4a10();
     bool FUN_00560460();
     bool WithinTargetRadius(float radius, const SBGeoVector2D &delta)
     {
         return delta.FUN_005fc700(1.0f) < radius + m_118 + 10.0f;
     }
     void FUN_00560780(float distance, unsigned short duration);
-    bool FUN_00561040(void *, float, unsigned short &, bool);
     bool FUN_00563e90();
     void FUN_00563ea0();
     bool FUN_00563ed0(const SBGeoPoint2D &point);

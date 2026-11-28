@@ -156,6 +156,11 @@ public:
     SBFrameInputEvent m_input;
 
     int Size() const { return m_widgets.Size(); }
+    void SetTooltip(const std::wstring &text)
+    {
+        m_tooltipEnabled = true;
+        m_tooltip.assign(text, 0, std::wstring::npos);
+    }
 };
 
 #endif

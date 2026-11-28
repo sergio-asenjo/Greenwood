@@ -48,15 +48,6 @@ typedef RHUIRendererShifting RHGameRenderer005cbe50;
 
 #include "RHGameLifetime0050e6c0.h"
 
-// VTABLE: GAME 0x00678f90
-class RHGameLifetime00515fd0 : public RHGameLifetime00517300
-{
-public:
-    RHGameLifetime00515fd0() {}
-    ~RHGameLifetime00515fd0() {}
-    void *FUN_00517360(unsigned flags);
-};
-
 class RHGameLifetimeDeleteCalls
 {
 public:
@@ -269,11 +260,7 @@ public:
     void FUN_00493660(int);
 };
 
-class RHEngineReinforcementCalls
-{
-public:
-    void FUN_004936a0(int);
-};
+#include "RHEngineReinforcementCalls.h"
 
 class RHGameWidgetCalls
 {

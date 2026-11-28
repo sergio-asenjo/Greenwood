@@ -27,7 +27,7 @@ SBGeoVector2D FUN_005fc580(const SBGeoVector2D &point, float factor);
 bool RHEngine::FUN_004c8380()
 {
     char *engine = (char *)this;
-    FUN_004cdfc0();
+    PerformDirectorWork();
     if (*(char *)(engine + 0xd1) == 1 && (*(unsigned char *)(engine + 0x4a94) & 0x1f) != 0)
         return true;
     if (*(char *)(engine + 0x48d0) == 0 && *(char *)(engine + 0x48c0) != 4 &&
@@ -81,7 +81,9 @@ bool RHEngine::FUN_004c8380()
         (*(SBDrawManager **)(engine + 0xdc))->FUN_005e6440(
             *(unsigned long *)(engine + 0x48cc), 0, 0, 0, 0);
         *(char *)(engine + 0x48d0) = 1;
+        *(SBGeoPoint2D *)(engine + 0x4740) = m_viewOrigin;
         *(float *)(engine + 0x4760) = *(float *)(engine + 0x475c);
+        PerformRefreshAllElements(0);
         break;
     case 2:
         FUN_004cec60();
@@ -93,6 +95,7 @@ bool RHEngine::FUN_004c8380()
         }
         FUN_004cede0();
         *(char *)(engine + 0x48d0) = 1;
+        *(SBGeoPoint2D *)(engine + 0x4740) = m_viewOrigin;
         *(float *)(engine + 0x4760) = *(float *)(engine + 0x475c);
         if (*(char *)(engine + 0x6c) != 0)
         {
@@ -100,6 +103,7 @@ bool RHEngine::FUN_004c8380()
             FUN_004dee70((float *)&position);
             FUN_004debf0(position);
         }
+        PerformRefreshAllElements(0);
         break;
     case 3:
         *(unsigned short *)(engine + 0x4794) = 0;
@@ -139,6 +143,8 @@ bool RHEngine::FUN_004c8380()
                 *(char *)(engine + 0x4791) = 0;
                 *(char *)(engine + 0x48d0) = 0;
             }
+            PerformRefreshAllElements(0);
+            *(SBGeoPoint2D *)(engine + 0x4740) = m_viewOrigin;
             *(float *)(engine + 0x4760) = *(float *)(engine + 0x475c);
         }
         break;
@@ -147,8 +153,10 @@ bool RHEngine::FUN_004c8380()
         *(char *)(engine + 0x48d0) =
             (*(SBDrawManager **)(engine + 0xdc))->FUN_005e6440(
                 *(unsigned long *)(engine + 0x48cc), 0, 0, 0, 0)
-            ? 1 : 0;
+             ? 1 : 0;
+        *(SBGeoPoint2D *)(engine + 0x4740) = m_viewOrigin;
         *(float *)(engine + 0x4760) = *(float *)(engine + 0x475c);
+        PerformRefreshAllElements(0);
         break;
     default:
         *(char *)(engine + 0x48d0) = 0;
@@ -174,6 +182,11 @@ bool RHEngine::FUN_004c8380()
 
 #include "RHPathGraph.h"
 #include "SBListTraversal.h"
+
+template<> void SBListAutoDeleteStorage<RHUnk004e4660Entry *>::GoTo(int wanted)
+{
+    Seek(wanted);
+}
 
 template<class T> void SBList<T>::GoTo(int wanted)
 {
@@ -207,6 +220,16 @@ template<class T> void SBList<T>::GoTo(int wanted)
         }
     }
 }
+template<> void SBList<RHElementActorHuman *>::GoTo(int wanted)
+{
+    GoToForTraversal(wanted);
+}
+
+template<> void SBList<RHElementActorSoldier *>::GoTo(int wanted)
+{
+    GoToForTraversal(wanted);
+}
+
 template<> void SBList<RHUnk005594f0 *>::GoTo(int wanted)
 {
     GoToForTraversal(wanted);
@@ -269,6 +292,12 @@ template class SBList<RHUnk0057d3f0 *>;
 template class SBList<RHUnk0057ee40 *>;
 
 template<class T> SBListUnique<T>::SBListUnique() {}
+class RHUnk0051f0f0;
+template<> SBListUnique<RHUnk0051f0f0 *>::SBListUnique() {}
+template<> void SBList<RHUnk0051f0f0 *>::GoTo(int wanted)
+{
+    GoToForTraversal(wanted);
+}
 // TEMPLATE: GAME 0x0040f060 FOLDED
 // ??0?$SBListUnique@PAVRHSector@@@@QAE@XZ
 template class SBListUnique<RHSector *>;
@@ -324,7 +353,6 @@ DECOMP_STATIC_ASSERT(offsetof(RHPatch, m_178) == 0x178)
 DECOMP_STATIC_ASSERT(offsetof(RHPatch, m_19c) == 0x19c)
 
 
-RHUnk004a1bc0::RHUnk004a1bc0(bool) {}
 
 #include "RHSectorCore.h"
 #include "RHSector.h"
@@ -364,7 +392,7 @@ struct RHbeamMe;
 
 #include "RHEngineSerializationCalls.h"
 
-void RHEngineSerializationCalls::FUN_0048fa30() {}
+
 
 class RHEngineMissionCalls
 {
@@ -430,7 +458,7 @@ int RHPatch::FUN_0054eea0(SBFile &file, void *grid)
     RHElementFX *element = new RHElementFX(1);
     *(void **)((char *)this + 0x18) = element;
     element->m_ac = this;
-    element->v14(file);
+    element->InitializeFromProtoStream(file);
     file.Access((char *)this + 2, 1);
     *(char *)((char *)this + 3) = 1;
     file.Access((char *)this + 0x10, 4);
@@ -713,22 +741,6 @@ short RHEngineGridCalls::FUN_004e9920(const SBGeoPoint2D &point, const SBGeoPoin
     return -2;
 }
 
-class RHUnk005a3450;
-typedef RHUnk005a3450 RHBonusProjection;
-
-class RHEngineReinforcementCalls
-{
-public:
-    void *FUN_00452130(void *profile);
-    void FUN_004936a0(int value);
-    void FUN_00491fd0(const RHbeamMe &beamMe);
-    unsigned FUN_004e4460(RHBonusProjection *const &value, bool insert);
-    bool FUN_004f6c20(const SBGeoPoint2D &origin, SBGeoPoint2D &destination,
-        unsigned short layer, const SBGeoPoint2D &extent);
-};
-
-bool RHEngineReinforcementCalls::FUN_004f6c20(const SBGeoPoint2D &, SBGeoPoint2D &, unsigned short, const SBGeoPoint2D &) { return false; }
-
 class RHUnk0048f280
 {
 public:
@@ -740,9 +752,6 @@ public:
 
 
 #include "RHEngineBackgroundCalls.h"
-
-
-RHUnk0046ffe0::RHUnk0046ffe0(bool) {}
 
 void RHEngineMissionElementCalls::Unk00() {}
 void RHEngineMissionElementCalls::Unk04() {}

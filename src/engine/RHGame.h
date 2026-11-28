@@ -33,13 +33,18 @@ class SBThreadedInput;
 class SBDrawManager;
 class RHMapResources;
 class RHEngine;
+class RHMission;
 class RHSound;
 class RHPortraitBar;
 
+// VTABLE: GAME 0x00678df8
 // SIZE 0xfc
 class RHGameLifetime00517630Area : public RHGameLifetime00517630
 {
 public:
+    RHGameLifetime00517630Area() : m_e4(0), m_e6(0) {}
+    virtual void DrawWidget();
+    virtual unsigned SelectWidgetResource(unsigned id);
     unsigned short m_e4;
     unsigned short m_e6;
     SBGeoBoundingBox2D m_e8;
@@ -61,6 +66,7 @@ class RHGame : public RHReceiverInterface
 {
     friend struct RHGameWidgetOffsets;
 public:
+    RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound);
     virtual ~RHGame();
     virtual void v00(RHMessage &message);
     int GameLoop();
@@ -184,10 +190,8 @@ private:
     RHGameLifetime00516430 m_1c48;
     RHGameLifetime00516430 m_1d14;
     RHGameLifetime00516430 m_1de0;
-    RHGameLifetime00516430 m_1eac;
-    int m_1f78;
-    RHGameLifetime00516430 m_1f7c;
-    int m_2048;
+    RHGameLifetime00516750 m_1eac;
+    RHGameLifetime00516750 m_1f7c;
     RHGameLifetime00516430 m_204c;
     RHGameLifetime00516430 m_2118;
     RHGameLifetime00516430 m_21e4;
@@ -204,8 +208,10 @@ private:
     RHGameBlazonWidget *m_29b0; // 0x29b0
     RHUnk0051d790 m_29b4;
     RHMinimap m_3424;
+public:
     unsigned m_3550;
     RHSaveGame *m_3554;
+private:
     char m_3558; // 0x3558
     char m_3559; // 0x3559
     char m_355a; // 0x355a

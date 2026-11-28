@@ -8,6 +8,7 @@
 #include <string.h>
 #include <string>
 #include "rh_005f7ff0.h"
+#include "rh_005f9760.h"
 
 int FUN_00579a20();
 
@@ -1054,14 +1055,42 @@ void SBSimpleUnk005f9510(void *console, const char *format, ...)
     OutputDebugStringA(text);
 }
 
-class RHUnk005f9760
+// GLOBAL: GAME 0x006c13ac
+unsigned long g_unk0x006c13ac;
+
+// The dump object records the current stack boundary for the crash-dump writer.
+// FUNCTION: GAME 0x005f9760
+RHUnk005f9760::RHUnk005f9760()
 {
-public:
-    bool FUN_005f97f0(FILE *file, unsigned long start, unsigned long kind, unsigned long end,
-        int flags, HANDLE process, const char *name, const void *context);
-    unsigned long m_0;
-    unsigned long m_4;
-};
+    unsigned long stack;
+    __asm { mov stack, esp }
+    m_4 = 0;
+    m_0 = stack + 0x40;
+}
+
+// TEMPLATE: GAME 0x00578c50 FOLDED
+// ??1RHUnk005f9760@@QAE@XZ
+RHUnk005f9760::~RHUnk005f9760()
+{
+}
+
+// Writes a stack range to the named crash-dump file.
+// FUNCTION: GAME 0x005f9780
+bool RHUnk005f9760::FUN_005f9780(const char *path)
+{
+    unsigned long stack;
+    __asm
+    {
+        mov stack, esp
+        mov dword ptr [g_unk0x006c13ac], ebp
+    }
+    FILE *file = fopen(path, "wb");
+    if (!file)
+        return false;
+    FUN_005f97f0(file, stack, g_unk0x006c13ac, 0, 0, 0, 0, 0);
+    fclose(file);
+    return true;
+}
 
 // GLOBAL: GAME 0x006c13b8
 unsigned long g_unk0x006c13b8;

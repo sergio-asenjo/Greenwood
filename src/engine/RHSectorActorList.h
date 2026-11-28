@@ -26,7 +26,30 @@ inline RHSectorActorIter &RHSectorActorIter::operator--() { m_p = m_p->m_prev; r
 
 class RHSectorActorList
 {
+    RHSectorActorList(const RHSectorActorList &);
+    RHSectorActorList &operator=(const RHSectorActorList &);
 public:
+    RHSectorActorList() : m_head(new RHSectorActorNode), m_count(0), m_cur(m_head), m_valid(true)
+    {
+        m_head->m_next = m_head;
+        m_head->m_prev = m_head;
+    }
+    ~RHSectorActorList()
+    {
+        Clear();
+        delete m_head;
+    }
+    void Clear()
+    {
+        RHSectorActorNode *last = m_head;
+        for (RHSectorActorIter it = begin(); it.m_p != last;)
+        {
+            RHSectorActorIter removed = it;
+            ++it;
+            erase(removed);
+        }
+        m_valid = true;
+    }
     char m_pad0[4];
     RHSectorActorNode *m_head;
     int m_count;

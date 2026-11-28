@@ -4,6 +4,16 @@
 #include "RHFastFindGridCore.h"
 #include "RHUnk005a3450.h"
 #include "RHSectorMaterial.h"
+#include "RHElementMobileCore.h"
+#include "RHRepulsivePoint.h"
+#include "RHSpatialLines.h"
+#include "SBListCursor.h"
+
+DECOMP_SIZE_ASSERT(SBList<RHUnk00520ae0 *>, 0x24)
+DECOMP_SIZE_ASSERT(SBList<RHMobileUnk0051fd10 *>, 0x24)
+DECOMP_SIZE_ASSERT(SBList<float>, 0x24)
+DECOMP_STATIC_ASSERT(offsetof(RHElementMobile, m_ec) == 0xec)
+DECOMP_STATIC_ASSERT(offsetof(RHPositionInterface, m_130) == 0x130)
 
 class RHBonusInfoBase : public RHPositionInterface
 {
@@ -534,19 +544,13 @@ void RHPositionInterface::Emit(SBFile &file)
     Serialize(file);
 }
 
-class RHEngineReinforcementCalls
-{
-public:
-    bool FUN_004f6c20(const SBGeoPoint2D &, SBGeoPoint2D &, unsigned short, const SBGeoPoint2D &);
-};
-
 // FUNCTION: GAME 0x00560460
 bool RHSpritePositionCalls::FUN_00560460()
 {
     if (m_fe)
     {
         if (m_fc)
-            return ((RHEngineReinforcementCalls *)g_unk0x6c0a9c)->FUN_004f6c20(m_20, m_4c, m_da, FUN_004a4a10());
+            return g_unk0x6c0a9c->IsReachableThick(m_20, m_4c, m_da, FUN_004a4a10());
         if (m_100 == 0)
         {
             if (!m_7c)
@@ -585,6 +589,135 @@ bool RHSpritePositionCalls::FUN_00560460()
 void RHSpritePositionCalls::FUN_00560780(float distance, unsigned short duration)
 {
     m_134 = Divided(Scaled(distance, m_60), duration);
+}
+
+template<class T> static __forceinline T &RHCollisionEntry(SBList<T> &list, int index)
+{
+    ((RHProfileListCursor *)&list)->GoTo(index);
+    return *list.m_current;
+}
+
+template<class T> static __forceinline void RHRemoveCollisionEntry(SBList<T> &list, int index)
+{
+    ((RHProfileListCursor *)&list)->GoTo(index);
+    typedef std::list<T> Storage;
+    typedef typename Storage::iterator Iterator;
+    Iterator (Storage::*erase)(Iterator) = &Storage::erase;
+    (list.*erase)(list.m_current);
+    list.m_dirty = true;
+}
+
+template<class T> static __forceinline void RHSwapCollisionEntries(SBList<T> &list, int index)
+{
+    T &left = RHCollisionEntry(list, index);
+    T &right = RHCollisionEntry(list, index + 1);
+    T saved = right;
+    right = left;
+    RHCollisionEntry(list, index) = saved;
+}
+
+template<class T> static __forceinline void RHSortByCollisionDistance(SBList<T> &objects, SBList<float> &distances)
+{
+    unsigned short count = (unsigned short)objects.size();
+    if (count > 1)
+    {
+        for (unsigned short end = count - 1; end; --end)
+        {
+            bool sorted = true;
+            float distance = RHCollisionEntry(distances, 0);
+            for (int i = 0; i < end; ++i)
+            {
+                float next = RHCollisionEntry(distances, i + 1);
+                if (next < distance)
+                {
+                    RHSwapCollisionEntries(distances, i);
+                    RHSwapCollisionEntries(objects, i);
+                    sorted = false;
+                }
+                else
+                    distance = next;
+            }
+            if (sorted)
+                break;
+        }
+    }
+}
+
+static inline float RHProjectedClearance(const SBGeoVector2D &offset, const SBGeoVector2D &normal,
+                                         const float &radius, const float &objectRadius)
+{
+    float margin = objectRadius;
+    return offset.FUN_005fc660(normal) - radius - margin;
+}
+
+// STUB: GAME 0x00560840
+void RHPositionInterface::SortRepulsiveObjects(const SBGeoPoint2D &destination, SBList<RHUnk00520ae0 *> points,
+                                               SBList<float> pointDistances, SBList<RHMobileUnk0051fd10 *> lines,
+                                               SBList<float> lineDistances)
+{
+    unsigned short count = (unsigned short)points.size();
+    for (unsigned short i = 0; i < count; ++i)
+    {
+        RHUnk00520ae0 *point = RHCollisionEntry(points, i);
+        float distance = RHProjectedClearance(m_20.Unk005fc110(SBGeoPoint2D(*point)),
+            ((const RHUnk005fc3b0 &)destination.Unk005fc110(m_20).GetNormalized(1.0f)).FUN_005fc8f0(true, 1.0f),
+            m_118, point->m_30);
+        if (distance <= point->m_24)
+            RHCollisionEntry(pointDistances, i) = distance;
+        else
+        {
+            RHRemoveCollisionEntry(points, i);
+            RHRemoveCollisionEntry(pointDistances, i);
+            --i;
+            --count;
+        }
+    }
+    count = (unsigned short)lines.size();
+    for (unsigned short j = 0; j < count; ++j)
+    {
+        RHMobileUnk0051fd10 *line = RHCollisionEntry(lines, j);
+        float distance = RHProjectedClearance(m_20.Unk005fc110(line->First()), line->m_34, m_118, line->m_28);
+        float endDistance = RHProjectedClearance(destination.Unk005fc110(line->First()), line->m_34, m_118, line->m_28);
+        if (endDistance < distance)
+            distance = endDistance;
+        if (distance <= line->m_24)
+            RHCollisionEntry(lineDistances, j) = distance;
+        else
+        {
+            RHRemoveCollisionEntry(lines, j);
+            RHRemoveCollisionEntry(lineDistances, j);
+            --j;
+            --count;
+        }
+    }
+    RHSortByCollisionDistance(points, pointDistances);
+    RHSortByCollisionDistance(lines, lineDistances);
+}
+
+// FUNCTION: GAME 0x00563bb0
+bool RHPositionInterface::IsBlockedByMobile(const SBGeoPoint2D &origin, const SBGeoPoint2D &destination,
+                                             SBList<RHElement *> *mobiles)
+{
+    unsigned short count = (unsigned short)mobiles->size();
+    if (count)
+    {
+        SBGeoSegment2D movement(origin, destination);
+        SBGeoBoundingBox2D destinationBox = Box().FUN_006090d0(destination);
+        SBGeoBoundingBox2D originBox = Box().FUN_006090d0(origin);
+        SBGeoBoundingBox2D sweptBox(destinationBox);
+        sweptBox.FUN_00607e90(originBox);
+        for (unsigned short i = 0; i < count; ++i)
+        {
+            const RHSector &sector = static_cast<RHElementMobile *>(RHCollisionEntry(*mobiles, i))->m_ec;
+            if (!g_unk0x6c0a9c->FUN_004f7ec0(origin, destination, Layer(), FUN_004a4a10()) ||
+                sector.FUN_0060c650(destinationBox))
+            {
+                m_130 = RHCollisionEntry(*mobiles, i);
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // FUNCTION: GAME 0x00563ed0
