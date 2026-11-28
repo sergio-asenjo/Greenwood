@@ -8,6 +8,7 @@ template<class T> class SBList : public std::list<T>
 {
 public:
     SBList() : m_dirty(true) {}
+    SBList(const SBList<T> &other) : std::list<T>(other), m_current(end()), m_dirty(true) {}
     ~SBList() { clear(); }
     T &Get(int wanted);
     T &GetForTraversal(int wanted);
@@ -288,6 +289,8 @@ template<class T> class SBListAutoDeleteStorage : public std::list<T>
 public:
     SBListAutoDeleteStorage() : m_dirty(true) {}
     ~SBListAutoDeleteStorage() { Clear(); }
+    void GoTo(int wanted);
+    void Seek(int wanted);
     void Clear() { clear(); }
     void *Head() { return _Head; }
     unsigned &Count() { return _Size; }
