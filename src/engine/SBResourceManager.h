@@ -84,6 +84,12 @@ class SBGeoPoint2D;
 class SBFile;
 struct RHScriptNode;
 
+class RHUnk005fd5c0
+{
+public:
+    bool FUN_005fd5c0(const std::string &);
+};
+
 // SIZE 0x24
 class SBResourceFileList
 {

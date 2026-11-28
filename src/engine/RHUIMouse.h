@@ -11,7 +11,7 @@ class SBUIMouseFrameArray : public std::vector<RHUnk00627cc0>
 {
 public:
     SBUIMouseFrameArray() : m_dirty(true) {}
-    ~SBUIMouseFrameArray() { clear(); }
+    ~SBUIMouseFrameArray();
     RHUnk00627cc0 *m_cursor;
     bool m_dirty;
     bool m_cursorValid;
@@ -19,21 +19,14 @@ public:
     RHUnk00627cc0 m_current;
 };
 
-class __declspec(novtable) SBUIMouseStorage
+// STUB: GAME 0x00628530
+inline SBUIMouseFrameArray::~SBUIMouseFrameArray()
 {
-public:
-    SBUIMouseStorage() {}
-    ~SBUIMouseStorage() {}
-    virtual void *FUN_00627ae0(unsigned flags) = 0;
-    unsigned short m_04;
-    unsigned short m_06;
-    unsigned short m_08;
-    unsigned short m_0a;
-    SBUIMouseFrameArray m_frames;
-};
+    clear();
+}
 
 // VTABLE: GAME 0x0067ae78
-class RHUnk006279d0 : public SBUIMouseStorage
+class RHUnk006279d0
 {
 public:
     RHUnk006279d0();
@@ -44,6 +37,11 @@ public:
     bool FUN_00627fb0();
     bool InputLoop(const SBInputMouseState &state);
     void FUN_00628500();
+    unsigned short m_04;
+    unsigned short m_06;
+    unsigned short m_08;
+    unsigned short m_0a;
+    SBUIMouseFrameArray m_frames;
     SBGeoPoint2D m_position;
     SBGeoVector2D m_delta;
     SBGeoBoundingBox2D m_bounds;

@@ -75,12 +75,6 @@ public:
 
 #include "RHFrameHolderRowMap.h"
 
-class RHUnk005fd5c0
-{
-public:
-    bool FUN_005fd5c0(const std::string &);
-};
-
 struct SBResourceTreeLinks;
 
 class SBResourceTreeIterator54
@@ -1252,83 +1246,7 @@ bool RHMapResources::FUN_006009e0(unsigned resource, unsigned index, std::wstrin
     return true;
 }
 
-class RHProfileText
-{
-public:
-    bool FUN_00402280(unsigned int, bool);
-    void FUN_00402260(unsigned int);
-};
-
-class RHSoundCacheString
-{
-public:
-    void FUN_00402780();
-};
-
-class SBResourceString
-{
-public:
-    char m_allocator;
-    char *_Ptr;
-    unsigned int _Len;
-    unsigned int _Res;
-    unsigned int size() const { return _Len; }
-    unsigned int capacity() const { return _Res; }
-    const char *c_str() const { return _Ptr == 0 ? "" : _Ptr; }
-    __forceinline void Release()
-    {
-        if (_Ptr != 0) {
-            unsigned char references = (unsigned char)_Ptr[-1];
-            if (references != 0 && references != 255)
-                --_Ptr[-1];
-            else
-                operator delete(_Ptr - 1);
-        }
-        _Ptr = 0;
-        _Len = 0;
-        _Res = 0;
-    }
-    __forceinline SBResourceString &Erase(unsigned int position, unsigned int count)
-    {
-        if (_Len < position)
-            std::_Xran();
-        ((RHSoundCacheString *)this)->FUN_00402780();
-        unsigned int available = _Len - position;
-        if (available < count)
-            count = available;
-        if (count > 0) {
-            memmove(_Ptr + position, _Ptr + position + count, available - count);
-            unsigned int length = _Len - count;
-            if (((RHProfileText *)this)->FUN_00402280(length, false))
-                ((RHProfileText *)this)->FUN_00402260(length);
-        }
-        return *this;
-    }
-    __forceinline SBResourceString &Assign(const SBResourceString &value, unsigned int position, unsigned int count)
-    {
-        if (value.size() < position)
-            std::_Xran();
-        unsigned int length = value.size() - position;
-        if (count < length)
-            length = count;
-        if (this == &value) {
-            Erase(position + length, std::string::npos);
-            typedef std::string &(std::string::*EraseMember)(unsigned int, unsigned int);
-            EraseMember erase = &std::string::erase;
-            (((std::string *)this)->*erase)(0, position);
-        } else if (length > 0 && length == value.size() && (unsigned char)value.c_str()[-1] < 254) {
-            Release();
-            _Ptr = (char *)value.c_str();
-            _Len = value.size();
-            _Res = value.capacity();
-            ++_Ptr[-1];
-        } else if (((RHProfileText *)this)->FUN_00402280(length, true)) {
-            memcpy(_Ptr, value.c_str() + position, length);
-            ((RHProfileText *)this)->FUN_00402260(length);
-        }
-        return *this;
-    }
-};
+#include "SBNarrowStringAssignment.h"
 
 // FUNCTION: GAME 0x00600bb0
 bool RHMapResources::FUN_00600bb0(unsigned long id, unsigned int index, std::string &output)
@@ -1347,7 +1265,7 @@ bool RHMapResources::FUN_00600bb0(unsigned long id, unsigned int index, std::str
         }
         found = SBResourceFind(tree, id).m_node;
     }
-    ((SBResourceString &)output).Assign(((SBResourceString *)found->m_first)[index], 0, std::string::npos);
+    output.assign(((const std::string *)found->m_first)[index]);
     return true;
 }
 

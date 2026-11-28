@@ -70,14 +70,14 @@ std::wstring FUN_005d0880(const std::wstring &left, const std::wstring &right)
 }
 
 // FUNCTION: GAME 0x006084a0
-bool SBGeoBoundingBox2D::FUN_006084a0(const SBGeoBoundingBox2D &other)
+bool SBGeoBoundingBox2D::FUN_006084a0(const SBGeoBoundingBox2D &other) const
 {
     SBGeoSegment2D span(SBGeoPoint2D(0, 0), SBGeoPoint2D(0, 0));
     if (!other.m_flag)
         return false;
     ((SBUIInputFieldBoxCalls *)&span)->FUN_0060a860(
         SBGeoSegment2D(other.m_p0, other.m_p1).Line());
-    return ((SBUIInputFieldBoxCalls *)this)->FUN_00608450(span);
+    return reinterpret_cast<const SBUIInputFieldBoxCalls *>(this)->FUN_00608450(span);
 }
 
 // FUNCTION: GAME 0x0060dda0

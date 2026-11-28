@@ -38,6 +38,8 @@ void EmitRHUnk006283e0(RHUnk006283e0 *input)
 DECOMP_SIZE_ASSERT(RHUnk00627cc0, 0x58)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00627cc0, m_key) == 4)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00627cc0, m_values) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk00627cc0, m_durations) == 0x30)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk00627cc0, m_point) == 0x50)
 
 namespace std
 {
@@ -60,6 +62,8 @@ void EmitSBUIFrameStorage(RHUnk00628480 *cursor)
 #include "RHUIMouse.h"
 
 DECOMP_SIZE_ASSERT(RHUnk006279d0, 0xc8)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk006279d0, m_frames) == 0xc)
+DECOMP_STATIC_ASSERT(offsetof(SBUIMouseFrameArray, m_current) == 0x1c)
 DECOMP_SIZE_ASSERT(SBInputMouseState, 0x0a)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk006279d0, m_position) == 0x80)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk006279d0, m_delta) == 0x88)
@@ -1137,6 +1141,26 @@ bool RHUnk006279d0::FUN_00627c90(const SBGeoPoint2D &first, const SBGeoVector2D 
     return true;
 }
 
+// STUB: GAME 0x00627d80
+RHUnk00627cc0 &RHUnk00627cc0::operator=(const RHUnk00627cc0 &other)
+{
+    m_type = other.m_type;
+    m_key = other.m_key;
+    m_opacity = other.m_opacity;
+    m_08 = other.m_08;
+    m_0c = other.m_0c;
+    m_values = other.m_values;
+    if (&other.m_durations != &m_durations)
+    {
+        m_durations.clear();
+        typedef SBUIFrameArray<int> FrameArray;
+        void (FrameArray::*insert)(const FrameArray &, int) = &FrameArray::Insert;
+        (m_durations.*insert)(other.m_durations, 0);
+    }
+    m_point = other.m_point;
+    return *this;
+}
+
 // FUNCTION: GAME 0x00627ee0
 bool RHUnk006279d0::FUN_00627ee0(unsigned long surface)
 {
@@ -1284,23 +1308,10 @@ void RHUnk006279d0::FUN_00628500()
 // FUNCTION: GAME 0x006286e0
 template<> void SBUIFrameArray<int>::Append(const SBUIFrameArray<int> &other)
 {
-    typedef std::vector<int> Values;
     int index = 0;
     int offset = size();
     int count = other.size();
-    unsigned total = size() + other.size();
-    int value = 0;
-    if (size() < total)
-    {
-        void (Values::*insertCount)(int *, unsigned, const int &) = &Values::insert;
-        (this->*insertCount)(end(), total - size(), value);
-    }
-    else if (total < size())
-    {
-        int *(std::vector<int>::*eraseRange)(int *, int *) = &std::vector<int>::erase;
-        (this->*eraseRange)(begin() + total, end());
-    }
-    m_dirty = true;
+    Resize(size() + other.size());
     for (; index < count; ++index, ++offset)
         begin()[offset] = other.begin()[index];
     m_dirty = true;

@@ -13,6 +13,54 @@ public:
     SBUIFrameArray() : m_dirty(true) {}
     ~SBUIFrameArray() { clear(); }
     void Append(const SBUIFrameArray &other);
+    void Resize(unsigned count)
+    {
+        typedef std::vector<T> Values;
+        T value = T();
+        if (size() < count)
+        {
+            void (Values::*insertCount)(T *, unsigned, const T &) = &Values::insert;
+            (this->*insertCount)(end(), count - size(), value);
+        }
+        else if (count < size())
+        {
+            T *(Values::*eraseRange)(T *, T *) = &Values::erase;
+            (this->*eraseRange)(begin() + count, end());
+        }
+        m_dirty = true;
+    }
+    __forceinline void Insert(const SBUIFrameArray &other, int position)
+    {
+        typedef std::vector<T> Values;
+        unsigned (Values::*getSize)() const = &Values::size;
+        if (position == (int)(this->*getSize)())
+            Append(other);
+        else
+        {
+            int last = (this->*getSize)() - 1;
+            int destination = (other.*getSize)();
+            destination += (this->*getSize)();
+            unsigned added = (other.*getSize)();
+            void (SBUIFrameArray::*resize)(unsigned) = &SBUIFrameArray::Resize;
+            (this->*resize)((this->*getSize)() + added);
+            for (--destination; last >= position; --last, --destination)
+                begin()[destination] = begin()[last];
+            int index = 0;
+            int count = (other.*getSize)();
+            for (; index < count; ++index)
+                begin()[position + index] = other.begin()[index];
+            m_dirty = true;
+        }
+    }
+    SBUIFrameArray &operator=(const SBUIFrameArray &other)
+    {
+        if (&other != this)
+        {
+            clear();
+            Insert(other, 0);
+        }
+        return *this;
+    }
     T *m_cursor;
     bool m_dirty;
     bool m_cursorValid;
@@ -23,6 +71,7 @@ class RHUnk00627cc0
 {
 public:
     ~RHUnk00627cc0();
+    RHUnk00627cc0 &operator=(const RHUnk00627cc0 &other);
     unsigned long m_type;
     unsigned short m_key;
     unsigned short m_opacity;
