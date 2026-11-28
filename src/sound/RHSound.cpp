@@ -1,6 +1,6 @@
 #include "SBNullstr.h"
 #include "RHSound.h"
-#include "RHSoundActorCalls.h"
+#include "RHElementActor.h"
 #include "RHTreeDec.h"
 #include <windows.h>
 #include <math.h>
@@ -12,6 +12,11 @@ DECOMP_SIZE_ASSERT(RHSound, 0x294)
 DECOMP_SIZE_ASSERT(RHUnk005a7220, 0x50)
 DECOMP_SIZE_ASSERT(RHUnk005a9260, 0x0c)
 DECOMP_SIZE_ASSERT(RHUnk005ad570Profiles, 0x6c)
+DECOMP_SIZE_ASSERT(RHSoundFileTree, 0x10)
+DECOMP_SIZE_ASSERT(RHSoundFileTree::Value, 0x14)
+DECOMP_STATIC_ASSERT(offsetof(RHSoundFileTree::Value, m_value) == 4)
+DECOMP_STATIC_ASSERT(offsetof(RHSoundFileTree::Node, m_key) == 0xc)
+DECOMP_STATIC_ASSERT(offsetof(RHSoundFileTree::Node, m_value) == 0x10)
 DECOMP_SIZE_ASSERT(RHSoundQueue, 0x0c)
 DECOMP_SIZE_ASSERT(RHSoundSourceArray, 0x20)
 DECOMP_SIZE_ASSERT(RHSoundSourceManager, 0x24)
@@ -20,10 +25,11 @@ DECOMP_SIZE_ASSERT(RHSoundGeometryView, 0xc8)
 DECOMP_SIZE_ASSERT(RHSoundChannel, 0x10)
 DECOMP_SIZE_ASSERT(RHSoundChannels, 0x2c)
 DECOMP_SIZE_ASSERT(RHSoundSettings, 0x18)
+DECOMP_STATIC_ASSERT(offsetof(RHSoundSettings, m_remark) == 0xc)
+DECOMP_STATIC_ASSERT(offsetof(RHSoundSettings, m_actor) == 0x14)
 DECOMP_SIZE_ASSERT(RHSoundPendingData, 0x24)
 DECOMP_SIZE_ASSERT(RHSoundPendingNode, 0x2c)
 DECOMP_SIZE_ASSERT(RHSoundQueueNode, 0x40)
-DECOMP_SIZE_ASSERT(RHSoundVirtualSlot39, 0x04)
 DECOMP_SIZE_ASSERT(RHUnk005aada0, 0x10)
 DECOMP_SIZE_ASSERT(RHUnk005b35e0Array<SBGeoPoint2D>, 0x24)
 DECOMP_SIZE_ASSERT(RHUnk005b35e0Array<float>, 0x20)
@@ -128,8 +134,6 @@ static inline const char *SoundStringData(const std::string &name)
     return chars ? chars : "";
 }
 
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
-
 static inline RHSoundPendingNode *RHSoundAllocatePendingHead()
 {
     RHSoundPendingNode *head = (RHSoundPendingNode *)operator new(sizeof(RHSoundPendingNode));
@@ -147,7 +151,7 @@ RHSound::RHSound(void *owner)
       m_260(0), m_264(-1), m_268(0), m_26c(-1), m_270(0), m_274(-1),
       m_278(1), m_279(false), m_280(0), m_284(0)
 {
-    g_unk0x006c1070 = (RHArtificialIntelligenceSoundCalls *)this;
+    g_unk0x006c1070 = this;
 }
 
 // STUB: GAME 0x005a6100
@@ -258,13 +262,13 @@ bool RHSound::FUN_005a6520(unsigned long &driver)
     std::string devices;
     std::string name;
     HKEY key;
-    if (g_rhsoundRegOpenKeyExA(HKEY_LOCAL_MACHINE,
+    if (RegOpenKeyExA(HKEY_LOCAL_MACHINE,
         // STRING: GAME 0x006a6db4
         "Software\\Spellbound Software\\Robin Hood 1.0", 0, KEY_READ, &key) != ERROR_SUCCESS)
     {
         return false;
     }
-    LONG (__stdcall *queryValue)(HKEY, LPCSTR, LPDWORD, LPDWORD, LPBYTE, LPDWORD) = g_rhsoundRegQueryValueExA;
+    LONG (WINAPI *queryValue)(HKEY, LPCSTR, LPDWORD, LPDWORD, LPBYTE, LPDWORD) = RegQueryValueExA;
     unsigned long type;
     unsigned long hash;
     unsigned long size = 4;
@@ -272,17 +276,17 @@ bool RHSound::FUN_005a6520(unsigned long &driver)
         // STRING: GAME 0x006b7b28
         "SoundConfig", 0, &type, (unsigned char *)&hash, &size) != ERROR_SUCCESS || type != REG_DWORD || size != 4)
     {
-        g_rhsoundRegCloseKey(key);
+        RegCloseKey(key);
         return false;
     }
     if (queryValue(key,
         // STRING: GAME 0x006b7b1c
         "SoundDevice", 0, &type, (unsigned char *)&driver, &size) != ERROR_SUCCESS || type != REG_DWORD || size != 4)
     {
-        g_rhsoundRegCloseKey(key);
+        RegCloseKey(key);
         return false;
     }
-    g_rhsoundRegCloseKey(key);
+    RegCloseKey(key);
     unsigned int count = FSOUND_GetNumDrivers();
     for (unsigned int index = 0; index < count; ++index)
     {
@@ -321,24 +325,24 @@ void RHSound::FUN_005a67b0(unsigned long &driver)
     unsigned long hash = crc32(0, (const Bytef *)SoundStringData(devices), devices.size());
     HKEY key;
     unsigned long disposition;
-    if (g_rhsoundRegCreateKeyExA(HKEY_LOCAL_MACHINE, "Software\\Spellbound Software\\Robin Hood 1.0", 0,
+    if (RegCreateKeyExA(HKEY_LOCAL_MACHINE, "Software\\Spellbound Software\\Robin Hood 1.0", 0,
         // STRING: GAME 0x006b7bcc
         "Chuppa Chups", 0, KEY_WRITE, 0, &key, &disposition) != ERROR_SUCCESS)
         SBAssert(0, "P:\\Robin Hood\\RHsound.cpp", 306,
             // STRING: GAME 0x006b7ba4
             "Failed to create key in the registry");
-    LONG (__stdcall *setValue)(HKEY, LPCSTR, DWORD, DWORD, const BYTE *, DWORD) = g_rhsoundRegSetValueExA;
+    LONG (WINAPI *setValue)(HKEY, LPCSTR, DWORD, DWORD, const BYTE *, DWORD) = RegSetValueExA;
     LONG (__stdcall *closeKey)(HKEY);
     if (setValue(key, "SoundConfig", 0, REG_DWORD, (const unsigned char *)&hash, 4) != ERROR_SUCCESS)
     {
-        closeKey = g_rhsoundRegCloseKey;
+        closeKey = RegCloseKey;
         closeKey(key);
         SBAssert(0, "P:\\Robin Hood\\RHsound.cpp", 313,
             // STRING: GAME 0x006b7b6c
             "Failed to set value for sound config in the registry");
     }
     else
-        closeKey = g_rhsoundRegCloseKey;
+        closeKey = RegCloseKey;
     if (setValue(key, "SoundDevice", 0, REG_DWORD, (const unsigned char *)&driver, 4) != ERROR_SUCCESS)
     {
         closeKey(key);
@@ -727,8 +731,6 @@ void RHSound::FUN_005a7660(bool dialogue)
     m_27d = 1;
 }
 
-class RHArtificialIntelligenceSoundCalls;
-extern RHArtificialIntelligenceSoundCalls *g_unk0x006c1070;
 extern unsigned short g_unk0x006c07e4;
 extern unsigned short g_unk0x006c07e6;
 
@@ -762,7 +764,7 @@ bool FUN_005a77d0()
 // FUNCTION: GAME 0x005a77e0
 bool FUN_005a77e0()
 {
-    ((RHSound *)*(RHArtificialIntelligenceSoundCalls *volatile *)&g_unk0x006c1070)->m_278 = 1;
+    (*static_cast<RHSound *volatile *>(&g_unk0x006c1070))->m_278 = 1;
     ((RHSound *)g_unk0x006c1070)->m_27f = 1;
     return false;
 }
@@ -1221,31 +1223,31 @@ void RHSound::PlayJingle(int jingle)
 }
 
 // FUNCTION: GAME 0x005a8b70
-void RHArtificialIntelligenceSoundCalls::Unk005a8b70(int category, void *profile, unsigned short remark, long variant, SBGeoPoint2D *position, RHArtificialIntelligenceActor *actor)
+void RHSound::PlayExclamation(int group, unsigned long speechId, unsigned short remark, long variant,
+                              const SBGeoPoint2D &position, RHElementActor *actor)
 {
-    RHSound *sound = (RHSound *)this;
-    if (sound->m_20b)
+    if (m_20b)
     {
         SBGeoPoint2D location;
-        if (category == 0)
+        if (group == 0)
         {
-            location = *(SBGeoPoint2D *)&sound->m_138;
-            if (sound->m_210)
+            location = *(SBGeoPoint2D *)&m_138;
+            if (m_210)
             {
                 location.m_x -= 20.0f;
                 location.m_y -= 20.0f;
             }
         }
         else
-            location = *position;
+            location = position;
         RHSoundSettings settings;
         settings.m_00 = 5;
         *(SBGeoPoint2D *)settings.m_04 = location;
-        settings.m_0c = (void *)(((unsigned long)profile & 0xffff0000) | remark);
+        settings.m_soundId = (speechId & 0xffff0000) | remark;
         *(long *)settings.m_10 = variant;
-        settings.m_14 = actor;
+        settings.m_actor = actor;
         RHSoundPendingData data(settings);
-        RHSoundPendingNode *head = sound->m_24c;
+        RHSoundPendingNode *head = m_24c;
         RHSoundPendingNode *previous = head->m_04;
         RHSoundPendingNode *node = (RHSoundPendingNode *)operator new(sizeof(RHSoundPendingNode));
         RHSoundPendingNode *nextLink = head;
@@ -1260,48 +1262,43 @@ void RHArtificialIntelligenceSoundCalls::Unk005a8b70(int category, void *profile
         RHSoundPendingNode *linkedPrevious = node->m_04;
         linkedPrevious->m_00 = node;
         std::_Construct(&node->m_08, data);
-        ++sound->m_250;
+        ++m_250;
     }
     else if (actor)
-    {
-        RHSoundVirtualSlot39 *receiver = (RHSoundVirtualSlot39 *)actor;
-        unsigned short value = remark;
-        receiver->Slot39(value);
-    }
+        actor->SoundIsFinished(remark);
 }
 
 // FUNCTION: GAME 0x005a8d10
-bool RHArtificialIntelligenceSoundCalls::Unk005a8d10(RHArtificialIntelligenceActor *actor)
+bool RHSound::StopExclamation(RHElementActor *actor)
 {
-    RHSound *sound = (RHSound *)this;
-    if (sound->m_20b)
+    if (m_20b)
     {
         unsigned int channel = 0;
-        for (; channel < sound->m_218; ++channel)
+        for (; channel < m_218; ++channel)
         {
-            RHSoundChannel &entry = sound->m_21c.m_04[channel];
+            RHSoundChannel &entry = m_21c.m_04[channel];
             if (entry.m_00 == 5 && entry.m_0c == actor)
             {
-                sound->FUN_005a8420(channel);
+                FUN_005a8420(channel);
                 break;
             }
         }
-        RHSoundPendingNode *head = sound->m_24c;
+        RHSoundPendingNode *head = m_24c;
         RHSoundPendingNode *node = head->m_00;
         while (node != head)
         {
-            if (node->m_08.m_00.m_00 == 5 && node->m_08.m_00.m_14 == actor)
+            if (node->m_08.m_00.m_00 == 5 && node->m_08.m_00.m_actor == actor)
             {
                 node->m_04->m_00 = node->m_00;
                 node->m_00->m_04 = node->m_04;
                 node->m_08.FUN_0052c5a0();
                 operator delete(node);
-                --sound->m_250;
+                --m_250;
                 break;
             }
             node = node->m_00;
         }
-        return channel < sound->m_218;
+        return channel < m_218;
     }
     return true;
 }
@@ -1591,8 +1588,8 @@ void RHSound::FUN_005a9420()
             {
                 if (sound.m_00.m_00 == 1)
                     FUN_005a7220(sound.m_00.m_14);
-                else if (sound.m_00.m_00 == 5 && sound.m_00.m_14)
-                    ((RHSoundVirtualSlot39 *)sound.m_00.m_14)->Slot39(*(unsigned short *)&sound.m_00.m_0c);
+                else if (sound.m_00.m_00 == 5 && sound.m_00.m_actor)
+                    sound.m_00.m_actor->SoundIsFinished(sound.m_00.m_remark);
                 node->m_04->m_00 = node->m_00;
                 node->m_00->m_04 = node->m_04;
                 sound.FUN_0052c5a0();
@@ -2195,52 +2192,8 @@ void RHSound::FUN_005ad400(void *data)
     }
 }
 
-// STUB: GAME 0x005ad570
-void RHSound::FUN_005ad570(void *value)
-{
-    RHUnk005ad570Profiles *profiles = (RHUnk005ad570Profiles *)value;
-    std::map<unsigned long, std::string> files;
-    struct
-    {
-        unsigned long id;
-        char terminator;
-    } key;
-    key.terminator = 0;
-    char name[16];
-    void **profile;
-    for (profile = profiles->m_14; profile != profiles->m_18; ++profile)
-    {
-        key.id = *(unsigned long *)((char *)*profile + 0x3c);
-        sprintf(name,
-            // STRING: GAME 0x006b8314
-            "actor%s.dat", &key.id);
-        std::map<unsigned long, std::string>::iterator entry = files.insert(
-            std::map<unsigned long, std::string>::value_type(key.id, RHProfileString())).first;
-        entry->second.assign(name, strlen(name));
-    }
-    for (profile = profiles->m_24; profile != profiles->m_28; ++profile)
-    {
-        key.id = *(unsigned long *)((char *)*profile + 0x44);
-        sprintf(name, "actor%s.dat", &key.id);
-        std::map<unsigned long, std::string>::iterator entry = files.insert(
-            std::map<unsigned long, std::string>::value_type(key.id, std::string())).first;
-        entry->second.assign(name, strlen(name));
-    }
-    for (profile = profiles->m_64; profile != profiles->m_68; ++profile)
-    {
-        key.id = *(unsigned long *)((char *)*profile + 0x38);
-        sprintf(name, "actor%s.dat", &key.id);
-        std::map<unsigned long, std::string>::iterator entry = files.insert(
-            std::map<unsigned long, std::string>::value_type(key.id, std::string())).first;
-        entry->second.assign(name, strlen(name));
-    }
-    for (std::map<unsigned long, std::string>::iterator entry = files.begin(); entry != files.end(); ((RHSoundFileTree::Iterator *)&entry)->FUN_005b1030())
-        if (entry->first != 0)
-            m_000.InitializeExclamationsForProfile(entry->second, entry->first & 0xffff0000);
-}
-
 // FUNCTION: GAME 0x005ad8c0
-void RHSoundFileTree::FUN_005ad8c0()
+inline RHSoundFileTree::~RHSoundFileTree()
 {
     Iterator first(Leftmost());
     Iterator last(m_head);
@@ -2255,6 +2208,51 @@ void RHSoundFileTree::FUN_005ad8c0()
             g_unk0x006c10b4 = 0;
         }
     }
+}
+
+inline std::string &RHSoundFileTree::operator[](const unsigned long &key)
+{
+    Iterator entry = FUN_005af320(Value(key, RHProfileString())).first;
+    return entry.m_node->m_value;
+}
+
+// STUB: GAME 0x005ad570
+void RHSound::FUN_005ad570(void *value)
+{
+    RHUnk005ad570Profiles *profiles = (RHUnk005ad570Profiles *)value;
+    RHSoundFileTree files(std::less<unsigned long>(), false, std::allocator<std::string>());
+    struct
+    {
+        unsigned long id;
+        char terminator;
+    } key;
+    key.terminator = 0;
+    char name[16];
+    void **profile;
+    std::string &(std::string::*assign)(const char *, unsigned) = &std::string::assign;
+    for (profile = profiles->m_14; profile != profiles->m_18; ++profile)
+    {
+        key.id = *(unsigned long *)((char *)*profile + 0x3c);
+        sprintf(name,
+            // STRING: GAME 0x006b8314
+            "actor%s.dat", &key.id);
+        (files[key.id].*assign)(name, strlen(name));
+    }
+    for (profile = profiles->m_24; profile != profiles->m_28; ++profile)
+    {
+        key.id = *(unsigned long *)((char *)*profile + 0x44);
+        sprintf(name, "actor%s.dat", &key.id);
+        (files[key.id].*assign)(name, strlen(name));
+    }
+    for (profile = profiles->m_64; profile != profiles->m_68; ++profile)
+    {
+        key.id = *(unsigned long *)((char *)*profile + 0x38);
+        sprintf(name, "actor%s.dat", &key.id);
+        (files[key.id].*assign)(name, strlen(name));
+    }
+    for (RHSoundFileTree::Iterator entry = files.Begin(); entry.m_node != files.m_head; entry.FUN_005b1030())
+        if (entry.m_node->m_key != 0)
+            m_000.InitializeExclamationsForProfile(entry.m_node->m_value, entry.m_node->m_key & 0xffff0000);
 }
 
 // GLOBAL: GAME 0x006c10b8
@@ -2301,7 +2299,7 @@ RHSoundFileTree::Pair RHSoundFileTree::FUN_005af320(const Value &value)
 }
 
 // FUNCTION: GAME 0x005af350
-RHSoundFileTree::RHSoundFileTree(const undefined &compare, bool multi, const undefined &allocator)
+RHSoundFileTree::RHSoundFileTree(const std::less<unsigned long> &compare, bool multi, const std::allocator<std::string> &allocator)
     : m_00(allocator), m_01(compare), m_multi(multi)
 {
     FUN_005b0f80();
@@ -2738,14 +2736,6 @@ void RHSoundFileTree::Iterator::FUN_005b1940()
             m_node = parent;
         m_node = parent;
     }
-}
-
-void EmitRHSoundFileTree(RHSoundFileTree *tree, const RHSoundFileTree::Value &value)
-{
-    tree->FUN_005af320(value);
-    tree->FUN_005ad8c0();
-    undefined compare;
-    RHSoundFileTree files(compare, false, compare);
 }
 
 // FUNCTION: GAME 0x005b23c0

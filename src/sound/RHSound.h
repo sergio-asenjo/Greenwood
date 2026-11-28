@@ -6,12 +6,6 @@
 #include "RHSoundGeometryCalls.h"
 #include <windows.h>
 
-extern LONG (__stdcall *g_rhsoundRegSetValueExA)(HKEY, LPCSTR, DWORD, DWORD, const BYTE *, DWORD);
-extern LONG (__stdcall *g_rhsoundRegOpenKeyExA)(HKEY, LPCSTR, DWORD, REGSAM, PHKEY);
-extern LONG (__stdcall *g_rhsoundRegCloseKey)(HKEY);
-extern LONG (__stdcall *g_rhsoundRegCreateKeyExA)(HKEY, LPCSTR, DWORD, LPSTR, DWORD, REGSAM, LPSECURITY_ATTRIBUTES, PHKEY, LPDWORD);
-extern LONG (__stdcall *g_rhsoundRegQueryValueExA)(HKEY, LPCSTR, LPDWORD, LPDWORD, LPBYTE, LPDWORD);
-
 class SBFile;
 class SBGeoPoint2D;
 
@@ -34,52 +28,6 @@ class RHSoundSource;
 struct RHSoundPendingNode;
 struct RHSoundPendingData;
 struct RHSoundQueueNode;
-
-// SIZE 0x04
-class RHSoundVirtualSlot39
-{
-public:
-    virtual void Slot00() = 0; // vtable+0x00
-    virtual void Slot01() = 0; // vtable+0x04
-    virtual void Slot02() = 0; // vtable+0x08
-    virtual void Slot03() = 0; // vtable+0x0c
-    virtual void Slot04() = 0; // vtable+0x10
-    virtual void Slot05() = 0; // vtable+0x14
-    virtual void Slot06() = 0; // vtable+0x18
-    virtual void Slot07() = 0; // vtable+0x1c
-    virtual void Slot08() = 0; // vtable+0x20
-    virtual void Slot09() = 0; // vtable+0x24
-    virtual void Slot10() = 0; // vtable+0x28
-    virtual void Slot11() = 0; // vtable+0x2c
-    virtual void Slot12() = 0; // vtable+0x30
-    virtual void Slot13() = 0; // vtable+0x34
-    virtual void Slot14() = 0; // vtable+0x38
-    virtual void Slot15() = 0; // vtable+0x3c
-    virtual void Slot16() = 0; // vtable+0x40
-    virtual void Slot17() = 0; // vtable+0x44
-    virtual void Slot18() = 0; // vtable+0x48
-    virtual void Slot19() = 0; // vtable+0x4c
-    virtual void Slot20() = 0; // vtable+0x50
-    virtual void Slot21() = 0; // vtable+0x54
-    virtual void Slot22() = 0; // vtable+0x58
-    virtual void Slot23() = 0; // vtable+0x5c
-    virtual void Slot24() = 0; // vtable+0x60
-    virtual void Slot25() = 0; // vtable+0x64
-    virtual void Slot26() = 0; // vtable+0x68
-    virtual void Slot27() = 0; // vtable+0x6c
-    virtual void Slot28() = 0; // vtable+0x70
-    virtual void Slot29() = 0; // vtable+0x74
-    virtual void Slot30() = 0; // vtable+0x78
-    virtual void Slot31() = 0; // vtable+0x7c
-    virtual void Slot32() = 0; // vtable+0x80
-    virtual void Slot33() = 0; // vtable+0x84
-    virtual void Slot34() = 0; // vtable+0x88
-    virtual void Slot35() = 0; // vtable+0x8c
-    virtual void Slot36() = 0; // vtable+0x90
-    virtual void Slot37() = 0; // vtable+0x94
-    virtual void Slot38() = 0; // vtable+0x98
-    virtual void Slot39(unsigned short) = 0; // vtable+0x9c
-};
 
 struct RHSoundQueueIterator
 {
@@ -142,11 +90,13 @@ public:
     typedef std::pair<Iterator, bool> Pair;
     struct Value
     {
-        unsigned long m_key; // 0x00
+        Value(const unsigned long &key, const std::string &name);
+        const unsigned long m_key; // 0x00
         std::string m_value; // 0x04
     };
-    RHSoundFileTree(const undefined &, bool, const undefined &);
-    void FUN_005ad8c0();
+    RHSoundFileTree(const std::less<unsigned long> &, bool, const std::allocator<std::string> &);
+    ~RHSoundFileTree();
+    std::string &operator[](const unsigned long &key);
     Pair FUN_005af320(const Value &);
     Pair FUN_005b0870(const Value &);
     Iterator FUN_005af380(Iterator, Iterator);
@@ -164,8 +114,8 @@ public:
     static Node *&Parent(Node *node) { return node->m_parent; }
     static Node *&Right(Node *node) { return node->m_right; }
     static undefined4 &Color(Node *node) { return node->m_color; }
-    undefined m_00; // 0x00
-    undefined m_01; // 0x01
+    std::allocator<std::string> m_00; // 0x00
+    std::less<unsigned long> m_01; // 0x01
     undefined m_02[2]; // 0x02
     Node *m_head; // 0x04
     bool m_multi; // 0x08

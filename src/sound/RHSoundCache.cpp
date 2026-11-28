@@ -1,4 +1,7 @@
 #include "SBNullstr.h"
+#define SB_NARROW_STRING_OUTLINE_TIDY
+#include "SBNarrowStringAssignment.h"
+#undef SB_NARROW_STRING_OUTLINE_TIDY
 #include "RHSoundCache.h"
 #include "RHSoundCacheSpeechList.h"
 #include "RHMissionProfile.h"
@@ -20,7 +23,7 @@ DECOMP_SIZE_ASSERT(RHSoundCacheGroupInsert, 0x08)
 DECOMP_SIZE_ASSERT(RHSoundCacheGroups, 0x10)
 DECOMP_SIZE_ASSERT(RHSoundCacheEntryMap, 0x10)
 DECOMP_SIZE_ASSERT(RHSoundCacheMusicArray, 0x2c)
-DECOMP_SIZE_ASSERT(RHSoundCacheString, 0x10)
+DECOMP_SIZE_ASSERT(std::string, 0x10)
 DECOMP_SIZE_ASSERT(RHUnk00641782, 0x01)
 DECOMP_SIZE_ASSERT(RHSoundCacheGroupTree, 0x10)
 DECOMP_SIZE_ASSERT(RHSoundCacheEntryTree, 0x10)
@@ -545,7 +548,7 @@ RHSoundCacheEntry *RHSoundCache::AddSoundEntry(unsigned long id, const std::stri
 unsigned long RHSoundCache::AddSoundEntry(const std::string &name, RHcacheData &cache)
 {
     unsigned long index = FUN_005ab430(cache);
-    *(RHSoundCacheString *)&cache.m_00[index].m_name = (const RHSoundCacheString &)name;
+    cache.m_00[index].m_name.assign(name);
     if (g_unk0x006c0686)
     {
         if (!cache.m_00[index].LoadSample(m_134, 0))

@@ -3,6 +3,9 @@
 // GLOBAL: GAME 0x006c1090
 RHSoundCacheMusic g_unk0x006c1090 = "";
 
+// STUB: GAME 0x005aaec0
+// $E18
+
 // SYNTHETIC: GAME 0x005aafb0
 // $E19
 
@@ -33,10 +36,6 @@ RHSoundCacheListIterator RHSoundCacheList::FUN_00424410(RHSoundCacheListIterator
 unsigned int RHMapResources::FUN_00600620(unsigned long) { return 0; }
 
 
-
-
-void FUN_006416e6() {}
-void RHSoundCacheString::FUN_00402780() {}
 
 
 RHSoundCacheGroupIterator EmitRHSoundCacheEntryInsert(std::map<unsigned long, RHSoundCacheEntry *> &tree, const RHSoundCacheEntryMap::value_type &value)

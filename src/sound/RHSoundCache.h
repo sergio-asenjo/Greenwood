@@ -176,12 +176,8 @@ struct RHSoundCacheTextView
     }
 };
 
-void FUN_006416e6();
 #include <string.h>
 void *FUN_00643705(void *, unsigned int);
-
-// SIZE 0x10
-#include "RHSoundCacheString.h"
 
 // SIZE 0x10
 extern RHSoundCacheGroupNode *g_unk0x006c10a4;

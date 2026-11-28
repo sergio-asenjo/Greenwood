@@ -3,8 +3,10 @@
 
 #include "RHSoundCacheCore.h"
 #include "RHSoundGeometry.h"
+#include "RHSoundInstance.h"
 
 class SBGeoPoint2D;
+class RHElementActor;
 class RHSoundSource;
 class RHSoundSourceManager;
 struct RHSoundPendingNode;
@@ -104,6 +106,9 @@ public:
     void FUN_005a8700(void *position, void *zoom);
     void FUN_005ad400(void *data);
     void PlayJingle(int jingle);
+    void PlayExclamation(int group, unsigned long speechId, unsigned short remark, long variant,
+                         const SBGeoPoint2D &position, RHElementActor *actor);
+    bool StopExclamation(RHElementActor *actor);
     unsigned long OpenStream(const std::string &name, void *&stream, bool loop, unsigned long position);
     int FUN_005a9040(void *stream, void *callback, int channel);
     void FUN_005a90d0(void *&stream, int &channel);

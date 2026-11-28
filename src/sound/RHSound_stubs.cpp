@@ -8,18 +8,14 @@ template <> void _Construct(pair<const unsigned long, string> *output, const pai
     new ((void *)output) pair<const unsigned long, string>(value);
 }
 }
-#include <windows.h>
 
-// GLOBAL: GAME 0x00677000
-LONG (__stdcall *g_rhsoundRegSetValueExA)(HKEY, LPCSTR, DWORD, DWORD, const BYTE *, DWORD) = 0;
-// GLOBAL: GAME 0x00677004
-LONG (__stdcall *g_rhsoundRegOpenKeyExA)(HKEY, LPCSTR, DWORD, REGSAM, PHKEY) = 0;
-// GLOBAL: GAME 0x00677008
-LONG (__stdcall *g_rhsoundRegCloseKey)(HKEY) = 0;
-// GLOBAL: GAME 0x0067700c
-LONG (__stdcall *g_rhsoundRegCreateKeyExA)(HKEY, LPCSTR, DWORD, LPSTR, DWORD, REGSAM, LPSECURITY_ATTRIBUTES, PHKEY, LPDWORD) = 0;
-// GLOBAL: GAME 0x00677010
-LONG (__stdcall *g_rhsoundRegQueryValueExA)(HKEY, LPCSTR, LPDWORD, LPDWORD, LPBYTE, LPDWORD) = 0;
+// FUNCTION: GAME 0x005af4c0
+RHSoundFileTree::Value::Value(const unsigned long &key, const std::string &name)
+    : m_key(key), m_value(name)
+{
+}
+
+#include <windows.h>
 
 // GLOBAL: GAME 0x006c0685
 char g_unk0x006c0685 = 0;
