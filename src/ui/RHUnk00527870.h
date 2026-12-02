@@ -11,11 +11,12 @@ public:
     RHUnk00527870() : m_cc(false), m_cd(false), m_d0(GetTickCount()), m_d4(0), m_d8(0), m_dc(true) {}
     ~RHUnk00527870() {}
     void *FUN_005dee10(unsigned flags);
+    void SetMarker(RHGameLifetime00515f00 *marker) { m_d8 = marker; }
     bool m_cc;
     bool m_cd;
     unsigned long m_d0;
     int m_d4;
-    int m_d8;
+    RHGameLifetime00515f00 *m_d8;
     bool m_dc;
 };
 

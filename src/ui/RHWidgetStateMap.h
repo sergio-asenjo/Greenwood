@@ -36,6 +36,7 @@ public:
     void FUN_00514e50();
     Iterator FUN_00514ec0(Iterator first, Iterator last);
     Pair FUN_00514ff0(const Value &value);
+    Pair FUN_00531d80(const Value &value);
     Iterator FUN_00515120(Iterator entry);
     void FUN_00515640(Node *node);
     Iterator FUN_005156d0(Node *node, Node *parent, const Value &value);
@@ -56,19 +57,12 @@ public:
     unsigned m_size;
 };
 
-class RHMenuLoadSaveMap
-{
-public:
-    RHUnk00514e10::Pair FUN_00531d80(const RHUnk00514e10::Value &value);
-    RHUnk00514e10 m_tree;
-};
+typedef RHUnk00514e10 RHMenuLoadSaveMap;
 
-class RHMenuLoadSaveEntry
+class RHMenuLoadSaveEntry : public RHUnk00514e10::Value
 {
 public:
     RHMenuLoadSaveEntry(const int &key, const int &value);
-    int m_key;
-    int m_value;
 };
 
 #endif

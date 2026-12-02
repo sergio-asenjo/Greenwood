@@ -43,6 +43,7 @@ public:
         unsigned long first;
         unsigned long second;
         Value(unsigned long key, unsigned long value) : first(key), second(value) {}
+        Value(const std::pair<unsigned long, unsigned long> &value) : first(value.first), second(value.second) {}
     };
     Iterator Find(const unsigned long &);
     Node *FUN_005093e0(const unsigned long &);

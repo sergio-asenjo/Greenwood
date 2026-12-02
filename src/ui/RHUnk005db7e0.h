@@ -20,16 +20,25 @@ struct RHPortraitQuickEntry
     RHGameLifetime005161a0 m_1a8; // 0x1a8
 };
 
+namespace std
+{
+    template<> inline void allocator<RHPortraitQuickEntry>::destroy(RHPortraitQuickEntry *entry)
+    {
+        entry->~RHPortraitQuickEntry();
+    }
+}
+
 // SIZE 0xc0
 // VTABLE: GAME 0x00678f30
 class RHUnk005db7e0 : public RHPortraitRootList
 {
 public:
+    RHUnk005db7e0() : RHPortraitRootList(std::allocator<RHUnk005d92c0Sub *>()), m_entries(std::allocator<RHPortraitQuickEntry>()) {}
     ~RHUnk005db7e0();
     void FUN_005dc690(const SBGeoBoundingBox2D &bounds);
     void *FUN_0050ef90(unsigned flags);
     bool FUN_005db920(RHMission *mission);
-    std::vector<RHPortraitQuickEntry> m_entries; // 0xb0
+    RHPortraitVector<RHPortraitQuickEntry> m_entries; // 0xb0
 };
 
 #endif

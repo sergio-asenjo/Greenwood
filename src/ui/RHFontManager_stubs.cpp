@@ -11,7 +11,7 @@ void RHFontConstructValue(std::pair<const std::string, void *> *storage, const s
 RHFontManager::Fonts::~Fonts() {}
 
 // LIBRARY: GAME 0x006435d7
-extern "C" int fgetc(FILE *) { return 0; }
+// _fgetc
 
 // LIBRARY: GAME 0x00643540
-extern "C" int ungetc(int, FILE *) { return 0; }
+// _ungetc

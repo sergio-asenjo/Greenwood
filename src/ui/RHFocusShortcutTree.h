@@ -99,4 +99,8 @@ public:
     unsigned count;
 };
 
+class RHFocusShortcutMap : public RHFocusShortcutTree
+{
+};
+
 #endif

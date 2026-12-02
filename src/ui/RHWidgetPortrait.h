@@ -41,17 +41,6 @@ void RHSerializeName(SBFile &file, const char *name);
 
 #include "RHPortraitRenderer005cadc0.h"
 
-class RHPortraitRenderer005ca330
-{
-public:
-    void *FUN_005ca310(unsigned flags);
-    RHPortraitRenderer005ca330();
-    ~RHPortraitRenderer005ca330();
-    undefined m_data[0x5c];
-};
-
-#include "RHUIRendererShiftingTitbitClass.h"
-
 #include "RHPortraitStrategyCalls.h"
 
 struct RHPortraitWidgetEvent;
@@ -68,61 +57,7 @@ public:
 
 class SBGeoBoundingBox2D;
 
-#include "RHPortraitRootLifetime.h"
-
-#include "SBUIUnkSurface.h"
-
-// VTABLE: GAME 0x0067a4e4
-class RHPortraitLifetime005db4a0 : public RHGameWidgetLifetimeBase
-{
-public:
-    RHPortraitLifetime005db4a0() {}
-    ~RHPortraitLifetime005db4a0() {}
-    void *FUN_005db480(unsigned flags);
-    RHPortraitRenderer005ca330 m_renderer;
-};
-
-class RHPortraitLifetime005d6200 : public RHPortraitLifetime005db4a0
-{
-public:
-    ~RHPortraitLifetime005d6200() {}
-};
-
-// VTABLE: GAME 0x0067a51c
-class RHPortraitLifetime005db5a0 : public RHGameWidgetLifetimeBase
-{
-public:
-    RHPortraitLifetime005db5a0() { m_state = 0; }
-    ~RHPortraitLifetime005db5a0() {}
-    void *FUN_005db580(unsigned flags);
-    RHUIRendererShiftingTitbit m_renderer;
-};
-
-class __declspec(novtable) RHPortraitLifetime005d63b0 : public RHPortraitLifetime005db5a0
-{
-public:
-    RHPortraitLifetime005d63b0()
-    {
-        *(unsigned *)this = 0x0067a5b8;
-        m_messages[0] = 0;
-        m_messages[1] = 0;
-        m_messages[2] = 0;
-        m_messages[3] = 0;
-    }
-    ~RHPortraitLifetime005d63b0() {}
-    unsigned m_messages[4];
-    unsigned short m_ec;
-    unsigned short m_ee;
-};
-
-class __declspec(novtable) RHPortraitLifetime005d6320 : public RHPortraitLifetime005d63b0
-{
-public:
-    RHPortraitLifetime005d6320();
-    SBGeoBoundingBox2D m_box;
-};
-
-typedef RHGameLifetime00516750 RHPortraitMessageWidgetBase;
+#include "RHPortraitFullLifetime.h"
 
 struct RHPortraitWidgetEvent;
 struct RHPortraitWidgetInput;
@@ -270,7 +205,7 @@ public:
         m_map.FUN_00514e10(15) = 1;
         const int key = 2;
         const int state = 0;
-        RHUnk00514e10::Iterator position = ((RHMenuLoadSaveMap &)m_map).FUN_00531d80((const RHUnk00514e10::Value &)RHMenuLoadSaveEntry(key, state)).first;
+        RHUnk00514e10::Iterator position = m_map.FUN_00531d80(RHMenuLoadSaveEntry(key, state)).first;
         position.node->value.second = 0;
     }
     ~RHPortraitUnk005d0180() {}

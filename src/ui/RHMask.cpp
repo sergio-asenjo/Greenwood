@@ -68,11 +68,6 @@ template<> SBArray<RHUnk005a3450 *>::~SBArray()
     erase(begin(), end());
 }
 
-// STRING: GAME 0x006b08ac
-static const char RHMaskFile[] = "P:\\Robin Hood\\RHmask.cpp";
-// STRING: GAME 0x006b08c8
-static const char RHMaskObstacleError[] = "VERBOTEN : Obstacle-mask with no obstacle associated !";
-
 // FUNCTION: GAME 0x00523b20
 RHMask::RHMask()
 {
@@ -90,7 +85,7 @@ RHMask::~RHMask()
     delete[] m_data;
 }
 
-// STUB: GAME 0x00523df0
+// FUNCTION: GAME 0x00523df0
 void RHMask::InitializeFromProtoStream(SBFile &file, RHFastFindGrid *grid)
 {
     unsigned char flags;
@@ -99,39 +94,40 @@ void RHMask::InitializeFromProtoStream(SBFile &file, RHFastFindGrid *grid)
     short x, y;
     unsigned short obstacleCount;
     unsigned short obstacleIndex;
-    file.Access(&flags, 1);
+    unsigned int bytes = 0;
+    file.Access(&flags, sizeof(flags));
+    bytes += sizeof(flags);
     m_flags = flags;
-    unsigned int bytes = 1;
-    if (m_flags & 1)
+    if ((unsigned char)m_flags & 1)
     {
-        file.Access(&marker, bytes);
+        file.Access(&marker, 1);
         file.Access(&count, 2);
-        bytes = 3;
-        for (unsigned i = 0; (unsigned short)i < count; ++i)
+        bytes += 2;
+        for (unsigned short i = 0; i < count; ++i)
         {
             file.Access(&x, 2);
             file.Access(&y, 2);
             bytes += 4;
             m_points28.FUN_00611100(SBGeoPoint2D((float)x, (float)y));
-            if ((unsigned short)i == 0)
+            if (i == 0)
                 m_1c = (float)y;
             else if ((float)y > m_1c)
                 m_1c = (float)y;
         }
         file.Access(&marker, 1);
     }
-    if ((m_flags >> 1) & 1)
+    if ((unsigned char)(m_flags >> 1) & 1)
     {
         file.Access(&marker, 1);
         file.Access(&count, 2);
         bytes += 2;
-        for (unsigned i = 0; (unsigned short)i < count; ++i)
+        for (unsigned short i = 0; i < count; ++i)
         {
             file.Access(&x, 2);
             file.Access(&y, 2);
             bytes += 4;
             m_points4c.FUN_00611100(SBGeoPoint2D((float)x, (float)y));
-            if ((unsigned short)i == 0)
+            if (i == 0)
                 m_1c = (float)y;
             else if ((float)y > m_1c)
                 m_1c = (float)y;
@@ -140,24 +136,32 @@ void RHMask::InitializeFromProtoStream(SBFile &file, RHFastFindGrid *grid)
     }
     file.Access(&x, 2);
     file.Access(&y, 2);
+    bytes += 4;
     m_box.SetMin(SBGeoPoint2D((float)x, (float)y));
     file.Access(&x, 2);
     file.Access(&y, 2);
+    bytes += 4;
     m_box.SetMax(m_box.Min().Unk005fc190(SBGeoVector2D((float)x, (float)y)));
     file.Access(&m_size, 2);
+    bytes += 2;
     m_data = new unsigned char[m_size];
     file.Access(m_data, m_size);
-    if ((m_flags >> 4) & 1)
+    bytes += m_size;
+    if ((unsigned char)(m_flags >> 4) & 1)
     {
         file.Access(&obstacleCount, 2);
+        bytes += 2;
         if (obstacleCount == 0)
         {
             m_flags &= ~2;
-            SBAssert(0, RHMaskFile, 344, RHMaskObstacleError);
+            // STRING: GAME 0x006b08ac
+            // STRING: GAME 0x006b08c8
+            SBAssert(0, "P:\\Robin Hood\\RHmask.cpp", 344, "VERBOTEN : Obstacle-mask with no obstacle associated !");
         }
         for (unsigned i = 0; (unsigned short)i < obstacleCount; ++i)
         {
             file.Access(&obstacleIndex, 2);
+            bytes += 2;
             m_obstacles.AppendValue(grid->m_layerRecords.First()->m_obstacles[obstacleIndex]);
         }
     }
@@ -250,26 +254,14 @@ public:
     void Unk(int);
 };
 
-class RHUnk00524910
-{
-public:
-    bool FUN_00524930(int value);
-    void FUN_00524910(int value);
-};
+#include "RHMenuBuyBlazons.h"
 
 // FUNCTION: GAME 0x00524910
-void RHUnk00524910::FUN_00524910(int value)
+void RHMenuBuyBlazons::RouteEvent(RHMenuEvent *event)
 {
-    if (FUN_00524930(value))
-        ((RHUnk0048a970 *)this)->Unk(value);
+    if (HandleEvent(event))
+        ((RHUnk0048a970 *)this)->Unk((int)event);
 }
-
-struct RHMaskMenuEvent
-{
-    int m_type;
-    void *m_widget;
-    void *m_data;
-};
 
 struct RHMaskMenuBlazonProfile
 {
@@ -301,9 +293,8 @@ public:
 };
 
 // FUNCTION: GAME 0x00524930
-bool RHUnk00524910::FUN_00524930(int value)
+bool RHMenuBuyBlazons::HandleEvent(RHMenuEvent *event)
 {
-    RHMaskMenuEvent *event = (RHMaskMenuEvent *)value;
     bool handled = false;
     if (event->m_type == 2 && event->m_widget == (char *)this + 0x140)
         handled = ((RHMaskMenuCalls *)this)->FUN_00525040(2, event->m_widget, event->m_data);

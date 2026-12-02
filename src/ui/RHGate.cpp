@@ -255,56 +255,68 @@ bool RHUnk0051aa00::Serialize(SBFile &file)
     return true;
 }
 
-// STUB: GAME 0x0051b110
+// FUNCTION: GAME 0x0051b110
 void RHUnk0051aa00::AdaptPoints()
 {
     switch (m_88)
     {
     case 2:
     {
-        SBGeoVector2D direction = m_20.Unk005fc110(m_94);
-        ((RHUnk005fc3b0 &)direction).FUN_005fc7c0(1.0f);
-        ((RHUnk005fc3b0 &)direction).FUN_005fc4d0(60.0f);
-        m_20 = m_94;
-        m_20.FUN_005fc1e0(direction);
-        break;
+        const SBGeoPoint2D &anchor = m_94;
+        SBGeoPoint2D &endpoint = m_20;
+        SBGeoVector2D direction(endpoint.Unk005fc110(anchor));
+        direction.FUN_005fc7c0(1.0f);
+        direction.FUN_005fc4d0(60.0f);
+        endpoint = anchor;
+        endpoint.FUN_005fc1e0(direction);
+        return;
     }
     case 4:
-        if (*(int *)((char *)m_10 + 0xf0) == 3)
-        {
-            SBGeoVector2D direction = m_20.Unk005fc110(m_94);
-            ((RHUnk005fc3b0 &)direction).FUN_005fc7c0(1.0f);
-            ((RHUnk005fc3b0 &)direction).FUN_005fc4d0(60.0f);
-            m_20 = m_94;
-            m_20.FUN_005fc1e0(direction);
-        }
-        break;
+    {
+        const RHSectorLift *lift = static_cast<const RHSectorLift *>(m_10);
+        if (lift->m_f0 != 3)
+            return;
+        const SBGeoPoint2D &anchor = m_94;
+        SBGeoPoint2D &endpoint = m_20;
+        SBGeoVector2D direction(endpoint.Unk005fc110(anchor));
+        direction.FUN_005fc7c0(1.0f);
+        direction.FUN_005fc4d0(60.0f);
+        endpoint = anchor;
+        endpoint.FUN_005fc1e0(direction);
+        return;
+    }
     case 6:
-        if (*(int *)((char *)m_10 + 0xf0) == 3)
-        {
-            SBGeoVector2D direction = m_20.Unk005fc110(m_94);
-            ((RHUnk005fc3b0 &)direction).FUN_005fc7c0(1.0f);
-            ((RHUnk005fc3b0 &)direction).FUN_005fc4d0(65.0f);
-            m_20 = m_94;
-            m_20.FUN_005fc1e0(direction);
-        }
-        break;
+    {
+        const RHSectorLift *lift = static_cast<const RHSectorLift *>(m_10);
+        if (lift->m_f0 != 3)
+            return;
+        const SBGeoPoint2D &anchor = m_94;
+        SBGeoPoint2D &endpoint = m_20;
+        SBGeoVector2D direction(endpoint.Unk005fc110(anchor));
+        direction.FUN_005fc7c0(1.0f);
+        direction.FUN_005fc4d0(65.0f);
+        endpoint = anchor;
+        endpoint.FUN_005fc1e0(direction);
+        return;
+    }
+    default:
+        return;
     }
 }
 
 // STUB: GAME 0x0051b2a0
 void RHUnk0051aa00::Unk0051b2a0(SBFile &file, RHSectorBuilding *building)
 {
-    RHFastFindGrid &grid = *g_unk0x6c0a9c;
-    unsigned type;
+    RHFastFindGrid *grid = g_unk0x6c0a9c;
+    unsigned char type;
     short x;
     short y;
-    unsigned sector;
-    unsigned layer;
-    int highestLayer;
-    file.Access(&type, 1);
-    m_88 = (unsigned char)type;
-    file.Access(&m_08, 1);
+    unsigned short sector;
+    unsigned short layer;
+    file.Access(&type, sizeof(type));
+    unsigned doorType = type;
+    m_88 = doorType;
+    file.Access(&m_08, sizeof(m_08));
     file.Access(&m_8c[0], 1);
     file.Access(&m_8c[3], 1);
     file.Access(&m_8c[1], 1);
@@ -319,11 +331,13 @@ void RHUnk0051aa00::Unk0051b2a0(SBFile &file, RHSectorBuilding *building)
     file.Access(&y, 2);
     file.Access(&sector, 2);
     file.Access(&layer, 2);
-    highestLayer = layer;
-    m_18.Set(x, y);
-    m_14 = (unsigned short)layer;
-    m_0c = (RHSector *)grid.m_sectors.First()[(unsigned short)sector];
-    ((RHUnk0057d490 *)m_0c)->FUN_0057d760(this, true);
+    unsigned short highestLayer = layer;
+    SBGeoPoint2D &firstPoint = m_18;
+    firstPoint.Set(x, y);
+    m_14 = highestLayer;
+    RHUnk0057d490 *firstSector = static_cast<RHUnk0057d490 *>(grid->m_sectors[sector]);
+    m_0c = firstSector;
+    firstSector->FUN_0057d760(this, true);
     file.Access(&x, 2);
     file.Access(&y, 2);
     m_94.Set(x, y);
@@ -331,32 +345,36 @@ void RHUnk0051aa00::Unk0051b2a0(SBFile &file, RHSectorBuilding *building)
     file.Access(&y, 2);
     file.Access(&sector, 2);
     file.Access(&layer, 2);
-    if ((unsigned short)layer > *(volatile unsigned short *)&highestLayer &&
-        (unsigned short)layer != g_unk0x6c0a9c->m_layerCount)
+    if (layer > highestLayer && layer != g_unk0x6c0a9c->LayerCount())
         highestLayer = layer;
-    m_20.Set(x, y);
-    if (!building)
+    SBGeoPoint2D &secondPoint = m_20;
+    secondPoint.Set(x, y);
+    RHSector *secondSector = building;
+    if (!secondSector)
     {
-        m_16 = (unsigned short)layer;
-        m_10 = (RHSector *)grid.m_sectors.First()[(unsigned short)sector];
+        m_16 = layer;
+        secondSector = grid->m_sectors[sector];
     }
     else
     {
-        m_16 = grid.m_layerCount - 1;
-        m_10 = building;
+        unsigned short lastLayer = grid->LayerCount();
+        --lastLayer;
+        m_16 = (short)lastLayer;
     }
-    ((RHUnk0057d490 *)m_10)->FUN_0057d760(this, false);
+    m_10 = secondSector;
+    static_cast<RHUnk0057d490 *>(secondSector)->FUN_0057d760(this, false);
     if (m_ac->Unk0060ce80())
     {
-        m_ac->m_gate = this;
-        grid.FUN_004e8bd0(m_ac, (unsigned short)highestLayer, true);
+        RHUnk0057ed80 &polygon = *m_ac;
+        polygon.m_gate = this;
+        grid->FUN_004e8bd0(m_ac, highestLayer, true);
     }
     else
     {
         delete m_ac;
         m_ac = 0;
     }
-    switch ((unsigned char)type)
+    switch (type)
     {
     case 2:
     case 7:
@@ -375,8 +393,8 @@ void RHUnk0051aa00::Unk0051b2a0(SBFile &file, RHSectorBuilding *building)
         break;
     }
     AdaptPoints();
-    *(float *)m_28 = ((RHUnk005fc3b0 &)m_20.Unk005fc110(m_18)).Unk005fc6a0(1.0f);
-    if ((unsigned char)type > 0 && (unsigned char)type <= 2)
+    *(float *)m_28 = secondPoint.Unk005fc110(firstPoint).Unk005fc6a0(1.0f);
+    if (type > 0 && type <= 2)
         *(float *)m_28 += 100.0f;
     else
         *(float *)m_28 += 50.0f;

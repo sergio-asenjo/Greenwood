@@ -11,8 +11,8 @@ public:
     RHPortraitButtonBase() {}
     ~RHPortraitButtonBase() {}
     void *FUN_005d24f0(unsigned flags);
-    void FUN_005d24c0();
-    void FUN_005d24e0();
+    virtual void DrawWidget();
+    virtual void ReleaseWidget();
     RHPortraitRenderer005cadc0 m_renderer;
 };
 

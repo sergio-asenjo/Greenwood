@@ -1,5 +1,6 @@
 #include "SBNullstr.h"
 #include "RHTitbits.h"
+#include "RHScriptPositionList.h"
 #include "RHEngine.h"
 #include "SBGeoPoint2D.h"
 #include "SBGeoBoundingBox2DCore.h"
@@ -1026,13 +1027,6 @@ template<> void RHBlinkingTree::_Rrotate(_Nodeptr node)
     _Parent(node) = left;
 }
 
-struct RHUnk00571160Position;
-class RHScriptPositionList
-{
-public:
-    static void Unk00588190(RHUnk00571160Position *, const RHUnk00571160Position *);
-};
-
 template<> RHBlinkingMap::_Pairib RHBlinkingMap::insert(const value_type &value)
 {
     typedef RHBlinkingTree::_Pairib (RHBlinkingTree::*Insert)(const RHBlinkingTree::value_type &);
@@ -1044,23 +1038,14 @@ template<> RHBlinkingMap::_Pairib RHBlinkingMap::insert(const value_type &value)
 // FUNCTION: GAME 0x005c9170
 RHUIRendererBlinking::RHUIRendererBlinking() : m_currentId(0), m_frame(0), m_active(false)
 {
-    *(unsigned *)this = 0x679e5c;
 }
 
-// FUNCTION: GAME 0x005c9250
-void *RHUIRendererBlinking::FUN_005c9250(unsigned flags)
-{
-    this->RHUIRendererBlinking::~RHUIRendererBlinking();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x005c9250
+// RHUIRendererBlinking::`scalar deleting destructor'
 
-// Parked: the inlined tree teardown sets its EH state before the end/begin loads.
-// STUB: GAME 0x005c9270
+// FUNCTION: GAME 0x005c9270
 RHUIRendererBlinking::~RHUIRendererBlinking()
 {
-    *(unsigned *)this = 0x679e5c;
 }
 
 #include "SBUIRenderer.h"
@@ -1531,7 +1516,6 @@ void EmitRHBlinkingHelpers(RHBlinkingNativeAccess *tree, RHUIRendererBlinking *r
     tree->Emit(id, value, tree->begin());
     renderer->SetBlinking(id, id, id, 0);
     renderer->RemoveBlinking(id);
-    renderer->FUN_005c9250(0);
 }
 
 void RHTitbits::Emit(SBFile &file)

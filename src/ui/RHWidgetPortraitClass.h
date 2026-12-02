@@ -8,6 +8,7 @@
 
 class SBGeoPoint2D;
 class SBGeoBoundingBox2D;
+class RHMessage;
 struct RHPortraitWidgetEvent;
 struct RHPortraitWidgetInput;
 
@@ -70,12 +71,13 @@ public:
     bool FUN_005d75c0(long first, long second, long third);
     void SetScrollState(long value);
     bool FUN_005d7730(long id);
-    bool FUN_005d7810(unsigned int index, long id, void *value, int first, int second, int third);
+    bool SetQuickActionResource(unsigned int index, long id, long alternate, RHMessage *first, RHMessage *second, RHMessage *third);
     bool FUN_005d7930(long id);
     bool FUN_005d7a30(long id);
     bool FUN_005d7b30(long id);
-    bool FUN_005d7c40(unsigned int index, long id, int first, int second, int third, int fourth, int fifth, const std::wstring &text);
-    void FUN_005d8ed0(int value, int height);
+    bool SetParametersForAction(unsigned int index, long id, RHMessage *first, RHMessage *second, RHMessage *third,
+                                RHMessage *fourth, RHMessage *fifth, const std::wstring &text);
+    void SetLifeLevel(unsigned short value, unsigned short maximum);
     void FUN_005d9070();
     bool FUN_005d9090(unsigned int index);
     bool FUN_005d90c0(unsigned int index);

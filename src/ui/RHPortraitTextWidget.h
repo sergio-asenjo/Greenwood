@@ -55,10 +55,10 @@ public:
     void FUN_0053f9f0(RHPortraitTextWidget *stop);
     void Select()
     {
-        RHPortraitTextWidget *linked = m_linked;
-        if (linked)
+        if (m_linked)
         {
             m_state = 2;
+            RHPortraitTextWidget *linked = m_linked;
             if (this != linked)
             {
                 if (linked->m_state == 2 || linked->m_state == 13)
@@ -110,8 +110,8 @@ public:
         if (RHPortraitTextWidget::m_state != 13)
         {
             *(RHPortraitEditableWidget **)((char *)ui + 0x17f0) = this;
-            SBUIInputFieldTextUnk *text = (SBUIInputFieldTextUnk *)&m_text;
             RHPortraitTextWidget::m_state = 13;
+            SBUIInputFieldTextUnk *text = (SBUIInputFieldTextUnk *)&m_text;
             ((SBUIInputFieldUnk00621440 *)text)->FUN_0061e340();
             text->FUN_0061e320(1);
         }

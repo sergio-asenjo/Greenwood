@@ -26,14 +26,14 @@ DECOMP_STATIC_ASSERT(offsetof(RHMenuYesNo, m_choice) == 0x444)
 DECOMP_SIZE_ASSERT(RHMenuWindowScreen, 0x1990)
 
 // FUNCTION: GAME 0x005451a0
-void RHMenuYesNo::HandleEvent(RHMenuEvent *event)
+void RHMenuYesNo::RouteEvent(RHMenuEvent *event)
 {
-    if (RouteEvent(event))
+    if (HandleEvent(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);
 }
 
 // FUNCTION: GAME 0x005451c0
-bool RHMenuYesNo::RouteEvent(RHMenuEvent *event)
+bool RHMenuYesNo::HandleEvent(RHMenuEvent *event)
 {
     bool handled = false;
     if (event->m_type == 2 && event->m_widget == (char *)this + 0x344)

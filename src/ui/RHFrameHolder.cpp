@@ -30,6 +30,9 @@ DECOMP_SIZE_ASSERT(RHFrameHolderRowMap, 0x10)
 DECOMP_SIZE_ASSERT(RHUnk005f4fc0, 0x58)
 DECOMP_SIZE_ASSERT(RHUnk00506e00, 0x10)
 DECOMP_SIZE_ASSERT(RHUnk005074d0, 0x10)
+DECOMP_SIZE_ASSERT(RHUnk005074d0::Value, 0x04)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005074d0::Value, m_value) == 0x02)
+DECOMP_SIZE_ASSERT(RHUnk005074d0::Iterator, 0x04)
 DECOMP_SIZE_ASSERT(RHUnk005068e0, 0x14)
 DECOMP_SIZE_ASSERT(RHUnk005051a0Array, 0x10)
 DECOMP_SIZE_ASSERT(RHFrameHolderFrameArray, 0x10)
@@ -51,7 +54,14 @@ DECOMP_STATIC_ASSERT(offsetof(RHFrameHolderRowMap, m_multi) == 0x08)
 DECOMP_STATIC_ASSERT(offsetof(RHFrameHolderRowMap, m_size) == 0x0c)
 DECOMP_SIZE_ASSERT(RHUnk00641782, 0x01)
 DECOMP_SIZE_ASSERT(RHUnk00507500, 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk00507500, m_comparator) == 0x01)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk00507500, m_head) == 0x04)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk00507500, m_multi) == 0x08)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk00507500, m_size) == 0x0c)
+DECOMP_SIZE_ASSERT(RHUnk00507500::Iterator, 0x04)
 DECOMP_SIZE_ASSERT(RHUnk00507500::Node, 0x14)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk00507500::Node, m_pair) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk00507500::Node, m_color) == 0x10)
 DECOMP_SIZE_ASSERT(RHFrameHolderRowMap::Node, 0x18)
 DECOMP_SIZE_ASSERT(SBDrawViewport, 0x18)
 DECOMP_SIZE_ASSERT(SBDrawManager, 0x150)
@@ -141,11 +151,40 @@ RHFrameHolder::~RHFrameHolder()
     }
 }
 
-// Parked: dictionary local slots and success-path destructor inlining differ.
-// STUB: GAME 0x00504040
+// FUNCTION: GAME 0x00504590
+inline RHUnk00507500::~RHUnk00507500()
+{
+    FUN_00507500(begin(), end());
+    operator delete(m_head);
+    m_head = 0;
+    m_size = 0;
+    {
+        RHUnk00641782 lock;
+        if (--g_unk0x006c0b34 == 0)
+        {
+            operator delete(g_unk0x006c0b30);
+            g_unk0x006c0b30 = 0;
+        }
+    }
+}
+
+#pragma pack(push, 2)
+struct RHFrameIndexEntry
+{
+    unsigned short width, height;
+    unsigned long offset, size;
+    unsigned short dictionary;
+};
+#pragma pack(pop)
+
+DECOMP_SIZE_ASSERT(RHFrameIndexEntry, 0x0e)
+
+typedef RHUnk005074d0 RHFrameDictionaryMap;
+
+// FUNCTION: GAME 0x00504040
 bool RHFrameHolder::InitializeSpriteBank()
 {
-    RHUnk00507500 dictionaries;
+    RHFrameDictionaryMap dictionaries;
     if (!FUN_005f6400(g_frameHolderBank))
         SBAssert(1, g_frameHolderFile, 86, g_frameHolderBankError);
     int opened = m_bank.FUN_005f5d60(g_frameHolderBank, 1);
@@ -178,40 +217,26 @@ bool RHFrameHolder::InitializeSpriteBank()
     m_frames.Resize(frames);
     for (unsigned long frame = 0; frame < frames; ++frame)
     {
-        unsigned char bytes[14];
-        index.Access(bytes, 14);
+        RHFrameIndexEntry entry;
+        index.Access(&entry, sizeof(entry));
         RHFrameHolderRecord record;
-        record.m_size = *(unsigned long *)(bytes + 8);
-        record.m_data = opened + ((*(unsigned long *)(bytes + 4) >> 1) * 2);
+        record.m_bankSource = opened + ((entry.offset >> 1) * 2);
+        record.m_size = entry.size;
         record.m_10 = true;
-        record.m_0c = 0;
-        record.m_12 = dictionaries[*(unsigned short *)(bytes + 12)];
-        record.m_width = *(unsigned short *)bytes;
-        record.m_height = *(unsigned short *)(bytes + 2);
-        m_frames._First[frame] = record;
+        record.m_data = 0;
+        record.m_12 = dictionaries[entry.dictionary];
+        record.m_height = entry.height;
+        record.m_width = entry.width;
+        m_frames.begin()[frame] = record;
     }
     return true;
 }
 
-// FUNCTION: GAME 0x00504590
-void RHUnk00507500::FUN_00504590()
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?begin@RHUnk00507500@@QAE?AUIterator@1@XZ
+inline RHUnk00507500::Iterator RHUnk00507500::begin()
 {
-    Iterator first;
-    first.m_node = m_head->m_left;
-    Iterator last;
-    last.m_node = m_head;
-    FUN_00507500(first, last);
-    operator delete(m_head);
-    m_head = 0;
-    m_size = 0;
-    {
-        RHUnk00641782 lock;
-        if (--g_unk0x006c0b34 == 0)
-        {
-            operator delete(g_unk0x006c0b30);
-            g_unk0x006c0b30 = 0;
-        }
-    }
+    return Iterator(Leftmost());
 }
 
 // Parked: indexed loads and counter-store scheduling use different registers.
@@ -621,12 +646,12 @@ bool RHFrameHolder::FUN_005058a0(unsigned long index)
         if (!m_e8)
         {
             memcpy((void *)m_frames._First[index].m_data,
-                (const void *)m_frames._First[index].m_0c,
+                (const void *)m_frames._First[index].m_bankSource,
                 m_frames._First[index].m_size);
             return true;
         }
         RHProfileFile &bank = (RHProfileFile &)m_bank;
-        bank.FUN_005f5370(m_frames._First[index].m_0c, 0);
+        bank.FUN_005f5370(m_frames._First[index].m_bankSource, 0);
         bank.Access((void *)m_frames._First[index].m_data,
             m_frames._First[index].m_size);
     }
@@ -760,7 +785,17 @@ unsigned long RHFrameHolder::AddRowFromResource(SBResourceManager *resources, un
     {
         first = m_frames.Size();
         count = resources->FUN_00600550(row);
-        m_frames.Resize(first + count);
+        {
+            RHFrameHolderFrameArray &array = m_frames;
+            const unsigned int required = first + count;
+            if (array.Size() < required)
+            {
+                RHFrameHolderRecord *position = array._Last;
+                array.FUN_00507020(position, required - array.FUN_00506e00(), RHFrameHolderRecord());
+            }
+            else if (required < array.FUN_00506e00())
+                array.FUN_00507320(array._First + required, array._Last);
+        }
         for (long i = first; i < first + count; ++i)
         {
             if (!resources->FUN_00600920(row, i - first, surface))
@@ -800,7 +835,7 @@ bool RHFrameHolder::FUN_00506070(RHConsoleBlockMap *information)
             {
                 *(unsigned long *)(information->m_00 + 16) += frame.m_size;
                 ++*(unsigned long *)(information->m_00 + 8);
-                if (!frame.m_0c)
+                if (!frame.m_bankSource)
                     ++*(unsigned long *)information->m_00;
             }
             else
@@ -1490,7 +1525,7 @@ RHUnk00507500::Iterator RHUnk00507500::FUN_00507500(Iterator first, Iterator las
         m_size = 0;
         Leftmost() = m_head;
         Rightmost() = m_head;
-        return begin();
+        return Iterator(Leftmost());
     }
     while (first.m_node != last.m_node)
     {
@@ -1872,19 +1907,19 @@ void RHFrameHolderStringMap::FUN_005088a0(RHFrameHolderStringNode *node)
 // FUNCTION: GAME 0x00508950
 RHUnk005074d0::TreePair RHUnk005074d0::FUN_00508950(const Value &value)
 {
-    Node *parent = m_head;
+    Node *parent = m_tree.m_head;
     Node *node = parent->m_parent;
     bool left = true;
     {
         RHUnk00641782 lock;
-        while (node != (Node *)g_unk0x006c0b30)
+        while (node != g_unk0x006c0b30)
         {
             parent = node;
-            left = value.m_key < node->m_key;
+            left = value.m_key < node->m_pair.m_key;
             node = left ? node->m_left : node->m_right;
         }
     }
-    if (m_multi)
+    if (m_tree.m_multi)
     {
         TreePair result(FUN_005094a0(node, parent, value), true);
         return result;
@@ -1893,19 +1928,19 @@ RHUnk005074d0::TreePair RHUnk005074d0::FUN_00508950(const Value &value)
     previous.m_node = parent;
     if (left)
     {
-        if (previous.m_node == m_head->m_left)
+        if (previous.m_node == m_tree.m_head->m_left)
         {
             TreePair result(FUN_005094a0(node, parent, value), true);
             return result;
         }
         previous.FUN_005099c0();
     }
-    if (previous.m_node->m_key < value.m_key)
+    if ((*previous).m_key < value.m_key)
     {
         TreePair result(FUN_005094a0(node, parent, value), true);
         return result;
     }
-    TreePair result(RHFrameHolderRowMap::Iterator((RHFrameHolderRowMap::Node *)previous.m_node), false);
+    TreePair result(previous, false);
     return result;
 }
 
@@ -2256,42 +2291,6 @@ RHFrameHolderRowMap::Iterator RHFrameHolderRowMap::FUN_005090e0(Node *x, Node *y
     return Iterator(z);
 }
 
-inline void RHUnk005074d0::Lrotate(Node *x)
-{
-    RHUnk00641782 lock;
-    Node *y = x->m_right;
-    x->m_right = y->m_left;
-    if (y->m_left != (Node *)g_unk0x006c0b30)
-        y->m_left->m_parent = x;
-    y->m_parent = x->m_parent;
-    if (x == m_head->m_parent)
-        m_head->m_parent = y;
-    else if (x == x->m_parent->m_left)
-        x->m_parent->m_left = y;
-    else
-        x->m_parent->m_right = y;
-    y->m_left = x;
-    x->m_parent = y;
-}
-
-inline void RHUnk005074d0::Rrotate(Node *x)
-{
-    RHUnk00641782 lock;
-    Node *y = x->m_left;
-    x->m_left = y->m_right;
-    if (y->m_right != (Node *)g_unk0x006c0b30)
-        y->m_right->m_parent = x;
-    y->m_parent = x->m_parent;
-    if (x == m_head->m_parent)
-        m_head->m_parent = y;
-    else if (x == x->m_parent->m_right)
-        x->m_parent->m_right = y;
-    else
-        x->m_parent->m_left = y;
-    y->m_right = x;
-    x->m_parent = y;
-}
-
 // FUNCTION: GAME 0x005093e0
 RHFrameHolderRowMap::Node *RHFrameHolderRowMap::FUN_005093e0(const unsigned long &key)
 {
@@ -2310,35 +2309,35 @@ RHFrameHolderRowMap::Node *RHFrameHolderRowMap::FUN_005093e0(const unsigned long
 }
 
 // FUNCTION: GAME 0x005094a0
-RHFrameHolderRowMap::Iterator RHUnk005074d0::FUN_005094a0(Node *x, Node *y, const Value &value)
+RHUnk005074d0::Iterator RHUnk005074d0::FUN_005094a0(Node *x, Node *y, const Value &value)
 {
     RHUnk00641782 lock;
     Node *z = (Node *)operator new(sizeof(Node));
     z->m_parent = y;
     z->m_color = 0;
-    z->m_left = (Node *)g_unk0x006c0b30;
-    z->m_right = (Node *)g_unk0x006c0b30;
-    std::_Construct((Value *)&z->m_key, value);
-    ++m_size;
-    if (y == m_head || x != (Node *)g_unk0x006c0b30 || value.m_key < y->m_key)
+    z->m_left = g_unk0x006c0b30;
+    z->m_right = g_unk0x006c0b30;
+    std::_Construct(&z->m_pair, value);
+    ++m_tree.m_size;
+    if (y == m_tree.m_head || x != g_unk0x006c0b30 || value.m_key < y->m_pair.m_key)
     {
         y->m_left = z;
-        if (y == m_head)
+        if (y == m_tree.m_head)
         {
-            m_head->m_parent = z;
-            m_head->m_right = z;
+            m_tree.m_head->m_parent = z;
+            m_tree.m_head->m_right = z;
         }
-        else if (y == m_head->m_left)
-            m_head->m_left = z;
+        else if (y == m_tree.m_head->m_left)
+            m_tree.m_head->m_left = z;
     }
     else
     {
         y->m_right = z;
-        if (y == m_head->m_right)
-            m_head->m_right = z;
+        if (y == m_tree.m_head->m_right)
+            m_tree.m_head->m_right = z;
     }
-    for (x = z; x != m_head->m_parent && x->m_parent->m_color == 0; )
-        if (x->m_parent == Left(x->m_parent->m_parent))
+    for (x = z; x != m_tree.m_head->m_parent && x->m_parent->m_color == 0; )
+        if (x->m_parent == RHUnk00507500::Left(x->m_parent->m_parent))
         {
             y = x->m_parent->m_parent->m_right;
             if (y->m_color == 0)
@@ -2353,16 +2352,16 @@ RHFrameHolderRowMap::Iterator RHUnk005074d0::FUN_005094a0(Node *x, Node *y, cons
                 if (x == x->m_parent->m_right)
                 {
                     x = x->m_parent;
-                    Lrotate(x);
+                    m_tree.Lrotate(x);
                 }
                 x->m_parent->m_color = 1;
                 x->m_parent->m_parent->m_color = 0;
-                Rrotate(x->m_parent->m_parent);
+                m_tree.Rrotate(x->m_parent->m_parent);
             }
         }
         else
         {
-            y = Left(x->m_parent->m_parent);
+            y = RHUnk00507500::Left(x->m_parent->m_parent);
             if (y->m_color == 0)
             {
                 x->m_parent->m_color = 1;
@@ -2375,15 +2374,15 @@ RHFrameHolderRowMap::Iterator RHUnk005074d0::FUN_005094a0(Node *x, Node *y, cons
                 if (x == x->m_parent->m_left)
                 {
                     x = x->m_parent;
-                    Rrotate(x);
+                    m_tree.Rrotate(x);
                 }
                 x->m_parent->m_color = 1;
                 x->m_parent->m_parent->m_color = 0;
-                Lrotate(x->m_parent->m_parent);
+                m_tree.Lrotate(x->m_parent->m_parent);
             }
         }
-    m_head->m_parent->m_color = 1;
-    return RHFrameHolderRowMap::Iterator((RHFrameHolderRowMap::Node *)z);
+    m_tree.m_head->m_parent->m_color = 1;
+    return Iterator(z);
 }
 
 static inline RHFrameHolderRowMap::Node *FrameHolderRowMax(RHFrameHolderRowMap::Node *node)
@@ -2469,7 +2468,7 @@ void EmitFrameHolderIncrementB24(RHTreeInc00509910 &iterator)
 static inline RHUnk005074d0::Node *FrameHolderShortMax(RHUnk005074d0::Node *node)
 {
     RHUnk00641782 lock;
-    while (node->m_right != (RHUnk005074d0::Node *)g_unk0x006c0b30)
+    while (node->m_right != g_unk0x006c0b30)
         node = node->m_right;
     return node;
 }
@@ -2480,8 +2479,8 @@ void RHUnk005074d0::Iterator::FUN_005099c0()
     RHUnk00641782 lock;
     if (m_node->m_color == 0 && m_node->m_parent->m_parent == m_node)
         m_node = m_node->m_right;
-    else if (Left(m_node) != (Node *)g_unk0x006c0b30)
-        m_node = FrameHolderShortMax(Left(m_node));
+    else if (RHUnk00507500::Left(m_node) != g_unk0x006c0b30)
+        m_node = FrameHolderShortMax(RHUnk00507500::Left(m_node));
     else
     {
         Node *parent;
@@ -2555,7 +2554,7 @@ void EmitFrameHolderMaps(RHFrameHolderRowMap *rows, RHUnk005074d0 *strings, RHUn
 void EmitFrameHolderTree(RHUnk00507500 *tree, RHFrameHolder *holder, SBFile &file)
 {
     tree->FUN_00509030();
-    tree->FUN_00504590();
+    tree->~RHUnk00507500();
     holder->FUN_005051a0(0, file);
 }
 

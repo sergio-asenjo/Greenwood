@@ -14,7 +14,10 @@
 #include "RHWidgetPortrait.h"
 
 #include "SBUIListboxFont.h"
-#include "RHGameWidgetLifetime.h"
+#include "SBWidgetRenderedConstructor.h"
+#include "SBWidgetToggleButtonConstructor.h"
+
+template class SBWidgetToggleButton<RHGameRenderer0060da10>;
 
 // FUNCTION: GAME 0x0049f510
 char RHUnk005d73d0Actor::FUN_0049f510()
@@ -25,25 +28,16 @@ char RHUnk005d73d0Actor::FUN_0049f510()
 // FUNCTION: GAME 0x005ca2f0
 RHPortraitRenderer005ca330::RHPortraitRenderer005ca330()
 {
-    ((RHGameRenderer0060da10 *)this)->RHGameRenderer0060da10::RHGameRenderer0060da10();
-    *(unsigned *)this = 0x679e6c;
-    *(float *)((char *)this + 0x50) = 100.0f;
-    *(float *)((char *)this + 0x4c) = 100.0f;
+    m_maximum = 100.0f;
+    m_level = 100.0f;
 }
-// FUNCTION: GAME 0x005ca310
-void *RHPortraitRenderer005ca330::FUN_005ca310(unsigned flags)
-{
-    this->~RHPortraitRenderer005ca330();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+
+// SYNTHETIC: GAME 0x005ca310
+// RHPortraitRenderer005ca330::`scalar deleting destructor'
 
 // FUNCTION: GAME 0x005ca330
 RHPortraitRenderer005ca330::~RHPortraitRenderer005ca330()
 {
-    *(unsigned *)this = 0x679e6c;
-    ((RHGameRenderer0060da10 *)this)->RHGameRenderer0060da10::~RHGameRenderer0060da10();
 }
 // FUNCTION: GAME 0x005cca80
 RHUnk005cca80::RHUnk005cca80() : m_4(0)

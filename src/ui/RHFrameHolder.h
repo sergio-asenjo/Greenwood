@@ -19,45 +19,6 @@ class SBResourceManager;
 
 #include "RHFrameHolderRowMap.h"
 
-// SIZE 0x10
-class RHUnk005074d0
-{
-public:
-    typedef RHFrameHolderRowMap::Pair Pair;
-    typedef RHFrameHolderRowMap::TreePair TreePair;
-    struct Node
-    {
-        Node *m_left; // 0x00
-        Node *m_parent; // 0x04
-        Node *m_right; // 0x08
-        unsigned short m_key; // 0x0c
-        unsigned short m_value; // 0x0e
-        undefined4 m_color; // 0x10
-    };
-    struct Iterator
-    {
-        Node *m_node; // 0x00
-        void FUN_005099c0();
-        static Node *&Left(Node *node) { return node->m_left; }
-    };
-    struct Value
-    {
-        unsigned short m_key; // 0x00
-        unsigned short m_value; // 0x02
-    };
-    Pair FUN_005074d0(const Value &);
-    TreePair FUN_00508950(const Value &);
-    RHFrameHolderRowMap::Iterator FUN_005094a0(Node *, Node *, const Value &);
-    void Lrotate(Node *);
-    void Rrotate(Node *);
-    static Node *&Left(Node *node) { return node->m_left; }
-    undefined m_00[4]; // 0x00
-    Node *m_head; // 0x04
-    undefined m_multi; // 0x08
-    undefined m_09[3]; // 0x09
-    unsigned int m_size; // 0x0c
-};
-
 #include "RHUnk005f4fc0.h"
 
 class RHEngine;
@@ -72,7 +33,7 @@ struct RHFrameHolderRecord
     unsigned short m_height; // 0x02
     unsigned long m_size; // 0x04
     unsigned long m_data; // 0x08
-    undefined4 m_0c; // 0x0c
+    unsigned long m_bankSource; // 0x0c
     bool m_10; // 0x10
     unsigned short m_12; // 0x12
 };
@@ -130,7 +91,7 @@ public:
             FUN_00507020(position, count - FUN_00506e00(), RHFrameHolderRecord());
         }
         else if (count < FUN_00506e00())
-            FUN_00507320(_First + count, _Last);
+            FUN_00507320(begin() + count, end());
     }
 };
 
@@ -144,51 +105,93 @@ class RHUnk00507500
 {
 public:
     RHUnk00507500(const std::less<unsigned short> &compare = std::less<unsigned short>(), const std::allocator<unsigned short> &allocator = std::allocator<unsigned short>())
-        : m_allocator(allocator), m_multi(false), m_comparator(compare) { FUN_00509030(); }
-    ~RHUnk00507500() { FUN_00504590(); }
-    struct Node
+        : m_allocator(allocator), m_comparator(compare), m_multi(false) { FUN_00509030(); }
+    ~RHUnk00507500();
+    struct Node;
+    struct ConstIterator
     {
-        Node *m_left; // 0x00
-        Node *m_parent; // 0x04
-        Node *m_right; // 0x08
-        unsigned short m_key; // 0x0c
-        unsigned short m_value; // 0x0e
-        undefined4 m_color; // 0x10
+        ConstIterator() {}
+        ConstIterator(Node *node) : m_node(node) {}
+        Node *m_node; // 0x00
     };
-    struct Iterator
+    struct Iterator : public ConstIterator
     {
         Iterator() {}
-        Iterator(Node *node) : m_node(node) {}
-        Node *m_node; // 0x00
+        Iterator(Node *node) : ConstIterator(node) {}
         void FUN_00509a80();
         Iterator operator++(int) { Iterator previous = *this; FUN_00509a80(); return previous; }
     };
-    Node *&Root() { return m_head->m_parent; }
-    Node *&Leftmost() { return m_head->m_left; }
-    Node *&Rightmost() { return m_head->m_right; }
-    Iterator begin() { return Iterator(Leftmost()); }
-    unsigned short &operator[](const unsigned short &key)
-    {
-        RHUnk005074d0::Value value = { key, 0 };
-        return ((Node *)((RHUnk005074d0 *)this)->FUN_005074d0(value).first.m_node)->m_value;
-    }
-    void FUN_00504590();
+    Node *&Root() { return Parent(m_head); }
+    Node *&Leftmost() { return Left(m_head); }
+    Node *&Rightmost() { return Right(m_head); }
+    Iterator begin();
+    Iterator end() { return Iterator(m_head); }
     Iterator FUN_00507500(Iterator, Iterator);
     Iterator FUN_00508a80(Iterator);
-    static Node *&Parent(Node *node) { return node->m_parent; }
-    static Node *&Right(Node *node) { return node->m_right; }
-    static Node *&Left(Node *node) { return node->m_left; }
-    static undefined4 &Color(Node *node) { return node->m_color; }
+    static Node *&Parent(Node *node);
+    static Node *&Right(Node *node);
+    static Node *&Left(Node *node);
+    static undefined4 &Color(Node *node);
     void Lrotate(Node *);
     void Rrotate(Node *);
     void FUN_00508fa0(Node *);
     void FUN_00509030();
     std::allocator<unsigned short> m_allocator; // 0x00
+    std::less<unsigned short> m_comparator; // 0x01
     Node *m_head; // 0x04
     undefined m_multi; // 0x08
-    std::less<unsigned short> m_comparator; // 0x09
     unsigned int m_size; // 0x0c
 };
+
+class RHUnk005074d0
+{
+public:
+    RHUnk005074d0(const std::less<unsigned short> &compare = std::less<unsigned short>(),
+        const std::allocator<unsigned short> &allocator = std::allocator<unsigned short>())
+        : m_tree(compare, allocator) {}
+    struct Value
+    {
+        Value(const unsigned short &key, const unsigned short &value) : m_key(key), m_value(value) {}
+        unsigned short m_key;
+        unsigned short m_value;
+    };
+    typedef RHUnk00507500::Node Node;
+    struct Iterator
+    {
+        Iterator() {}
+        Iterator(Node *node) : m_node(node) {}
+        Value &operator*() const;
+        void FUN_005099c0();
+        Node *m_node;
+    };
+    typedef std::pair<Iterator, bool> Pair;
+    typedef Pair TreePair;
+    unsigned short &operator[](const unsigned short &key)
+    {
+        Iterator position = FUN_005074d0(Value(key, 0)).first;
+        return (*position).m_value;
+    }
+    Pair FUN_005074d0(const Value &);
+private:
+    TreePair FUN_00508950(const Value &);
+    Iterator FUN_005094a0(Node *, Node *, const Value &);
+    RHUnk00507500 m_tree;
+};
+
+struct RHUnk00507500::Node
+{
+    Node *m_left;
+    Node *m_parent;
+    Node *m_right;
+    RHUnk005074d0::Value m_pair;
+    undefined4 m_color;
+};
+
+inline RHUnk00507500::Node *&RHUnk00507500::Parent(Node *node) { return node->m_parent; }
+inline RHUnk00507500::Node *&RHUnk00507500::Right(Node *node) { return node->m_right; }
+inline RHUnk00507500::Node *&RHUnk00507500::Left(Node *node) { return node->m_left; }
+inline undefined4 &RHUnk00507500::Color(Node *node) { return node->m_color; }
+inline RHUnk005074d0::Value &RHUnk005074d0::Iterator::operator*() const { return m_node->m_pair; }
 
 #include "SBDrawManagerCore.h"
 #include "SBDrawViewport.h"
@@ -230,6 +233,8 @@ public:
     void Emit(SBResourceManager *, RHMobileVectorArray &);
     SBDrawManager *&Draw() { return m_drawManager; }
     unsigned short BlitOpacity() const { return m_48; }
+    void SetBlitOpacity(unsigned short opacity) { m_48 = opacity; }
+    void SetValue4a(unsigned short value) { m_4a = value; }
 
     SBDrawManager *m_drawManager;
     RHFrameHolderFrameArray m_frames; // 0x08

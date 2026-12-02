@@ -12,6 +12,11 @@
 // TEMPLATE: GAME 0x0057c9c0 FOLDED
 // ??Eiterator@?$list@UGroupable@RHFocusManager@@V?$allocator@UGroupable@RHFocusManager@@@std@@@std@@QAE?AV012@H@Z
 
+// TEMPLATE: GAME 0x0057c9c0 FOLDED
+// ??Eiterator@?$list@PAVRHFocusFocusableView@@V?$allocator@PAVRHFocusFocusableView@@@std@@@std@@QAE?AV012@H@Z
+
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?Begin@RHFocusShortcutTree@@QAE?AVRHFocusShortcutIterator@@XZ
 inline void RHFocusShortcutTree::RotateLeft(RHFocusShortcutNode *node)
 {
     RHUnk00641782 lock;
@@ -94,7 +99,7 @@ RHFocusManager::RHFocusManager(int orientation)
 }
 
 // TEMPLATE: GAME 0x004ffbb0
-// ??1RHFocusShortcutTree@@QAE@XZ
+// ??1RHFocusShortcutMap@@QAE@XZ
 
 #define m_groupAllocator (*(unsigned *)((char *)this + 0x10))
 #define m_groupHead (*(RHFocusNode<RHFocusGroupableView> **)((char *)this + 0x14))

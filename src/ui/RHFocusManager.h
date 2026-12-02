@@ -92,7 +92,7 @@ public:
     std::list<RHFocusFocusableView *> m_focus;
     std::vector<const void *> m_ignored;
     RHFocusCursors<Groupable, RHFocusFocusableView *> m_cursors;
-    RHFocusShortcutTree m_shortcuts;
+    RHFocusShortcutMap m_shortcuts;
     std::vector<unsigned short> m_pressed;
     SBGeoPoint2D m_point;
     void *m_ui;

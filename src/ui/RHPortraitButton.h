@@ -34,12 +34,12 @@ public:
     ~RHPortraitButton();
     void *FUN_005d1ce0(unsigned flags);
     bool FUN_005d1e30(int mode, const std::wstring &text, int resource);
-    RHPortraitWidgetEvent *FUN_005d2000(const RHPortraitWidgetInput &input);
+    virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
     RHPortraitWidgetEvent *FUN_005d2090(const RHPortraitWidgetInput &input);
     RHPortraitWidgetEvent *FUN_005d2120(const RHPortraitWidgetInput &input);
     RHPortraitWidgetEvent *FUN_005d21f0(const RHPortraitWidgetInput &input);
     RHPortraitWidgetEvent *FUN_005d22c0(const RHPortraitWidgetInput &input);
-    int FUN_005d23f0();
+    virtual int WidgetState();
     SBGeoBoundingBox2D &Box() { return *(SBGeoBoundingBox2D *)((char *)this + 0x30); }
     RHPortraitWidgetEvent &Event() { return *(RHPortraitWidgetEvent *)((char *)this + 0x4c); }
     void SetEnabled(bool enabled) { m_04 = enabled; }
