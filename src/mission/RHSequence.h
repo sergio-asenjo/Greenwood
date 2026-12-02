@@ -42,21 +42,7 @@ public:
     RHSeqIter(void *p) : m_p(p) {}
 };
 
-// The sequence-element base (target size 0x64, ctor 0x00584cf0). Only the vtable
-// slot used by the Serialize vcall ([vtable+0x8]) is modelled; the rest stays an
-// opaque run (fields at +0x4c / +0x54 are reached by explicit offsets in
-// RHSequence.cpp). The virtual destructor puts Serialize at slot +0x8.
-class RHSequenceElement
-{
-public:
-    RHSequenceElement();
-    ~RHSequenceElement();
-    virtual void Dummy1();
-    virtual void Dummy2();
-    virtual bool Serialize(SBFile &file, bool bArg);
-
-    char m_pad[0x60];
-};
+#include "RHSequenceElement.h"
 
 // SBList node: {next, prev, data}. The read-path insert allocates 0xc bytes.
 class RHUnk586050 : public RHSequenceElement

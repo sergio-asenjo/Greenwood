@@ -14,10 +14,7 @@
 #include "RHMissionStat.h"
 
 // LIBRARY: GAME 0x00642bc9
-int __cdecl wsprintfW(unsigned short *buffer, const unsigned short *format, ...)
-{
-    return 0;
-}
+// _swprintf
 
 // FUNCTION: GAME 0x005e2bf0
 std::wstring FUN_005e2bf0(int value)
@@ -25,7 +22,7 @@ std::wstring FUN_005e2bf0(int value)
     unsigned hours = (unsigned)value / 3600;
     unsigned minutes = ((unsigned)value - hours * 3600) / 60;
     unsigned short buffer[128];
-    wsprintfW(buffer,
+    swprintf(buffer,
         // STRING: GAME 0x006b9238
         L"%02i:%02i", hours, minutes);
     return std::wstring(buffer);

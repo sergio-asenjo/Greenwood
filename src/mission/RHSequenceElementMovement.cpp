@@ -19,7 +19,7 @@
 void RHSequenceElementMovement::Emit(SBFile &file, bool pointers)
 {
     Serialize(file, pointers);
-    FUN_00588d40(0);
+    SetActionRecursive(0);
     FUN_005897e0();
 }
 
@@ -340,7 +340,7 @@ void RHUnk00588530::FUN_00588940()
         order->m_24 = 17;
         break;
     default:
-        ((RHActorTranslationSequenceCalls *)this)->V0c(6, true);
+        SetState(6, true);
         return;
     }
     order->FUN_0054e730();
@@ -381,7 +381,7 @@ void RHUnk00588530::FUN_00588b20()
 
 // Parked: cached-cursor live ranges, count guards and switch layout differ.
 // STUB: GAME 0x00588b60
-void RHUnk00588530::FUN_00588b60()
+void RHSequenceElementMovement::FUN_00585c80()
 {
     m_88 |= 0x8000;
     switch (m_94)
@@ -420,19 +420,19 @@ void RHUnk00588530::FUN_00588b60()
             }
         } while (++i, --count != 0);
     }
-    ((RHSequenceElementCalls *)this)->RHSequenceElementCalls::FUN_00585c80();
+    RHSequenceElement::FUN_00585c80();
 }
 
 // FUNCTION: GAME 0x00588d40
-void RHSequenceElementMovement::FUN_00588d40(int value)
+void RHSequenceElementMovement::SetActionRecursive(int value)
 {
     m_94 = value;
-    ((RHSequenceElementCalls *)this)->RHSequenceElementCalls::FUN_00585cc0(value);
+    RHSequenceElement::SetActionRecursive(value);
 }
 
 // Parked: cached-cursor live ranges and count guards differ.
 // STUB: GAME 0x00588d60
-void RHUnk00588530::FUN_00588d60()
+void RHSequenceElementMovement::FUN_00585d00()
 {
     m_88 &= ~0x8000;
     switch (m_94)
@@ -466,12 +466,12 @@ void RHUnk00588530::FUN_00588d60()
             }
         } while (++i, --count != 0);
     }
-    ((RHSequenceElementCalls *)this)->RHSequenceElementCalls::FUN_00585d00();
+    RHSequenceElement::FUN_00585d00();
 }
 
 // Parked: iterator-category lifetime and cursor assignment scheduling differ.
 // STUB: GAME 0x00588f00
-void RHUnk00588530::FUN_00588f00()
+void RHSequenceElementMovement::FUN_00585d40()
 {
     if (m_94 == 16)
         m_94 = 6;
@@ -498,12 +498,12 @@ void RHUnk00588530::FUN_00588f00()
             } while (++i, --count != 0);
         }
     }
-    ((RHSequenceElementCalls *)this)->RHSequenceElementCalls::FUN_00585d40();
+    RHSequenceElement::FUN_00585d40();
 }
 
 // Parked: cached-cursor live ranges and count guards differ.
 // STUB: GAME 0x005890c0
-void RHUnk00588530::FUN_005890c0()
+void RHSequenceElementMovement::FUN_00585e30()
 {
     m_88 &= ~0x8000;
     if (m_94 == 6 || m_94 == 10)
@@ -530,7 +530,7 @@ void RHUnk00588530::FUN_005890c0()
             }
         } while (++i, --count != 0);
     }
-    ((RHSequenceElementCalls *)this)->RHSequenceElementCalls::FUN_00585e30();
+    RHSequenceElement::FUN_00585e30();
 }
 
 // Parked: count/index widths and receiver/index register allocation differ.
@@ -673,7 +673,7 @@ bool RHSequenceElementMovement::FUN_005897e0()
 }
 
 // FUNCTION: GAME 0x00589810
-RHUnk00588530 *RHUnk00588530::FUN_00589810()
+RHSequenceElement *RHSequenceElementMovement::CreateCopy()
 {
     RHUnk00588530 *copy = new RHUnk00588530(RHMovementField<unsigned short>(this, 0x14), RHMovementField<int>(this, 0x10), RHMovementField<void *>(this, 0x48));
     ((RHSequenceElementCalls *)copy)->FUN_00585df0((RHSequenceElementCalls *)this);
@@ -699,17 +699,17 @@ void RHUnk00588530::EmitMovement()
     FUN_005892a0(0, 0, 1.0f, m_6c);
     FUN_00589490(0, 0, 1.0f, m_6c);
     FUN_00588b20();
-    FUN_00588b60();
-    FUN_00588d60();
-    FUN_00588f00();
-    FUN_005890c0();
-    FUN_00589810();
+    FUN_00585c80();
+    FUN_00585d00();
+    FUN_00585d40();
+    FUN_00585e30();
+    CreateCopy();
 }
 
 // FUNCTION: GAME 0x00589910
 bool RHSequenceElementMovement::Serialize(SBFile &file, bool pointers)
 {
-    ((RHSequenceElement *)this)->FUN_00584ef0(file, pointers);
+    RHSequenceElement::Serialize(file, pointers);
     RH_MOVEMENT_ACCESS(m_94, 4, 1308);
     RH_MOVEMENT_ACCESS(m_8c, 4, 1310);
     RH_MOVEMENT_ACCESS(m_90, 2, 1311);
@@ -758,7 +758,7 @@ public:
 };
 
 // FUNCTION: GAME 0x00589c00
-void RHUnk00588530::FUN_00589c00(int state, int value)
+void RHSequenceElementMovement::SetState(int state, int value)
 {
     if (RHMovementField<int>(this, 0x58) == state)
         return;
@@ -775,15 +775,15 @@ void RHUnk00588530::FUN_00589c00(int state, int value)
             RHMovementField<int>(this, 0x10) = 0x14;
         break;
     }
-    ((RHSequenceElementCalls *)this)->FUN_00585320(state, value);
+    RHSequenceElement::SetState(state, value);
 }
 
 // FUNCTION: GAME 0x00589c70
-void RHUnk00588530::FUN_00589c70(int priority)
+void RHSequenceElementMovement::Stop(int priority)
 {
     if (RHMovementField<int>(this, 0x5c) >= priority && RHMovementField<int>(this, 0x58) == 2)
         FUN_00588940();
-    ((RHSequenceElementCalls *)this)->FUN_00585450(priority);
+    RHSequenceElement::Stop(priority);
 }
 
 template<bool inlineBegin>

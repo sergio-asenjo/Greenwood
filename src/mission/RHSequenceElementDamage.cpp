@@ -29,7 +29,7 @@ public:
 // FUNCTION: GAME 0x00586050
 RHUnk586050::RHUnk586050()
 {
-    ((RHUnk00584d60 *)this)->RHUnk00584d60::RHUnk00584d60();
+    ((RHSequenceElement *)this)->RHSequenceElement::RHSequenceElement();
     m_74 = 11;
     m_64 = 0;
     m_68 = 0;
@@ -158,7 +158,7 @@ RHUnk005861c0 *RHUnk005861c0::FUN_005862c0()
 // FUNCTION: GAME 0x00586370
 bool RHSequenceElementDamage::Serialize(SBFile &file, bool pointers)
 {
-    FUN_00584ef0(file, pointers);
+    RHSequenceElement::Serialize(file, pointers);
     if (file.Access(&m_6c, 1) < 0)
     {
         SBString *error = file.GetError();

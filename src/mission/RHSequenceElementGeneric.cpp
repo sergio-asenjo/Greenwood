@@ -1,6 +1,7 @@
 #include "SBNullstr.h"
 #include "RHSequenceElementSerialization.h"
 #include "RHSequenceElementGeneric.h"
+#include "RHScriptPositionList.h"
 #include "RHUnk00613e90.h"
 #include <stddef.h>
 
@@ -47,14 +48,6 @@ inline RHGenericNode *RHGenericMap::Maximum(RHGenericNode *node)
         node = Right(node);
     return node;
 }
-
-struct RHUnk00571160Position;
-
-class RHScriptPositionList
-{
-public:
-    static void Unk00588190(RHUnk00571160Position *destination, const RHUnk00571160Position *source);
-};
 
 inline RHGenericMap &RHGenericMap::Assign(const RHGenericMap &other)
 {
@@ -145,36 +138,36 @@ inline RHGenericMap::~RHGenericMap()
 #include "RHSequenceGenericConstruction.h"
 
 // FUNCTION: GAME 0x005865a0
-RHUnk005866a0::RHUnk005866a0()
+RHSequenceElementGeneric::RHSequenceElementGeneric()
 {
     m_04 = 2;
 }
 
 // FUNCTION: GAME 0x00586680
-void *RHUnk005866a0::FUN_00584d40(unsigned int flags)
+void *RHSequenceElementGeneric::FUN_00584d40(unsigned int flags)
 {
-    this->~RHUnk005866a0();
+    this->~RHSequenceElementGeneric();
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 // FUNCTION: GAME 0x005866a0
-RHUnk005866a0::RHUnk005866a0(unsigned short level, int command, void *actor)
-    : RHUnk00584d60(level, command, actor)
+RHSequenceElementGeneric::RHSequenceElementGeneric(unsigned short level, int command, void *actor)
+    : RHSequenceElement(level, command, actor)
 {
     m_04 = 2;
 }
 
 // FUNCTION: GAME 0x00586790
-RHUnk005866a0::~RHUnk005866a0()
+RHSequenceElementGeneric::~RHSequenceElementGeneric()
 {
 }
 
 #include "RHSequenceElementCalls.h"
 
 // FUNCTION: GAME 0x00586840
-RHSequenceElementGeneric *RHSequenceElementGeneric::FUN_00586840()
+RHSequenceElement *RHSequenceElementGeneric::CreateCopy()
 {
     RHSequenceElementGeneric *copy = (RHSequenceElementGeneric *)new RHUnk005866a0(
         *(unsigned short *)((char *)this + 0x14), *(int *)((char *)this + 0x10), *(void **)((char *)this + 0x48));
@@ -188,7 +181,7 @@ RHSequenceElementGeneric *RHSequenceElementGeneric::FUN_00586840()
 // FUNCTION: GAME 0x00586a30
 bool RHSequenceElementGeneric::Serialize(SBFile &file, bool pointers)
 {
-    FUN_00584ef0(file, pointers);
+    RHSequenceElement::Serialize(file, pointers);
     unsigned int count;
     int key;
     RHGenericIterator iterator;
@@ -378,7 +371,7 @@ float RHSequenceElementGeneric::FUN_00587110(int key)
 
 void RHSequenceElementGeneric::Emit(SBFile &file, bool pointers)
 {
-    FUN_00586840();
+    CreateCopy();
     Serialize(file, pointers);
 }
 

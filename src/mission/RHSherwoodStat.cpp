@@ -16,7 +16,6 @@ DECOMP_SIZE_ASSERT(RHSectorProduction, 0x34)
 extern RHUnk00452030 *g_unk0x6c07fc;
 std::wstring FUN_005e23d0(unsigned long id);
 std::wstring FUN_005e2bf0(int value);
-extern "C" int __cdecl wsprintfW(unsigned short *buffer, const unsigned short *format, ...);
 
 // STUB: GAME 0x005a1370
 std::wstring RHSherwoodStat::GetAmmoText(const RHSectorProduction *sector)
@@ -36,7 +35,7 @@ std::wstring RHSherwoodStat::GetAmmoText(const RHSectorProduction *sector)
     case 7: id = 0x60; break;
     case 8: id = 0x5b; break;
     }
-    wsprintfW(buffer, FUN_005e23d0(id).c_str(), sector->FUN_005806b0());
+    swprintf(buffer, FUN_005e23d0(id).c_str(), sector->FUN_005806b0());
     return std::wstring(buffer);
 }
 
@@ -52,7 +51,7 @@ void RHSherwoodStat::GetProductionText(const RHSectorProduction *sector, std::ws
         if (count >= 1)
         {
             unsigned suffix = count == 1 ? 0x62 : 0x63;
-            wsprintfW(buffer,
+            swprintf(buffer,
                       // STRING: GAME 0x006b7794
                       L" %s %i %s", FUN_005e23d0(0x56).c_str(), count,
                       FUN_005e23d0(suffix).c_str());
@@ -60,7 +59,7 @@ void RHSherwoodStat::GetProductionText(const RHSectorProduction *sector, std::ws
         }
         if (character && count > 1)
         {
-            wsprintfW(buffer, FUN_005e23d0(0x57).c_str(),
+            swprintf(buffer, FUN_005e23d0(0x57).c_str(),
                       reinterpret_cast<const std::wstring *>(reinterpret_cast<const char *>(character) + 0x2c)->c_str());
             text += buffer;
         }
@@ -80,15 +79,15 @@ void RHSherwoodStat::GetScoreText(std::wstring &text)
     wchar_t buffer[512];
     const char *profile = reinterpret_cast<RHUnk0055dbb0 *>(g_unk0x006c0e48)->FUN_0055dbb0();
     unsigned first = *reinterpret_cast<const unsigned *>(profile + 0x20);
-    wsprintfW(buffer, FUN_005e23d0(0x4f).c_str(), first);
+    swprintf(buffer, FUN_005e23d0(0x4f).c_str(), first);
     text += buffer;
     text += L"\n";
     unsigned second = *reinterpret_cast<const unsigned *>(profile + 0x28);
-    wsprintfW(buffer, FUN_005e23d0(0x51).c_str(), second);
+    swprintf(buffer, FUN_005e23d0(0x51).c_str(), second);
     text += buffer;
     text += L"\n";
     int third = *reinterpret_cast<const int *>(profile + 0x30);
-    wsprintfW(buffer, FUN_005e23d0(0x53).c_str(), FUN_005e2bf0(third).c_str());
+    swprintf(buffer, FUN_005e23d0(0x53).c_str(), FUN_005e2bf0(third).c_str());
     text += buffer;
     text += L"\n";
 }
@@ -155,11 +154,11 @@ void RHSherwoodStat::GetTrainHealText(const RHSectorProduction *sector, std::wst
         }
         if (character)
             --count;
-        wsprintfW(buffer, FUN_005e23d0(id).c_str(), count);
+        swprintf(buffer, FUN_005e23d0(id).c_str(), count);
         text += buffer;
         if (character)
         {
-            wsprintfW(buffer, FUN_005e23d0(0x57).c_str(),
+            swprintf(buffer, FUN_005e23d0(0x57).c_str(),
                       reinterpret_cast<const std::wstring *>(reinterpret_cast<const char *>(character) + 0x2c)->c_str());
             text += L" ";
             text += buffer;

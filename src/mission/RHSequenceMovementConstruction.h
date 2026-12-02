@@ -27,17 +27,17 @@ public:
     RHSequenceElementMovement(unsigned short level, int command, void *actor, int style, int value);
     ~RHSequenceElementMovement();
     virtual void *FUN_00584d40(unsigned int flags);
-    virtual RHSequenceElementMovement *FUN_00589810();
+    virtual RHSequenceElement *CreateCopy();
     virtual bool Serialize(SBFile &file, bool pointers);
-    virtual void FUN_00589c00(int state, int value);
-    virtual void FUN_00589c70(int priority);
-    virtual void FUN_00588d60();
-    virtual void FUN_00588b60();
-    virtual void FUN_00588f00();
-    virtual void FUN_005890c0();
-    virtual void FUN_00588d40(int value);
+    virtual void SetState(int state, int value);
+    virtual void Stop(int priority);
+    virtual void FUN_00585d00();
+    virtual void FUN_00585c80();
+    virtual void FUN_00585d40();
+    virtual void FUN_00585e30();
+    virtual void SetActionRecursive(int value);
     // FUNCTION: GAME 0x005882e0
-    virtual float FUN_005882e0() const { return m_98; }
+    virtual float GetSpeedFactor() const { return m_98; }
     bool FUN_005897e0();
     void Emit(SBFile &file, bool pointers);
     void FUN_00588940();

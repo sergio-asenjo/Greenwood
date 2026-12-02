@@ -14,26 +14,6 @@
 #include "SBNullstr.h"
 #include "RHSequence.h"
 
-// Target 0x00584cf0 (RHSequenceElement base ctor). Parked: the body is a
-// list-node ctor with the vptr written LAST, but the class must keep its
-// virtuals for the Serialize vcall ([vtable+0x8]). Adding __declspec(novtable)
-// to suppress the automatic top vptr store DEMOTED the counted derived ctors
-// 0x005865a0 (1 -> 0.9836) and 0x00588270 (1 -> 0.9677): the attribute
-// propagates to the derived classes and drops their own vptr store. Reverted.
-RHSequenceElement::RHSequenceElement() {}
-
-// Target 0x00584de0 (RHSequenceElement base dtor, out-of-line).
-RHSequenceElement::~RHSequenceElement() {}
-
-// Unused vtable fillers that keep Serialize at slot +0x8 (the target's vcall).
-void RHSequenceElement::Dummy1() {}
-void RHSequenceElement::Dummy2() {}
-
-// Target 0x00584e80 / the shared vcall slot (+0x8). Never matched here.
-bool RHSequenceElement::Serialize(SBFile &, bool) { return true; }
-
-// Targets 0x00586050 / 0x005865a0 / 0x00585e70 / 0x00588270.
-
 struct RHSequenceListNode
 {
     RHSequenceListNode *next;

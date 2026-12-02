@@ -41,59 +41,114 @@ public:
 template<> RHMissionArray<RHCharacterProfile *>::RHMissionArray(const std::allocator<RHCharacterProfile *> &);
 template<> RHMissionArray<unsigned long>::RHMissionArray(const std::allocator<unsigned long> &);
 
+class RHMissionProtoName
+{
+public:
+    explicit RHMissionProtoName(const std::allocator<char> &allocator = std::allocator<char>())
+    {
+        m_allocator = *(const char *)&allocator;
+        ((RHProfileText *)this)->FUN_00401ee0(false);
+    }
+
+    ~RHMissionProtoName()
+    {
+        if (m_chars)
+        {
+            unsigned char *refs = (unsigned char *)m_chars - 1;
+            if (*refs == 0 || *refs == 255)
+                operator delete(refs);
+            else
+                --*refs;
+        }
+        m_chars = 0;
+        m_size = 0;
+        m_capacity = 0;
+    }
+
+    std::string &Text() { return *(std::string *)this; }
+    const std::string &Text() const { return *(const std::string *)this; }
+    const char *c_str() const { return Text().c_str(); }
+
+private:
+    RHMissionProtoName(const RHMissionProtoName &);
+    RHMissionProtoName &operator=(const RHMissionProtoName &);
+    char m_allocator;
+    char *m_chars;
+    unsigned m_size;
+    unsigned m_capacity;
+};
+
 class RHMissionProfile
 {
 public:
-    char ObligationFlag() const { return m_38[0x5f - 0x38]; }
+    char ObligationFlag() const { return m_obligation; }
     ~RHMissionProfile();
     RHMissionProfile()
     {
         m_00 = 0;
         m_34 = 7;
-        m_38[0] = 0;
-        *(int *)(m_38 + 8) = 0;
-        *(int *)(m_38 + 12) = 0;
-        *(short *)(m_38 + 16) = 0;
-        *(short *)(m_38 + 18) = 0;
-        *(short *)(m_38 + 20) = 0;
-        *(short *)(m_38 + 22) = 0;
-        *(short *)(m_38 + 24) = 0;
-        *(short *)(m_38 + 26) = 0;
-        m_38[28] = 0;
-        struct ZeroRun { int first; int second; short third; };
-        ZeroRun *run = (ZeroRun *)(m_38 + 29);
-        run->first = 0;
-        run->second = 0;
-        run->third = 0;
-        m_38[39] = 0;
-        m_38[40] = 0;
-        m_38[41] = 0;
-        m_38[42] = 0;
-        *(short *)(m_38 + 44) = 0;
-        *(short *)(m_38 + 46) = 0;
-        *(short *)(m_38 + 48) = 0;
-        *(short *)(m_38 + 50) = 0;
-        *(short *)(m_38 + 52) = 0;
-        *(short *)(m_38 + 54) = 0;
-        *(short *)(m_38 + 56) = 0;
+        m_38 = false;
+        m_40 = 0;
+        m_44 = 0;
+        m_48 = 0;
+        m_4a = 0;
+        m_4c = 0;
+        m_4e = 0;
+        m_50 = 0;
+        m_52 = 0;
+        m_54 = false;
+        memset(m_55, 0, sizeof(m_55));
+        m_obligation = false;
+        m_60 = 0;
+        m_61 = 0;
+        m_62 = 0;
+        m_64 = 0;
+        m_66 = 0;
+        m_68 = 0;
+        m_6a = 0;
+        m_6c = 0;
+        m_6e = 0;
+        m_70 = 0;
         m_72 = 0;
     }
 
     int m_00; // [0x00]
-    std::string m_04; // [0x04]
-    std::string m_14; // [0x14]
-    std::string m_24; // [0x24]
+    RHMissionProtoName m_04; // [0x04]
+    RHProfileString m_14; // [0x14]
+    RHProfileString m_24; // [0x24]
     int m_34; // [0x34]
-    char m_38[0x3a]; // [0x38,0x72)
+    bool m_38;
+    unsigned m_location;
+    int m_40;
+    int m_44;
+    short m_48;
+    short m_4a;
+    short m_4c;
+    short m_4e;
+    short m_50;
+    short m_52;
+    bool m_54;
+    bool m_55[10];
+    bool m_obligation;
+    char m_60;
+    char m_61;
+    char m_62;
+    short m_64;
+    short m_66;
+    short m_68;
+    short m_6a;
+    short m_6c;
+    short m_6e;
+    short m_70;
     unsigned short m_72;
     RHMissionArray<RHCharacterProfile *> m_74; // [0x74]
     RHMissionArray<unsigned long> m_84; // [0x84]
     RHMissionArray<unsigned long> m_94; // [0x94]
     RHMissionArray<unsigned long> m_a4; // [0xa4]
     RHMissionArray<unsigned long> m_b4; // [0xb4]
-    std::string m_c4; // [0xc4]
-    std::string m_d4; // [0xd4]
-    std::string m_e4; // [0xe4]
+    RHProfileString m_c4; // [0xc4]
+    RHProfileString m_d4; // [0xd4]
+    RHProfileString m_e4; // [0xe4]
 };
 
 #endif

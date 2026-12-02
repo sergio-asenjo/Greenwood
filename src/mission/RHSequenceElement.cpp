@@ -60,7 +60,7 @@ void RHSequenceElement::Emit(SBFile &file)
 }
 
 // FUNCTION: GAME 0x00584ef0
-bool RHSequenceElement::FUN_00584ef0(SBFile &file, bool pointers)
+bool RHSequenceElement::Serialize(SBFile &file, bool pointers)
 {
     // STRING: GAME 0x6b74dc
     RHSerializeName(file, "RHSequenceElement::Serialize");
@@ -226,7 +226,7 @@ public:
 #include <list>
 
 // FUNCTION: GAME 0x00584cf0
-RHUnk00584d60::RHUnk00584d60()
+RHSequenceElement::RHSequenceElement()
 {
     m_04 = 0;
     m_4c = 0;
@@ -236,17 +236,17 @@ RHUnk00584d60::RHUnk00584d60()
 }
 
 // FUNCTION: GAME 0x00584d40
-void *RHUnk00584d60::FUN_00584d40(unsigned int flags)
+void *RHSequenceElement::FUN_00584d40(unsigned int flags)
 {
-    this->~RHUnk00584d60();
+    this->~RHSequenceElement();
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 // FUNCTION: GAME 0x00584d60
-RHUnk00584d60::RHUnk00584d60(unsigned short level, int command, void *actor)
-    : m_10(command), m_14(level), m_48(actor)
+RHSequenceElement::RHSequenceElement(unsigned short level, int command, void *actor)
+    : m_10(command), m_14(level), m_48(static_cast<RHElement *>(actor))
 {
     m_08 = g_unk0x6b74d8++;
     m_4c = 0;
@@ -263,7 +263,7 @@ RHUnk00584d60::RHUnk00584d60(unsigned short level, int command, void *actor)
 
 // Parked: list teardown inlining and the base iterator increment differ.
 // STUB: GAME 0x00584de0
-RHUnk00584d60::~RHUnk00584d60()
+RHSequenceElement::~RHSequenceElement()
 {
     m_orders.DeleteAll();
 }
@@ -343,7 +343,7 @@ public:
 };
 
 // FUNCTION: GAME 0x00585320
-void RHSequenceElementCalls::FUN_00585320(int state, int value)
+void RHSequenceElement::SetState(int state, int value)
 {
     int previous = m_58;
     if (previous == state)
@@ -356,68 +356,68 @@ void RHSequenceElementCalls::FUN_00585320(int state, int value)
     switch (state)
     {
     case 5:
-        FUN_00585710();
+        ((RHSequenceElementCalls *)this)->FUN_00585710();
     case 6:
         ((RHSequenceStateOrders *)((char *)this + 0x18))->DeleteOrders();
         if (m_48)
-            ((RHImmediateElementCalls *)m_48)->Slot4c(this);
+            ((RHImmediateElementCalls *)m_48)->Slot4c((RHSequenceElementCalls *)this);
         if (value & 2)
         {
             if (m_4c)
-                m_4c->Slot0c(state, 2);
+                m_4c->SetState(state, 2);
         }
         else if (value & 1)
         {
-            RHSequenceElementCalls *next = this;
+            RHSequenceElement *next = this;
             do
             {
                 next = next->m_4c;
             }
-            while (next && *(volatile unsigned short *)next->m_14 == *(volatile unsigned short *)m_14);
+            while (next && *(volatile unsigned short *)&next->m_14 == *(volatile unsigned short *)&m_14);
             if (next)
-                next->Slot0c(state, 2);
+                next->SetState(state, 2);
         }
         break;
     case 0:
         if (previous >= 2 && previous <= 4)
         {
             if (m_48)
-                ((RHImmediateElementCalls *)m_48)->Slot4c(this);
+                ((RHImmediateElementCalls *)m_48)->Slot4c((RHSequenceElementCalls *)this);
             ((RHUnk00582620 *)m_54)->FUN_00582620((int)this);
-            FUN_00585710();
+            ((RHSequenceElementCalls *)this)->FUN_00585710();
         }
         break;
     }
 }
 
 // FUNCTION: GAME 0x00585450
-void RHSequenceElementCalls::FUN_00585450(int priority)
+void RHSequenceElement::Stop(int priority)
 {
     if (m_5c == 11) {
         RHSequenceStopOwner *owner = (RHSequenceStopOwner *)m_48;
-        if (!owner || (owner->m_04 & 3) || (m_5c = owner->Slot94(this)) == 10)
+        if (!owner || (owner->m_04 & 3) || (m_5c = owner->Slot94((RHSequenceElementCalls *)this)) == 10)
             m_5c = 8;
     }
     if (m_5c >= priority) {
-        if (m_58 == 2 && (unsigned char)m_04[0] == 4) {
+        if (m_58 == 2 && m_04 == 4) {
             if (m_4c)
-                m_4c->Slot0c(6, 1);
+                m_4c->SetState(6, 1);
         } else
-            Slot0c(6, 1);
+            SetState(6, 1);
     } else if (m_4c) {
-        m_4c->Slot10(priority);
+        m_4c->Stop(priority);
         if (m_4c && m_4c->m_58 == 6)
             m_4c = 0;
     }
     if (m_50) {
-        m_50->Slot10(priority);
+        m_50->Stop(priority);
         if (m_50 && m_50->m_58 == 6)
             m_50 = 0;
     }
 }
 
 // FUNCTION: GAME 0x00585500
-void RHUnk00584d60::AppendToSequence(RHSequence *sequence)
+void RHSequenceElement::AppendToSequence(RHSequence *sequence)
 {
     RHSequenceElement *element = reinterpret_cast<RHSequenceElement *>(this);
     if (static_cast<unsigned short>(sequence->m_elements.size()) != 0)
@@ -568,7 +568,7 @@ bool RHSequenceElementCalls::FUN_00585b70()
 }
 
 // FUNCTION: GAME 0x00585c80
-void RHSequenceElementCalls::FUN_00585c80()
+void RHSequenceElement::FUN_00585c80()
 {
     if (m_4c && m_4c->m_48 == m_48)
         m_4c->FUN_00585c80();
@@ -577,16 +577,16 @@ void RHSequenceElementCalls::FUN_00585c80()
 }
 
 // FUNCTION: GAME 0x00585cc0
-void RHSequenceElementCalls::FUN_00585cc0(int value)
+void RHSequenceElement::SetActionRecursive(int value)
 {
     if (m_4c && m_4c->m_48 == m_48)
-        m_4c->FUN_00585cc0(value);
+        m_4c->SetActionRecursive(value);
     if (m_50 && m_50->m_48 == m_48)
-        m_50->FUN_00585cc0(value);
+        m_50->SetActionRecursive(value);
 }
 
 // FUNCTION: GAME 0x00585d00
-void RHSequenceElementCalls::FUN_00585d00()
+void RHSequenceElement::FUN_00585d00()
 {
     if (m_4c && m_4c->m_48 == m_48)
         m_4c->FUN_00585d00();
@@ -595,7 +595,7 @@ void RHSequenceElementCalls::FUN_00585d00()
 }
 
 // FUNCTION: GAME 0x00585d40
-void RHSequenceElementCalls::FUN_00585d40()
+void RHSequenceElement::FUN_00585d40()
 {
     if (m_10 == 0x4d)
         m_10 = 0;
@@ -606,10 +606,10 @@ void RHSequenceElementCalls::FUN_00585d40()
 }
 
 // FUNCTION: GAME 0x00585d80
-RHSequenceElementCalls *RHSequenceElementCalls::FUN_00585d80()
+RHSequenceElement *RHSequenceElement::CreateCopy()
 {
-    RHSequenceElementCalls *copy = (RHSequenceElementCalls *)new RHUnk00584d60(*(unsigned short *)m_14, m_10, m_48);
-    copy->FUN_00585df0(this);
+    RHSequenceElement *copy = new RHSequenceElement(m_14, m_10, m_48);
+    ((RHSequenceElementCalls *)copy)->FUN_00585df0((RHSequenceElementCalls *)this);
     return copy;
 }
 
@@ -626,7 +626,7 @@ void RHSequenceElementCalls::FUN_00585df0(RHSequenceElementCalls *other)
 }
 
 // FUNCTION: GAME 0x00585e30
-void RHSequenceElementCalls::FUN_00585e30()
+void RHSequenceElement::FUN_00585e30()
 {
     if (m_4c && m_4c->m_48 == m_48)
         m_4c->FUN_00585e30();
@@ -641,13 +641,7 @@ void RHSequenceElementCalls::Emit(int value, RHSequenceElementCalls *other)
     FUN_005857c0(other);
     FUN_00585940(other);
     FUN_00585b70();
-    RHSequenceElementCalls::FUN_00585c80();
-    RHSequenceElementCalls::FUN_00585cc0(value);
-    RHSequenceElementCalls::FUN_00585d00();
-    RHSequenceElementCalls::FUN_00585d40();
-    FUN_00585d80();
     FUN_00585df0(other);
-    RHSequenceElementCalls::FUN_00585e30();
 }
 
 class RHUnk585e70
@@ -662,7 +656,7 @@ public:
 // FUNCTION: GAME 0x00585e70
 RHUnk585e70::RHUnk585e70()
 {
-    ((RHUnk00584d60 *)this)->RHUnk00584d60::RHUnk00584d60();
+    ((RHSequenceElement *)this)->RHSequenceElement::RHSequenceElement();
     *(unsigned *)this = 0x679d04;
     m_04 = 3;
 }
@@ -691,7 +685,7 @@ RHSequenceInteractionCalls *RHSequenceInteractionCalls::FUN_00585ed0()
 // FUNCTION: GAME 0x00585f40
 bool RHSequenceInteractionCalls::FUN_00585f40(SBFile &file, bool pointers)
 {
-    ((RHSequenceElement *)this)->FUN_00584ef0(file, pointers);
+    ((RHSequenceElement *)this)->RHSequenceElement::Serialize(file, pointers);
     g_pEngine->SerializeElementPointer(file, *(RHElement **)&m_64);
     return true;
 }

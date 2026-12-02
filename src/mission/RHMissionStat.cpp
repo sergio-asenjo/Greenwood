@@ -28,6 +28,7 @@
 
 #include "SBNullstr.h"
 #include "RHMissionStat.h"
+#include "ToolboxWideString.h"
 #include <algorithm>
 #include <vector>
 
@@ -57,12 +58,12 @@ void RHMissionStat::FUN_0054d150(const void *value)
 void RHMissionStat::FUN_0054d310(std::wstring &text) const
 {
     wchar_t buffer[512];
-    wsprintfW(buffer, FUN_005e23d0(0x4d).c_str(), m_f1c);
+    swprintf(buffer, FUN_005e23d0(0x4d).c_str(), m_f1c);
     text += buffer;
     text += L"\n";
     if (m_f20 != 0)
     {
-        wsprintfW(buffer, FUN_005e23d0(0x54).c_str(), m_f20);
+        swprintf(buffer, FUN_005e23d0(0x54).c_str(), m_f20);
         text += buffer;
         text += L"\n";
     }
@@ -72,7 +73,7 @@ void RHMissionStat::FUN_0054d310(std::wstring &text) const
 void RHMissionStat::FUN_0054d550(std::wstring &text) const
 {
     wchar_t buffer[128];
-    wsprintfW(buffer, FUN_005e23d0(0x50).c_str(), FUN_005e2bf0(g_unk0x6c07fc->Get(6)).c_str());
+    swprintf(buffer, FUN_005e23d0(0x50).c_str(), FUN_005e2bf0(g_unk0x6c07fc->Get(6)).c_str());
     text += buffer;
     text += L"\n";
 }
@@ -83,14 +84,14 @@ void RHMissionStat::FUN_0054d760(std::wstring &text) const
     wchar_t buffer[512];
     if (m_f04 != 0)
     {
-        wsprintfW(buffer, FUN_005e23d0(0x49).c_str(), m_f04);
+        swprintf(buffer, FUN_005e23d0(0x49).c_str(), m_f04);
         text += buffer;
         text += L"\n";
     }
     if (m_f08 != 0 || m_f0c != 0)
     {
         int total = m_f0c + m_f08;
-        wsprintfW(buffer, FUN_005e23d0(0x55).c_str(), total, m_f08, m_f0c);
+        swprintf(buffer, FUN_005e23d0(0x55).c_str(), total, m_f08, m_f0c);
         text += buffer;
         text += L"\n";
     }
@@ -104,7 +105,7 @@ void RHMissionStat::FUN_0054d9c0(std::wstring &text) const
     for (const std::wstring *it = m_list.begin(); it != m_list.end(); ++it)
     {
         // STRING: GAME 0x6b1340
-        wsprintfW(buffer, L"%s %s\n", it->c_str(), separator.c_str());
+        swprintf(buffer, L"%s %s\n", it->c_str(), separator.c_str());
         text += buffer;
     }
 }
@@ -113,7 +114,7 @@ void RHMissionStat::FUN_0054d9c0(std::wstring &text) const
 void RHMissionStat::FUN_0054db50(std::wstring &text) const
 {
     wchar_t buffer[128];
-    wsprintfW(buffer, FUN_005e23d0(0x4e).c_str(), m_f24);
+    swprintf(buffer, FUN_005e23d0(0x4e).c_str(), m_f24);
     text += buffer;
     // STRING: GAME 0x6b0944
     text += L"\n";
@@ -123,7 +124,7 @@ void RHMissionStat::FUN_0054db50(std::wstring &text) const
 void RHMissionStat::FUN_0054dd10(std::wstring &text) const
 {
     wchar_t buffer[512];
-    wsprintfW(buffer, FUN_005e23d0(0x4a).c_str(), m_f10, m_f14);
+    swprintf(buffer, FUN_005e23d0(0x4a).c_str(), m_f10, m_f14);
     text += buffer;
     text += L"\n";
 }
@@ -133,7 +134,7 @@ void RHMissionStat::FUN_0054dee0(std::wstring &text) const
 {
     wchar_t buffer[512];
     unsigned count = m_list.size();
-    wsprintfW(buffer, FUN_005e23d0(0x4b).c_str(), m_f18 + (int)count);
+    swprintf(buffer, FUN_005e23d0(0x4b).c_str(), m_f18 + (int)count);
     text += buffer;
     text += L"\n";
 }
@@ -237,12 +238,7 @@ bool RHMissionStat::Serialize(SBFile &file)
         return false;
     }
 
-    // The per-element serialiser is passed by value: the original is a
-    // fixed-base EXE, so `push offset 0x005e0ea0` carries no relocation and
-    // reccmp keeps it as the literal immediate 0x005e0ea0. Emitting the same
-    // literal (a numeric constant, not the address of a local symbol) is the
-    // only way to reproduce those bytes.
-    RHUnk004593f0SerializeList(file, m_list, (void *)0x005e0ea0);
+    RHUnk004593f0SerializeList(file, m_list, FUN_005e0ea0);
     return true;
 }
 

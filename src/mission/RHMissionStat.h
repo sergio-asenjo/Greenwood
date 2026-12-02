@@ -11,6 +11,7 @@
 
 #include "SB.h"
 #include <string>
+#include <stdio.h>
 
 #include "RHMissionStatCore.h"
 
@@ -30,12 +31,7 @@ extern RHUnk00452030 *g_unk0x6c07fc;
 // Target 0x005e2bf0: localized wide-string lookup by numeric key.
 std::wstring FUN_005e2bf0(int value);
 
-// Target 0x00642bc9: statically-linked wsprintfW (wide-char formatted output).
-// Declared identically in RHMissionStat_stubs.cpp, where its LIBRARY seed lives.
-// `extern "C"` is required: VC6 /GX omits the EH frame for a wide-string
-// temporary that is only live across C-linkage (non-throwing) calls.
-extern "C" int __cdecl wsprintfW(unsigned short *buffer, const unsigned short *format, ...);
 
 // Target 0x004593f0: serialises a container of elements, invoking the
 // per-element serializer passed as the third argument.
-bool RHUnk004593f0SerializeList(SBFile &file, std::vector<std::wstring> &list, void *elementFn);
+bool RHUnk004593f0SerializeList(SBFile &file, std::vector<std::wstring> &list, bool (*serialize)(SBFile &, std::wstring &));

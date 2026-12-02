@@ -14,6 +14,7 @@ public:
 #include "SBGeoBoundingBox2DCore.h"
 
 #include "RHShortBriefings.h"
+#include "SBWidgetRenderedConstructor.h"
 
 DECOMP_SIZE_ASSERT(RHShortBriefings, 0x100)
 DECOMP_SIZE_ASSERT(RHShortBriefings::ShortBriefing, 0x08)
