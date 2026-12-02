@@ -23,6 +23,7 @@ public:
     int m_f4; // [0x04]
 };
 
+// VTABLE: GAME 0x006790bc
 class RHHumanStatus
 {
 public:

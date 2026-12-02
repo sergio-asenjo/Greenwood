@@ -119,7 +119,6 @@ void RHMapWideText::FUN_004580c0(const std::wstring &text, unsigned first, unsig
 RHPCStatus::RHPCStatus() : m_14(100), m_16(0), m_18(0), m_1a(0), m_1c(0),
     m_1e(0), m_20(0), m_22(0), m_24(0), m_26(0), m_28(0), m_3c(0xffff)
 {
-    *(unsigned long *)this = 0x00679bd4;
 }
 
 // FUNCTION: GAME 0x0055bc90
@@ -127,7 +126,6 @@ RHPCStatus::RHPCStatus(const RHCharacterProfile &profile, bool random) : RHHuman
     m_14(100), m_16(0), m_18(0), m_1a(0), m_1c(0), m_1e(0), m_20(0), m_22(0), m_24(0), m_26(0),
     m_28(0), m_2c(GenerateName(profile)), m_3c(0xffff)
 {
-    *(unsigned long *)this = 0x00679bd4;
     if (random)
     {
         unsigned short counts[3];

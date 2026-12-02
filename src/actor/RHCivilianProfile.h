@@ -8,6 +8,10 @@ class SBFile;
 class RHProfileText
 {
 public:
+    __forceinline explicit RHProfileText(char allocator) : m_allocator(allocator)
+    {
+        FUN_00401ee0(false);
+    }
     explicit RHProfileText(const std::allocator<char> &allocator = std::allocator<char>())
     {
         m_allocator = *(const char *)&allocator;
@@ -42,22 +46,20 @@ public:
 class RHProfileString : public std::string
 {
 public:
+    RHProfileString &operator=(const std::string &value)
+    {
+        static_cast<std::string &>(*this) = value;
+        return *this;
+    }
     explicit RHProfileString(const std::allocator<char> &allocator = std::allocator<char>());
-};
-
-class RHCivilianProfileText : public std::string
-{
-public:
-    explicit RHCivilianProfileText(const std::allocator<char> &allocator = std::allocator<char>())
-        : std::basic_string<char>(allocator) {}
 };
 
 struct RHCivilianProfile
 {
     ~RHCivilianProfile();
-    RHCivilianProfileText m_00;
-    RHCivilianProfileText m_10;
-    RHProfileString m_20;
+    std::string m_00;
+    std::string m_10;
+    std::string m_20;
     int m_30;
     int m_34;
     int m_38;

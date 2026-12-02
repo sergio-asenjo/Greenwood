@@ -32,7 +32,6 @@
 // FUNCTION: GAME 0x0051d460
 RHHumanStatus::RHHumanStatus()
 {
-    *(unsigned long *)this = 0x006790bc;
     RHHumanStatusEntry *entry = m_entries;
     unsigned count = 2;
     do {
@@ -45,7 +44,6 @@ RHHumanStatus::RHHumanStatus()
 // FUNCTION: GAME 0x0051d480
 RHHumanStatus::RHHumanStatus(const RHCharacterProfile &profile)
 {
-    *(unsigned long *)this = 0x006790bc;
     m_entries[0].m_f4 = *(unsigned short *)((char *)&profile + 0x38);
     m_entries[0].m_f0 = 0;
     m_entries[1].m_f4 = *(unsigned short *)((char *)&profile + 0x36);
@@ -55,7 +53,6 @@ RHHumanStatus::RHHumanStatus(const RHCharacterProfile &profile)
 // FUNCTION: GAME 0x0051d4b0
 RHHumanStatus::RHHumanStatus(const RHSoldierProfile &profile)
 {
-    *(unsigned long *)this = 0x006790bc;
     m_entries[0].m_f4 = *(unsigned short *)((char *)&profile + 0x3e);
     m_entries[0].m_f0 = 0;
     m_entries[1].m_f4 = *(unsigned short *)((char *)&profile + 0x3c);

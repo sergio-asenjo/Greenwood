@@ -2,15 +2,26 @@
 #define RHACTORPROFILES_H
 
 #include "RHCivilianProfile.h"
+#include "RHAction.h"
 
 #include "SBGeoBoundingBox2DCore.h"
+
+class RHCharacterProfileName : public RHProfileText
+{
+public:
+    RHCharacterProfileName() {}
+    explicit RHCharacterProfileName(const std::allocator<char> &allocator);
+};
 
 class RHCharacterProfile
 {
 public:
+    RHCharacterProfile() {}
+    explicit RHCharacterProfile(const std::allocator<char> &allocator)
+        : m_04(*(const char *)&allocator), m_14(allocator) {}
     int m_00;
     RHProfileText m_04;
-    RHProfileText m_14;
+    RHCharacterProfileName m_14;
     RHProfileString m_24;
     char m_34;
     char m_35;
@@ -20,9 +31,11 @@ public:
     int m_3c;
     int m_40;
     int m_44;
-    int m_48;
-    int m_4c;
-    int m_50;
+    union
+    {
+        struct { int m_48, m_4c, m_50; };
+        RHaction m_actions[3];
+    };
     short m_54;
     short m_56;
     short m_58;
@@ -45,6 +58,9 @@ public:
 class RHSoldierProfile
 {
 public:
+    RHSoldierProfile() {}
+    explicit RHSoldierProfile(const std::allocator<char> &allocator)
+        : m_00(allocator), m_10(*(const char *)&allocator), m_20(allocator) {}
     RHProfileText m_00;
     RHProfileText m_10;
     RHProfileString m_20;

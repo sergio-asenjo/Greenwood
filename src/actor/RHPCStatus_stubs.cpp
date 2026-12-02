@@ -9,6 +9,8 @@ template class std::basic_string<unsigned short>;
 // __strcmpi
 
 // LIBRARY: GAME 0x00642bac
+// wcslen
+
 extern "C" unsigned int wcslen(const unsigned short *value)
 {
     const unsigned short *end = value;

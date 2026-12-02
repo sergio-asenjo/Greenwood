@@ -8,7 +8,8 @@
 class RHCharacterProfile;
 
 // SIZE 0x40
-class __declspec(novtable) RHPCStatus : public RHHumanStatus
+// VTABLE: GAME 0x00679bd4
+class RHPCStatus : public RHHumanStatus
 {
 public:
     RHPCStatus();
