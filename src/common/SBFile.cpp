@@ -259,7 +259,7 @@ int RHUnk005f4fc0::FUN_005f5090(const std::string &name, int mode)
         }
         switch (mode) {
         case 1:
-            if ((SBFile_stream = SCSerializeUnk00643c43(name.c_str(), "rb")) == 0 &&
+            if ((SBFile_stream = fopen(name.c_str(), "rb")) == 0 &&
                 (SBFile_stream = FUN_005f58c0(name, "rb")) == 0 &&
                 ((SBFileUnk005f5280 *)this)->FUN_005f5280((int)&name) == -1) {
                 SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBFile.cpp", 0xcb,
@@ -273,14 +273,14 @@ int RHUnk005f4fc0::FUN_005f5090(const std::string &name, int mode)
             break;
         case 2:
         case 8:
-            if ((SBFile_stream = SCSerializeUnk00643c43(name.c_str(),
+            if ((SBFile_stream = fopen(name.c_str(),
                 // STRING: GAME 0x006b9d6c
                 "wb")) == 0 && (SBFile_stream = FUN_005f58c0(name, "wb")) == 0)
                 return SBFile_error = -1;
             m_bLoading = false;
             break;
         case 4:
-            if ((SBFile_stream = SCSerializeUnk00643c43(name.c_str(),
+            if ((SBFile_stream = fopen(name.c_str(),
                 // STRING: GAME 0x006b9d68
                 "ab")) == 0 && (SBFile_stream = FUN_005f58c0(name, "ab")) == 0)
                 return SBFile_error = -1;
@@ -288,9 +288,9 @@ int RHUnk005f4fc0::FUN_005f5090(const std::string &name, int mode)
             break;
         }
         SBFile_position = 0;
-        SBFileUnk006439d6(SBFile_stream, 0, 2);
-        *(long *)((char *)this + 8) = SBFileUnk00643a8f(SBFile_stream);
-        SBFileUnk006439d6(SBFile_stream, 0, 0);
+        fseek(SBFile_stream, 0, 2);
+        *(long *)((char *)this + 8) = ftell(SBFile_stream);
+        fseek(SBFile_stream, 0, 0);
         SBFile_error = 0;
         return 0;
     }
@@ -310,7 +310,7 @@ int SBFileUnk005f5280::FUN_005f5280(int)
 void RHUnk005f4fc0::FUN_005f5290()
 {
     if (SBFile_embedded != 1) {
-        SCSerializeUnk00643c56(SBFile_stream);
+        fclose(SBFile_stream);
         SBFile_stream = 0;
     }
 }
@@ -321,14 +321,14 @@ int SBFile::Access(void *buffer, int size)
     if (SBFile_stream == 0 && SBFile_embedded == 0)
         return SBFile_error = -4;
     if (SBFile_embedded == 1) {
-        if (SBFileUnk00643a8f(SBFile_stream) != SBFile_start + SBFile_position)
-            SBFileUnk006439d6(SBFile_stream, SBFile_start + SBFile_position, 0);
+        if (ftell(SBFile_stream) != SBFile_start + SBFile_position)
+            fseek(SBFile_stream, SBFile_start + SBFile_position, 0);
     }
     if (m_bLoading != 0) {
-        if (SBFileUnk00643e0c(buffer, 1, size, SBFile_stream) != size)
+        if (fread(buffer, 1, size, SBFile_stream) != size)
             return SBFile_error = -5;
     } else {
-        if (SBFileUnk00643cd3(buffer, 1, size, SBFile_stream) != size)
+        if (fwrite(buffer, 1, size, SBFile_stream) != size)
             return SBFile_error = -6;
     }
     SBFile_error = 0;
@@ -336,41 +336,43 @@ int SBFile::Access(void *buffer, int size)
     return 0;
 }
 
-// Parked: switch default is placed before the origin-2 case instead of after origin-0.
-// STUB: GAME 0x005f5370
+// FUNCTION: GAME 0x005f5370
 int RHProfileFile::FUN_005f5370(int offset, int origin)
 {
     int position;
-    if (!SBFile_embedded)
+    int seekOrigin;
+    if (!SBFile_embedded) {
         position = offset;
-    else {
+        seekOrigin = origin;
+    } else {
+        seekOrigin = origin;
         switch (origin) {
-        case 2:
+        case SEEK_END:
             position = SBFile_start + *(int *)((char *)this + 8) - offset;
-            origin = 0;
-            break;
-        case 1:
+            seekOrigin = SEEK_SET;
+            goto seek;
+        case SEEK_CUR:
             position = SBFile_start + SBFile_position + offset;
-            origin = 0;
-            break;
-        case 0:
-            position = SBFile_start + offset;
-            break;
-        default:
-            position = offset;
+            seekOrigin = SEEK_SET;
+            goto seek;
+        case SEEK_SET:
+            offset = SBFile_start + static_cast<const volatile int &>(offset);
             break;
         }
+        position = offset;
     }
+
+seek:
     if (SBFile_stream == 0 && SBFile_embedded == 0)
         return SBFile_error = -4;
-    if (SBFileUnk006439d6(SBFile_stream, position, origin) != 0)
+    if (fseek(SBFile_stream, position, seekOrigin) != 0)
         return SBFile_error = -7;
     if (SBFile_embedded == 1) {
         SBFile_error = 0;
         SBFile_position = position - SBFile_start;
         return 0;
     }
-    SBFile_position = SBFileUnk00643a8f(SBFile_stream);
+    SBFile_position = ftell(SBFile_stream);
     SBFile_error = 0;
     return 0;
 }
@@ -379,7 +381,7 @@ int RHProfileFile::FUN_005f5370(int offset, int origin)
 unsigned long ToolboxPositionFile::FUN_005f5440()
 {
     if (SBFile_embedded == 0)
-        return SBFileUnk00643a8f(SBFile_stream);
+        return ftell(SBFile_stream);
     return SBFile_position;
 }
 
@@ -478,7 +480,7 @@ FILE *RHUnk005f4fc0::FUN_005f58c0(const std::string &name, const char *mode)
 {
     for (std::string *path = g_unk0x006c1368.begin(); path != g_unk0x006c1368.end(); ++path) {
         FILE *stream;
-        if ((stream = SCSerializeUnk00643c43((*path + std::string("\\") + name).c_str(), mode)) != 0)
+        if ((stream = fopen((*path + std::string("\\") + name).c_str(), mode)) != 0)
             return stream;
     }
     return 0;
@@ -521,7 +523,7 @@ bool FUN_005f5d30(const std::string &name)
 int RHUnk005f4fc0::FUN_005f5d60(const std::string &name, int mode)
 {
     if (SBFile_stream)
-        SCSerializeUnk00643c56(SBFile_stream);
+        fclose(SBFile_stream);
     unsigned long access;
     unsigned long protection;
     unsigned long mappingAccess;

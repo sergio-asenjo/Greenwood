@@ -51,7 +51,7 @@ public:
     void GoTo(int wanted)
     {
         int count = _Size;
-        if (m_dirty)
+        if (m_dirty != '\0')
         {
             if (wanted <= (count + 1) / 2)
             {
@@ -63,7 +63,7 @@ public:
                 std::bidirectional_iterator_tag category;
                 FUN_005c9010((RHUnk005c9010Iterator &)SetCurrent(End()), wanted - count, category);
             }
-            m_dirty = false;
+            m_dirty = '\0';
             m_index = wanted;
         }
         else
@@ -75,8 +75,10 @@ public:
                 {
                     if (wanted < (previous + 1) / 2)
                     {
+                        _Nodeptr &current = m_current;
+                        current = (_Nodeptr)((RHUnk0046eb30 *)this)->FUN_0046eb80().node;
                         std::bidirectional_iterator_tag category;
-                        FUN_005c9010((RHUnk005c9010Iterator &)SetCurrent(Iterator((_Nodeptr)((RHUnk0046eb30 *)this)->FUN_0046eb80().node)), wanted, category);
+                        FUN_005c9010((RHUnk005c9010Iterator &)current, wanted, category);
                     }
                     else
                     {
@@ -92,7 +94,7 @@ public:
                 else
                 {
                     std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)SetCurrent(End()), wanted - count, category);
+                    FUN_005c9010((RHUnk005c9010Iterator &)SetCurrent(Iterator(Head())), wanted - count, category);
                 }
                 m_index = wanted;
             }
@@ -124,7 +126,7 @@ public:
     const char *TextAt(int wanted);
 
     _Nodeptr m_current; // 0x0c
-    bool m_dirty; // 0x10
+    char m_dirty; // 0x10
     int m_index; // 0x14
     bool m_searchValid; // 0x18
     int m_searchIndex; // 0x1c

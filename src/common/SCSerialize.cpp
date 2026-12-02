@@ -56,6 +56,11 @@ SCSerialize::~SCSerialize()
 {
 }
 
+static inline void AppendSCRecordText(std::string &value, const char *text)
+{
+    value.append(text, std::char_traits<char>::length(text));
+}
+
 // STUB: GAME 0x0063a5c0
 int SCSerializeRecordValue::FUN_0063a5c0(FILE *file, bool writing)
 {
@@ -65,16 +70,16 @@ int SCSerializeRecordValue::FUN_0063a5c0(FILE *file, bool writing)
     if (writing) {
         result = SCType::Serialize(file, writing);
         length = strlen(m_24.c_str());
-        result += SBFileUnk00643cd3(&length, 1, 4, file);
-        result += SBFileUnk00643cd3(m_24.c_str(), length, 1, file);
-        result += SBFileUnk00643cd3(&m_34, 1, 4, file);
+        result += fwrite(&length, 1, 4, file);
+        result += fwrite(m_24.c_str(), length, 1, file);
+        result += fwrite(&m_34, 1, 4, file);
     } else {
         result = SCType::Serialize(file, false);
-        result += SBFileUnk00643e0c(&length, 1, 4, file);
-        result += SBFileUnk00643e0c(text, length, 1, file);
-        result += SBFileUnk00643e0c(&m_34, 1, 4, file);
+        result += fread(&length, 1, 4, file);
+        result += fread(text, length, 1, file);
+        result += fread(&m_34, 1, 4, file);
         text[length] = 0;
-        m_24.append(text);
+        AppendSCRecordText(m_24, text);
     }
     return result;
 }
@@ -88,59 +93,91 @@ int SCSerializeRecordValue::FUN_0063a5c0(FILE *file, bool writing)
 // TEMPLATE: GAME 0x00507630 FOLDED
 // ?insert@?$vector@UVMQuad@@V?$allocator@UVMQuad@@@std@@@std@@QAEXPAUVMQuad@@IABU3@@Z
 
+class RHUnk00597a70;
+void FUN_0059fb00(RHUnk00597a70 **destination, RHUnk00597a70 *const &value);
+
+namespace std {
+template<> inline string &string::operator+=(const char *text)
+{
+    size_type count = strlen(text);
+    if (npos - _Len <= count)
+        _Xlen();
+    size_type length;
+    if (0 < count && _Grow(length = _Len + count)) {
+        traits_type::copy(_Ptr + _Len, text, count);
+        traits_type::assign(_Ptr[_Len = length], char(0));
+    }
+    return *this;
+}
+}
+
+template <class Record>
+inline void AppendSCRecord(SCSerializeUnkList &list, Record &record)
+{
+    RHScriptNode *head = list.m_head;
+    RHScriptNode *node = ((RHUnk0046eb30 *)&list)->Unk0059f720(head, head->prev);
+    head->prev = node;
+    node->prev->next = node;
+    FUN_0059fb00((RHUnk00597a70 **)&node->data, (RHUnk00597a70 *const &)record);
+    ++list.m_count;
+}
+
 // STUB: GAME 0x0063a940
 int SCSerializeUnkObject::FUN_0063a940(FILE *file, bool writing)
 {
     int result;
-    int length;
-    int count;
-    char text[260];
     if (writing) {
+        int length;
+        int count;
         length = strlen(m_04.c_str());
-        result = SBFileUnk00643cd3(&length, 1, 4, file);
-        result += SBFileUnk00643cd3(m_04.c_str(), length, 1, file);
+        result = fwrite(&length, 1, 4, file);
+        result += fwrite(m_04.c_str(), length, 1, file);
         length = strlen(m_14.c_str());
-        result += SBFileUnk00643cd3(&length, 1, 4, file);
-        result += SBFileUnk00643cd3(m_14.c_str(), length, 1, file);
+        result += fwrite(&length, 1, 4, file);
+        result += fwrite(m_14.c_str(), length, 1, file);
         count = m_28.m_count;
-        result += SBFileUnk00643cd3(&count, 1, 4, file);
-        result += SBFileUnk00643cd3(&m_24, 1, 4, file);
+        result += fwrite(&count, 1, 4, file);
+        result += fwrite(&m_24, 1, 4, file);
         SCSerializeUnkNode *head = (SCSerializeUnkNode *)m_28.m_head;
         for (SCSerializeUnkNode *node = head->m_next; node != (SCSerializeUnkNode *)m_28.m_head; node = node->m_next)
             ((SCSerializeRecordValue *)node->m_object)->FUN_0063a5c0(file, writing);
         count = m_34.m_count;
-        result += SBFileUnk00643cd3(&count, 1, 4, file);
+        result += fwrite(&count, 1, 4, file);
         head = (SCSerializeUnkNode *)m_34.m_head;
         for (node = head->m_next; node != (SCSerializeUnkNode *)m_34.m_head; node = node->m_next)
             result += ((SCSerializeUnk0063af90 *)node->m_object)->FUN_0063b070(file, writing);
         count = m_40.m_count;
-        result += SBFileUnk00643cd3(&count, 1, 4, file);
+        result += fwrite(&count, 1, 4, file);
         head = (SCSerializeUnkNode *)m_40.m_head;
         for (node = head->m_next; node != (SCSerializeUnkNode *)m_40.m_head; node = node->m_next)
             ((SCQuad *)&node->m_object)->Serialize(file, writing, true);
     } else {
-        result = SBFileUnk00643e0c(&length, 1, 4, file);
-        result += SBFileUnk00643e0c(text, length, 1, file);
+        int index;
+        int count;
+        int length;
+        char text[256];
+        result = fread(&length, 1, 4, file);
+        result += fread(text, length, 1, file);
         text[length] = 0;
-        m_04.append(text);
-        result += SBFileUnk00643e0c(&length, 1, 4, file);
-        result += SBFileUnk00643e0c(text, length, 1, file);
+        m_04 += text;
+        result += fread(&length, 1, 4, file);
+        result += fread(text, length, 1, file);
         text[length] = 0;
-        ((std::string *)&m_14)->append(text);
-        result += SBFileUnk00643e0c(&count, 1, 4, file);
-        result += SBFileUnk00643e0c(&m_24, 1, 4, file);
-        for (int index = 0; index < count; ++index) {
-            SCSerializeRecordValue *record = new SCSerializeRecordValue;
-            record->FUN_0063a5c0(file, false);
-            m_28.PushBack(record);
-        }
-        result += SBFileUnk00643e0c(&count, 1, 4, file);
+        reinterpret_cast<std::string &>(m_14) += text;
+        result += fread(&count, 1, 4, file);
+        result += fread(&m_24, 1, 4, file);
         for (index = 0; index < count; ++index) {
-            SCSerializeUnk0063af90 *record = new SCSerializeUnk0063af90;
-            record->FUN_0063b070(file, false);
-            m_34.PushBack(record);
+            SCSerializeRecordValue *valueRecord = new SCSerializeRecordValue;
+            valueRecord->FUN_0063a5c0(file, false);
+            AppendSCRecord(m_28, valueRecord);
         }
-        result += SBFileUnk00643e0c(&count, 1, 4, file);
+        result += fread(&count, 1, 4, file);
+        for (index = 0; index < count; ++index) {
+            SCSerializeUnk0063af90 *functionRecord = new SCSerializeUnk0063af90;
+            functionRecord->FUN_0063b070(file, false);
+            AppendSCRecord(m_34, functionRecord);
+        }
+        result += fread(&count, 1, 4, file);
         std::vector<VMQuad> &quads = m_4c;
         VMQuad value;
         if (quads.size() < (unsigned)count) {
@@ -151,8 +188,8 @@ int SCSerializeUnkObject::FUN_0063a940(FILE *file, bool writing)
             (quads.*erase)(quads.begin() + count, quads.end());
         }
         for (index = 0; index < count; ++index) {
-            result += SBFileUnk00643e0c(&quads[index].m_00, 1, 1, file);
-            result += SBFileUnk00643e0c(&quads[index].m_04, 8, 1, file);
+            result += fread(&m_4c[index].opcode, sizeof(value.opcode), 1, file);
+            result += fread(&m_4c[index].operands, sizeof(value.operands), 1, file);
         }
     }
     return result;
@@ -161,33 +198,69 @@ int SCSerializeUnkObject::FUN_0063a940(FILE *file, bool writing)
 // SYNTHETIC: GAME 0x0063af70
 // SCSerializeUnk0063af90::`scalar deleting destructor'
 
+namespace std {
+template<> inline string &string::append(const char *text)
+{
+    size_type length = traits_type::length(text);
+    const size_type count = length;
+    if (npos - _Len <= length)
+        _Xlen();
+    if (0 < length) {
+        length += _Len;
+        if (length > max_size())
+            _Xlen();
+        if (_Ptr && _Refcnt(_Ptr) != 0 && _Refcnt(_Ptr) != _FROZEN) {
+            if (!length) {
+                --_Refcnt(_Ptr);
+                _Ptr = 0;
+                _Len = 0;
+                _Res = 0;
+                return *this;
+            }
+            _Copy(length);
+        } else if (!length) {
+            if (_Ptr) {
+                void (string::*finish)(size_type) = &string::_Eos;
+                (this->*finish)(0);
+            }
+            return *this;
+        } else if (_Res < length) {
+            _Copy(length);
+        }
+        traits_type::copy(_Ptr + _Len, text, count);
+        _Eos(length);
+    }
+    return *this;
+}
+}
+
 // STUB: GAME 0x0063b070
 int SCSerializeUnk0063af90::FUN_0063b070(FILE *file, bool writing)
 {
     int result;
-    int length;
-    char text[256];
     if (writing) {
-        length = strlen(m_04.c_str());
-        result = SBFileUnk00643cd3(&length, 1, 4, file);
-        result += SBFileUnk00643cd3(m_04.c_str(), length, 1, file);
-        result += SBFileUnk00643cd3(&m_14, 1, 4, file);
-        result += SBFileUnk00643cd3(&m_18, 1, 4, file);
-        result += SBFileUnk00643cd3(&m_1c, 1, 4, file);
-        result += SBFileUnk00643cd3(&m_20, 1, 4, file);
-        result += SBFileUnk00643cd3(&m_30, 1, 4, file);
-        result += SBFileUnk00643cd3(&m_34, 1, 4, file);
+        int length = strlen(m_04.c_str());
+        result = fwrite(&length, 1, 4, file);
+        result += fwrite(m_04.c_str(), length, 1, file);
+        result += fwrite(&m_14, 1, 4, file);
+        result += fwrite(&m_18, 1, 4, file);
+        result += fwrite(&m_1c, 1, 4, file);
+        result += fwrite(&m_20, 1, 4, file);
+        result += fwrite(&m_30, 1, 4, file);
+        result += fwrite(&m_34, 1, 4, file);
     } else {
-        result = SBFileUnk00643e0c(&length, 1, 4, file);
-        result += SBFileUnk00643e0c(text, length, 1, file);
+        char text[256];
+        int length;
+        result = fread(&length, 1, 4, file);
+        result += fread(text, length, 1, file);
         text[length] = 0;
         m_04.append(text);
-        result += SBFileUnk00643e0c(&m_14, 1, 4, file);
-        result += SBFileUnk00643e0c(&m_18, 1, 4, file);
-        result += SBFileUnk00643e0c(&m_1c, 1, 4, file);
-        result += SBFileUnk00643e0c(&m_20, 1, 4, file);
-        result += SBFileUnk00643e0c(&m_30, 1, 4, file);
-        result += SBFileUnk00643e0c(&m_34, 1, 4, file);
+        result += fread(&m_14, 1, 4, file);
+        result += fread(&m_18, 1, 4, file);
+        result += fread(&m_1c, 1, 4, file);
+        result += fread(&m_20, 1, 4, file);
+        result += fread(&m_30, 1, 4, file);
+        result += fread(&m_34, 1, 4, file);
     }
     return result;
 }
@@ -199,20 +272,20 @@ int SCSerialize::Serialize(bool writing)
     if (writing) {
         float version = 1.5f;
         int count = m_objects.size();
-        result = SBFileUnk00643cd3(
+        result = fwrite(
             // STRING: GAME 0x006be350
             "SBSCRIPT", 8, 1, m_00);
-        result += SBFileUnk00643cd3(&version, 1, 4, m_00);
-        result += SBFileUnk00643cd3(&count, 1, 4, m_00);
+        result += fwrite(&version, 1, 4, m_00);
+        result += fwrite(&count, 1, 4, m_00);
         for (std::list<SCSerializeUnkObject *>::iterator it = m_objects.begin(); it != m_objects.end(); ++it)
             (*it)->FUN_0063a940(m_00, writing);
     } else {
         char tag[9];
         float version;
         int count;
-        result = SBFileUnk00643e0c(tag, 8, 1, m_00);
-        result += SBFileUnk00643e0c(&version, 1, 4, m_00);
-        result += SBFileUnk00643e0c(&count, 1, 4, m_00);
+        result = fread(tag, 8, 1, m_00);
+        result += fread(&version, 1, 4, m_00);
+        result += fread(&count, 1, 4, m_00);
         tag[8] = 0;
         if (strcmp(tag, "SBSCRIPT") != 0) {
             SBAssert(1,
@@ -256,20 +329,20 @@ bool SCSerialize::OpenSCB(const char *name, bool reading)
         // STRING: GAME 0x006be3d4
         ".scb");
     if (reading)
-        m_00 = SCSerializeUnk00643c43(path,
+        m_00 = fopen(path,
             // STRING: GAME 0x006b9db4
             "rb");
     else
-        m_00 = SCSerializeUnk00643c43(path,
+        m_00 = fopen(path,
             // STRING: GAME 0x006be3d0
             "w+b");
     if (m_00 == 0) {
         if (reading)
-            SCSerializeUnk00642a2f(
+            printf(
                 // STRING: GAME 0x006be398
                 "SCSerialize::OpenSCB: Could not open input file(.scb)\n");
         else
-            SCSerializeUnk00642a2f(
+            printf(
                 // STRING: GAME 0x006be35c
                 "SCSerialize::OpenSCB: Could not create output file(.scb)\n");
         return false;
@@ -280,7 +353,7 @@ bool SCSerialize::OpenSCB(const char *name, bool reading)
 // FUNCTION: GAME 0x0063b6f0
 bool SCSerialize::CloseSCB()
 {
-    if (SCSerializeUnk00643c56(m_00) != 0)
+    if (fclose(m_00) != 0)
         return false;
     return true;
 }

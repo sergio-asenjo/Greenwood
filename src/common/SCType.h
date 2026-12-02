@@ -7,16 +7,24 @@
 
 class SCFunctionArg;
 
+class SCFunctionArgList : public std::list<SCFunctionArg *>
+{
+public:
+    explicit SCFunctionArgList(const std::allocator<SCFunctionArg *> &allocator = std::allocator<SCFunctionArg *>());
+};
+
 class SCType
 {
 public:
-    SCType() : m_type(0), m_01(0), m_04(-1) {}
+    __forceinline explicit SCType(const std::allocator<char> &allocator = std::allocator<char>())
+        : m_type(0), m_01(0), m_04(-1),
+          m_name(allocator) {}
     void GetTypeName(std::string &name) const;
     int Serialize(FILE *file, bool writing);
     unsigned char m_type;
     unsigned char m_01;
     int m_04;
-    std::list<SCFunctionArg *> m_08;
+    SCFunctionArgList m_08;
     std::string m_name;
 };
 

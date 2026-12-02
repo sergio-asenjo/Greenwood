@@ -6,7 +6,6 @@
 class RHUnk005a3450;
 class RHFastFindLine;
 namespace std {
-template<> vector<RHFastFindLine *>::~vector();
 template<> RHUnk005a3450 **vector<RHUnk005a3450 *>::erase(RHUnk005a3450 **, RHUnk005a3450 **);
 }
 
@@ -72,6 +71,11 @@ public:
         (this->*insert)(end(), value);
         m_changed = true;
     }
+    __forceinline unsigned CapacityForInsert(unsigned count) const
+    {
+        unsigned grow = count < size() ? size() : count;
+        return size() + grow;
+    }
     __forceinline void InsertCount(T *position, unsigned count, const T &value)
     {
         typedef std::vector<T> Base;
@@ -80,8 +84,7 @@ public:
         void (Base::*fill)(T *, unsigned, const T &) = &SBArray::_Ufill;
         void (Base::*destroy)(T *, T *) = &SBArray::_Destroy;
         if ((unsigned)(_End - _Last) < count) {
-            unsigned grow = count < size() ? size() : count;
-            int capacity = size() + grow;
+            int capacity = CapacityForInsert(count);
             T *storage = std::_Allocate(capacity, (T *)0);
             T *destination = (this->*copy)(_First, position, storage);
             (this->*fill)(destination, count, value);
@@ -120,6 +123,15 @@ public:
     int m_index;
     T m_value;
 };
+
+class RHElement;
+template<> __forceinline unsigned SBArray<RHElement *>::CapacityForInsert(unsigned count) const
+{
+    typedef std::vector<RHElement *> Vector;
+    unsigned (Vector::*length)() const = &Vector::size;
+    unsigned grow = count < size() ? (this->*length)() : count;
+    return (this->*length)() + grow;
+}
 
 class RHPatch;
 class RHMask;

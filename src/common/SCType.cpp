@@ -2,7 +2,10 @@
 #include "SCType.h"
 #include "SBFile.h"
 
-int SCSerializeUnk00642a2f(const char *, ...) throw();
+SCFunctionArgList::SCFunctionArgList(const std::allocator<SCFunctionArg *> &allocator)
+    : std::list<SCFunctionArg *>(allocator)
+{
+}
 
 void EmitSCType(const SCType *type, std::string &name)
 {
@@ -46,7 +49,7 @@ void SCType::GetTypeName(std::string &name) const
         // STRING: GAME 0x006be268
         name = std::string("NotExpected");
     default:
-        SCSerializeUnk00642a2f(
+        printf(
             // STRING: GAME 0x006be23c
             "SCType::GetTypeName: Case not expected.\n");
     }
@@ -59,15 +62,15 @@ int SCType::Serialize(FILE *file, bool writing)
     if (writing) {
         unsigned char type = m_type;
         unsigned char length = m_name.size();
-        result = SBFileUnk00643cd3(&type, 1, 1, file);
-        result += SBFileUnk00643cd3(&length, 1, 1, file);
-        result += SBFileUnk00643cd3(m_name.c_str(), length, 1, file);
+        result = fwrite(&type, 1, 1, file);
+        result += fwrite(&length, 1, 1, file);
+        result += fwrite(m_name.c_str(), length, 1, file);
     } else {
         unsigned char length;
         char name[32];
-        result = SBFileUnk00643e0c(&m_type, 1, 1, file);
-        result += SBFileUnk00643e0c(&length, 1, 1, file);
-        result += SBFileUnk00643e0c(name, length, 1, file);
+        result = fread(&m_type, 1, 1, file);
+        result += fread(&length, 1, 1, file);
+        result += fread(name, length, 1, file);
         name[length] = 0;
         m_name = name;
     }

@@ -34,10 +34,12 @@ public:
 
 struct VMQuad
 {
-    unsigned char m_00;
-    char m_pad01[3];
-    unsigned m_04;
-    union { unsigned m_08; float m_float08; };
+    unsigned char opcode;
+    union Operands {
+        unsigned words[2];
+        unsigned short symbols[4];
+        struct { unsigned symbol; float value; } literal;
+    } operands;
 };
 
 class SCQuad
@@ -53,8 +55,6 @@ public:
     void InitializeVMQuadSymbolWithSCQuadArg(unsigned short &, SCQuadArg &);
 };
 
-int SCSerializeUnk00642a2f(const char *, ...) throw();
-int SCQuadUnk00644112(FILE *, const char *, ...);
 const char *SCQuadUnk0063c760(int);
 
 #endif

@@ -14,6 +14,8 @@
 class SCSerializeNamedType : public SCType
 {
 public:
+    __forceinline explicit SCSerializeNamedType(const std::allocator<char> &allocator = std::allocator<char>())
+        : SCType(allocator), m_24(allocator) {}
     ~SCSerializeNamedType();
     std::string m_24;
 };
@@ -46,11 +48,13 @@ template <class Value>
 class SCSerializeRecordList
 {
 public:
-    SCSerializeRecordList()
+    __forceinline SCSerializeRecordList()
     {
         std::allocator<char> value;
         *(char *)&allocator = *(const char *)&value;
-        head = BuyNode(0, 0);
+        typedef SCSerializeRecordNode<Value> Node;
+        Node *(SCSerializeRecordList::*buy)(Node *, Node *) = &SCSerializeRecordList::BuyNode;
+        head = (this->*buy)(0, 0);
         count = 0;
     }
     inline ~SCSerializeRecordList();
@@ -106,9 +110,6 @@ public:
     SCSerializeRecordList<SCSerializeRecordValue> m_38;
 };
 
-int SCSerializeUnk00643c56(FILE *);
-extern "C" FILE *SCSerializeUnk00643c43(const char *, const char *);
-int SCSerializeUnk00642a2f(const char *, ...) throw();
 
 // SIZE 0x0c
 class SCSerializeUnkList
@@ -121,7 +122,6 @@ public:
         m_count = 0;
     }
     inline ~SCSerializeUnkList();
-    void PushBack(void *value);
     char m_allocator; // 0x00
     RHScriptNode *m_head; // 0x04
     int m_count; // 0x08

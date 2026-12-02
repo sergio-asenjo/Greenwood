@@ -56,6 +56,18 @@ void SBGeoBoundingBox2D::FUN_00607d90()
     m_flag = false;
 }
 
+// FUNCTION: GAME 0x00607dc0
+void SBGeoBoundingBox2D::Unk00607dc0(const SBGeoPoint2D &point)
+{
+    float x = point.m_x;
+    float y = point.m_y;
+    if (!m_flag || x < m_p0.m_x) m_p0.m_x = x;
+    if (!m_flag || x > m_p1.m_x) m_p1.m_x = x;
+    if (!m_flag || m_p0.m_y > y) m_p0.m_y = y;
+    if (!m_flag || m_p1.m_y < y) m_p1.m_y = y;
+    m_flag = true;
+}
+
 // FUNCTION: GAME 0x00607f00
 bool SBGeoBoundingBox2D::FUN_00607f00(const RHMobileUnk006100e0 &segment) const
 {

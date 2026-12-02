@@ -4,11 +4,34 @@
 #include <list>
 #include "Decomp.h"
 
-template<class T> class SBList : public std::list<T>
+class RHElement;
+class RHElementObject;
+class RHElementObjectListRoot : public std::list<RHElementObject *>
 {
 public:
+    explicit RHElementObjectListRoot(const std::allocator<RHElementObject *> &source = std::allocator<RHElementObject *>());
+};
+
+class RHElementListRoot : public std::list<RHElement *>
+{
+public:
+    explicit RHElementListRoot(const std::allocator<RHElement *> &allocator = std::allocator<RHElement *>());
+};
+
+template<class T> struct SBListBase
+{
+    typedef std::list<T> Type;
+};
+
+template<> struct SBListBase<RHElement *> { typedef RHElementListRoot Type; };
+template<> struct SBListBase<RHElementObject *> { typedef RHElementObjectListRoot Type; };
+
+template<class T> class SBList : public SBListBase<T>::Type
+{
+    typedef typename SBListBase<T>::Type Base;
+public:
     SBList() : m_dirty(true) {}
-    SBList(const SBList<T> &other) : std::list<T>(other), m_current(end()), m_dirty(true) {}
+    SBList(const SBList<T> &other) : Base(other), m_current(end()), m_dirty(true) {}
     ~SBList() { clear(); }
     T &Get(int wanted);
     T &GetForTraversal(int wanted);
@@ -64,6 +87,20 @@ public:
         ++_Size;
         m_dirty = true;
     }
+    __forceinline void InsertLastWithNodeAllocator(const T &value)
+    {
+        typedef std::list<T> List;
+        typedef typename List::_Nodeptr Node;
+        Node (List::*allocate)(Node, Node) = &List::_Buynode;
+        void (*construct)(T *, const T &) = &std::_Construct<T, T>;
+        Node head = _Head;
+        Node node = (this->*allocate)(head, head->_Prev);
+        head->_Prev = node;
+        node->_Prev->_Next = node;
+        construct(&node->_Value, value);
+        ++_Size;
+        m_dirty = true;
+    }
     void InsertLastInline(T value)
     {
         typedef typename std::list<T>::_Nodeptr Node;
@@ -75,6 +112,20 @@ public:
         head->_Prev = node;
         node->_Prev->_Next = node;
         allocator.construct(&node->_Value, value);
+        ++_Size;
+        m_dirty = true;
+    }
+    __forceinline void InsertLastInline(const T &value, void (*construct)(T *, const T &))
+    {
+        typedef typename std::list<T>::_Nodeptr Node;
+        Node head = _Head;
+        Node previous = head->_Prev;
+        Node node = static_cast<Node>(operator new(sizeof(*node)));
+        node->_Next = head ? head : node;
+        node->_Prev = previous ? previous : node;
+        head->_Prev = node;
+        node->_Prev->_Next = node;
+        construct(&node->_Value, value);
         ++_Size;
         m_dirty = true;
     }
@@ -96,7 +147,19 @@ public:
         return m_current;
     }
 
+    enum BeginPolicy
+    {
+        InlineBegin,
+        ExternalBegin,
+        ExternalBeginOnRewind
+    };
+
     __forceinline void SeekForRemoval(int wanted, bool segment)
+    {
+        Seek(wanted, segment ? ExternalBegin : InlineBegin);
+    }
+
+    __forceinline void Seek(int wanted, BeginPolicy beginPolicy)
     {
         typedef std::list<T> List;
         typedef typename List::iterator Iterator;
@@ -108,7 +171,7 @@ public:
             if (wanted <= (count + 1) / 2)
             {
                 std::bidirectional_iterator_tag category;
-                if (segment)
+                if (beginPolicy == ExternalBegin)
                     advance(SetCurrent((this->*beginList)()), wanted, category);
                 else
                     advance(SetCurrent(begin()), wanted, category);
@@ -131,7 +194,9 @@ public:
                     if (wanted < (previous + 1) / 2)
                     {
                         std::bidirectional_iterator_tag category;
-                        if (segment)
+                        if (beginPolicy == ExternalBeginOnRewind)
+                            advance(m_current = (this->*beginList)(), wanted, category);
+                        else if (beginPolicy == ExternalBegin)
                             advance(SetCurrent((this->*beginList)()), wanted, category);
                         else
                             advance(SetCurrent(begin()), wanted, category);
@@ -284,8 +349,14 @@ template<> inline void std::list<RHUnk0057ee40 *>::clear()
     (this->*remove)((this->*first)(), end());
 }
 
-template<class T> class SBListAutoDeleteStorage : public std::list<T>
+template<class T> struct SBListAutoDeleteBase
 {
+    typedef std::list<T> Type;
+};
+
+template<class T> class SBListAutoDeleteStorage : public SBListAutoDeleteBase<T>::Type
+{
+    typedef typename SBListAutoDeleteBase<T>::Type Base;
 public:
     SBListAutoDeleteStorage() : m_dirty(true) {}
     ~SBListAutoDeleteStorage() { Clear(); }
@@ -304,6 +375,8 @@ public:
     typename std::list<T>::iterator m_current;
     bool m_dirty;
     int m_index;
+protected:
+    explicit SBListAutoDeleteStorage(const std::allocator<T> &source) : Base(source) {}
 };
 
 template<class T> class SBListAutoDelete : public SBListAutoDeleteStorage<T>

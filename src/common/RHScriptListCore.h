@@ -191,7 +191,22 @@ public:
 class RHUnk0044e2e0 : public std::list<unsigned long>
 {
 public:
+    RHUnk0044e2e0() : dirty(true) {}
+    ~RHUnk0044e2e0() { clear(); }
+    void RemoveAll()
+    {
+        iterator (_Myt::*remove)(iterator, iterator) = &_Myt::erase;
+        (this->*remove)(begin(), end());
+        dirty = true;
+    }
+    void InsertLast(const unsigned long &value)
+    {
+        iterator (_Myt::*append)(iterator, const unsigned long &) = &_Myt::insert;
+        (this->*append)(end(), value);
+        dirty = true;
+    }
     void Unk(const unsigned long &value);
+    unsigned long &Get(int wanted);
     iterator current;
     bool dirty;
     int index;

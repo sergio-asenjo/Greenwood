@@ -11,7 +11,7 @@ public:
     {
         SBGeoSegment2D *next = Copy(end(), end(), begin());
         DestroyElements(next, end());
-        m_last = next;
+        _Last = next;
     }
     SBGeoSegment2D *m_current;
     bool m_dirty;

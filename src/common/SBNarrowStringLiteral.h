@@ -27,6 +27,21 @@ public:
         m_chars = 0, m_size = 0, m_capacity = 0;
         *(std::string *)this = value;
     }
+    SBNarrowStringLiteral(const char *value, unsigned count, const std::allocator<char> &allocator = std::allocator<char>())
+    {
+        m_allocator = *(const char *)&allocator;
+        m_chars = 0, m_size = 0, m_capacity = 0;
+        std::string &(std::string::*assign)(const char *, unsigned) = &std::string::assign;
+        (((std::string *)this)->*assign)(value, count);
+    }
+    enum Assignment { AssignText };
+    SBNarrowStringLiteral(Assignment, const char *value, const std::allocator<char> &allocator = std::allocator<char>())
+    {
+        m_allocator = *(const char *)&allocator;
+        m_chars = 0, m_size = 0, m_capacity = 0;
+        std::string &(std::string::*assign)(const char *, unsigned) = &std::string::assign;
+        (((std::string *)this)->*assign)(value, strlen(value));
+    }
     ~SBNarrowStringLiteral()
     {
         if (m_chars)
