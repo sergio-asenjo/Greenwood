@@ -1,6 +1,8 @@
 #include "SBNullstr.h"
+#include "RHUnk00408f50.h"
 #include "RHSpriteScriptor.h"
 #include "RHCampaignCommandLine.h"
+#include "RHCivilianProfile.h"
 #include "RHSoundCacheCore.h"
 #include "RHTreeDec.h"
 #include <string.h>
@@ -339,8 +341,7 @@ RHSpriteScriptor *RHSpriteScriptor::GetInstance()
     return g_unk0x006c10d8;
 }
 
-// Parked: 74.60%; local/register allocation and default-info cleanup/EH differ.
-// STUB: GAME 0x005bf160
+// FUNCTION: GAME 0x005bf160
 RHUnkSpriteScriptInfo RHSpriteScriptor::LoadSpriteScript(RHframeKind kind, const std::string &name, const std::string &profile)
 {
     std::string path;
@@ -349,7 +350,7 @@ RHUnkSpriteScriptInfo RHSpriteScriptor::LoadSpriteScript(RHframeKind kind, const
     RHUnk005f4fc0 file;
     std::string key;
     RHUnkSpriteScriptInfo info;
-    key = FUN_004e4b40(name, profile);
+    key = name + profile;
     RHUnkSpriteCacheIterator ending = m_cache.end();
     if (m_cache.FUN_005c0800(key).m_node == ending.m_node)
     {
@@ -358,10 +359,10 @@ RHUnkSpriteScriptInfo RHSpriteScriptor::LoadSpriteScript(RHframeKind kind, const
         case FRAME_0:
         case FRAME_1:
         case FRAME_3:
-            directory = g_unk0x006c0620;
-            path = FUN_004e4b40(FUN_004e4b40(FUN_004e4b40(directory, std::string("\\")), name),
+            directory = g_unk0x006c0580.m_a0;
+            path = directory + std::string("\\") + name +
                               // STRING: GAME 0x006b8a34
-                              std::string(".rhs"));
+                              std::string(".rhs");
             if (file.FUN_005f5090(path, 1) != 0)
                 SBAssert(1,
                          // STRING: GAME 0x006b8a4c
@@ -370,7 +371,7 @@ RHUnkSpriteScriptInfo RHSpriteScriptor::LoadSpriteScript(RHframeKind kind, const
                          "Unable to read RHS file %s in directory %s, file error", name.c_str(), directory.c_str());
             break;
         case FRAME_2:
-            directory = g_unk0x006c0630;
+            directory = g_unk0x006c0580.m_b0;
             switch (*(unsigned *)((char *)g_pEngine + 0x4ad0))
             {
             case 1:
@@ -398,13 +399,13 @@ RHUnkSpriteScriptInfo RHSpriteScriptor::LoadSpriteScript(RHframeKind kind, const
                 ambiance = "\\Custom4\\";
                 break;
             }
-            path = FUN_004e4b40(FUN_004e4b40(FUN_004e4b40(directory, ambiance), name), std::string(".rhs"));
+            path = directory + ambiance + name + std::string(".rhs");
             if (!FUN_005f6400(path))
             {
-                path = FUN_004e4b40(FUN_004e4b40((directory + "\\Day\\"), name), std::string(".rhs"));
+                path = directory + "\\Day\\" + name + std::string(".rhs");
                 if (!FUN_005f6400(path))
                 {
-                    path = FUN_004e4b40(FUN_004e4b40((directory + "\\"), name), std::string(".rhs"));
+                    path = directory + "\\" + name + std::string(".rhs");
                     if (!FUN_005f6400(path))
                         SBAssert(1, "P:\\Robin Hood\\RHSpriteScriptor.cpp", 171,
                                  // STRING: GAME 0x006b8b2c
@@ -443,13 +444,21 @@ RHUnkSpriteScriptInfo RHSpriteScriptor::LoadSpriteScript(RHframeKind kind, const
     return m_cache[key];
 }
 
+static inline void ResizeSpriteFrames(std::vector<unsigned short> &frames, unsigned count, const unsigned short &empty = 0)
+{
+    if ((unsigned)(frames.begin() == 0 ? 0 : frames.end() - frames.begin()) < count)
+        frames.insert(frames.end(), count - frames.size(), empty);
+    else if (count < frames.size())
+        frames.erase(frames.begin() + count, frames.end());
+}
+
 // Parked: row-loop registers and nested vector resize calls differ.
 // STUB: GAME 0x005bfef0
 void RHSpriteScriptor::FUN_005bfef0(SBFile &file, unsigned short count, std::vector<RHUnkSpriteRow> &rows, std::vector<unsigned short> &indices)
 {
     rows.clear();
-    rows.resize(count);
     unsigned total = 0;
+    rows.resize(count);
     for (unsigned short i = 0; i < count; ++i)
     {
         unsigned short rateTotal = 0;
@@ -457,19 +466,19 @@ void RHSpriteScriptor::FUN_005bfef0(SBFile &file, unsigned short count, std::vec
         file.Access(&header, 0x0e);
         if (indices[header.m_index] == 0xffff)
             indices[header.m_index] = i;
-        rows[i].m_00 = header.m_kind;
         unsigned short frameCount = header.m_count;
+        rows[i].m_00 = header.m_kind;
         unsigned short frameTotal = 0;
         rows[i].m_position = SBGeoPoint2D((float)header.m_x, (float)header.m_y);
-        rows[i].m_frames.resize(frameCount);
-        rows[i].m_rates.resize(frameCount);
+        ResizeSpriteFrames(rows[i].m_frames, frameCount);
+        rows.begin()[i].m_rates.resize(frameCount, 0);
         rows[i].m_resources.resize(frameCount);
         rows[i].m_positions.resize(frameCount);
         rows[i].m_flags.resize(frameCount);
-        total += frameCount;
         rows[i].m_04 = 0;
+        total += frameCount;
         unsigned j = 0;
-        while (frameCount != 0)
+        while (frameCount > 0)
         {
             RHUnkSpriteFrameHeader frame;
             file.Access(&frame, 0x0e);
@@ -477,15 +486,16 @@ void RHSpriteScriptor::FUN_005bfef0(SBFile &file, unsigned short count, std::vec
             rows[i].m_frames[j] = frame.m_frames;
             rows[i].m_rates[j] = (unsigned short)abs(frame.m_rate);
             rows[i].m_positions[j] = SBGeoVector2D((float)frame.m_x, (float)frame.m_y);
-            rows[i].m_flags[j] = frame.m_flags;
-            rows[i].m_04 += (unsigned short)frame.m_rate;
+            unsigned short &flags = rows[i].m_flags[j];
+            flags = frame.m_flags;
+            rows[i].m_04 = (unsigned short)frame.m_rate + rows[i].m_04;
             frameTotal += frame.m_frames < 1 ? 1 : frame.m_frames;
             rateTotal += (unsigned short)frame.m_rate;
             ++j;
             --frameCount;
         }
-        rows[i].m_04 /= (unsigned short)frameTotal;
-        rows[i].m_10 = (unsigned short)rateTotal;
+        rows[i].m_04 = rows[i].m_04 / frameTotal;
+        rows[i].m_10 = rateTotal;
     }
 }
 
@@ -864,8 +874,9 @@ std::pair<RHUnkSpriteCacheIterator, bool> RHUnkSpriteCache::FUN_005c09c0(const R
         while (node != (RHUnkSpriteCacheNode *)g_unk0x006c10e0)
         {
             parent = node;
+            const RHProfileText &other = reinterpret_cast<const RHProfileText &>(node->m_0c.m_key);
             int (std::string::*compare)(unsigned int, unsigned int, const char *, unsigned int) const = &std::string::compare;
-            less = (value.m_key.*compare)(0, value.m_key.size(), node->m_0c.m_key.c_str(), node->m_0c.m_key.size()) < 0;
+            less = (value.m_key.*compare)(0, value.m_key.size(), other.c_str(), other.m_size) < 0;
             node = less ? node->m_00 : node->m_08;
         }
     }

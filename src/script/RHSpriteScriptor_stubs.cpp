@@ -1,10 +1,6 @@
 #include "SBNullstr.h"
 #include "RHSpriteScriptor.h"
 
-// GLOBAL: GAME 0x006c0620
-std::string g_unk0x006c0620;
-// GLOBAL: GAME 0x006c0630
-std::string g_unk0x006c0630;
 // GLOBAL: GAME 0x006c0b1c
 RHFrameHolder *g_unk0x006c0b1c;
 

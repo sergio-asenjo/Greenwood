@@ -22,7 +22,7 @@ DECOMP_SIZE_ASSERT(SBGeoPoint2D, 0x08)
 DECOMP_SIZE_ASSERT(SBGeoVector2D, 0x08)
 DECOMP_SIZE_ASSERT(SBDrawViewport, 0x18)
 DECOMP_SIZE_ASSERT(SBDrawManager, 0x150)
-DECOMP_SIZE_ASSERT(RHUnk006114c0, 0x38)
+DECOMP_SIZE_ASSERT(SBPictureSixteen, 0x38)
 DECOMP_SIZE_ASSERT(RHMissionProfile, 0x14)
 DECOMP_SIZE_ASSERT(RHLoadingScreen, 0x30)
 DECOMP_SIZE_ASSERT(SBUIUnkSurface, 0x20)
@@ -66,10 +66,6 @@ DECOMP_STATIC_ASSERT(offsetof(RHLoadingScreen, m_status) == 0x2c)
 
 // GLOBAL: GAME 0x006c0bd4
 unsigned char *g_unk0x006c0bd4;
-// GLOBAL: GAME 0x006c05f0
-std::string g_unk0x006c05f0;
-// GLOBAL: GAME 0x006c0650
-std::string g_unk0x006c0650;
 
 class RHUnk005223e0
 {
@@ -187,8 +183,8 @@ void EmitRHUnk005223e0(RHUnk005223e0 *a)
 // FUNCTION: GAME 0x005229f0
 unsigned long RHLoadingScreen::CreateSurfaceForPicture(SBFile &file)
 {
-    RHUnk006114c0 picture;
-    if (!picture.Unk00611710(file))
+    SBPictureSixteen picture;
+    if (!picture.LoadFromStream(file))
     {
         SBAssert(0, g_loadingFile, 0x48, g_loadingPicture);
         return -1;
@@ -206,18 +202,17 @@ unsigned long RHLoadingScreen::CreateSurfaceForPicture(SBFile &file)
         SBAssert(0, g_loadingFile, 0x5a, g_loadingDepth);
         return -1;
     }
-    unsigned long width = picture.UnkField20();
-    unsigned long height = picture.UnkField22();
+    unsigned long width = picture.GetWidth();
+    unsigned long height = picture.GetHeight();
     if (width <= m_width && height <= m_height)
-        ((SBPicture *)&picture)->SBPicture::Unk00613530(m_draw, surface);
+        picture.Unk00613530(m_draw, surface);
     else
     {
         unsigned long x = (width - m_width + 1) / 2;
         unsigned long y = (height - m_height + 1) / 2;
-        SBPicture *cropped = ((SBPicture *)&picture)->Unk00612ad0(SBGeoPoint2D((float)x, (float)y), SBGeoVector2D((float)m_width, (float)m_height));
+        SBPicture *cropped = picture.Unk00612ad0(SBGeoPoint2D((float)x, (float)y), SBGeoVector2D((float)m_width, (float)m_height));
         cropped->Unk00613530(m_draw, surface);
-        if (cropped)
-            cropped->FUN_00611be0(1);
+        delete cropped;
     }
     return surface;
 }
@@ -411,7 +406,7 @@ std::string RHLoadingScreen::GetDataFile(const RHMission *mission, unsigned long
     std::string path;
     char buffer[512];
     sprintf(buffer, g_loadingFormat, number);
-    path = g_unk0x006c05f0;
+    path = g_unk0x006c0580.m_70;
     path += g_loadingSeparator;
     path += buffer;
     path += g_loadingSeparator;
@@ -419,7 +414,7 @@ std::string RHLoadingScreen::GetDataFile(const RHMission *mission, unsigned long
     path += g_loadingExtension;
     if (!FUN_005f6400(path))
     {
-        path = g_unk0x006c0650;
+        path = g_unk0x006c0580.m_d0;
         path += g_loadingDefault;
         if (!FUN_005f6400(path))
             SBAssert(1, g_loadingPathFile, 0x328, g_loadingPathError);

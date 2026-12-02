@@ -131,8 +131,7 @@ public:
     RHUnkSpriteCacheIterator end() const { RHUnkSpriteCacheIterator it; it.m_node = m_head; return it; }
     RHUnkSpriteScriptInfo &operator[](const std::string &key)
     {
-        RHUnkSpriteScriptInfo info;
-        RHUnkSpriteCacheIterator position = FUN_005c0690(RHUnkSpriteCacheValue(key, info)).m_first;
+        RHUnkSpriteCacheIterator position = FUN_005c0690(RHUnkSpriteCacheValue(key, RHUnkSpriteScriptInfo())).m_first;
         return position.m_node->m_0c.m_info;
     }
 };
@@ -178,8 +177,6 @@ struct RHUnkSpriteFrameHeader
 class RHEngine;
 extern RHEngine *g_pEngine;
 extern RHFrameHolder *g_unk0x006c0b1c;
-extern std::string g_unk0x006c0620;
-extern std::string g_unk0x006c0630;
 std::string FUN_004e4b40(const std::string &first, const std::string &second);
 
 // SIZE 0x14

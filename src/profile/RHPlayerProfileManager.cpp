@@ -45,8 +45,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHUnk005f4fc0, m_3c) == 0x3c)
 void RHSerializeName(SBFile &file, const char *name);
 std::wstring FUN_005e23d0(unsigned long id);
 
-// GLOBAL: GAME 0x006c05e0
-std::string g_unk0x006c05e0;
+#include "RHUnk00408f50.h"
 
 // FUNCTION: GAME 0x0052ef80
 RHGraphicConfig &RHPlayerProfile::FUN_0052ef80()
@@ -60,10 +59,10 @@ RHGraphicConfig &RHPlayerProfile::FUN_0052ef80()
 RHPlayerProfileManager RHPlayerProfileManagerStorage::mInstance;
 
 // LIBRARY: GAME 0x0055d4d0
-// $E26
+// $E21
 
 // SYNTHETIC: GAME 0x0055d4f0
-// $E27
+// $E22
 
 // FUNCTION: GAME 0x0052ef90
 RHPlayerProfileManager *RHPlayerProfileManager::FUN_0052ef90()
@@ -258,7 +257,7 @@ bool RHPlayerProfileManager::FUN_0055d830()
 {
     m_active = AddProfile(L"Robin", 1);
     m_2c = true;
-    CreateDirectoryA(g_unk0x006c05e0.c_str(), 0);
+    CreateDirectoryA(g_unk0x006c0580.m_60.c_str(), 0);
     return Save();
 }
 
@@ -299,7 +298,7 @@ RHPlayerProfile *RHPlayerProfileManager::FUN_0055dd10(unsigned long index)
 // FUNCTION: GAME 0x0055de90
 const std::string &RHPlayerProfileManager::GetProfilesDirectory()
 {
-    return g_unk0x006c05e0;
+    return g_unk0x006c0580.m_60;
 }
 
 inline void RHPlayerProfileList::RemoveAll()

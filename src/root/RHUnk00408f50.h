@@ -8,6 +8,7 @@ class RHUnk00408f50
 public:
     RHUnk00408f50();
     ~RHUnk00408f50();
+    void SetDefaultDirectories();
     unsigned short m_00;
     unsigned short m_02;
     unsigned short m_04;

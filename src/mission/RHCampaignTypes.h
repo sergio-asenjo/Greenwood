@@ -12,23 +12,7 @@ class RHSectorProduction;
 
 #include "SBArray.h"
 
-// SIZE 0x48
-class RHPCDescription
-{
-public:
-    char m_0[0x3c];
-    short m_3c;
-    char m_3e[2];
-    void *m_profile;
-    bool m_44;
-    char m_45[3];
-    RHPCDescription();
-    RHPCDescription(void *profile, bool playable);
-    ~RHPCDescription();
-    void *FUN_00459dd0(unsigned flags);
-    void FUN_00459fd0();
-    bool FUN_0055bb30(SBFile &file);
-};
+#include "RHPCDescription.h"
 
 #include "RHCampaignArrayOps.h"
 
@@ -213,29 +197,12 @@ public:
 
 #include "RHCampaignProfiles.h"
 
-// SIZE 0x04
-class RHCampaignPCBase
-{
-public:
-    virtual bool FUN_0055bce0(SBFile &file); // vtable+0x00
-};
-
 RHProfileManager *RHUnk00436500GetProfileManager();
 
-extern RHCampaignCommandLine g_unk0x6c05cc;
+#include "RHUnk00408f50.h"
 
 // SIZE 0x10
-class RHCampaignBeamText : public std::string
-{
-public:
-    typedef std::string Base;
-    RHCampaignBeamText() {}
-    RHCampaignBeamText(const RHCampaignBeamText &value) : Base(value) {}
-    void FUN_00401ce0(const std::string &value, unsigned first, unsigned count)
-    {
-        ((RHProfileText *)this)->FUN_00401ce0(value, first, count);
-    }
-};
+typedef std::string RHCampaignBeamText;
 
 // SIZE 0x30
 struct RHbeamMe
@@ -268,7 +235,7 @@ struct RHbeamMe
         m_14 = value.m_14;
         m_required = value.m_required;
         m_1c = value.m_1c;
-        m_text.FUN_00401ce0((const std::string &)value.m_text, 0, std::string::npos);
+        m_text.assign(value.m_text, 0, std::string::npos);
         return *this;
     }
 };

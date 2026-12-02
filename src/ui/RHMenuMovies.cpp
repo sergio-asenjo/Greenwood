@@ -15,11 +15,10 @@
 #include "RHPlayerProfileManagerStorage.h"
 
 
-// GLOBAL: GAME 0x006c0670
-std::string g_unk0x006c0670;
+#include "RHUnk00408f50.h"
 
 // FUNCTION: GAME 0x00536ad0
-void RHMenuMovies::FUN_00536ad0(RHMenuEvent *event)
+void RHMenuMovies::RouteEvent(RHMenuEvent *event)
 {
     if (FUN_00536af0(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);
@@ -69,16 +68,10 @@ inline void RHMoviesInsert(std::vector<void *> &widgets, void *const &widget)
     SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
-// Parked: inline budget differs, so zero stays register-cached and the frame is 8 bytes larger.
 // STUB: GAME 0x00536d30
-bool RHMenuMovies::FUN_00536d30()
+bool RHMenuMovies::Create()
 {
-    bool created;
-    {
-        std::wstring title(g_unk0x006c0b50);
-        created = RHMenuWindow::FUN_0061a1e0(title, RHMapBox(0.0f, 0.0f, 640.0f, 480.0f), 0);
-    }
-    if (created)
+    if (RHMenuWindow::FUN_0061a1e0(g_unk0x006c0b50, RHMapBox(0.0f, 0.0f, 640.0f, 480.0f), 0))
     {
         SBFontUnk0061e840 *font = m_screen->FUN_0053be80(std::string("MissionTitle"));
         RHMenuWidgetVector widgets;
@@ -101,7 +94,10 @@ bool RHMenuMovies::FUN_00536d30()
         RHMoviesInsert(widgets, &m_intro);
         RHMoviesInsert(widgets, &m_outro);
         ((RHMenuWindow *)this)->FUN_00544800(widgets, 30);
-        ((RHMapWidget *)&m_title)->V30(FUN_005e23d0(2), RHMapBox(0.0f, 0.0f, 500.0f, 480.0f), 0, unsigned(-1));
+        {
+            RHMapBox titleBounds(0.0f, 0.0f, 500.0f, 480.0f);
+            ((RHMapWidget *)&m_title)->V30(FUN_005e23d0(2), titleBounds, 0, unsigned(-1));
+        }
         ((SBUIUnk0060dd00 *)&m_title.m_renderer)->FUN_0060e0d0(font, font, font, font);
         frame.FUN_0061a800(&m_title);
         void *activeProfile = RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0();
@@ -117,14 +113,14 @@ void RHMenuMovies::FUN_00537220(RHMenuWindowUI *ui)
 {
     RHMenuScreenView screen(0, 0xbc, 0, ui);
     RHMenuMovies menu(&screen);
-    menu.FUN_00536d30();
+    menu.Create();
     menu.FUN_00544b80(true, true);
 }
 
 // FUNCTION: GAME 0x005372e0
 bool RHMenuMovies::FUN_005372e0(int, void *, void *)
 {
-    FUN_00537400(g_unk0x006c0670 +
+    FUN_00537400(g_unk0x006c0580.m_f0 +
         // STRING: GAME 0x006b0f40
         "\\Intro.vid");
     return false;
@@ -133,7 +129,7 @@ bool RHMenuMovies::FUN_005372e0(int, void *, void *)
 // FUNCTION: GAME 0x00537370
 bool RHMenuMovies::FUN_00537370(int, void *, void *)
 {
-    FUN_00537400(g_unk0x006c0670 +
+    FUN_00537400(g_unk0x006c0580.m_f0 +
         // STRING: GAME 0x006b0f4c
         "\\Outro.vid");
     return false;
@@ -156,7 +152,7 @@ void RHMenuMovies::FUN_00537400(const std::string &path)
         SBThreadedInput *input = g_unk0x6c1340;
         SBDrawManager *draw = g_unk0x6c11d0;
         RHSound *sound = (RHSound *)g_unk0x006c1070;
-        sound->FUN_005a7b40(0);
+        sound->SetMode(RHsoundPause);
         input->SetMouseEnabled(false);
         draw->FUN_005e4810(0x280, 0x1e0, 0x10);
         FUN_004013a0(path);
@@ -164,7 +160,7 @@ void RHMenuMovies::FUN_00537400(const std::string &path)
         float width = *(float *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x54);
         draw->FUN_005e4810((int)width, (int)height, 0x10);
         input->SetMouseEnabled(true);
-        sound->FUN_005a7b40(1);
+        sound->SetMode(RHsoundResume);
         ((RHMapWindow *)m_screen)->FUN_0053c7e0();
     }
 }

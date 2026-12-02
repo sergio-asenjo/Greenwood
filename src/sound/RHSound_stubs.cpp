@@ -28,8 +28,6 @@ RHSoundQueue g_unk0x006c1078;
 // SYNTHETIC: GAME 0x005a5ef0
 // $E20
 
-// GLOBAL: GAME 0x006c0610
-std::string g_unk0x006c0610;
 
 
 
@@ -49,7 +47,7 @@ int RHSoundChannels::FUN_0045a490() { return Size(); }
 RHUnk005b2410::RHUnk005b2410(float first, float second, float third, float fourth) : m_00(first), m_04(second), m_08(third), m_0c(fourth) {}
 
 // LIBRARY: GAME 0x00643030
-extern "C" double _CIpow() { return 0; }
+// __CIpow
 
 // GLOBAL: GAME 0x006c10b4
 RHSoundFileTree::Node *g_unk0x006c10b4 = 0;

@@ -387,7 +387,6 @@ DECOMP_SIZE_ASSERT(RHUnk005069a0, 0x14)
 DECOMP_SIZE_ASSERT(RHUnk0057ee90, 0x70)
 DECOMP_SIZE_ASSERT(RHUnk005055b0, 0x44)
 DECOMP_SIZE_ASSERT(RHUnk004bc5b0, 0x160)
-DECOMP_SIZE_ASSERT(RHUnk004e51e0, 0x30)
 DECOMP_SIZE_ASSERT(RHWaypoint, 0x7c)
 DECOMP_SIZE_ASSERT(RHUnk0051d2c0, 0x20)
 DECOMP_SIZE_ASSERT(RHHikingGuide, 0x24)
@@ -570,7 +569,6 @@ struct RHbeamMe
     std::string m_text;
     RHbeamMe() {}
     ~RHbeamMe() {}
-    void *FUN_004e51e0(unsigned flags);
     RHbeamMe(const RHbeamMe &value)
         : m_point(value.m_point), m_8(value.m_8), m_a(value.m_a), m_c(value.m_c),
           m_e(value.m_e), m_10(value.m_10), m_12(value.m_12), m_14(value.m_14),
@@ -579,6 +577,8 @@ struct RHbeamMe
     }
     RHbeamMe &operator=(const RHbeamMe &value);
 };
+
+DECOMP_SIZE_ASSERT(RHbeamMe, 0x30)
 
 struct RHEngineBeamFlags
 {
@@ -595,14 +595,6 @@ struct RHEngineBeamFlags
 };
 
 #include "RHEngineReinforcementCalls.h"
-
-class RHUnk0048f280
-{
-public:
-    RHUnk0048f280(void *description);
-    char m_data[0x60c];
-};
-
 
 #include "SBGeoVector2D.h"
 
@@ -627,8 +619,6 @@ void FUN_0048c5b0(void *actor, int value);
 
 #include "SBDrawManagerCore.h"
 
-#include "RHUnk006114c0.h"
-#include "SBPicture.h"
 
 #include "RHEngineBackgroundCalls.h"
 
@@ -638,19 +628,6 @@ class RHMobileUnk006100e0;
 #include "RHSectorBuilding.h"
 
 DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
-
-// SIZE 0x04 (call view)
-class RHUnk00611660Calls
-{
-public:
-    virtual void Unk00(); // vtable+0x00
-    virtual void Unk04(); // vtable+0x04
-    virtual void Unk08(); // vtable+0x08
-    virtual void Unk0c(); // vtable+0x0c
-    virtual bool Unk10(SBFile &file); // vtable+0x10
-};
-
-DECOMP_SIZE_ASSERT(RHUnk00611660Calls, 0x04)
 
 class RHUnk004d5a90Actor
 {
@@ -672,7 +649,7 @@ public:
     virtual short v52();
 };
 
-extern std::string g_unk0x006c05f0;
+#include "RHUnk00408f50.h"
 bool FUN_005f6400(const std::string &path);
 std::string FUN_004e4b40(const std::string &first, const std::string &second);
 
@@ -685,8 +662,6 @@ std::string FUN_004e4b40(const std::string &first, const std::string &second);
 DECOMP_SIZE_ASSERT(RHMapDescription, 0x1c)
 DECOMP_SIZE_ASSERT(RHMapDescription::Entry, 0x48)
 
-// GLOBAL: GAME 0x006c0664
-char *g_unk0x006c0664 = 0;
 
 // GLOBAL: GAME 0x006c081c
 unsigned g_unk0x006c081c = 0;
@@ -832,6 +807,9 @@ void RHUnk00462a90::FUN_00462a90(const char *value)
 {
     m_8e = value[1];
 }
+
+// TEMPLATE: GAME 0x00486170 FOLDED
+// ?deallocate@?$allocator@D@std@@QAEXPAXI@Z
 
 // TEMPLATE: GAME 0x00486170 FOLDED
 // ?FUN_00486170@RHUnk00486170@@QAEXPAXI@Z
@@ -1391,6 +1369,8 @@ RHUnk004bf6d0::~RHUnk004bf6d0()
 }
 
 #include "RHMissionStatCore.h"
+#include "RHMission.h"
+#include "RHMissionProfile.h"
 
 // SYNTHETIC: GAME 0x004bf740
 // RHMissionStat::~RHMissionStat
@@ -1530,31 +1510,55 @@ bool RHEngine::FUN_004c04a0()
     return true;
 }
 
-// Parked: 21.13%; partial chunk dispatch.
-// STUB: GAME 0x004c0510
+#include "RHBonusInfo.h"
+#include "RHUnkSectorScript.h"
+
+extern char g_unk0x6c0691;
+extern char g_unk0x006c069b;
+
+static __forceinline void RHEngineLoadingStep(unsigned long status, float increment)
+{
+    g_unk0x6c0a50.m_elapsed += increment;
+    g_unk0x6c0a50.m_status = status;
+    g_unk0x6c0a50.Refresh();
+}
+
+class RHMissionPathText : public std::string
+{
+public:
+    explicit RHMissionPathText(const char *text) : std::basic_string<char>(text) {}
+};
+
+static inline bool MissingMissionScript(RHUnkSectorScript &scripts, const char *name)
+{
+    return !scripts.Unk00639a30((const std::string &)RHProfileText(name));
+}
+
+// Parked: chunk dispatch, finalization and placement are recovered; the frame,
+// string temporaries and loading-step code layout differ.
+// FUNCTION: GAME 0x004c0510
 bool RHEngine::InitializeFromMission(RHMission *mission)
 {
     RHUnk005f4fc0 protoFile, missionFile;
     std::string protoPath, missionPath, background;
+    SBGeoVector2D view;
     std::vector<RHbeamMe> beamMes;
-    void *profile = *(void **)mission;
-    ((RHMissionArrayStorage *)((char *)this + 0x4c58))->FUN_004609a0(
-        *(void **)((char *)this + 0x4c5c), *(void **)((char *)this + 0x4c60));
-    *((char *)this + 0x4c6c) = 1;
-    ((RHProfileText *)((char *)this + 0x94))->FUN_00401ce0(
-        *(std::string *)((char *)profile + 0x14), 0, std::string::npos);
-    ((RHProfileText *)((char *)this + 0xa4))->FUN_00401ce0(
-        *(std::string *)((char *)profile + 4), 0, std::string::npos);
-    // STRING: GAME 0x006af388
-    std::string protoExtension(".rhp");
-    protoPath = FUN_004e4b40(FUN_004e4b40(
-        (g_unk0x006c05f0 + "\\"),
-        *(std::string *)((char *)this + 0xa4)), protoExtension);
-    std::string missionExtension(".rhm");
-    missionPath = FUN_004e4b40(FUN_004e4b40(
-        (g_unk0x006c05f0 + "\\"),
-        *(std::string *)((char *)this + 0x94)), missionExtension);
-    if (protoFile.FUN_005f5090(protoPath, 1))
+    SBArray<int> &values = m_4c58;
+    values.EraseAll();
+    values.m_changed = true;
+    m_missionPath = mission->m_profile->m_14;
+    m_protoPath = mission->m_profile->m_04.Text();
+    {
+        // STRING: GAME 0x006af388
+        const RHMissionPathText extension(".rhp");
+        protoPath = RHMissionPathText((g_unk0x006c0580.m_70 + RHMissionPathText("\\") + m_protoPath + extension).c_str());
+    }
+    {
+        const RHMissionPathText extension(".rhm");
+        missionPath = RHMissionPathText((g_unk0x006c0580.m_70 + RHMissionPathText("\\") + m_missionPath + extension).c_str());
+    }
+    bool protoOpenFailed = protoFile.FUN_005f5090(RHMissionPathText(protoPath.c_str()), 1) != 0;
+    if (protoOpenFailed)
     {
         SBAssert(1, "P:\\Robin Hood\\RHengine.cpp", 0x37f,
             // STRING: GAME 0x006af340
@@ -1562,7 +1566,8 @@ bool RHEngine::InitializeFromMission(RHMission *mission)
         return false;
     }
     FUN_005e1d50(protoFile, 0x4d455548, 2);
-    if (missionFile.FUN_005f5090(missionPath, 1))
+    bool missionOpenFailed = missionFile.FUN_005f5090(RHMissionPathText(missionPath.c_str()), 1) != 0;
+    if (missionOpenFailed)
     {
         SBAssert(1, "P:\\Robin Hood\\RHengine.cpp", 0x389,
             "STRENGSTENS UNTERSAGT : Unable to open mission file !");
@@ -1570,47 +1575,138 @@ bool RHEngine::InitializeFromMission(RHMission *mission)
     }
     FUN_005e1d50(missionFile, 0x44555459, 2);
     CreateMasters();
-    unsigned version[2];
-    ((RHEngineMissionCalls *)this)->FUN_004c1ab0(missionFile, mission, background, version);
+    unsigned protoVersion;
+    unsigned missionVersion;
+    ((RHEngineMissionCalls *)this)->FUN_004c1ab0(missionFile, mission, background, &missionVersion);
+    g_unk0x6c0a50.Initialize(mission, m_4ad0, 80.0f);
+    FUN_005ede40(m_draw, "Loading background");
     g_unk0x6c0a50.m_status = 7;
     g_unk0x6c0a50.Refresh();
-    FUN_004c28c0(background);
+    InitializeBackgroundFromMapFile(background, m_4ad0);
+    switch (m_4ad0)
+    {
+    case 2:
+        m_shadowColor = m_draw->Unk(0x55, 0x4d, 0x5a);
+        break;
+    case 4:
+        m_shadowColor = m_draw->Unk(0, 0, 0);
+        break;
+    default:
+        m_shadowColor = m_draw->Unk(0x2d, 0x2d, 0x23);
+        break;
+    }
+    typedef void (*Assert)(int, const char *, int, const char *, ...);
     while (*(unsigned *)((char *)&protoFile + 0xc) < *(unsigned *)((char *)&protoFile + 8))
     {
         switch (FUN_005e1d00(protoFile))
         {
+        case 0x30303720:
+            FUN_005ede40(m_draw, "Loading bond info from file");
+            RHEngineLoadingStep(0xe, 1.0f);
+            m_grid.FUN_004ed9b0(protoFile);
+            break;
+        case 0x20415a20:
+            FUN_005ede40(m_draw, "Loading lifts from file");
+            RHEngineLoadingStep(0x11, 1.0f);
+            m_grid.InitializeLiftsFromProtoStream(protoFile);
+            break;
+        case 0x4441524b:
+            RHEngineLoadingStep(0x10, 1.0f);
+            ((RHEngineGridCalls *)&m_grid)->FUN_004ebab0(protoFile);
+            break;
+        case 0x46414345:
+            FUN_005ede40(m_draw, "Loading mask and sector info from file");
+            RHEngineLoadingStep(0xa, 1.0f);
+            m_grid.InitializeMaskFromProtoStream(protoFile);
+            break;
+        case 0x4641524d:
+            FUN_005ede40(m_draw, "Loading buildings from file");
+            RHEngineLoadingStep(0x12, 1.0f);
+            m_grid.InitializeBuildingsFromProtoStream(protoFile);
+            break;
         case 0x464c494d:
+            FUN_005ede40(m_draw, "Loading elements");
+            RHEngineLoadingStep(9, 1.0f);
             ((RHEngineMissionCalls *)this)->FUN_004c3680(protoFile);
             break;
+        case 0x4c4f5544:
+            FUN_005ede40(m_draw, "Loading sound sources data from file");
+            RHEngineLoadingStep(0xf, 1.0f);
+            m_45e0->InitializeSoundSourcesFromProtoStream(protoFile, m_4ad0);
+            break;
         case 0x53544154:
+            FUN_005ede40(m_draw, "Loading motion info from file");
+            RHEngineLoadingStep(0xb, 10.0f);
             FUN_004c3630(protoFile);
             break;
+        case 0x53504f4b:
+            FUN_005ede40(m_draw, "Loading misc info from file");
+            RHEngineLoadingStep(0xd, 1.0f);
+            FUN_004c38d0(protoFile, &protoVersion);
+            if (missionVersion != protoVersion)
+                SBAssert(0, "P:\\Robin Hood\\RHengine.cpp", 0x3bb,
+                    "ACHTUNG : Proto-level and mission do not match (This may cause crashes) !");
+            break;
+        case 0x50505050:
+            RHEngineLoadingStep(0x11, 1.0f);
+            m_grid.InitializeJumpStuffFromProtoStream(protoFile);
+            break;
+        case 0x54455854:
+            FUN_005ede40(m_draw, "Loading material from file");
+            RHEngineLoadingStep(0x10, 1.0f);
+            m_grid.FUN_004eb830(protoFile);
+            break;
+        case 0x574f4157:
+            FUN_005ede40(m_draw, "Loading sight info from file");
+            RHEngineLoadingStep(0xc, 1.0f);
+            m_grid.InitializeSightObstaclesFromProtoStream(protoFile);
+            break;
         case 0x5455504f:
+            FUN_005ede40(m_draw, "Loading background patch");
+            RHEngineLoadingStep(8, 1.0f);
             ((RHEngineMissionCalls *)this)->FUN_004c3930(protoFile, 1);
             break;
         case 0x42474e44:
             break;
         default:
+        {
             FUN_005e2300(protoFile);
-            SBAssert(0, "P:\\Robin Hood\\RHengine.cpp", 0x41d,
+            Assert report = &SBAssert;
+            report(0, "P:\\Robin Hood\\RHengine.cpp", 0x41d,
                 // STRING: GAME 0x006af168
                 "ACHTUNG : Unknown chunk skipped in proto-level file");
             break;
+        }
         }
     }
     while (*(unsigned *)((char *)&missionFile + 0xc) < *(unsigned *)((char *)&missionFile + 8))
     {
         switch (FUN_005e1d00(missionFile))
         {
+        case 0x43415645:
+            FUN_005ede40(m_draw, "Loading building tenants");
+            RHEngineLoadingStep(9, 1.0f);
+            InitializeBuildingTenantsFromMissionStream(missionFile);
+            break;
         case 0x424f595a:
             g_unk0x6c0a50.m_status = 9;
             g_unk0x6c0a50.Refresh();
             InitializeActorsFromMissionStream(missionFile, beamMes);
             break;
-        case 0x43415645:
-            InitializeBuildingTenantsFromMissionStream(missionFile);
+        case 0x47554c50:
+            RHEngineLoadingStep(0x14, 1.0f);
+            m_grid.InitializeScriptStuffFromMissionStream(missionFile);
+            break;
+        case 0x4849524e:
+            RHEngineLoadingStep(0x1b, 1.0f);
+            m_grid.InitializeTacticalInfosFromMissionStream(missionFile);
+            break;
+        case 0x5241494c:
+            RHEngineLoadingStep(0x1b, 1.0f);
+            m_hikingGuide.FUN_0051cd10(missionFile);
             break;
         case 0x54494e47:
+            RHEngineLoadingStep(9, 1.0f);
             ((RHEngineMissionCalls *)this)->FUN_004c1ee0(missionFile);
             break;
         case 0x534b524f:
@@ -1618,18 +1714,125 @@ bool RHEngine::InitializeFromMission(RHMission *mission)
             break;
         case 0x504f5546:
         case 0x5455504f:
+            FUN_005ede40(m_draw, "Loading background patch");
+            RHEngineLoadingStep(8, 1.0f);
             ((RHEngineMissionCalls *)this)->FUN_004c3930(missionFile, 0);
             break;
         case 0x5a4f5247:
+            RHEngineLoadingStep(0x1c, 1.0f);
             ((RHEngineMissionCalls *)this)->FUN_004c2830(missionFile);
             break;
         default:
+        {
             FUN_005e2300(missionFile);
-            SBAssert(0, "P:\\Robin Hood\\RHengine.cpp", 0x459,
+            Assert report = &SBAssert;
+            report(0, "P:\\Robin Hood\\RHengine.cpp", 0x459,
                 // STRING: GAME 0x006af0e0
                 "ACHTUNG : Unknown chunk skipped in mission file");
             break;
         }
+        }
+    }
+    FUN_005e20c0(missionFile);
+    FUN_005e20c0(protoFile);
+    m_grid.Finalize();
+    FUN_004c2720(beamMes);
+    ((RHUnk00556470 *)m_pathFinder)->FUN_00556470();
+    if (g_unk0x6c0691)
+    {
+        if (MissingMissionScript(*(RHUnkSectorScript *)this, "StartUp"))
+            SBAssert(1, "P:\\Robin Hood\\RHengine.cpp", 0x471,
+                "AUF WIEDERSEHEN : Structural error in RHD, a Level is missing its startup script.");
+    }
+    unsigned short actors = (unsigned short)m_actors.size();
+    for (unsigned short index = 0; index < actors; ++index)
+    {
+        RHElementActor *actor = m_actors[index];
+        char *position = *(char **)((char *)actor + 0x50);
+        unsigned short layer = *(unsigned short *)(position + 0xde);
+        if (layer > *(unsigned short *)((char *)this + 0x3fb8))
+            SBAssert(1, "P:\\Robin Hood\\RHengine.cpp", 0x481,
+                "AUF WIEDERSEHEN : Character at (%f,%f) lying on wrong layer (%d) !",
+                (double)*(float *)(position + 0x24), (double)*(float *)(position + 0x28), layer);
+        else
+        {
+            const SBGeoBoundingBox2D &box = ((RHPositionInterface *)(position + 4))->GetMoveBoxMap();
+            if (m_grid.FUN_004f5750(const_cast<SBGeoBoundingBox2D &>(box), layer))
+                continue;
+            position = *(char **)((char *)actor + 0x50);
+            SBAssert(0, "P:\\Robin Hood\\RHengine.cpp", 0x485,
+                "VERBOTEN : Character at (%f,%f) lying in an obstacle !",
+                (double)*(float *)(position + 0x24), (double)*(float *)(position + 0x28));
+        }
+    }
+    for (unsigned short element = 0; element < (int)m_elements.size(); ++element)
+    {
+        RHElement *value = m_elements[element];
+        RHBonusInfo *info = *(RHBonusInfo **)((char *)value + 0x50);
+        info->m_4.FUN_0055f290();
+        (*(RHBonusInfo **)((char *)value + 0x50))->FUN_005bd560(0, true);
+        ((RHUnk00462a90 *)value)->FUN_00462a90(
+            ((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x50);
+    }
+    for (unsigned short refresh = 0; refresh < (int)m_elements.size(); ++refresh)
+    {
+        RHElement **elements = m_elements.First();
+        char *settings = ((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x50;
+        ((RHUnk00462a90 *)elements[refresh])->FUN_00462a90(settings);
+    }
+    {
+        float screenHeight = *(float *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x58);
+        float screenWidth = *(float *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x54);
+        m_shadow->FUN_0058c590(
+            *(bool *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x52),
+            (unsigned short)(long)screenWidth, (unsigned short)(long)screenHeight);
+    }
+    view = m_viewSize.Unk005fc190(SBGeoVector2D(0.0f, -80.0f));
+    *(unsigned *)((char *)this + 0x48d4) = m_elements.size();
+    if (g_unk0x006c069b == 1)
+    {
+        ((RHUnk005055b0 *)m_frameHolder)->FUN_00505520(1);
+        ((RHUnk005055b0 *)m_frameHolder)->FUN_00505520(2);
+    }
+    else
+    {
+        switch (m_4ad0)
+        {
+        case 2:
+            ((RHUnk005055b0 *)m_frameHolder)->FUN_00505520(1);
+            ((RHUnk005055b0 *)m_frameHolder)->FUN_005052c0();
+            m_frameHolder->SetBlitOpacity(10);
+            m_frameHolder->SetValue4a(40);
+            break;
+        default:
+            ((RHUnk005055b0 *)m_frameHolder)->FUN_00505520(1);
+            ((RHUnk005055b0 *)m_frameHolder)->FUN_00505520(2);
+            goto standardRange;
+        case 4:
+            ((RHUnk005055b0 *)m_frameHolder)->FUN_00505520(2);
+            ((RHUnk005055b0 *)m_frameHolder)->FUN_00505640();
+        standardRange:
+            m_frameHolder->SetBlitOpacity(40);
+            m_frameHolder->SetValue4a(60);
+        }
+        ((RHUnk005055b0 *)m_frameHolder)->FUN_005055b0();
+    }
+    g_unk0x6c0a50.m_elapsed = 80.0f;
+    g_unk0x6c0a50.Refresh();
+    ((RHUnk00523620 *)&g_unk0x6c0a50)->FUN_00523620();
+    RHElementActorPC *selected = 0;
+    for (unsigned short pc = 0; pc < (int)m_pcs.size(); ++pc)
+    {
+        RHElementActorPC *candidate = m_pcs.First()[pc];
+        if (candidate->m_4e8 && (!selected ||
+            *(unsigned short *)((char *)selected->m_5fc + 0x8c) <
+                *(unsigned short *)((char *)candidate->m_5fc + 0x8c)))
+            selected = candidate;
+    }
+    if (selected)
+    {
+        FUN_004c8120(selected);
+        m_0068->RHUnk005460c0(RHUnk00549250(0xd, selected));
     }
     return true;
 }
@@ -1657,7 +1860,7 @@ void RHEngine::InitializeActorsFromMissionStream(SBFile &file, std::vector<RHbea
             FUN_004c2150(file);
             break;
         case 0x53434f54:
-            FUN_004c2200(file, beamMes);
+            InitializeBeamMeFromMissionStream(file, beamMes);
             break;
         case 0x544f544f:
             FUN_004e35f0(file);
@@ -1807,13 +2010,19 @@ void RHEngine::FUN_004c2150(SBFile &file)
     FUN_005e20c0(file);
 }
 
-// Parked: 44.80%.
-// STUB: GAME 0x004c2200
-void RHEngine::FUN_004c2200(SBFile &file, std::vector<RHbeamMe> &beamMes)
+#include "RHSectorCore.h"
+
+static __forceinline RHSector *BeamSector(RHFastFindGrid &grid, unsigned short sector)
+{
+    return sector == 0xffff ? grid.m_4184 : grid.m_sectors[sector];
+}
+
+// FUNCTION: GAME 0x004c2200
+void RHEngine::InitializeBeamMeFromMissionStream(SBFile &file, std::vector<RHbeamMe> &beamMes)
 {
     unsigned index = 0;
     RHbeamMe beamMe;
-    RHProfileText unused;
+    RHMissionProtoName unused;
     FUN_005e1d50(file, 0x53434f54, 4);
     unsigned short count;
     file.Access(&count, 2);
@@ -1822,33 +2031,28 @@ void RHEngine::FUN_004c2200(SBFile &file, std::vector<RHbeamMe> &beamMes)
         short x, y;
         file.Access(&x, 2);
         file.Access(&y, 2);
-        beamMe.m_point.m_x = (float)x;
-        beamMe.m_point.m_y = (float)y;
-        unsigned value;
-        file.Access(&value, 4);
-        beamMe.m_10 = (unsigned short)value;
-        file.Access(&value, 4);
-        beamMe.m_1c = value;
+        beamMe.m_point.Set((float)x, (float)y);
+        unsigned type, actor, value;
+        file.Access(&type, 4);
+        beamMe.m_10 = (unsigned short)type;
+        file.Access(&actor, 4);
+        beamMe.m_1c = actor;
         file.Access(&beamMe.m_c, 2);
         file.Access(&beamMe.m_a, 2);
         file.Access(&beamMe.m_8, 2);
-        if (beamMe.m_8 > m_grid.m_layerCount)
+        if (beamMe.m_8 > m_grid.LayerCount())
             SBAssert(1, "P:\\Robin Hood\\RHengine.cpp", 0x654,
                 // STRING: GAME 0x006af44c
                 "AUF WIEDERSEHEN : Beam-me at (%f,%f) lying on wrong layer (%d) !",
                 beamMe.m_point.m_x, beamMe.m_point.m_y, beamMe.m_8);
-        void *sector = beamMe.m_a == 0xffff
-            ? *(void **)((char *)this + 0x42a0)
-            : (*(void ***)((char *)this + 0x4180))[beamMe.m_a];
-        if ((*(unsigned *)((char *)sector + 0x30) & 3) != 3)
+        if (!(BeamSector(m_grid, beamMe.m_a)->SectorFlag() & 1) ||
+            !(BeamSector(m_grid, beamMe.m_a)->BaseFlag() & 1))
             SBAssert(1, "P:\\Robin Hood\\RHengine.cpp", 0x659,
                 // STRING: GAME 0x006af408
                 "AUF WIEDERSEHEN : Beam-me at (%f,%f) lying on wrong sector (%d) !",
                 beamMe.m_point.m_x, beamMe.m_point.m_y, beamMe.m_a);
         file.Access(&value, 4);
-        if (value >= 9)
-            value = *(unsigned *)((char *)this + 0x42a4);
-        beamMe.m_e = (char)value;
+        beamMe.m_e = (char)(value < 9 ? value : m_grid.DefaultMaterial());
         unsigned char flag;
         RHEngineBeamFlags &flags = *(RHEngineBeamFlags *)&beamMe.m_14;
         file.Access(&flag, 1);
@@ -1872,15 +2076,17 @@ void RHEngine::FUN_004c2200(SBFile &file, std::vector<RHbeamMe> &beamMes)
         file.Access(&flag, 1);
         flags.m_9 = flag;
         beamMe.m_12 = (unsigned short)index++;
-        file.Access(&flag, 1);
-        if (flag)
-            FUN_005e0c90(file, (std::string &)beamMe.m_text);
+        unsigned char hasText;
+        file.Access(&hasText, 1);
+        if (hasText)
+            FUN_005e0c90(file, beamMe.m_text);
         else
         {
             beamMe.m_text.assign("");
         }
-        file.Access(&flag, 1);
-        beamMe.m_required = flag;
+        unsigned char required;
+        file.Access(&required, 1);
+        beamMe.m_required = required;
         beamMes.push_back(beamMe);
     }
     FUN_005e20c0(file);
@@ -1933,14 +2139,13 @@ void RHEngineMissionCalls::FUN_004c2830(SBFile &file)
     FUN_005e20c0(file);
 }
 
-// Parked: 26.09%.
-// STUB: GAME 0x004c28c0
-void RHEngine::FUN_004c28c0(const std::string &name)
+// FUNCTION: GAME 0x004c28c0
+void RHEngine::InitializeBackgroundFromMapFile(const std::string &name, unsigned long)
 {
     std::string mapPath, minimapPath, ambiance;
-    RHUnk006114c0 minimap, map;
+    SBPictureSixteen minimap, map;
     RHUnk005f4fc0 file;
-    switch (*(unsigned *)((char *)this + 0x4ad0))
+    switch (m_4ad0)
     {
     case 1:
         // STRING: GAME 0x006af5a0
@@ -1975,66 +2180,56 @@ void RHEngine::FUN_004c28c0(const std::string &name)
         ambiance = "\\Custom4\\";
         break;
     }
-    // STRING: GAME 0x006af54c
-    std::string mapExtension(".map");
-    mapPath = FUN_004e4b40(FUN_004e4b40(FUN_004e4b40(g_unk0x006c05f0, ambiance), name), mapExtension);
+    {
+        // STRING: GAME 0x006af54c
+        const std::string extension(".map");
+        mapPath = std::string((g_unk0x006c0580.m_70 + ambiance + name + extension).c_str());
+    }
     if (!FUN_005f6400(mapPath))
     {
-        mapPath = FUN_004e4b40(FUN_004e4b40((g_unk0x006c05f0 + "\\Day\\"), name), mapExtension);
+        mapPath = std::string((g_unk0x006c0580.m_70 + "\\Day\\" + name + std::string(".map")).c_str());
         if (!FUN_005f6400(mapPath))
         {
-            mapPath = FUN_004e4b40(FUN_004e4b40((g_unk0x006c05f0 + "\\"), name), mapExtension);
+            mapPath = std::string((g_unk0x006c0580.m_70 + "\\" + name + std::string(".map")).c_str());
             if (!FUN_005f6400(mapPath))
                 SBAssert(1, "P:\\Robin Hood\\RHengine.cpp", 0x73d,
                     // STRING: GAME 0x006af4f4
                     "STRENG VERBOTEN : Unable to find map file %s in directory %s (ambiance %s), file error",
-                    name.c_str(), g_unk0x006c05f0.c_str(), ambiance.c_str());
+                    name.c_str(), g_unk0x006c0580.m_70.c_str(), ambiance.c_str());
         }
     }
-    ((RHEngineBackgroundCalls *)&map)->FUN_00611660(mapPath);
-    g_unk0x6c0a50.m_status = 7;
-    g_unk0x6c0a50.m_elapsed += 10.0f;
-    g_unk0x6c0a50.Refresh();
-    float &width = *(float *)((char *)this + 0x4730);
-    float &height = *(float *)((char *)this + 0x4734);
-    width = (float)map.m_width;
-    height = (float)map.m_height;
-    SBDrawManager *draw = *(SBDrawManager **)((char *)this + 0xdc);
-    unsigned long surface = draw->Unk005e4ed0((int)width, (int)height, 0, 0);
-    *(unsigned long *)((char *)this + 0x48c4) = surface;
+    map.LoadFromFile(mapPath);
+    RHEngineLoadingStep(7, 10.0f);
+    m_mapSize.Set((float)map.GetWidth(), (float)map.GetHeight());
+    m_48c4 = reinterpret_cast<void *>(m_draw->Unk005e4ed0((int)m_mapSize.GetX(), (int)m_mapSize.GetY(), 0, false));
     extern float g_unk0x00677680;
-    float backgroundWidth = width;
-    float backgroundHeight = height;
-    ((RHEngineBackgroundCalls *)((char *)this + 0x11c))->FUN_004e7fa0(
-        (int)(backgroundWidth * g_unk0x00677680), (int)(backgroundHeight * g_unk0x00677680));
-    map.Unk00611e10(draw->m_depth == 16 ? 3 : 2, 0);
-    ((SBPicture *)&map)->SBPicture::Unk00613530(draw, surface);
-    g_unk0x6c0a50.m_status = 7;
-    g_unk0x6c0a50.m_elapsed += 5.0f;
-    g_unk0x6c0a50.Refresh();
+    ((RHEngineBackgroundCalls *)&m_grid)->FUN_004e7fa0(
+        (int)(m_mapSize.GetX() * g_unk0x00677680), (int)(m_mapSize.GetY() * g_unk0x00677680));
+    if (m_draw->m_depth == 16)
+        map.Unk00611e10(3, 0);
+    else
+        map.Unk00611e10(2, 0);
+    map.Unk00613530(m_draw, reinterpret_cast<unsigned long>(m_48c4));
+    RHEngineLoadingStep(7, 5.0f);
     // STRING: GAME 0x006af4ec
-    std::string minimapExtension(".min");
-    minimapPath = FUN_004e4b40(FUN_004e4b40(FUN_004e4b40(g_unk0x006c05f0, ambiance), name), minimapExtension);
+    minimapPath = std::string((g_unk0x006c0580.m_70 + ambiance + name + std::string(".min")).c_str());
     if (!FUN_005f6400(minimapPath))
     {
-        minimapPath = FUN_004e4b40(FUN_004e4b40((g_unk0x006c05f0 + "\\Day\\"), name), minimapExtension);
+        mapPath = std::string((g_unk0x006c0580.m_70 + "\\Day\\" + name + std::string(".min")).c_str());
         if (!FUN_005f6400(minimapPath))
         {
-            minimapPath = FUN_004e4b40(FUN_004e4b40((g_unk0x006c05f0 + "\\"), name), minimapExtension);
+            mapPath = std::string((g_unk0x006c0580.m_70 + "\\" + name + std::string(".min")).c_str());
             if (!FUN_005f6400(minimapPath))
                 SBAssert(1, "P:\\Robin Hood\\RHengine.cpp", 0x76b,
                     // STRING: GAME 0x006af490
                     "STRENG VERBOTEN : Unable to find mini-map file %s in directory %s (ambiance %s), file error",
-                    name.c_str(), g_unk0x006c05f0.c_str(), ambiance.c_str());
+                    name.c_str(), g_unk0x006c0580.m_70.c_str(), ambiance.c_str());
         }
     }
-    ((RHEngineBackgroundCalls *)&minimap)->FUN_00611660(minimapPath);
-    surface = draw->Unk005e4ed0(*(int *)&minimap.m_width, *(int *)&minimap.m_height, 0, 0);
-    *(unsigned long *)((char *)this + 0x48c8) = surface;
-    ((SBPicture *)&minimap)->SBPicture::Unk00613530(draw, surface);
-    g_unk0x6c0a50.m_status = 7;
-    g_unk0x6c0a50.m_elapsed += 5.0f;
-    g_unk0x6c0a50.Refresh();
+    minimap.LoadFromFile(minimapPath);
+    m_48c8 = m_draw->Unk005e4ed0(minimap.GetWidth(), minimap.GetHeight(), 0, false);
+    minimap.Unk00613530(m_draw, m_48c8);
+    RHEngineLoadingStep(7, 5.0f);
 }
 
 // FUNCTION: GAME 0x004c3630
@@ -2083,7 +2278,7 @@ void RHEngineMissionCalls::FUN_004c3930(SBFile &file, int protoLevel)
     for (unsigned short i = 0; i < count; ++i)
     {
         RHPatch *value = new RHPatch;
-        void *grid = (char *)this + 0x11c;
+        RHFastFindGrid *grid = (RHFastFindGrid *)((char *)this + 0x11c);
         value->FUN_0054eea0(file, grid);
         ((RHFastFindGrid *)grid)->FUN_004efd10(value,
             *(unsigned short *)((char *)value + 0x13c), true);
@@ -2207,13 +2402,27 @@ bool RHEngine::FUN_004c4490(SBFile &file, void *&value)
 
 #include "RHCampaignValueCalls.h"
 #include "RHGame.h"
+#include "RHProfileFileCore.h"
+#include "RHArtificialIntelligenceCore.h"
 
 class RHUnk0048a970;
 extern RHUnk0048a970 *g_unk0x6c0b3c;
 
 #include "RHEngineSerializationCalls.h"
 
+extern unsigned long g_unk0x006c0bcc;
+extern RHMinimap *g_unk0x6c0c50;
+
 void FUN_005a5cd0();
+
+struct RHUnk004e4660Entry
+{
+    unsigned short frames;
+    SBGeoPoint2D position;
+};
+
+DECOMP_SIZE_ASSERT(RHUnk004e4660Entry, 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk004e4660Entry, position) == 4)
 
 class RHEngineSerializedElement
 {
@@ -2248,6 +2457,28 @@ char g_unk0x006c0a86 = 0;
             "Serialize failed reason is %s", error->m_chars ? error->m_chars : ""); \
         return false; \
     }
+
+template<int line>
+static __forceinline bool RHSerializeFailedRequest(SBFile &file, RHpathRequest &request)
+{
+    RHENGINE_ACCESS(&request.m_28, 4, line)
+    RHENGINE_ACCESS(&request.m_2c, 1, line + 1)
+    RHENGINE_ACCESS(&request.m_34, 1, line + 2)
+    RHENGINE_ACCESS(&request.m_30, 4, line + 3)
+    RHENGINE_ACCESS(&request.m_2d, 1, line + 4)
+    RHENGINE_ACCESS(&request.m_4, 2, line + 5)
+    RHENGINE_ACCESS(&request.m_24, 2, line + 6)
+    RHENGINE_ACCESS(&request.m_0, 2, line + 7)
+    RHENGINE_ACCESS(&request.m_2, 2, line + 8)
+    RHENGINE_ACCESS(&request.m_failedFrame, 4, line + 9)
+    request.m_10.Serialize(file);
+    request.m_8.Serialize(file);
+    g_pEngine->FUN_004c3af0(file, request.m_1c);
+    g_pEngine->SerializeElementPointer(file, request.m_20);
+    RHSequenceManager::Instance()->PreSerializePointer(file,
+        reinterpret_cast<RHSequenceElement **>(&request.m_18), false);
+    return true;
+}
 
 // FUNCTION: GAME 0x004c3740
 void RHEngine::FUN_004c3740()
@@ -2293,6 +2524,32 @@ bool RHEngine::FUN_004c4570(SBFile &file)
     }
     if (!file.m_bLoading)
         ((RHEngineSerializationCalls *)(engine + 0x43f8))->FUN_0058a430();
+    else
+        m_49f8.Clear();
+    if (m_scroll.m_11 == true || m_scroll.m_10 == true)
+    {
+        if (m_4768)
+        {
+            if (m_scroll.m_10 == true)
+            {
+                m_draw->FUN_005e5160(m_scroll.m_zoomSurfaces[0]);
+                m_scroll.m_zoomSurfaces[0] = 0;
+            }
+            else
+            {
+                m_draw->FUN_005e6440(m_scroll.m_zoomSurfaces[1], 0, 0, 0, 0);
+                m_draw->FUN_005e5160(m_scroll.m_zoomSurfaces[1]);
+                m_scroll.m_zoomSurfaces[1] = 0;
+            }
+            m_48d0 = false;
+        }
+        m_scroll.m_10 = false;
+        m_scroll.m_11 = false;
+        m_48c0 = 5;
+        m_4768 = false;
+        m_lastViewOrigin = m_viewOrigin;
+        m_4760 = m_475c;
+    }
     ((SBGeoPoint2D *)(engine + 0x4738))->Serialize(file);
     RHENGINE_ACCESS(engine + 0x475c, 4, 0x9fb)
     ((SBGeoPoint2D *)(engine + 0x4748))->Serialize(file);
@@ -2302,7 +2559,13 @@ bool RHEngine::FUN_004c4570(SBFile &file)
     RHENGINE_ACCESS(engine + 0x4764, 4, 0xa01)
     RHENGINE_ACCESS(engine + 0x4760, 4, 0xa02)
     RHENGINE_ACCESS(engine + 0x4780, 0x140, 0xa04)
+    m_scroll.m_10 = m_scroll.m_11 = false;
+    m_scroll.m_12 = m_scroll.m_13 = false;
+    if (file.m_bLoading == true)
+        m_scroll.m_zoomSurfaces[0] = m_scroll.m_zoomSurfaces[1] = 0;
     RHENGINE_ACCESS(engine + 0x4a94, 4, 0xa14)
+    RHENGINE_ACCESS(&g_unk0x006c081c, 4, 0xa15)
+    RHENGINE_ACCESS(&g_unk0x006c0bcc, 4, 0xa16)
     RHENGINE_ACCESS(engine + 0xd0, 1, 0xa19)
     RHENGINE_ACCESS(engine + 0x4a50, 1, 0xa1c)
     RHENGINE_ACCESS(engine + 0x4a51, 1, 0xa1d)
@@ -2315,8 +2578,224 @@ bool RHEngine::FUN_004c4570(SBFile &file)
     RHENGINE_ACCESS(engine + 0x4750, 8, 0xa26)
     RHENGINE_ACCESS(engine + 0x4719, 1, 0xa29)
     FUN_005e0c90(file, *(std::string *)(engine + 0xb4));
-    if (!FUN_004c6040(file))
-        return false;
+    m_shortBriefings.Serialize(file);
+    m_45e0->Serialize(file);
+    m_0068->Serialize(file);
+    reinterpret_cast<RHGame *>(g_unk0x6c0b3c)->Serialize(file);
+    FUN_004c6040(file);
+    m_grid.Serialize(file);
+    if (file.m_version >= 42)
+    {
+        if (file.m_bLoading)
+            m_4a1c.RemoveAll();
+        m_0068->SerializeLockUser(file);
+    }
+    if (!m_hikingGuide.FUN_0051d020(file))
+        SBAssert(1, "P:\\Robin Hood\\RHengine.cpp", 0xa4a,
+            "Serialization of pathes failed!");
+    m_projectilePreview->Serialize(file);
+    SerializeNestedB(file, &m_471c);
+    FUN_004c3af0(file, reinterpret_cast<void *&>(m_4720));
+    if (!file.m_bLoading)
+    {
+        unsigned short requests = m_failedPathRequests.size();
+        RHENGINE_ACCESS(&requests, 2, 0xa57)
+        for (unsigned short i = 0; i < requests; ++i)
+        {
+            m_failedPathRequests.GoTo(i);
+            if (!RHSerializeFailedRequest<0xa5d>(file, **m_failedPathRequests.m_current))
+                return false;
+        }
+    }
+    else
+    {
+        m_failedPathRequests.RemoveAll();
+        unsigned short requests;
+        RHENGINE_ACCESS(&requests, 2, 0xa78)
+        for (unsigned short i = 0; i < requests; ++i)
+        {
+            RHpathRequest *request = new RHpathRequest;
+            if (!RHSerializeFailedRequest<0xa7d>(file, *request))
+            {
+                delete request;
+                return false;
+            }
+            m_failedPathRequests.InsertLastWithConstruct(request);
+        }
+    }
+    g_unk0x6c0c50->Serialize(file);
+    unsigned count;
+    RHElement *element;
+    if (!file.m_bLoading)
+    {
+        count = m_49f8.m_count;
+        RHENGINE_ACCESS(&count, 4, 0xa99)
+        for (unsigned i = 0; i < count; ++i)
+        {
+            m_49f8.Unk005c8e40(i);
+            element = reinterpret_cast<RHElement *>(m_49f8.CurrentValue());
+            SerializeElementPointer(file, element);
+        }
+    }
+    else
+    {
+        m_49f8.Clear();
+        RHENGINE_ACCESS(&count, 4, 0xaa5)
+        for (unsigned i = 0; i < count; ++i)
+        {
+            SerializeElementPointer(file, element);
+            RHElementActor *actor = reinterpret_cast<RHElementActor *>(element);
+            if (m_49f8.Unk004b8f80(actor, true) == -1)
+            {
+                m_49f8.insert(m_49f8.InlineEnd(), actor);
+                m_49f8.m_valid = true;
+            }
+        }
+    }
+    if (!file.m_bLoading)
+    {
+        count = m_4a1c.size();
+        RHENGINE_ACCESS(&count, 4, 0xab2)
+        for (unsigned i = 0; i < count; ++i)
+        {
+            reinterpret_cast<RHSectorActorList *>(&m_4a1c)->Unk005c8e40(i);
+            element = *m_4a1c.m_current;
+            SerializeElementPointer(file, element);
+        }
+    }
+    else
+    {
+        m_4a1c.RemoveAll();
+        RHENGINE_ACCESS(&count, 4, 0xabd)
+        for (unsigned i = 0; i < count; ++i)
+        {
+            SerializeElementPointer(file, element);
+            if (m_4a1c.FindForward(element) == -1)
+                m_4a1c.InsertLastWithConstruct(element);
+        }
+    }
+    FUN_004c3af0(file, reinterpret_cast<void *&>(m_followedActor));
+    FUN_004c3af0(file, reinterpret_cast<void *&>(m_focusElement));
+    m_sequenceManager.Serialize(file);
+    m_groundMark.Serialize(file);
+    m_titbits.Serialize(file);
+    if (file.m_version < 27)
+    {
+        static_cast<RHProfileFile &>(file).FUN_005f5370(16, 1);
+        if (file.m_version < 23)
+            static_cast<RHProfileFile &>(file).FUN_005f5370(38, 1);
+    }
+    if (g_unk0x6c0691 == 1)
+    {
+        if (file.m_bLoading)
+        {
+            RHScriptStaticStorage::mlistUnk6c0fe8.ClearNodes();
+            RHScriptStaticStorage::mlistUnk6c0fe8.dirty = true;
+        }
+        SerializeMemberVariable(file);
+    }
+    if (!file.m_bLoading)
+    {
+        count = m_4c58.size();
+        RHENGINE_ACCESS(&count, 4, 0xb21)
+        for (unsigned i = 0; i < count; ++i)
+        {
+            RHENGINE_ACCESS(&m_4c58[i], 4, 0xb25)
+        }
+    }
+    else
+    {
+        RHENGINE_ACCESS(&count, 4, 0xb2a)
+        m_4c58.resize(count, 0);
+        m_4c58.m_changed = true;
+        for (unsigned i = 0; i < count; ++i)
+        {
+            RHENGINE_ACCESS(&m_4c58[i], 4, 0xb2e)
+        }
+    }
+    RHSequenceElement *sequence;
+    if (!file.m_bLoading)
+    {
+        count = m_4c34.size();
+        RHENGINE_ACCESS(&count, 4, 0xb36)
+        for (unsigned i = 0; i < count; ++i)
+        {
+            m_4c34.SeekForRemoval(i, true);
+            sequence = reinterpret_cast<RHSequenceElement *>(*m_4c34.m_current);
+            m_sequenceManager.SerializeSequenceElementPointer(file, &sequence);
+        }
+    }
+    else
+    {
+        m_4c34.RemoveAll();
+        RHENGINE_ACCESS(&count, 4, 0xb41)
+        for (unsigned i = 0; i < count; ++i)
+        {
+            m_sequenceManager.SerializeSequenceElementPointer(file, &sequence);
+            m_4c34.InsertLastInline(reinterpret_cast<RHSequenceElementCalls *>(sequence));
+        }
+    }
+    if (!file.m_bLoading)
+    {
+        if (m_45ac && reinterpret_cast<RHEngineSequenceStateCalls *>(&m_sequenceManager)->FUN_0058a7d0(m_45ac) == true)
+        {
+            bool present = true;
+            RHENGINE_ACCESS(&present, 1, 0xb4f)
+            m_sequenceManager.SerializeSequenceElementPointer(file, reinterpret_cast<RHSequenceElement **>(&m_45ac));
+        }
+        else
+        {
+            bool present = false;
+            m_45ac = 0;
+            RHENGINE_ACCESS(&present, 1, 0xb56)
+        }
+    }
+    else
+    {
+        bool present;
+        RHENGINE_ACCESS(&present, 1, 0xb5b)
+        if (present != true || !m_sequenceManager.SerializeSequenceElementPointer(file,
+            reinterpret_cast<RHSequenceElement **>(&m_45ac)))
+            m_45ac = 0;
+    }
+    RHArtificialIntelligence::SerializeAllAI(file);
+    if (file.m_bLoading)
+    {
+        m_sequenceManager.SetAllPreSerializedPointers();
+        unsigned short elements = m_elements.size();
+        for (unsigned i = 0; i < elements; ++i)
+        {
+            RHElement *actor = m_elements[i];
+            if ((actor->m_04 & 7) == 4)
+                reinterpret_cast<RHElementActorHuman *>(actor)->FUN_0047ef70();
+        }
+    }
+    m_pathFinder->Serialize(file);
+    SerializeNestedB(file, &m_4a40);
+    m_missionStat.Serialize(file);
+    m_48d0 = false;
+    m_4aac.Destroy();
+    m_4aac.m_dirty = true;
+    if (file.m_bLoading)
+    {
+        m_008c = 0;
+        m_0089 = m_0088 = m_008a = m_trajectoryValid = false;
+        m_0090 = 0;
+        m_mouseMessagesEnabled = m_0072 = m_0073 = m_0074 = false;
+        m_moveLayer = 0;
+        m_moveSector = 0;
+        m_movePatch = 0;
+        m_4718 = false;
+        m_00d2[0] = true;
+        char *profile = RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0();
+        m_viewOrigin = RHUnk005758d0(m_viewOrigin.Unk005fc190(
+            FUN_005fc580(*reinterpret_cast<SBGeoVector2D *>(profile + 0x54), 0.5f).FUN_005fc5d0(m_475c)));
+        if (m_4748.m_x != g_unk0x006785d8)
+            m_4748 = RHUnk005758d0(m_4750);
+        SBGeoPoint2D cursor;
+        FUN_004dee70(&cursor.m_x);
+        FUN_004debf0(cursor);
+    }
     if (file.m_bLoading)
     {
         FUN_005a5cd0();
@@ -2324,14 +2803,20 @@ bool RHEngine::FUN_004c4570(SBFile &file)
         unsigned short count = first ? (unsigned short)(*(void ***)(engine + 0x4164) - first) : 0;
         for (unsigned short i = 0; i < count; ++i)
             static_cast<RHUnk005a3450 *>(first[i])->FUN_005a5c50();
-        if (file.m_version < 6)
-        {
-            *(unsigned *)(engine + 0x4d88) = 0;
-            *(unsigned *)(engine + 0x4d8c) = 0;
-            *(unsigned *)(engine + 0x4d90) = 0;
-            *(unsigned *)(engine + 0x4d94) = 0;
-        }
     }
+    if (file.m_bLoading && file.m_version < 6)
+    {
+        m_4d88.Set(0, 0, 0);
+        m_4d94 = 0;
+    }
+    else
+    {
+        m_4d88.Serialize(file);
+        SerializeNestedB(file, &m_4d94);
+    }
+    SBGeoPoint2D cursor;
+    FUN_004dee70(&cursor.m_x);
+    FUN_004debf0(cursor);
     return true;
 }
 
@@ -2418,9 +2903,9 @@ bool RHEngine::FUN_004c6040(SBFile &file)
         switch (type)
         {
         case 1:
-            element = new RHUnk0048f280((*(void ***)((char *)g_unk0x6c07fc + 0x108))[description]);
+            element = new RHElementActorPC((*(RHPCDescription ***)((char *)g_unk0x6c07fc + 0x108))[description]);
             *(unsigned short *)((char *)element + 0x10) = 1;
-            ((RHElementActorPC *)element)->FUN_0048fa30();
+            ((RHElementActorPC *)element)->Initialize();
             break;
         case 0x4001: bonusType = 12; break;
         case 0x4003: bonusType = 1; break;
@@ -2467,64 +2952,249 @@ bool RHEngine::FUN_004c6040(SBFile &file)
 
 #undef RHENGINE_ACCESS
 
-// Parked: mission-state dispatch, helper calls, and nested container cleanup remain unrecovered.
+#include "RHMinimapVisibilityCalls.h"
+#include "RHMenuDialogue.h"
+#include "RHWidgetPortraitClass.h"
+#include "RHSequenceElement.h"
+
+class RHMenuDebriefing { public: static void DisplayAll(); };
+class RHMenuPopupScroll { public: static void FUN_0053a2d0(); };
+class RHMenuIngame { public: static void FUN_0052dc20(); };
+class RHUnk0048a970 { public: void Unk(int); };
+
+std::wstring FUN_005e23d0(unsigned long id);
+extern unsigned char g_cacheLogging;
+extern bool g_unk0x006c0695;
+
+static __forceinline SBList<RHSequenceElementCalls *>::iterator &SeekTickSequence(
+    SBList<RHSequenceElementCalls *> &list, int wanted)
+{
+    int size = list.size();
+    if (list.m_dirty)
+    {
+        if (wanted <= (size + 1) / 2)
+        {
+            std::bidirectional_iterator_tag category;
+            FUN_005c9010((RHUnk005c9010Iterator &)list.SetCurrent(list.begin()), wanted, category);
+        }
+        else
+        {
+            std::bidirectional_iterator_tag category;
+            FUN_005c9010((RHUnk005c9010Iterator &)list.SetCurrent(list.end()), wanted - size, category);
+        }
+        list.m_dirty = false;
+        list.m_index = wanted;
+    }
+    else if (wanted != list.m_index)
+    {
+        int previous = list.m_index;
+        if (wanted < previous)
+        {
+            if (wanted < (previous + 1) / 2)
+            {
+                std::bidirectional_iterator_tag category;
+                FUN_005c9010((RHUnk005c9010Iterator &)list.SetCurrent(list.begin()), wanted, category);
+            }
+            else
+                RHAdvanceCursor(list.m_current, wanted - previous);
+        }
+        else if (wanted < (previous + size) / 2)
+            RHAdvanceCursor(list.m_current, wanted - previous);
+        else
+        {
+            list.m_current = list.end();
+            std::advance(list.m_current, wanted - size);
+        }
+        list.m_index = wanted;
+    }
+    return list.m_current;
+}
+
 // STUB: GAME 0x004c6ef0
 int RHEngine::FUN_004c6ef0()
 {
-    char *engine = (char *)this;
-    int result = 0;
-    bool active = *(char *)(engine + 0x4790) != 0;
-    if (active && engine[0x4a50])
+    SBGeoBoundingBox2D view;
+    RHGame *game = (RHGame *)g_unk0x6c0b3c;
+    char active = FUN_004e3cd0();
+    game->FUN_0050ec40(active);
+    game->FUN_0050ebe0(active);
+    if (active && m_4a50)
     {
-        void **actors = *(void ***)(engine + 0x493c);
-        unsigned count = actors ? (unsigned)(*(void ***)(engine + 0x4940) - actors) : 0;
+        unsigned count = m_pcs.size();
         for (unsigned i = 0; i < count; ++i)
         {
-            void *actor = actors[i];
-            if (*(void **)((char *)actor + 0x5e8))
-                ((RHPortraitBar *)actor)->FUN_0055ebf0();
+            if (m_pcs[i]->m_5e8)
+                ((RHWidgetPortrait *)m_pcs[i]->m_4ec)->FUN_005d9160();
         }
     }
-    if (*(void **)(engine + 0x4be0))
-        *(void **)(engine + 0x4be0) = 0;
-    extern unsigned short g_unk0x006c08f2;
-    if (g_unk0x006c08f2)
-        --g_unk0x006c08f2;
-    if (engine[0x4a52])
-        return 2;
-    if (engine[0x4a53])
-        return 3;
-    if (engine[0x4a54])
-        return 3;
-    if (engine[0x4be5])
-        engine[0x4be5] = 0;
-    if (engine[0x4be6])
-        engine[0x4be6] = 0;
-    if (engine[0x4be7])
-        engine[0x4be7] = 0;
-    if (engine[0x4be8])
-        engine[0x4be8] = 0;
-    ++*(unsigned *)(engine + 0x4a94);
-    if (engine[0x4790] || engine[0x4791] || engine[0xd0])
-        result = 1;
-    else if (FUN_004c7cf0())
-        result = 1;
-    else
+    if (m_4be0)
     {
-        void **actors = *(void ***)(engine + 0x493c);
-        unsigned count = actors ? (unsigned)(*(void ***)(engine + 0x4940) - actors) : 0;
-        for (unsigned i = 0; i < count; ++i)
+        ((RHUnk0048a970 *)this)->Unk(m_4be0);
+        m_4be0 = 0;
+    }
+    extern unsigned short g_unk0x006c08f2;
+    if (g_unk0x006c08f2 > 0)
+        --g_unk0x006c08f2;
+    if (m_4a51 && !active)
+    {
+        m_4a51 = false;
+        game->FUN_0050ea80(FUN_005e23d0(235), 42, true);
+        game->FUN_0050eb80(false);
+    }
+    if (m_4a52 == 1)
+    {
+        ((RHUnk0054b150 *)g_unk0x6c0c50)->FUN_0054b150(false, true);
+        if (g_unk0x6c0691 == 1)
+            FUN_00404480(0);
+        return 2;
+    }
+    if (m_4a53 == 1)
+    {
+        ((RHUnk0054b150 *)g_unk0x6c0c50)->FUN_0054b150(false, true);
+        FUN_004e3260();
+        return 1;
+    }
+    if (m_4a54 == 1)
+    {
+        ((RHUnk0054b150 *)g_unk0x6c0c50)->FUN_0054b150(false, true);
+        if (g_unk0x6c0691 == 1)
+            FUN_00404480(1);
+        return 3;
+    }
+    if (m_4be5[0])
+    {
+        RHMenuDialogue::DisplayAll();
+        m_4be5[0] = 0;
+    }
+    if (m_4be5[1])
+    {
+        RHMenuDebriefing::DisplayAll();
+        m_4be5[1] = 0;
+    }
+    if (m_4be5[2])
+    {
+        RHMenuPopupScroll::FUN_0053a2d0();
+        m_4be5[2] = 0;
+    }
+    if (m_4be5[3])
+    {
+        RHMenuIngame::FUN_0052dc20();
+        m_4be5[3] = 0;
+    }
+    if (m_frameCount % 25 == 0)
+    {
+        if (g_cacheLogging)
+            m_frameHolder->FUN_00506160((SBFile &)m_cacheLog);
+        if (g_unk0x6c0691 == 1)
         {
-            void *actor = actors[i];
-            if (*(char *)((char *)actor + 0x4e8) &&
-                !*(void **)((char *)actor + 0x5e8))
+            FUN_00404180(m_frameCount / 25);
+            unsigned seconds = m_frameCount / 25;
+            if (seconds % 3 == 0 || m_4a56[0] == 1)
             {
-                result = 1;
-                break;
+                m_4a56[0] = 0;
+                switch (FUN_00404280(seconds))
+                {
+                case 1:
+                    if (!m_4a50)
+                    {
+                        RHMission *mission = ((RHCampaign *)g_unk0x6c07fc)->m_178;
+                        ((RHScriptBatchCalls *)this)->Unk004e3220(
+                            mission->m_profile->m_34 != 3 && mission->m_profile->m_34 != 6);
+                    }
+                    break;
+                case 2:
+                    ((RHUnk0054b150 *)g_unk0x6c0c50)->FUN_0054b150(false, true);
+                    FUN_004e3260();
+                    return 1;
+                }
             }
         }
     }
-    return result;
+    ++m_frameCount;
+    if (((char *)this)[0x4790] == 1 || ((char *)this)[0x4791] == 1 || m_00d0 == 1)
+        return 0;
+    if (!g_unk0x006c0695)
+    {
+        unsigned short count = (unsigned short)m_pcs.size();
+        unsigned short i;
+        for (i = 0; i < count; ++i)
+            if (m_pcs[i]->m_4e8 && !m_pcs[i]->m_5e8)
+                break;
+        if (i == count)
+        {
+            ((RHUnk0054b150 *)g_unk0x6c0c50)->FUN_0054b150(false, true);
+            FUN_004e3260();
+            return 1;
+        }
+        if (m_4a40)
+        {
+            FUN_004c8120((void *)m_4a40);
+            ((RHUnk0054b150 *)g_unk0x6c0c50)->FUN_0054b150(false, true);
+            FUN_004e3260();
+            return 1;
+        }
+        for (unsigned short j = 0; j < (int)m_npcs.size(); ++j)
+        {
+            if (((RHElement *)m_npcs[j])->m_kind5 == 4 &&
+                ((RHElement *)m_npcs[j])->IsDead() == 1 && !((char *)m_npcs[j])[0x490])
+            {
+                ((RHUnk0054b150 *)g_unk0x6c0c50)->FUN_0054b150(false, true);
+                FUN_004c8120(m_npcs[j]);
+                FUN_004e3260();
+                return 1;
+            }
+        }
+    }
+    for (unsigned short i = 0; i < (int)m_pcs.size(); ++i)
+        if (m_pcs[i]->FUN_0049fbc0())
+            m_0068->RHUnk005460c0(RHUnk00549250(40, m_pcs[i]));
+    if ((unsigned char)m_frameCount == 0)
+        ((RHEngineSerializationCalls *)&m_sequenceManager)->FUN_0058a430();
+    view.SetMin(m_viewOrigin);
+    view.SetMax(m_viewOrigin.Unk005fc190(operator*(1.0f / m_475c,
+        ((SBGeoPoint2D &)m_viewSize).Unk005fc190(SBGeoVector2D(0, -80)))));
+    ProcessPathRequests(view);
+    FUN_004d9420();
+    bool wasSwordfighting = false;
+    if (FUN_004e1890())
+    {
+        wasSwordfighting = true;
+        m_draw->FUN_005e61e0(0, &SBGeoBoundingBox2D(20, 70, 70, 120), 31, 0);
+    }
+    for (unsigned short k = 0; k < (int)m_elements.size(); ++k)
+        if (!m_elements[k]->FUN_004b9f40())
+            RemoveElement(m_elements[k], false, true);
+    m_sequenceManager.FUN_0058ba60();
+    if (!FUN_004e1890() && wasSwordfighting && ((char *)m_0068)[0x1f])
+        FUN_004de170(true, true, true);
+    m_titbits.Update();
+    unsigned remaining = m_49f8.m_count;
+    while ((unsigned short)remaining > 0)
+    {
+        unsigned short index = (unsigned short)--remaining;
+        if (static_cast<RHElementActorPC *>(((RHEngineSequenceList &)m_49f8).At(index))->GetLifePoints() > 0 &&
+            !static_cast<RHElementActorPC *>(m_49f8.Get(index))->m_1ce)
+            continue;
+        SBList<RHElementActor *> &actors = (SBList<RHElementActor *> &)m_49f8;
+        actors.SeekForRemoval(index, false);
+        RHUnk00546050()->RHUnk005460c0(RHUnk00549250(18, m_49f8.CurrentValue()));
+    }
+    unsigned short count = (unsigned short)m_4c34.size();
+    for (unsigned short s = 0; s < count; ++s)
+    {
+        RHSequenceElementGeneric *sequence = (RHSequenceElementGeneric *)*SeekTickSequence(m_4c34, s);
+        if (sequence->Unk00587160(2) == 1)
+        {
+            sequence->SetState(0, 1);
+            m_4c34.erase(SeekTickSequence(m_4c34, s));
+            m_4c34.m_dirty = true;
+            --s;
+            --count;
+        }
+        else
+            sequence->FUN_00586f10(2, (unsigned long)sequence->Unk00587160(2) - 1);
+    }
+    return 0;
 }
 
 // FUNCTION: GAME 0x004c7c90
@@ -2541,7 +3211,6 @@ int RHEngine::FUN_004c7cc0()
     return !FUN_004c7c90();
 }
 
-extern double g_unk0x006774b8;
 
 
 // FUNCTION: GAME 0x004c7cd0
@@ -2554,7 +3223,7 @@ bool RHEngine::FUN_004c7cd0()
 bool RHEngine::FUN_004c7cf0()
 {
     char *engine = (char *)this;
-    if (*(float *)(engine + 0x475c) > g_unk0x006774b8)
+    if ((double)*(float *)(engine + 0x475c) > 0.5)
     {
         double inverse = 2.0f / *(float *)(engine + 0x475c);
         if (*(float *)(engine + 0x4728) * inverse <= *(float *)(engine + 0x4730) &&
@@ -2721,7 +3390,6 @@ void RHEngine::FUN_004c8140()
 SBGeoVector2D FUN_005fc580(const SBGeoVector2D &point, float factor);
 
 // Parked: the second extent call stores EH state 7 after loading the receiver; the target stores it first.
-#include "RHArtificialIntelligenceCore.h"
 #include "RHFastFindSeekArray.h"
 
 // STUB: GAME 0x004c94c0
@@ -2948,7 +3616,6 @@ bool __stdcall FUN_004cab20(unsigned short first, unsigned short second, const s
 #include "RHSequencePropertyScalarCalls.h"
 #include "RHSequencePropertyPointCalls.h"
 #include "RHMinimapVisibilityCalls.h"
-#include "RHMenuDialogue.h"
 
 class RHMinimap;
 extern RHMinimap *g_unk0x6c0c50;
@@ -4070,7 +4737,6 @@ void RHEngine::FUN_004cede0()
         *(unsigned long *)((char *)this + 0x48cc), 0, 0, 0, 0);
 }
 
-extern double g_unk0x006774b8;
 
 static inline double RHEngineZoomProgress(float current, double remaining)
 {
@@ -4096,7 +4762,7 @@ bool RHEngine::FUN_004cf610()
     *(bool *)((char *)this + 0x471a) = false;
     float progress = RHEngineZoomProgress(*(unsigned short *)((char *)this + 0x4794),
         (*(unsigned short *)((char *)this + 0x4796) -
-        *(unsigned short *)((char *)this + 0x4794)) * g_unk0x006774b8) /
+        *(unsigned short *)((char *)this + 0x4794)) * 0.5) /
         *(unsigned short *)((char *)this + 0x4796);
     RHEngineZoomCenter(center, 2.0f / progress,
         *(float *)((char *)this + 0x4728), *(float *)((char *)this + 0x4728),
@@ -4139,7 +4805,7 @@ bool RHEngine::FUN_004cfce0()
     SBGeoBoundingBox2D target;
     float progress = ((*(unsigned short *)((char *)this + 0x4796) -
         *(unsigned short *)((char *)this + 0x4794)) +
-        *(unsigned short *)((char *)this + 0x4794) * g_unk0x006774b8) /
+        *(unsigned short *)((char *)this + 0x4794) * 0.5) /
         *(unsigned short *)((char *)this + 0x4796);
     float ratio = progress * 2.0f;
     float scale = m_475c / ratio;
@@ -4703,7 +5369,7 @@ void RHEngine::ProcessPathRequests(const SBGeoBoundingBox2D &bounds)
             RHActorTranslationSequenceCalls *sequence = static_cast<RHActorTranslationSequenceCalls *>(request->m_18);
             sequence->m_10 = 0x16;
             if (sequence->m_58 == 2)
-                sequence->V0c(5, true);
+                sequence->SetState(5, true);
             delete request;
             SeekFailedPath(m_failedPathRequests, index);
             typedef std::list<RHpathRequest *> Requests;
@@ -5944,6 +6610,36 @@ void RHEngineMissionCalls::FUN_004c1ee0(SBFile &file)
 DECOMP_SIZE_ASSERT(RHElementMobile, 0x270)
 DECOMP_STATIC_ASSERT(offsetof(RHElementMobile, m_children) == 0xac)
 
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@QAEXPAPAVRHElement@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHElementActorPC@@V?$allocator@PAVRHElementActorPC@@@std@@@std@@QAEXPAPAVRHElementActorPC@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHElementActorHuman@@V?$allocator@PAVRHElementActorHuman@@@std@@@std@@QAEXPAPAVRHElementActorHuman@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHElementActorNPC@@V?$allocator@PAVRHElementActorNPC@@@std@@@std@@QAEXPAPAVRHElementActorNPC@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHElementActorSoldier@@V?$allocator@PAVRHElementActorSoldier@@@std@@@std@@QAEXPAPAVRHElementActorSoldier@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHElementMobile@@V?$allocator@PAVRHElementMobile@@@std@@@std@@QAEXPAPAVRHElementMobile@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x004fe420 FOLDED
+// ?_Ucopy@?$vector@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@IAEPAPAVRHElement@@PBQAV3@0PAPAV3@@Z
+
+// TEMPLATE: GAME 0x004fe450 FOLDED
+// ?_Ufill@?$vector@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@IAEXPAPAVRHElement@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@IAEXPAPAVRHElement@@0@Z
+
+// LIBRARY: GAME 0x0059fbc0 FOLDED
+// ?size@?$vector@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@QBEIXZ
+
 // STUB: GAME 0x004d8460
 void RHEngine::AddElement(RHElement *element, bool initialize, bool registerElement)
 {
@@ -5951,59 +6647,61 @@ void RHEngine::AddElement(RHElement *element, bool initialize, bool registerElem
         m_elements.Add(element);
     if (initialize)
         FUN_00570850(element);
-    if ((*(unsigned *)((char *)element + 4) & 3) == 1)
+    if ((element->m_04 & 3) == 1)
     {
-        if ((*(unsigned *)((char *)element + 4) & 15) == 1 &&
-            *(float *)(*(char **)((char *)element + 0x50) + 0x18) == 0.0f)
+        if ((element->m_04 & 15) == 1 && element->m_50->m_c.z == 0.0f)
         {
-            m_groundFX.Add((RHElementFX *)element);
-            return;
+            m_groundFX.Add(static_cast<RHElementFX *>(element));
         }
-        if (((RHMobileUnk00611360 *)((char *)element + 0xd4))->FUN_00610f30() == 0)
+        else if (static_cast<RHElementFX *>(element)->m_d4.FUN_00610f30() == 0)
         {
-            m_activeElements.Add(element);
-            return;
+            RHElement *effect = element;
+            m_activeElements.Add(effect);
         }
-        m_fx.Add((RHElementFX *)element);
+        else
+            m_fx.Add(static_cast<RHElementFX *>(element));
         return;
     }
     RHEngineElementArray<RHElement> &activeElements = m_activeElements;
-    activeElements.Add(element);
-    unsigned kind = element->m_04 & 3;
-    if (kind != 0)
+    typedef std::vector<RHElement *> ElementVector;
+    RHElement **(ElementVector::*insert)(RHElement **, RHElement *const &) = &ElementVector::insert;
+    (activeElements.*insert)(activeElements.end(), element);
+    RHElement *registered = *static_cast<RHElement *volatile *>(&element);
+    activeElements.m_changed = true;
+    unsigned kind = registered->m_04 & 3;
+    if (kind == 0)
     {
-        if (kind == 2)
+        m_actors.Add(static_cast<RHElementActor *>(registered));
+        if ((element->m_04 & 15) == 12)
         {
-            RHElementMobile *mobile = (RHElementMobile *)element;
-            m_mobiles.AddChild(mobile);
-            unsigned mobileCount = mobile->m_children.size();
-            for (unsigned mobileIndex = 0; mobileIndex < mobileCount; ++mobileIndex)
+            RHElementActorPC *pc = static_cast<RHElementActorPC *>(element);
+            m_pcs.AddChild(pc);
+            m_teamHumans[0].AddChild(pc);
+            return;
+        }
+        if ((element->m_04 & 15) == 4)
+        {
+            m_npcs.AddChild(static_cast<RHElementActorNPC *>(element));
+            if (element->m_kind5 == 20)
             {
-                m_elements.AddChild((RHElement *)mobile->m_children[mobileIndex]);
-                RHElement *child = (RHElement *)mobile->m_children[mobileIndex];
-                activeElements.insert(activeElements.end(), 1, child);
-                activeElements.m_changed = true;
+                RHElementActorSoldier *soldier = static_cast<RHElementActorSoldier *>(element);
+                m_soldiers.AddChild(soldier);
+                m_teamHumans[soldier->DetectionCamp()].AddChild(soldier);
+                m_teamSoldiers[soldier->DetectionCamp()].AddChild(soldier);
             }
         }
-        return;
     }
-    m_actors.Add((RHElementActor *)element);
-    if ((*(unsigned *)((char *)element + 4) & 15) == 12)
+    else if (kind == 2)
     {
-        RHElementActorPC *pc = (RHElementActorPC *)element;
-        m_pcs.AddChild(pc);
-        m_teamHumans[0].AddChild((RHElementActorHuman *)pc);
-        return;
-    }
-    if ((*(unsigned *)((char *)element + 4) & 15) == 4)
-    {
-        m_npcs.AddChild((RHElementActorNPC *)element);
-        if ((*(unsigned *)((char *)element + 4) & 31) == 20)
+        RHElementMobile *mobile = static_cast<RHElementMobile *>(registered);
+        m_mobiles.AddChild(mobile);
+        const unsigned mobileCount = mobile->m_children.size();
+        for (unsigned mobileIndex = 0; mobileIndex < mobileCount; ++mobileIndex)
         {
-            RHElementActorSoldier *soldier = (RHElementActorSoldier *)element;
-            m_soldiers.AddChild(soldier);
-            m_teamHumans[((RHEngineExtendedMissionElementCalls *)soldier)->Unk130()].AddChild((RHElementActorHuman *)soldier);
-            m_teamSoldiers[((RHEngineExtendedMissionElementCalls *)soldier)->Unk130()].AddChild(soldier);
+            m_elements.AddChild((RHElement *)mobile->m_children[mobileIndex]);
+            RHElement *child = (RHElement *)mobile->m_children[mobileIndex];
+            activeElements.InsertCount(activeElements.end(), 1, child);
+            activeElements.m_changed = true;
         }
     }
 }
@@ -6279,15 +6977,6 @@ void RHEngine::FUN_004dae10(unsigned long surface, const SBGeoBoundingBox2D &vie
         RHDrawManager::mpDrawManager->DrawPolyLine(line, color);
     }
 }
-
-struct RHUnk004e4660Entry
-{
-    unsigned short frames;
-    SBGeoPoint2D position;
-};
-
-DECOMP_SIZE_ASSERT(RHUnk004e4660Entry, 0x0c)
-DECOMP_STATIC_ASSERT(offsetof(RHUnk004e4660Entry, position) == 4)
 
 // STUB: GAME 0x004daf70
 void RHEngine::DisplayThunderBolts(unsigned long surface, const SBGeoBoundingBox2D &view, float scale)
@@ -6845,11 +7534,22 @@ DECOMP_STATIC_ASSERT(offsetof(RHUnk00549250, m_0c) == 0xc)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00549250, m_10) == 0x10)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_500) == 0x500)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_504) == 0x504)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_quickActionFirst) == 0x514)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_quickActionKinds) == 0x52c)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_5ec) == 0x5ec)
+DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_006d) == 0x6d)
+DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_4a1c) == 0x4a1c)
+DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_4a40) == 0x4a40)
 
-// STUB: GAME 0x004dc2c0
-void RHEngine::v00(RHMessage &message)
+// TEMPLATE: GAME 0x004e6c10 FOLDED
+// ?clear@?$list@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@QAEXXZ
+
+// FUNCTION: GAME 0x004dc2c0
+void RHEngine::ReceiveMessage(const RHMessage &message)
 {
-    if (message.m_type == 0)
+    switch (message.m_type)
+    {
+    case 0:
     {
         switch (static_cast<const RHUnk5490f0 &>(message).m_unk0c)
         {
@@ -6859,6 +7559,48 @@ void RHEngine::v00(RHMessage &message)
         case 4: FUN_004dba50(&message); break;
         case 5: FUN_004dbe40(&message); break;
         case 6: FUN_004dbdb0(&message); break;
+        case 0x18: FUN_004dc260(&message); break;
+        case 0x2e:
+            m_0072 = false;
+            m_0073 = false;
+            m_0074 = false;
+            m_0088 = false;
+            m_0089 = false;
+            break;
+        case 0x1c:
+        {
+            m_trajectoryValid = false;
+            m_4a1c.RemoveAll();
+            RHUnk0046eb30 &saved = reinterpret_cast<RHUnk0046eb30 &>(m_4a1c);
+            RHUnk0046eb30 &selected = reinterpret_cast<RHUnk0046eb30 &>(m_49f8);
+            if (&selected != &saved)
+            {
+                typedef std::list<RHElement *> ElementList;
+                void (ElementList::*clear)() = &ElementList::clear;
+                (m_4a1c.*clear)();
+                saved.Unk004e6dc0(selected, 0);
+            }
+            if (m_49f8.m_count > 0)
+                m_0068->RHUnk005460c0(RHUnk00549250(0x16, *m_49f8.begin(), 0));
+            m_0068->RHUnk005460c0(RHUnk00549250(0x12, 0));
+            break;
+        }
+        case 0x1d:
+        {
+            unsigned count = m_4a1c.size();
+            unsigned index = 0;
+            if (index < count)
+            {
+                SBList<RHElement *> &saved = m_4a1c;
+                do
+                {
+                    reinterpret_cast<RHProfileListCursor &>(saved).GoTo(index);
+                    m_0068->RHUnk005460c0(RHUnk00549250(0x0f, *saved.m_current));
+                    ++index;
+                } while (index < count);
+            }
+            break;
+        }
         case 0x0d:
         case 0x10:
             if (m_mouseMessagesEnabled)
@@ -6872,39 +7614,35 @@ void RHEngine::v00(RHMessage &message)
         case 0x0f:
         {
             unsigned count = m_49f8.m_count;
-            for (unsigned i = 0; i < count; ++i)
+            unsigned index = 0;
+            if (index < count)
             {
-                m_49f8.Unk005c8e40(i);
-                RHElementActorPC *pc = static_cast<RHElementActorPC *>(m_49f8.CurrentValue());
-                pc->m_504 = pc->m_500;
+                RHSectorActorList &selected = m_49f8;
+                do
+                {
+                    selected.Unk005c8e40(index);
+                    RHElementActorPC *pc = static_cast<RHElementActorPC *>(selected.CurrentValue());
+                    pc->m_504 = pc->m_500;
+                    ++index;
+                } while (index < count);
             }
             break;
         }
-        case 0x18: FUN_004dc260(&message); break;
-        case 0x2a: FUN_004e3260(); break;
         case 0x2d: FUN_004e3100(message.m_value); break;
-        case 0x2e:
-            m_0072 = false;
-            m_0073 = false;
-            m_0074 = false;
-            m_0088 = false;
-            m_0089 = false;
-            break;
+        case 0x2a: FUN_004e3260(); break;
         }
+        break;
     }
-    else if (message.m_type == 1)
+    case 1:
     {
-        int command = static_cast<const RHUnk00549120 &>(message).m_0c;
-        if (command == 1 && m_mouseMessagesEnabled)
+        switch (static_cast<const RHUnk00549120 &>(message).m_0c)
         {
-            SBGeoPoint2D point;
-            FUN_004dee70((float *)&point);
-            FUN_004debf0(point);
-        }
-        else if (command == 3 && m_mouseMessagesEnabled)
+        case 3:
         {
+            if (!m_mouseMessagesEnabled)
+                break;
             SBGeoPoint2D point;
-            FUN_004dee70((float *)&point);
+            FUN_004dee70(&point.m_x);
             FUN_004debf0(point);
             switch (message.m_value & 0x49)
             {
@@ -6916,59 +7654,43 @@ void RHEngine::v00(RHMessage &message)
             {
             case 2:
             case 0x10:
-                if (!m_0068->m_flag15 && !m_0068->m_flag19)
-                    FUN_004de840();
+            {
+                const RHMessenger &messenger = *m_0068;
+                bool selectView = messenger.m_flag15 || messenger.m_flag19;
+                if (selectView)
+                    SelectViewElement(0, !messenger.m_flag19);
                 else
-                    SelectViewElement(0, !m_0068->m_flag19);
+                    FUN_004de840();
                 break;
+            }
             case 0x80:
                 if (!FUN_004e1890())
                     FUN_004de1e0();
                 break;
             }
+            break;
         }
+        case 1:
+        {
+            if (!m_mouseMessagesEnabled)
+                break;
+            SBGeoPoint2D point;
+            FUN_004dee70(&point.m_x);
+            FUN_004debf0(point);
+            break;
+        }
+        }
+        break;
     }
-    else if (message.m_type == 2)
+    case 2:
     {
         const RHUnk00549250 &actorMessage = static_cast<const RHUnk00549250 &>(message);
         int command = actorMessage.m_0c;
-        void *actor = actorMessage.m_10;
+        RHElementActorPC *actor = static_cast<RHElementActorPC *>(actorMessage.m_10);
         switch (command)
         {
-        case 3:
-        case 4:
-        {
-            m_trajectoryValid = false;
-            m_0068->RHUnk005460c0(RHUnk00549250(6, 0, 1));
-            unsigned short first = command == 3 ? (unsigned short)message.m_value : 0;
-            unsigned short end = command == 3 ? first + 1 : 3;
-            unsigned count = actor ? 1 : PCCount();
-            for (unsigned i = 0; i < count; ++i)
-            {
-                RHElementActorPC *pc = actor ? static_cast<RHElementActorPC *>(actor) : m_pcs[i];
-                for (unsigned short action = first; action != end; ++action)
-                {
-                    if (pc->m_quickActionFirst[action] || pc->m_quickActionKinds[action])
-                        pc->AbortQuickAction(action);
-                }
-            }
-            break;
-        }
-        case 8: FUN_004dbed0(&message); break;
-        case 0x0a:
-            if (actor)
-                m_titbits.SetBlinking(static_cast<RHElementActorPC *>(actor), (unsigned short)message.m_value, true);
-            else
-            {
-                unsigned count = PCCount();
-                for (unsigned i = 0; i < count; ++i)
-                    m_titbits.SetBlinking(m_pcs[i], (unsigned short)message.m_value, true);
-            }
-            break;
-        case 0x0c:
-            if (actor ? m_49f8.FindForward(static_cast<RHElementActor *>(actor)) != -1 : m_49f8.m_count != 0)
-                m_0068->RHUnk005460c0(RHUnk00549250(0x12, actor));
-            break;
+        case 0x11:
+        case 0x13: FUN_004c8120(actor); break;
         case 0x0d:
         case 0x0e:
             m_0068->RHUnk005460c0(RHUnk00549250(0x12, 0));
@@ -6976,27 +7698,55 @@ void RHEngine::v00(RHMessage &message)
             break;
         case 0x0f:
         case 0x10: FUN_004dbf20(actor, true, command == 0x10); break;
-        case 0x11:
-        case 0x13: FUN_004c8120(actor); break;
         case 0x12: FUN_004dc190(actor); break;
-        case 0x16: FUN_004dcfd0(actor, (unsigned short)message.m_value); break;
+        case 8: FUN_004dbed0(&message); break;
         case 0x17: FUN_004dce20(actor); break;
+        case 0x16:
+        {
+            unsigned action = message.m_value;
+            FUN_004dcfd0(actor, action);
+            break;
+        }
         case 0x19:
         case 0x1a: m_trajectoryValid = false; break;
         case 0x20:
             if (actor)
-                static_cast<RHElementActorPC *>(actor)->FUN_0049d6c0();
+                actor->FUN_0049d6c0();
             else
             {
                 unsigned count = m_49f8.m_count;
-                for (unsigned i = 0; i < count; ++i)
+                unsigned index = 0;
+                if (index < count)
                 {
-                    m_49f8.Unk005c8e40(i);
-                    static_cast<RHElementActorPC *>(m_49f8.CurrentValue())->FUN_0049d6c0();
+                    RHSectorActorList &selected = m_49f8;
+                    do
+                    {
+                        selected.Unk005c8e40(index);
+                        static_cast<RHElementActorPC *>(selected.CurrentValue())->FUN_0049d6c0();
+                        ++index;
+                    } while (index < count);
                 }
             }
             break;
-        case 0x25: FUN_004d21b0(message.m_value != 0, m_0068->Flag20()); break;
+        case 0x21:
+            if (actor)
+                reinterpret_cast<RHHumanActorCalls *>(actor)->FUN_0049d780();
+            else
+            {
+                unsigned count = m_49f8.m_count;
+                unsigned index = 0;
+                if (index < count)
+                {
+                    RHSectorActorList &selected = m_49f8;
+                    do
+                    {
+                        selected.Unk005c8e40(index);
+                        reinterpret_cast<RHHumanActorCalls *>(selected.CurrentValue())->FUN_0049d780();
+                        ++index;
+                    } while (index < count);
+                }
+            }
+            break;
         case 0x26:
         {
             SBGeoPoint2D point;
@@ -7004,8 +7754,125 @@ void RHEngine::v00(RHMessage &message)
             FUN_004cdab0(point);
             break;
         }
+        case 0x25:
+        {
+            bool queued = m_0068->Flag20();
+            FUN_004d21b0(message.m_value != 0, queued);
+            break;
+        }
+        case 1:
+        {
+            m_trajectoryValid = false;
+            m_0068->RHUnk005460c0(RHUnk00549250(6, 0, 1));
+            m_006d[4] = false;
+            unsigned action = message.m_value;
+            if (!actor)
+            {
+                unsigned count = PCCount();
+                for (unsigned index = 0; index < count; ++index)
+                {
+                    RHElementActorPC *pc = m_pcs[index];
+                    if (pc->m_quickActionFirst[(unsigned short)action] || pc->m_quickActionKinds[(unsigned short)action])
+                    {
+                        pc->StartQuickAction(action);
+                        m_006d[4] = true;
+                    }
+                }
+            }
+            else if (actor->m_quickActionFirst[(unsigned short)action] || actor->m_quickActionKinds[(unsigned short)action])
+            {
+                actor->StartQuickAction(action);
+                m_006d[4] = true;
+            }
+            break;
+        }
+        case 3:
+        {
+            m_trajectoryValid = false;
+            m_0068->RHUnk005460c0(RHUnk00549250(6, 0, 1));
+            unsigned action = message.m_value;
+            if (!actor)
+            {
+                unsigned count = PCCount();
+                for (unsigned index = 0; index < count; ++index)
+                {
+                    RHElementActorPC *pc = m_pcs[index];
+                    if (pc->m_quickActionFirst[(unsigned short)action] || pc->m_quickActionKinds[(unsigned short)action])
+                        pc->AbortQuickAction(action);
+                }
+            }
+            else if (actor->m_quickActionFirst[(unsigned short)action] || actor->m_quickActionKinds[(unsigned short)action])
+                actor->AbortQuickAction(action);
+            break;
+        }
+        case 4:
+        {
+            m_trajectoryValid = false;
+            m_0068->RHUnk005460c0(RHUnk00549250(6, 0, 1));
+            if (!actor)
+            {
+                unsigned count = PCCount();
+                for (unsigned index = 0; index < count; ++index)
+                {
+                    RHElementActorPC *pc = m_pcs[index];
+                    for (unsigned action = 0; action < 3; ++action)
+                        if (pc->m_quickActionFirst[(unsigned short)action] || pc->m_quickActionKinds[(unsigned short)action])
+                            pc->AbortQuickAction((unsigned short)action);
+                }
+            }
+            else
+            {
+                for (unsigned action = 0; action < 3; ++action)
+                    if (actor->m_quickActionFirst[(unsigned short)action] || actor->m_quickActionKinds[(unsigned short)action])
+                        actor->AbortQuickAction((unsigned short)action);
+            }
+            break;
+        }
+        case 0x0a:
+        {
+            unsigned animation = message.m_value;
+            if (!actor)
+            {
+                unsigned count = PCCount();
+                for (unsigned index = 0; index < count; ++index)
+                    m_titbits.SetBlinking(m_pcs[index], animation, true);
+            }
+            else
+                m_titbits.SetBlinking(actor, animation, true);
+            break;
+        }
+        case 0x0c:
+        {
+            bool selected;
+            if (actor)
+                selected = m_49f8.FindForward(actor) != -1;
+            else
+                selected = m_49f8.m_count != 0;
+            if (selected)
+                m_0068->RHUnk005460c0(RHUnk00549250(0x12, actor));
+            break;
+        }
+        case 0x23:
+        case 0x24:
+        {
+            RHUnk005866a0 *sequence = new RHUnk005866a0(1, 0x67, actor);
+            sequence->Unk00586ed0(0x0b, message.m_value);
+            sequence->Unk00586ed0(0x19, command == 0x23 ? 1 : 5);
+            RHSequenceManager::Instance()->Unk0058a940("", 0, sequence);
+            break;
+        }
+        case 0x14:
+            if (actor->IsVIP())
+                m_4a40 = reinterpret_cast<unsigned>(actor);
+            break;
+        case 0x27:
+            m_45e0->PlayJingle(0);
+            *reinterpret_cast<int *>(actor->m_5ec) = 100;
+            break;
         case 0x28: FUN_004e2390(actor); break;
         }
+        break;
+    }
     }
 }
 
@@ -9216,7 +10083,7 @@ void RHEngine::FUN_004e2390(void *actor)
     if (description)
     {
         ((RHEngineReinforcementCalls *)actor)->FUN_004936a0(0);
-        RHUnk0048f280 *reinforcement = new RHUnk0048f280(description);
+        RHElementActorPC *reinforcement = new RHElementActorPC((RHPCDescription *)description);
         *((char *)description + 0x44) = 1;
         *(unsigned short *)((char *)description + 0x3c) = 0xffff;
         ((RHEngineReinforcementCalls *)reinforcement)->FUN_00491fd0(beamMe);
@@ -9569,7 +10436,7 @@ void RHEngine::LoadDynRes(unsigned mission)
 {
     char directory[0x104];
     GetCurrentDirectoryA(0x104, directory);
-    SetCurrentDirectoryA(g_unk0x006c0664 ? g_unk0x006c0664 : "");
+    SetCurrentDirectoryA(g_unk0x006c0580.m_e0.c_str());
     if (!((RHMapDescription *)((char *)this + 0x4d68))->FUN_0063cda0(mission))
     {
         SBAssert(0, "P:\\Robin Hood\\RHengine.cpp", 0x4055,
@@ -9820,11 +10687,8 @@ void EmitRHEnginePairList(RHEnginePairList *list, const RHEnginePairList &other)
 // TEMPLATE: GAME 0x004e40d0
 // ??1?$vector@URHbeamMe@@V?$allocator@URHbeamMe@@@std@@@std@@QAE@XZ
 
-// FUNCTION: GAME 0x004e4110
-unsigned RHEngine::FUN_004e4110(unsigned value)
-{
-    return value - 1;
-}
+// TEMPLATE: GAME 0x004e4110
+// ?_Refcnt@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEAAEPBD@Z
 
 // SIZE 0x20
 struct RHEnginePointerSearchLayout
@@ -10020,11 +10884,11 @@ RHEngine::RHEngine(SBDrawManager *draw, RHSound *sound) : m_shortBriefings(false
     m_4a54 = 0;
     m_475c = 1.0f;
     m_4764 = 1.0f;
-    float height = reinterpret_cast<RHPlayerProfile *>(RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0())->m_graphics.m_point.m_y;
-    float width = reinterpret_cast<RHPlayerProfile *>(RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0())->m_graphics.m_point.m_x;
+    float height = reinterpret_cast<RHPlayerProfile *>(RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0())->m_graphics.m_point.GetY();
+    float width = reinterpret_cast<RHPlayerProfile *>(RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0())->m_graphics.m_point.GetX();
     m_viewSize.Set(width, height);
-    m_viewSurface = m_draw->Unk005e4ed0(static_cast<unsigned short>(m_viewSize.m_x),
-        static_cast<unsigned short>(m_viewSize.m_y), 2, false);
+    m_viewSurface = m_draw->Unk005e4ed0(static_cast<unsigned short>(m_viewSize.GetX()),
+        static_cast<unsigned short>(m_viewSize.GetY()), 2, false);
     m_45e0->FUN_005a8650(m_viewOrigin.Unk005fc190(FUN_005fc580(
         m_viewSize.Unk005fc190(SBGeoVector2D(0.0f, -80.0f)), 0.5f).FUN_005fc5d0(m_475c)), m_475c);
 
@@ -10096,7 +10960,7 @@ RHEngine::RHEngine(SBDrawManager *draw, RHSound *sound) : m_shortBriefings(false
     if (g_cacheLogging == 1)
     {
         FUN_005f5d00("cache.csv");
-        m_cacheLog.FUN_005f5090(std::string("cache.csv"), 2);
+        m_cacheLog.FUN_005f5090("cache.csv", 2);
         const char *header = "# Paged frames;Paged Memory;# Non Paged frames;Non Paged Memory\n";
         m_cacheLog.Access(const_cast<char *>(header), strlen(header));
     }
@@ -10250,14 +11114,8 @@ inline RHbeamMe &RHbeamMe::operator=(const RHbeamMe &value)
     return *this;
 }
 
-// FUNCTION: GAME 0x004e51e0
-void *RHbeamMe::FUN_004e51e0(unsigned flags)
-{
-    this->~RHbeamMe();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x004e51e0
+// RHbeamMe::`scalar deleting destructor'
 
 class RHUnk004e5230
 {
@@ -11014,8 +11872,23 @@ void RHEngineSerializationCalls::FUN_0050f000()
     (*(RHPortraitBar **)((char *)this + 0x196c))->FUN_0055ebf0();
 }
 
-// STUB: GAME 0x0051cac0
-int RHHikingGuide::FUN_0051cac0(SBFile &file)
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHWaypoint@@V?$allocator@PAVRHWaypoint@@@std@@@std@@QAEXPAPAVRHWaypoint@@IABQAV3@@Z
+
+// LIBRARY: GAME 0x0059fbc0 FOLDED
+// ?size@?$vector@PAVRHUnk0051d2c0@@V?$allocator@PAVRHUnk0051d2c0@@@std@@@std@@QBEIXZ
+
+// TEMPLATE: GAME 0x004fe420 FOLDED
+// ?_Ucopy@?$vector@PAVRHUnk0051d2c0@@V?$allocator@PAVRHUnk0051d2c0@@@std@@@std@@IAEPAPAVRHUnk0051d2c0@@PBQAV3@0PAPAV3@@Z
+
+// TEMPLATE: GAME 0x004fe450 FOLDED
+// ?_Ufill@?$vector@PAVRHUnk0051d2c0@@V?$allocator@PAVRHUnk0051d2c0@@@std@@@std@@IAEXPAPAVRHUnk0051d2c0@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@PAVRHUnk0051d2c0@@V?$allocator@PAVRHUnk0051d2c0@@@std@@@std@@IAEXPAPAVRHUnk0051d2c0@@0@Z
+
+// FUNCTION: GAME 0x0051cac0
+int RHHikingGuide::LoadNewPathFromFile(SBFile &file)
 {
     RHUnk0051d2c0 *group = new RHUnk0051d2c0;
     unsigned short count;
@@ -11025,11 +11898,13 @@ int RHHikingGuide::FUN_0051cac0(SBFile &file)
     {
         RHWaypoint *waypoint = new RHWaypoint;
         bytes += waypoint->LoadDataFromFile(file);
-        group->insert(group->end(), 1, waypoint);
-        group->m_dirty = true;
+        RHUnk0051d2c0 &path = *group;
+        SBVectorAppend<RHWaypoint *>(path, waypoint);
+        path.m_dirty = true;
     }
-    m_04.insert(m_04.end(), 1, group);
-    m_04.m_dirty = true;
+    RHHikingGroupArray &paths = m_04;
+    paths.InsertCount(paths.end(), 1, group);
+    paths.m_changed = true;
     return bytes;
 }
 
@@ -11041,11 +11916,11 @@ void RHHikingGuide::FUN_0051cd10(SBFile &file)
     for (int i = 0; i < count; ++i)
         delete m_04[i];
     m_04.erase(m_04.begin(), m_04.end());
-    m_04.m_dirty = true;
+    m_04.m_changed = true;
     unsigned short loaded;
     file.Access(&loaded, 2);
     for (unsigned short index = 0; index < loaded; ++index)
-        FUN_0051cac0(file);
+        LoadNewPathFromFile(file);
     FUN_005e20c0(file);
 }
 
@@ -11093,7 +11968,7 @@ bool RHUnk00523620::FUN_00523620()
 // FUNCTION: GAME 0x00556470
 void RHUnk00556470::FUN_00556470()
 {
-    ((RHEngineWidenedCalls *)this)->FUN_005563f0(0x55555555);
+    ((RHPathFinder *)this)->InitializeAllStates(0x55555555);
     ((RHPathFinder *)this)->FUN_00556260();
 }
 
@@ -11218,12 +12093,6 @@ void FUN_005a5d10(RHElementActorNPC *observer, float radius)
     g_unk0x006c1060 = g_pEngine->m_frameCount;
 }
 
-class RHProfileFile
-{
-public:
-    int FUN_005f5370(int offset, int origin);
-};
-
 // FUNCTION: GAME 0x005e1d00
 unsigned long FUN_005e1d00(SBFile &file)
 {
@@ -11254,12 +12123,12 @@ SBGeoVector2D SBGeoVector2D::FUN_005fc5d0(float value)
 }
 
 // FUNCTION: GAME 0x00611660
-bool RHEngineBackgroundCalls::FUN_00611660(const std::string &path)
+bool SBPictureSixteen::LoadFromFile(const std::string &path)
 {
     RHUnk005f4fc0 file;
     if (file.FUN_005f5090(path, 1) != 0)
         return false;
-    bool result = ((RHUnk00611660Calls *)this)->Unk10(file);
+    bool result = LoadFromStream(file);
     file.FUN_005f5290();
     return result;
 }
@@ -11332,7 +12201,6 @@ void RHEngine::Emit(SBFile &file, void *&value)
     FUN_004c8120(value);
     FUN_004c38d0(file, (unsigned *)value);
     FUN_004dee70((float *)value);
-    value = (void *)FUN_004e4110((unsigned)value);
     ((RHUnk00556470 *)value)->FUN_00556470();
     ((RHUnk005055b0 *)value)->FUN_005055b0();
     ((RHUnk005055b0 *)value)->FUN_00505520(1);

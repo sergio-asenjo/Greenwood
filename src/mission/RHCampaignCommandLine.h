@@ -14,7 +14,7 @@ public:
     unsigned m_capacity;
     int FUN_0045a010(const RHProfileText &value);
     void FUN_00457be0() { ((std::string *)this)->begin(); }
-    char operator[](unsigned index)
+    const char &operator[](unsigned index)
     {
         if (m_length >= index && m_chars != 0)
         {

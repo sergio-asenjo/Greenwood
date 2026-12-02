@@ -21,7 +21,7 @@
 #include "RHSelectionMark.h"
 #include "RHShortBriefings.h"
 #include "RHUnk005f4fc0.h"
-#include "RHUnk006114c0.h"
+#include "SBPictureSixteen.h"
 #include "RHUnk00613e90.h"
 #include "RHviewParameters.h"
 
@@ -61,6 +61,17 @@ class RHSound;
 class RHElementProjectile;
 class RHShadowPolygon;
 class RHMapResources;
+
+template<class T> class RHEngineDrawListRoot : public std::list<T>
+{
+public:
+    explicit RHEngineDrawListRoot(const std::allocator<T> &allocator = std::allocator<T>());
+};
+
+template<> struct SBListAutoDeleteBase<RHUnk004e4660Entry *> { typedef RHEngineDrawListRoot<RHUnk004e4660Entry *> Type; };
+template<> struct SBListAutoDeleteBase<RHEngineDrawEntry *> { typedef RHEngineDrawListRoot<RHEngineDrawEntry *> Type; };
+template<> struct SBListAutoDeleteBase<RHUnk004e48b0Entry *> { typedef RHEngineDrawListRoot<RHUnk004e48b0Entry *> Type; };
+template<> struct SBListAutoDeleteBase<RHUnk004e49f0Entry *> { typedef RHEngineDrawListRoot<RHUnk004e49f0Entry *> Type; };
 
 class RHUnkEngineScriptRef
 {
@@ -206,7 +217,6 @@ public:
     int FUN_004e34f0();
     void FUN_004e36d0();
     int FUN_004e3720(void *, int, unsigned short, void *, void *);
-    unsigned FUN_004e4110(unsigned value);
     bool InitializeFromMission(RHMission *mission);
     void FUN_004c3630(SBFile &file);
     bool FUN_004c4570(SBFile &file);
@@ -242,7 +252,7 @@ public:
     void DisplayActorInfo(unsigned long surface, const SBGeoBoundingBox2D &bounds, float scale);
     bool FUN_004c0040();
     bool FUN_004c02d0();
-    bool FUN_004c8380();
+    int Draw();
     void DisplaySectors(unsigned long surface, const SBGeoBoundingBox2D &bounds, float scale, unsigned short layer, unsigned long mask, unsigned short color);
     void FUN_004d3e90(unsigned long surface, const SBGeoBoundingBox2D &bounds, float scale, unsigned fourth, unsigned fifth, unsigned sixth);
     void FUN_004d40a0(void *first, const SBGeoBoundingBox2D &second, unsigned third, unsigned fourth, unsigned fifth, unsigned short sixth);
@@ -279,7 +289,7 @@ public:
     bool FUN_004dbf20(void *actor, bool additive, bool notify);
     bool FUN_004dc190(void *actor);
     void FUN_004dc260(const void *event);
-    virtual void v00(RHMessage &message);
+    virtual void ReceiveMessage(const RHMessage &message);
     void FUN_004de170(bool first, bool second, bool third);
     void FUN_004de1e0();
     void FUN_004de290();
@@ -291,9 +301,9 @@ public:
     void InitializeCiviliansFromMissionStream(SBFile &file);
     void InitializeSoldiersFromMissionStream(SBFile &file);
     void FUN_004c2150(SBFile &file);
-    void FUN_004c2200(SBFile &file, std::vector<RHbeamMe> &beamMes);
+    void InitializeBeamMeFromMissionStream(SBFile &file, std::vector<RHbeamMe> &beamMes);
     void FUN_004c2720(std::vector<RHbeamMe> &beamMes);
-    void FUN_004c28c0(const std::string &name);
+    void InitializeBackgroundFromMapFile(const std::string &name, unsigned long mode);
     int PerformGroupMove(const SBGeoPoint2D &destination, bool queued, int animation, bool showMark);
     unsigned short ChooseMousePointerForNoAction(bool &immediate, const SBGeoPoint2D &point);
     void UpdateMouse(const SBGeoPoint2D &point);
@@ -373,7 +383,7 @@ public:
     RHElementActor *m_followedActor;
     SBDrawManager *m_draw;
     RHMapResources *m_resources;
-    RHUnk006114c0 m_background;
+    SBPictureSixteen m_background;
     RHFastFindGrid m_grid;
     RHFrameHolder *m_frameHolder;
     RHShortBriefings m_shortBriefings;
@@ -684,15 +694,6 @@ public:
     unsigned m_b4; // 0xb4
     undefined m_b8[0xa4]; // 0xb8
     RHUnk004bc5b0 *m_parent; // 0x15c
-};
-
-// SIZE 0x30 (partial layout)
-class RHUnk004e51e0
-{
-public:
-    void FUN_00454bb0();
-    void *FUN_004e51e0(unsigned flags);
-    undefined m_00[0x30]; // 0x00
 };
 
 #include "RHMobileUnk00607da0.h"

@@ -16,6 +16,28 @@ template<> inline basic_string<unsigned short, char_traits<unsigned short>, allo
 #include <cstdlib>
 #include <stddef.h>
 #include "RHPCStatusCore.h"
+#include "ToolboxWideString.h"
+
+namespace std {
+template<> inline RHSectorProduction *copy_backward<RHSectorProduction *, RHSectorProduction *>(
+    RHSectorProduction *first, RHSectorProduction *last, RHSectorProduction *destination)
+{
+    while (first != last)
+    {
+        --last;
+        --destination;
+        destination->m_0 = last->m_0;
+        destination->m_4 = last->m_4;
+        destination->m_8 = last->m_8;
+        destination->m_points = last->m_points;
+        static_cast<vector<RHSectorProduction::Occupant> &>(destination->m_occupants) = last->m_occupants;
+        destination->m_2c = last->m_2c;
+        destination->m_2e = last->m_2e;
+        destination->m_30 = last->m_30;
+    }
+    return destination;
+}
+}
 
 namespace std {
 template<> void _Sort(RHMission **first, RHMission **last, RHMissionComparison compare, RHMission **);
@@ -58,9 +80,7 @@ DECOMP_SIZE_ASSERT(RHGameCampaignView, 0x184)
 DECOMP_SIZE_ASSERT(std::vector<RHMission *>, 0x10)
 DECOMP_SIZE_ASSERT(RHCampaignBeamText, 0x10)
 DECOMP_SIZE_ASSERT(RHbeamMe, 0x30)
-DECOMP_SIZE_ASSERT(RHUnk0048f280, 0x60c)
 DECOMP_SIZE_ASSERT(RHPCDescription, 0x48)
-DECOMP_SIZE_ASSERT(RHCampaignPCBase, 0x04)
 DECOMP_SIZE_ASSERT(SBGeoVector2D, 0x08)
 DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
 DECOMP_SIZE_ASSERT(RHCampaignCharacterData, 0x9c)
@@ -107,10 +127,15 @@ int RHGameLifetime0044fe90::GetBlazon()
     return m_cc;
 }
 
-// FUNCTION: GAME 0x0044fd20
 void RHGameWidgetLifetimeBase::DrawWidget()
 {
     ((RHPortraitRenderer0060d470 *)((char *)this + 0x80))->FUN_0060da20(WidgetState());
+}
+
+// FUNCTION: GAME 0x0044fd20
+template<> void RHGameLifetime00517590::DrawWidget()
+{
+    m_renderer.FUN_0060da20(WidgetState());
 }
 
 // FUNCTION: GAME 0x0044fd40
@@ -240,8 +265,49 @@ void RHCampaign::FUN_00450c50()
         m_144.push_back(RHMission(*it));
 }
 
-// Parked: 49.95%.
-// STUB: GAME 0x00450ec0
+#include "RHActorString.h"
+
+class RHCampaignProfileName : public RHActorString
+{
+public:
+    explicit RHCampaignProfileName(const char *name, const std::allocator<char> &allocator = std::allocator<char>())
+    {
+        m_0 = *(const char *)&allocator;
+        FUN_00401ee0(false);
+        std::string &(std::string::*assign)(const char *, unsigned) = &std::string::assign;
+        (((std::string *)this)->*assign)(name, strlen(name));
+    }
+    ~RHCampaignProfileName() { FUN_00401ee0(true); }
+    const std::string &Get() const { return *(const std::string *)this; }
+};
+
+template<bool InlineRelease> class RHCampaignLiteralName : public RHActorString
+{
+public:
+    explicit RHCampaignLiteralName(const char *name, const std::allocator<char> &allocator = std::allocator<char>())
+    {
+        m_0 = *(const char *)&allocator;
+        FUN_00401ee0(false);
+        *(std::string *)this = name;
+    }
+    ~RHCampaignLiteralName() { FUN_00401ee0(true); }
+    const std::string &Get() const { return *(const std::string *)this; }
+};
+
+template<> inline RHCampaignLiteralName<true>::RHCampaignLiteralName(const char *name, const std::allocator<char> &allocator)
+{
+    m_0 = *(const char *)&allocator;
+    FUN_00401ee0(false);
+    ((std::string *)this)->assign(name, strlen(name));
+}
+
+template<> inline RHCampaignLiteralName<true>::~RHCampaignLiteralName()
+{
+    typedef std::string String;
+    ((String *)this)->~String();
+}
+
+// FUNCTION: GAME 0x00450ec0
 void RHCampaign::CreateGang()
 {
     std::vector<RHPCDescription *> &gang = m_114;
@@ -251,7 +317,8 @@ void RHCampaign::CreateGang()
     ((RHMissionArrayStorage *)&gang)->FUN_004609a0(gang.begin(), gang.end());
     std::vector<RHPCDescription *> &available = m_104;
     ((RHMissionArrayStorage *)&available)->FUN_004609a0(available.begin(), available.end());
-    bool defaultGang = g_unk0x6c05cc.FUN_0045a010(RHProfileText("", strlen(""))) == 0;
+    RHCampaignCommandLine &commandLine = (RHCampaignCommandLine &)g_unk0x006c0580.m_4c;
+    bool defaultGang = commandLine.FUN_0045a010((const RHProfileText &)RHCampaignProfileName("")) == 0;
     if (defaultGang)
     {
         if (g_unk0x6c0e84 == 0)
@@ -268,68 +335,71 @@ void RHCampaign::CreateGang()
         RHProfileManager *profiles = g_unk0x6c0e84;
         typedef std::vector<RHPCDescription *> Descriptions;
         void (Descriptions::*insert)(RHPCDescription **, unsigned, RHPCDescription *const &) = &Descriptions::insert;
-        unsigned count = g_unk0x6c05cc.m_length;
+        unsigned count = commandLine.m_length;
         for (unsigned i = 0; i < count; ++i)
         {
-            switch (toupper(g_unk0x6c05cc[i]))
+            switch (toupper(commandLine[i]))
             {
             case 'R':
                 {
-                    ((RHCampaignPCArray *)&m_114)->Push(new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignCharacterName("Robin des bois")), true));
-                    ((RHMissionArrayStorage *)&m_104)->FUN_004e5820(m_104.end(), (const unsigned long &)m_114.back());
+                    ((RHCampaignPCArray *)&m_114)->Push(new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignProfileName("Robin des bois").Get()), true));
+                    ((RHCampaignPCArray *)&m_104)->Push(m_114.back());
                 }
                 break;
             case 'J':
                 {
-                    ((RHCampaignPCArray *)&m_114)->Push(new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignCharacterName("Petit Jean")), true));
-                    ((RHMissionArrayStorage *)&m_104)->FUN_004e5820(m_104.end(), (const unsigned long &)m_114.back());
+                    ((RHCampaignPCArray *)&m_114)->Push(new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignProfileName("Petit Jean").Get()), true));
+                    ((RHCampaignPCArray *)&m_104)->Push(m_114.back());
                 }
                 break;
             case 'T':
                 {
-                    ((RHCampaignPCArray *)&m_114)->Push(new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignCharacterName("Frere Tuck")), true));
-                    ((RHMissionArrayStorage *)&m_104)->FUN_004e5820(m_104.end(), (const unsigned long &)m_114.back());
+                    ((RHCampaignPCArray *)&m_114)->Push(new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignProfileName("Frere Tuck").Get()), true));
+                    SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'S':
                 {
-                    SBVectorAppend(m_114, new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignCharacterName("Stutely")), true));
+                    SBVectorAppend(m_114, new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignProfileName("Stutely").Get()), true));
                     SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'W':
                 {
-                    SBVectorAppend(m_114, new RHPCDescription(profiles->FUN_0056d5d0("Will Ecarlate"), true));
+                    SBVectorAppend(m_114, new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignLiteralName<false>("Will Ecarlate").Get()), true));
                     SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'M':
                 {
-                    SBVectorAppend(m_114, new RHPCDescription(profiles->FUN_0056d5d0("Lady Marianne"), true));
+                    SBVectorAppend(m_114, new RHPCDescription(profiles->FUN_0056d5d0(RHCampaignLiteralName<false>("Lady Marianne").Get()), true));
                     SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'A':
                 {
-                    (m_114.*insert)(m_114.end(), 1, new RHPCDescription(profiles->FUN_0056d5d0(
+                    Descriptions &members = m_114;
+                    (members.*insert)(members.end(), 1, new RHPCDescription(profiles->FUN_0056d5d0(
                         // STRING: GAME 0x006ab954
-                        "Paysan A"), true));
+                        RHCampaignLiteralName<false>("Paysan A").Get()), true));
                     SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'B':
                 {
-                    (m_114.*insert)(m_114.end(), 1, new RHPCDescription(profiles->FUN_0056d5d0(
+                    Descriptions &members = m_114;
+                    (members.*insert)(members.end(), 1, new RHPCDescription(profiles->FUN_0056d5d0(
                         // STRING: GAME 0x006ab948
-                        "Paysan B"), true));
+                        RHCampaignLiteralName<false>("Paysan B").Get()), true));
                     SBVectorAppend(m_104, m_114.back());
                 }
                 break;
             case 'C':
                 {
-                    (m_114.*insert)(m_114.end(), 1, new RHPCDescription(profiles->FUN_0056d5d0(
+                    Descriptions &members = m_114;
+                    (members.*insert)(members.end(), 1, new RHPCDescription(profiles->FUN_0056d5d0(
                         // STRING: GAME 0x006ab93c
-                        "Paysan C"), true));
+                        RHCampaignLiteralName<true>("Paysan C").Get()), true));
                     SBVectorAppend(m_104, m_114.back());
                 }
                 break;
@@ -666,20 +736,17 @@ bool RHCampaign::Serialize(SBFile &file)
         return false;
     if (!SerializeAllCharacters(file))
         return false;
-    if (!RHCampaignSerializePointers<RHPCDescription>(file, m_114,
-            (bool (*)(SBFile &, RHPCDescription *&))FUN_00453da0, true))
+    if (!RHCampaignSerializePointers<RHPCDescription>(file, m_114, FUN_00453da0, true))
         return false;
-    if (!RHCampaignSerializePointers<RHPCDescription>(file, m_124,
-            (bool (*)(SBFile &, RHPCDescription *&))FUN_00453da0, true))
+    if (!RHCampaignSerializePointers<RHPCDescription>(file, m_124, FUN_00453da0, true))
         return false;
-    if (!FUN_00458be0(file, m_1b0, (bool (*)(SBFile &, RHPCDescription *&))0x00453da0))
+    if (!FUN_00458be0(file, m_1b0, FUN_00453da0))
         return false;
-    if (!FUN_00458e70(file, *(RHCampaignProductionSectors *)((char *)this + 0x74),
-            (bool (*)(SBFile &, RHSectorProduction &))0x00456a30))
+    if (!FUN_00458e70(file, m_sectors, FUN_00456a30))
         return false;
     if (!FUN_00459160(file, m_collectedRelics, SerializeObjectType))
         return false;
-    if (!RHUnk004593f0SerializeList(file, m_134, (void *)0x005e0ea0))
+    if (!RHUnk004593f0SerializeList(file, m_134, FUN_005e0ea0))
         return false;
     FUN_00453940(file, m_174);
     FUN_00453940(file, m_178);
@@ -923,7 +990,7 @@ int RHUnk00452030::FUN_00453d60(const void *value)
 }
 
 // FUNCTION: GAME 0x00453da0
-bool FUN_00453da0(SBFile &file, void *&value)
+bool FUN_00453da0(SBFile &file, RHPCDescription *&value)
 {
     int index;
     if (file.m_bLoading)
@@ -936,7 +1003,7 @@ bool FUN_00453da0(SBFile &file, void *&value)
             SBAssert(0, "P:\\Robin Hood\\RHCampaign.cpp", 1507, "Serialize failed reason is %s", reason);
             return false;
         }
-        value = g_unk0x6c07fc->m_108[index];
+        value = static_cast<RHPCDescription *>(g_unk0x6c07fc->m_108[index]);
     }
     else
     {
@@ -952,36 +1019,58 @@ bool FUN_00453da0(SBFile &file, void *&value)
     return true;
 }
 
-// Parked: 27.40%.
 // STUB: GAME 0x00453e60
 void RHCampaign::CreatePlayableCharacterSet(SBArray<RHElement *> &elements, std::vector<RHbeamMe> &beamMes)
 {
-    RHCampaignIndexList<false> available;
+    std::list<unsigned short> available;
     unsigned short remaining = beamMes.size();
+    unsigned short slotCount = remaining;
     bool allowAmbiguous = false;
-    RHCampaignByteArray assigned(remaining, 0);
-    for (unsigned i = 0; i < (unsigned short)beamMes.size(); ++i)
+    std::vector<char> assigned;
+    assigned.resize(remaining, 0);
+    for (unsigned short i = 0; i < slotCount; ++i)
     {
-        RHPCDescription **it = m_1b0.end();
-        const char *required = 0;
-        switch (beamMes[i].m_required)
-        {
-        case 1: required = "Frere Tuck"; break;
-        case 2: required = "Lady Marianne"; break;
-        case 3: required = "Petit Jean"; break;
-        case 4: required = "Robin des bois"; break;
-        case 5: required = "Stutely"; break;
-        case 6: required = "Will Ecarlate"; break;
-        }
+        RHPCDescription **it = 0;
+        unsigned character;
+        int required = beamMes[i].m_required;
         assigned[i] = 0;
-        if (required != 0)
+        switch (required)
         {
-            unsigned character = 0;
-            for (it = m_1b0.begin(); it != m_1b0.end(); ++it, ++character)
+        case 1:
+            for (it = m_1b0.begin(), character = 0; it != m_1b0.end(); ++it, ++character)
+                if (!_stricmp(((RHProfileText *)((char *)(*it)->m_profile + 0x14))->c_str(), "Frere Tuck"))
+                {
+                    FUN_004552f0(elements, ((RHCampaignBeamArray *)&beamMes)->FUN_00457bc0(i), character);
+                    assigned[i] = 1;
+                    --remaining;
+                    break;
+                }
+            break;
+        case 2:
+            for (it = m_1b0.begin(), character = 0; it != m_1b0.end(); ++it, ++character)
+                if (!_stricmp(((RHProfileText *)((char *)(*it)->m_profile + 0x14))->c_str(), "Lady Marianne"))
+                {
+                    FUN_004552f0(elements, ((RHCampaignBeamArray *)&beamMes)->FUN_00457bc0(i), character);
+                    assigned[i] = 1;
+                    --remaining;
+                    break;
+                }
+            break;
+        case 3:
+            for (it = m_1b0.begin(), character = 0; it != m_1b0.end(); ++it, ++character)
+                if (!_stricmp(((RHProfileText *)((char *)(*it)->m_profile + 0x14))->c_str(), "Petit Jean"))
+                {
+                    FUN_004552f0(elements, ((RHCampaignBeamArray *)&beamMes)->FUN_00457bc0(i), character);
+                    assigned[i] = 1;
+                    --remaining;
+                    break;
+                }
+            break;
+        case 4:
+            for (it = m_1b0.begin(), character = 0; it != m_1b0.end(); ++it, ++character)
             {
-                const char *name = ((RHProfileText *)((char *)(*it)->m_profile + 0x14))->c_str();
-                if (_stricmp(name, required) == 0 ||
-                    (beamMes[i].m_required == 4 && _stricmp(name, "Robin des villes") == 0))
+                if (!_stricmp(((RHProfileText *)((char *)(*it)->m_profile + 0x14))->c_str(), "Robin des bois") ||
+                    !_stricmp(((RHProfileText *)((char *)(*it)->m_profile + 0x14))->c_str(), "Robin des villes"))
                 {
                     FUN_004552f0(elements, ((RHCampaignBeamArray *)&beamMes)->FUN_00457bc0(i), character);
                     assigned[i] = 1;
@@ -989,8 +1078,29 @@ void RHCampaign::CreatePlayableCharacterSet(SBArray<RHElement *> &elements, std:
                     break;
                 }
             }
+            break;
+        case 5:
+            for (it = m_1b0.begin(), character = 0; it != m_1b0.end(); ++it, ++character)
+                if (!_stricmp(((RHProfileText *)((char *)(*it)->m_profile + 0x14))->c_str(), "Stutely"))
+                {
+                    FUN_004552f0(elements, ((RHCampaignBeamArray *)&beamMes)->FUN_00457bc0(i), character);
+                    assigned[i] = 1;
+                    --remaining;
+                    break;
+                }
+            break;
+        case 6:
+            for (it = m_1b0.begin(), character = 0; it != m_1b0.end(); ++it, ++character)
+                if (!_stricmp(((RHProfileText *)((char *)(*it)->m_profile + 0x14))->c_str(), "Will Ecarlate"))
+                {
+                    FUN_004552f0(elements, ((RHCampaignBeamArray *)&beamMes)->FUN_00457bc0(i), character);
+                    assigned[i] = 1;
+                    --remaining;
+                    break;
+                }
+            break;
         }
-        if (beamMes[i].m_required != 0 && it == m_1b0.end())
+        if (beamMes[i].m_required != 0 && (!it || it == m_1b0.end()))
             SBAssert(0, "P:\\Robin Hood\\RHCampaign.cpp", 1668,
                 // STRING: GAME 0x006abb14
                 "WARNUNG ! Beam-me with required PC could not be filled (required PC is not in mission team) Check required PCs in mission profile.");
@@ -1029,38 +1139,36 @@ void RHCampaign::CreatePlayableCharacterSet(SBArray<RHElement *> &elements, std:
     unsigned short characters = m_1b0.size();
     for (unsigned short characterIndex = 0; characterIndex < characters; ++characterIndex)
         if (!m_1b0[characterIndex]->m_44)
-            available.Push(characterIndex);
-    if (*(int *)((char *)m_178->m_profile + 0x3c) != 8 && available.m_count >= 5)
+            available.push_back(characterIndex);
+    if (*(int *)((char *)m_178->m_profile + 0x3c) != 8 && available.size() >= 5)
+        available.resize(5);
+    while (remaining > 0 && available.size() > 0)
     {
-        while (available.m_count > 5)
-            ((RHUnk0046eb30 *)&available)->erase(RHScriptIter(available.m_head->prev));
-    }
-    while (remaining > 0 && available.m_count > 0)
-    {
-        bool progress = false;
         unsigned short index = 0;
-        for (RHbeamMe *it = beamMes.begin(); it != beamMes.end() && available.m_count != 0; ++it, ++index)
+        bool progress = false;
+        RHbeamMe *slot;
+        for (slot = beamMes.begin(); slot != beamMes.end() && !available.empty(); ++index, ++slot)
         {
             if (assigned[index])
                 continue;
-            RHCampaignIndexList<true> candidates;
-            for (RHScriptNode *node = available.m_head->next; node != available.m_head; node = node->next)
-            {
-                unsigned short character = *(unsigned short *)&node->data;
-                if (FUN_00454c00(*it, character))
-                    candidates.Push(character);
-            }
-            if (candidates.m_count == 1 || (candidates.m_count > 1 && allowAmbiguous))
+            std::list<unsigned short> candidates;
+            for (std::list<unsigned short>::iterator character = available.begin(); character != available.end(); ++character)
+                if (FUN_00454c00(*slot, *character))
+                    candidates.push_back(*character);
+            if (candidates.size() == 1 || (candidates.size() > 1 && allowAmbiguous))
             {
                 assigned[index] = 1;
-                unsigned short character = candidates.Front();
-                FUN_004552f0(elements, *it, character);
-                for (RHScriptNode *node = available.m_head->next; node != available.m_head;)
+                FUN_004552f0(elements, *slot, candidates.front());
+                typedef std::list<unsigned short> IndexList;
+                IndexList::iterator (IndexList::*erase)(IndexList::iterator) = &IndexList::erase;
+                const unsigned short &selected = candidates.front();
+                IndexList::iterator end = available.end();
+                for (IndexList::iterator node = available.begin(); node != end;)
                 {
-                    RHScriptNode *position = node;
-                    node = node->next;
-                    if (*(unsigned short *)&position->data == character)
-                        ((RHUnk0046eb30 *)&available)->erase(RHScriptIter(position));
+                    if (*node == selected)
+                        (available.*erase)(node++);
+                    else
+                        ++node;
                 }
                 g_unk0x6c0a50.m_elapsed += 10.0f / (int)characters;
                 g_unk0x6c0a50.Refresh();
@@ -1069,26 +1177,27 @@ void RHCampaign::CreatePlayableCharacterSet(SBArray<RHElement *> &elements, std:
                 progress = true;
             }
         }
-        if (remaining == 0)
+        if (remaining <= 0)
             break;
-        if (!progress && available.m_count > 0)
+        if (!progress && available.size() > 0)
         {
             if (!allowAmbiguous)
                 allowAmbiguous = true;
             else
             {
-                unsigned short index = 0;
-                for (RHbeamMe *it = beamMes.begin(); it != beamMes.end(); ++it, ++index)
+                index = 0;
+                for (slot = beamMes.begin(); slot != beamMes.end(); ++index, ++slot)
                 {
-                    if (assigned[index])
-                        continue;
-                    FUN_004552f0(elements, *it, available.Front());
-                    available.Remove(available.m_head->next);
-                    --remaining;
-                    g_unk0x6c0a50.m_elapsed += 10.0f / (int)characters;
-                    g_unk0x6c0a50.Refresh();
-                    if (available.m_count == 0)
-                        break;
+                    if (!assigned[index])
+                    {
+                        FUN_004552f0(elements, *slot, available.front());
+                        available.pop_front();
+                        --remaining;
+                        g_unk0x6c0a50.m_elapsed += 10.0f / (int)characters;
+                        g_unk0x6c0a50.Refresh();
+                        if (available.empty())
+                            break;
+                    }
                 }
             }
         }
@@ -1168,7 +1277,7 @@ bool RHCampaign::FUN_00454c00(RHbeamMe beamMe, unsigned short character)
 // SYNTHETIC: GAME 0x00455200
 // ??1RHCampaignCharacterData@@QAE@XZ
 
-// STUB: GAME 0x004552f0
+// FUNCTION: GAME 0x004552f0
 void RHCampaign::FUN_004552f0(SBArray<RHElement *> &elements, RHbeamMe beamMe, unsigned short character)
 {
     RHPCDescription *description = m_1b0[character];
@@ -1177,10 +1286,9 @@ void RHCampaign::FUN_004552f0(SBArray<RHElement *> &elements, RHbeamMe beamMe, u
         description->m_3c = beamMe.m_12;
     else
         description->m_3c = -1;
-    RHUnk0048f280 *actor = new RHUnk0048f280(description);
+    RHElementActorPC *actor = new RHElementActorPC(description);
     ((RHEngineReinforcementCalls *)actor)->FUN_00491fd0(beamMe);
-    RHElement *element = (RHElement *)actor;
-    elements.InsertLast(element);
+    elements.InsertLast(actor);
 }
 
 // FUNCTION: GAME 0x004553f0
@@ -1452,10 +1560,10 @@ void RHCampaign::FUN_004564e0(std::vector<RHMission *> &missions)
 // FUNCTION: GAME 0x00456820
 void RHCampaign::CreateProductionSectors()
 {
-    std::vector<RHSectorProduction> &sectors = *(std::vector<RHSectorProduction> *)((char *)this + 0x74);
+    std::vector<RHSectorProduction> &sectors = m_sectors;
     sectors.clear();
     for (int type = 0; type != 13; ++type)
-        ((RHCampaignProductionSectors &)sectors).Insert(sectors.end(), 1, RHSectorProduction(type));
+        sectors.push_back(RHSectorProduction(type));
 }
 
 // FUNCTION: GAME 0x00456a10
@@ -1649,9 +1757,14 @@ void RHCampaign::FUN_00456e60()
         case 1: status.assign(
             // STRING: GAME 0x006abcb0
             "WON", 3); break;
-        case 2: status.assign(
+        case 2:
+        {
             // STRING: GAME 0x006abcb4
-            "LOST"); break;
+            const char *text = "LOST";
+            std::string &(std::string::*assign)(const char *, unsigned) = &std::string::assign;
+            (status.*assign)(text, strlen(text));
+            break;
+        }
         }
         if (mission.IsAccessible(reason))
             accessible.assign(
@@ -1695,12 +1808,12 @@ bool RHCampaign::LoadFromSaveGame(const RHSaveGame *saveGame)
 {
     RHUnk005f4fc0 file;
     bool result = false;
-    if (file.FUN_005f5090(saveGame->FUN_0056e5d0(), 1))
+    if (file.FUN_005f5090(saveGame->GetFileName(), 1))
     {
         result = false;
         SBAssert(0, "P:\\Robin Hood\\RHCampaign.cpp", 3144,
                  // STRING: GAME 0x006abd24
-                 "Unable to open the savegame '%s'.", RHCampaignStringChars(saveGame->FUN_0056e5d0()));
+                 "Unable to open the savegame '%s'.", RHCampaignStringChars(saveGame->GetFileName()));
     }
     else
     {
@@ -1867,7 +1980,7 @@ RHbeamMe &RHCampaignBeamArray::FUN_00457bc0(unsigned beamMe)
 // LIBRARY: GAME 0x00457be0
 // ?_Freeze@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXXZ
 
-// LIBRARY: GAME 0x00457cb0
+// LIBRARY: GAME 0x00457cb0 FOLDED
 // ?insert@?$vector@DV?$allocator@D@std@@@std@@QAEXPADIABD@Z
 
 void RHCampaignByteArray::FUN_00457cb0(char *position, unsigned count, const char &value)
@@ -1886,13 +1999,8 @@ void RHCampaignMissionValues::FUN_00457e80(RHMission *position, const RHMission 
 // LIBRARY: GAME 0x004580a0
 // ?capacity@?$vector@HV?$allocator@H@std@@@std@@QBEIXZ
 
-// Parked: real sector vector insertion calls assignment where the target inlines it.
-// STUB: GAME 0x004584e0
-void RHCampaignProductionSectors::Insert(RHSectorProduction *position, unsigned count,
-                                         const RHSectorProduction &value)
-{
-    ((std::vector<RHSectorProduction> *)this)->insert(position, count, value);
-}
+// TEMPLATE: GAME 0x004584e0
+// ?insert@?$vector@VRHSectorProduction@@V?$allocator@VRHSectorProduction@@@std@@@std@@QAEXPAVRHSectorProduction@@IABV3@@Z
 
 // TEMPLATE: GAME 0x00458800
 // ?insert@?$vector@VRHMission@@V?$allocator@VRHMission@@@std@@@std@@QAEXPAVRHMission@@IABV3@@Z
@@ -1954,7 +2062,7 @@ bool FUN_00458be0(SBFile &file, std::vector<RHPCDescription *> &values,
 
 // Parked: cleanup needs a distinct _Destroy entity and an out-of-line Point-vector destructor.
 // STUB: GAME 0x00458e70
-bool FUN_00458e70(SBFile &file, RHCampaignProductionSectors &values,
+bool FUN_00458e70(SBFile &file, std::vector<RHSectorProduction> &values,
                   bool (*serialize)(SBFile &, RHSectorProduction &))
 {
     if (!file.m_bLoading)
@@ -1973,7 +2081,7 @@ bool FUN_00458e70(SBFile &file, RHCampaignProductionSectors &values,
     }
     else
     {
-        RHCampaignProductionSectors &list = values;
+        RHCampaignProductionSectors &list = (RHCampaignProductionSectors &)values;
         list.erase(list.begin(), list.end());
         unsigned count;
         if (file.Access(&count, 4) < 0)
@@ -1989,7 +2097,9 @@ bool FUN_00458e70(SBFile &file, RHCampaignProductionSectors &values,
                 RHSectorProduction value(14);
                 if (!serialize(file, value))
                     return false;
-                list.Insert(list.end(), 1, value);
+                typedef std::vector<RHSectorProduction> Sectors;
+                void (Sectors::*insert)(Sectors::iterator, Sectors::size_type, Sectors::const_reference) = &Sectors::insert;
+                (values.*insert)(values.end(), 1, value);
             }
             --count;
         }
@@ -2055,10 +2165,9 @@ public:
 };
 
 // FUNCTION: GAME 0x004593f0
-bool RHUnk004593f0SerializeList(SBFile &file, std::vector<std::wstring> &values, void *serialize)
+bool RHUnk004593f0SerializeList(SBFile &file, std::vector<std::wstring> &values, bool (*serialize)(SBFile &, std::wstring &))
 {
     RHCampaignWideStrings &strings = (RHCampaignWideStrings &)values;
-    bool (*callback)(SBFile &, RHCampaignWideString &) = (bool (*)(SBFile &, RHCampaignWideString &))serialize;
     if (!file.m_bLoading)
     {
         unsigned count = strings.size();
@@ -2070,7 +2179,7 @@ bool RHUnk004593f0SerializeList(SBFile &file, std::vector<std::wstring> &values,
             return false;
         }
         for (RHCampaignWideString *it = strings.begin(); it != strings.end(); ++it)
-            if (!callback(file, *it))
+            if (!serialize(file, *(std::wstring *)it))
                 return false;
     }
     else
@@ -2092,7 +2201,7 @@ bool RHUnk004593f0SerializeList(SBFile &file, std::vector<std::wstring> &values,
         {
             {
                 RHCampaignWideString value;
-                if (!callback(file, value))
+                if (!serialize(file, (std::wstring &)value))
                     return false;
                 list.FUN_00459620(list.end(), 1, value);
             }
@@ -2347,14 +2456,14 @@ RHPCDescription::RHPCDescription()
 RHPCDescription::RHPCDescription(void *profile, bool playable)
 {
     ((RHPCStatus *)this)->RHPCStatus::RHPCStatus(*(const RHCharacterProfile *)profile, playable);
-    m_profile = profile;
+    m_profile = (RHCharacterProfile *)profile;
     m_44 = false;
 }
 
 // FUNCTION: GAME 0x0055bb30
 bool RHPCDescription::FUN_0055bb30(SBFile &file)
 {
-    if (!((RHCampaignPCBase *)this)->FUN_0055bce0(file))
+    if (!((RHPCStatus *)this)->Serialize(file))
         return false;
     if (!RHUnk00436500GetProfileManager()->SerializeProfilePointer(file, *(const RHCharacterProfile **)&m_profile))
         return false;

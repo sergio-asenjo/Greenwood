@@ -5,29 +5,7 @@
 #include "SBDrawManagerCore.h"
 #include "SBDrawViewport.h"
 
-// SIZE 0x38
-class RHUnk006114c0
-{
-public:
-    RHUnk006114c0();
-    virtual ~RHUnk006114c0(); // vtable+0x00
-    virtual void Unk04(); // vtable+0x04
-    virtual void Unk08(); // vtable+0x08
-    virtual void Unk0c(); // vtable+0x0c
-    virtual void Unk10(); // vtable+0x10
-    virtual void Unk14(); // vtable+0x14
-    virtual void Unk18(); // vtable+0x18
-    virtual void Unk1c(); // vtable+0x1c
-    virtual bool Unk20(SBDrawManager *, unsigned long); // vtable+0x20
-    bool Unk00611710(SBFile &);
-    bool Unk00611e10(unsigned long, unsigned long);
-    unsigned short UnkField20() const { return m_width; }
-    unsigned short UnkField22() const { return m_height; }
-    undefined m_04[0x1c]; // 0x04
-    unsigned short m_width; // +0x20
-    unsigned short m_height; // +0x22
-    undefined m_24[0x14]; // +0x24
-};
+#include "SBPictureSixteen.h"
 
 // SIZE 0x14
 class RHMissionProfile
@@ -42,6 +20,4 @@ public:
 extern SBDrawManager *g_unk0x6c11d0;
 
 bool FUN_005f6400(const std::string &);
-extern std::string g_unk0x006c05f0;
-extern std::string g_unk0x006c0650;
 extern unsigned char *g_unk0x006c0bd4;

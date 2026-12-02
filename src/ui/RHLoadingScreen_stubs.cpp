@@ -19,11 +19,3 @@
 // Throw-info data; bound by name only.
 // GLOBAL: GAME 0x006a4638
 // __TI3?AVlength_error@std@@
-
-// Constructor 0x00613e90 is shared with RHTitbits_stubs.cpp.
-void RHUnk006114c0::Unk04() {}
-void RHUnk006114c0::Unk08() {}
-void RHUnk006114c0::Unk0c() {}
-void RHUnk006114c0::Unk14() {}
-void RHUnk006114c0::Unk18() {}
-void RHUnk006114c0::Unk1c() {}

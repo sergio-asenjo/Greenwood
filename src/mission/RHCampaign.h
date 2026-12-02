@@ -33,7 +33,6 @@ extern RHUnk00452030 *g_unk0x6c07fc;
 bool FUN_00452040(RHMission *mission);
 bool FUN_00452090(RHMission *mission);
 
-bool FUN_00453da0(SBFile &file, void *&value);
 typedef bool (*RHMissionComparison)(const RHMission *, const RHMission *);
 void FUN_0045a4f0(RHMission **first, RHMission **last,
                   RHMissionComparison compare, int depth);
@@ -45,7 +44,7 @@ bool FUN_00458be0(SBFile &file, std::vector<RHPCDescription *> &values,
 bool FUN_00459160(SBFile &file, std::vector<RHobjectType> &values,
                   bool (*serialize)(SBFile &, RHobjectType &));
 
-bool RHUnk004593f0SerializeList(SBFile &file, std::vector<std::wstring> &values, void *serialize);
+bool RHUnk004593f0SerializeList(SBFile &file, std::vector<std::wstring> &values, bool (*serialize)(SBFile &, std::wstring &));
 
 #include "RHCampaignPointerArray.h"
 
@@ -110,14 +109,6 @@ public:
     }
 };
 
-// SIZE 0x60c
-class RHUnk0048f280
-{
-public:
-    RHUnk0048f280(void *description);
-    undefined m_data[0x60c]; // 0x00
-};
-
 #include "RHEngineReinforcementCalls.h"
 
 class RHCampaignProductionSectors
@@ -131,7 +122,6 @@ public:
     RHSectorProduction *end() { return m_last; }
     unsigned size() { return m_first == 0 ? 0 : m_last - m_first; }
     void Destroy(RHSectorProduction *first, RHSectorProduction *last);
-    void Insert(RHSectorProduction *position, unsigned count, const RHSectorProduction &value);
     void erase(RHSectorProduction *first, RHSectorProduction *last)
     {
         RHSectorProduction *next = copy(last, end(), first);
@@ -176,7 +166,7 @@ public:
     void FUN_004579d0();
 };
 
-bool FUN_00458e70(SBFile &file, RHCampaignProductionSectors &values,
+bool FUN_00458e70(SBFile &file, std::vector<RHSectorProduction> &values,
                   bool (*serialize)(SBFile &, RHSectorProduction &));
 
 #include "RHCampaignTypes.h"

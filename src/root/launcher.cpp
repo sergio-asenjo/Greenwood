@@ -1,4 +1,5 @@
 #include "SBNullstr.h"
+#include "SBNarrowStringLiteral.h"
 #include "launcher.h"
 #include "SBInput.h"
 #include "SBDrawManager.h"
@@ -70,7 +71,7 @@ LRESULT CALLBACK FUN_004094f0(HWND window, UINT message, WPARAM first, LPARAM se
                 input->FUN_005f9ea0(0);
                 ShowCursor(1);
                 if (g_unk0x006c1070)
-                    ((RHSound *)g_unk0x006c1070)->FUN_005a7b40(0);
+                    ((RHSound *)g_unk0x006c1070)->SetMode(RHsoundPause);
             }
             else if (g_unk0x006a6d27 == 0 || IsIconic(draw->GetWindow()))
             {
@@ -84,7 +85,7 @@ LRESULT CALLBACK FUN_004094f0(HWND window, UINT message, WPARAM first, LPARAM se
                 if (RHGameInputTranslator::mpInstance)
                     RHGameInputTranslator::mpInstance->ResetState();
                 if (g_unk0x006c1070)
-                    ((RHSound *)g_unk0x006c1070)->FUN_005a7b40(1);
+                    ((RHSound *)g_unk0x006c1070)->SetMode(RHsoundResume);
                 while (ShowCursor(0) >= 0) {}
             }
         }
@@ -467,6 +468,8 @@ void EmitLauncherRegistry()
 #include "rh_005f9760.h"
 #include "RHCampaignCore.h"
 #include "RHCampaignMissionStatus.h"
+#include "RHMissionProfile.h"
+#include "RHCivilianProfile.h"
 #include "RHFrameHolder.h"
 #include "RHGame.h"
 #include "RHGameCampaignView.h"
@@ -476,20 +479,10 @@ void EmitLauncherRegistry()
 #include "RHPlayerProfileManagerStorage.h"
 #include "RHSectorProductionCampaign.h"
 #include "SBFile.h"
-#include "SBList.h"
 #include "SBResourceManager.h"
 #include "ToolboxDisplay.h"
 #include <time.h>
 
-extern std::string g_unk0x006c05e0;
-extern std::string g_unk0x006c05f0;
-extern std::string g_unk0x006c0600;
-extern std::string g_unk0x006c0610;
-extern std::string g_unk0x006c0620;
-extern std::string g_unk0x006c0630;
-extern std::string g_unk0x006c0650;
-extern std::string g_unk0x006c0660;
-extern std::string g_unk0x006c0670;
 extern bool g_unk0x006c0682;
 extern bool g_unk0x006c0683;
 extern char g_unk0x6c0689;
@@ -516,7 +509,6 @@ bool g_unk0x006c0695;
 // GLOBAL: GAME 0x006c069b
 char g_unk0x006c069b;
 
-bool FUN_005f1490(const SBGeoPoint2D &position, const SBGeoPoint2D &hotSpot);
 SBGeoVector2D FUN_005fc580(const SBGeoVector2D &vector, float scale);
 
 // STRING: GAME 0x006a7308
@@ -536,15 +528,87 @@ SBGeoVector2D FUN_005fc580(const SBGeoVector2D &vector, float scale);
 // STRING: GAME 0x006a71a0
 #define RH_LAUNCHER_RESOURCE_WARNING "Warning: unable to attach the the resource file '%s'"
 
+// TEMPLATE: GAME 0x0040bc30
+// ??1?$list@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QAE@XZ
+
+#include "SBList.h"
+
 DECOMP_SIZE_ASSERT(SBList<std::string>, 0x30)
+DECOMP_SIZE_ASSERT(RHUnk0040bc00, 0xc)
+DECOMP_STATIC_ASSERT(offsetof(SBList<std::string>, m_dirty) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(SBList<std::string>, m_20) == 0x20)
 DECOMP_SIZE_ASSERT(RHMenuScreenView, 0x1990)
 DECOMP_SIZE_ASSERT(RHMenuIntro, 0xa4c)
 DECOMP_SIZE_ASSERT(RHGame, 0x357c)
-DECOMP_STATIC_ASSERT(offsetof(RHGame, m_3550) == 0x3550)
-DECOMP_STATIC_ASSERT(offsetof(RHGame, m_3554) == 0x3554)
+DECOMP_STATIC_ASSERT(offsetof(RHGame, m_operation) == 0x3550)
+DECOMP_STATIC_ASSERT(offsetof(RHGame, m_operation) + offsetof(RHGameOperation, m_save) == 0x3554)
 DECOMP_STATIC_ASSERT(offsetof(RHPlayerProfile, m_graphics) + offsetof(RHGraphicConfig, m_point) == 0x54)
 DECOMP_STATIC_ASSERT(offsetof(RHCampaign, m_100) == 0x100)
 DECOMP_STATIC_ASSERT(offsetof(RHCampaign, m_17c) == 0x17c)
+
+class LauncherString : public std::string
+{
+public:
+    __forceinline explicit LauncherString(const char *value)
+    {
+        std::string &(std::string::*assign)(const char *, unsigned) = &std::string::assign;
+        (this->*assign)(value, strlen(value));
+    }
+};
+
+class LauncherPathText
+{
+public:
+    __forceinline explicit LauncherPathText(const char *value, const std::allocator<char> &allocator = std::allocator<char>())
+    {
+        m_allocator = *(const char *)&allocator;
+        ((RHProfileText *)this)->FUN_00401ee0(false);
+        ((std::string *)this)->assign(value);
+    }
+    ~LauncherPathText() { ((RHProfileText *)this)->FUN_00401ee0(true); }
+    char m_allocator;
+    char *m_chars;
+    unsigned m_size;
+    unsigned m_capacity;
+};
+
+DECOMP_SIZE_ASSERT(LauncherPathText, 0x10)
+
+static __forceinline void SetLauncherString(std::string &destination, const char *value)
+{
+    LauncherPathText temporary(value);
+    destination = (const std::string &)temporary;
+}
+
+__forceinline void RHUnk00408f50::SetDefaultDirectories()
+{
+    SetLauncherString(m_70,
+        // STRING: GAME 0x006a72f4
+        "Data\\Levels");
+    SetLauncherString(m_80,
+        // STRING: GAME 0x006a72e8
+        "Data\\Sounds");
+    SetLauncherString(m_90,
+        // STRING: GAME 0x006a72dc
+        "Data\\Musics");
+    SetLauncherString(m_a0,
+        // STRING: GAME 0x006a72cc
+        "Data\\Characters");
+    SetLauncherString(m_b0,
+        // STRING: GAME 0x006a72bc
+        "Data\\Animations");
+    SetLauncherString(m_c0, "Data\\Configuration");
+    SetLauncherString(m_60, RH_LAUNCHER_SAVEGAME);
+    SetLauncherString(m_d0,
+        // STRING: GAME 0x006a7288
+        "Data\\Interface");
+    SetLauncherString(m_e0,
+        // STRING: GAME 0x006a727c
+        "Data\\Text");
+    SetLauncherString(m_f0,
+        // STRING: GAME 0x006a726c
+        "Data\\Cinematics");
+}
 
 // STUB: GAME 0x0040a230
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
@@ -564,11 +628,10 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
     }
     SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, 0, 0, SPIF_SENDCHANGE);
 
-    RHUnk00408f50 &config = g_unk0x006c0580;
-    config.m_00 = 1;
-    config.m_02 = 1;
-    config.m_04 = 0;
-    config.m_versionText = std::string("");
+    g_unk0x006c0580.m_00 = 1;
+    g_unk0x006c0580.m_02 = 1;
+    g_unk0x006c0580.m_04 = 0;
+    SetLauncherString(g_unk0x006c0580.m_versionText, "");
     g_launcherFullscreen = true;
     g_unk0x006c0688 = false;
     g_unk0x6c0689 = 0;
@@ -582,8 +645,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
     g_unk0x006c0693 = false;
     g_unk0x006c069e = 0;
     g_unk0x006c0682 = false;
-    config.m_captureInterval = 1;
-    config.m_captureStep = 1;
+    g_unk0x006c0580.m_captureInterval = 1;
+    g_unk0x006c0580.m_captureStep = 1;
     g_unk0x006c0683 = false;
     g_cacheLogging = 0;
     g_unk0x006c0695 = false;
@@ -592,41 +655,16 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
     g_unk0x006c0697 = false;
     g_unk0x006c0698 = false;
     g_unk0x006c0699 = false;
-    config.m_versionMode = 0;
+    g_unk0x006c0580.m_versionMode = 0;
     g_unk0x006c069a = false;
     g_unk0x006c069b = 0;
     g_unk0x6c069c = false;
-    config.m_difficultyOverride = 0;
-    g_unk0x006c05f0 = std::string(
-        // STRING: GAME 0x006a72f4
-        "Data\\Levels");
-    g_unk0x006c0600 = std::string(
-        // STRING: GAME 0x006a72e8
-        "Data\\Sounds");
-    g_unk0x006c0610 = std::string(
-        // STRING: GAME 0x006a72dc
-        "Data\\Musics");
-    g_unk0x006c0620 = std::string(
-        // STRING: GAME 0x006a72cc
-        "Data\\Characters");
-    g_unk0x006c0630 = std::string(
-        // STRING: GAME 0x006a72bc
-        "Data\\Animations");
-    config.m_c0 = std::string("Data\\Configuration");
-    g_unk0x006c05e0 = std::string(RH_LAUNCHER_SAVEGAME);
-    g_unk0x006c0650 = std::string(
-        // STRING: GAME 0x006a7288
-        "Data\\Interface");
-    g_unk0x006c0660 = std::string(
-        // STRING: GAME 0x006a727c
-        "Data\\Text");
-    g_unk0x006c0670 = std::string(
-        // STRING: GAME 0x006a726c
-        "Data\\Cinematics");
+    g_unk0x006c0580.m_difficultyOverride = 0;
+    g_unk0x006c0580.SetDefaultDirectories();
 
     FUN_004090d0();
-    if (!FUN_005f6400(std::string(RH_LAUNCHER_SAVEGAME)))
-        FUN_005f5d30(std::string(RH_LAUNCHER_SAVEGAME));
+    if (!FUN_005f6400(LauncherString(RH_LAUNCHER_SAVEGAME)))
+        FUN_005f5d30(LauncherString(RH_LAUNCHER_SAVEGAME));
     unsigned count;
     char **arguments = FUN_00409d10(command, &count);
     unsigned index = 0;
@@ -644,11 +682,11 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
     FUN_0040a0d0();
     if (g_unk0x006c0697 == true)
         return 0;
-    switch (config.m_versionMode)
+    switch (g_unk0x006c0580.m_versionMode)
     {
-    case 1: return config.m_00;
-    case 2: return config.m_02;
-    case 3: return config.m_04;
+    case 1: return g_unk0x006c0580.m_00;
+    case 2: return g_unk0x006c0580.m_02;
+    case 3: return g_unk0x006c0580.m_04;
     }
     if (FUN_005e1440() < 0x700)
     {
@@ -666,8 +704,9 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
     profiles.Load();
     SBResourceManager *resources = new SBResourceManager;
     SBThreadedInput *mouse = new SBThreadedInput;
-    draw->FUN_005e41d0((unsigned short)((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.X(),
-        (unsigned short)((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.Y(), 1);
+    float height = ((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.Y();
+    float width = ((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.X();
+    draw->FUN_005e41d0((unsigned short)width, (unsigned short)height, 1);
     while (ShowCursor(FALSE) >= 0) {}
     draw->FUN_005e3f40(std::string(RH_LAUNCHER_TITLE));
     Toolbox::DisplayPicture(
@@ -683,15 +722,21 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
         SBAssert(0, RH_LAUNCHER_FILE, 996, RH_LAUNCHER_RESOURCE_WARNING, std::string(RH_LAUNCHER_SOUNDS).c_str());
 
     RHCampaign campaign;
-    if (!config.m_3c.empty())
-        campaign.ForceNextMission(config.m_3c, config.m_2c.empty() ? config.m_3c : config.m_2c, true);
+    if (!g_unk0x006c0580.m_3c.empty())
+    {
+        if (!g_unk0x006c0580.m_2c.empty())
+            campaign.ForceNextMission(g_unk0x006c0580.m_3c, g_unk0x006c0580.m_2c, true);
+        else
+            campaign.ForceNextMission(g_unk0x006c0580.m_3c, g_unk0x006c0580.m_3c, true);
+    }
     RHSound *sound = new RHSound(draw->GetWindow());
     std::string soundError;
     if (!sound->InitializeSoundEngine(soundError))
     {
-        std::string message(
+        RHProfileText errorText(
             // STRING: GAME 0x006a7100
             "The game can't be started because your sound device is not working. Cause: ");
+        std::string &message = (std::string &)errorText;
         message += soundError;
         MessageBoxA(draw->GetWindow(), message.c_str(), RH_LAUNCHER_ERROR, MB_ICONERROR);
         SBAssert(1, RH_LAUNCHER_FILE, 1029, message.c_str());
@@ -700,35 +745,37 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
     g_unk0x006a6d27 = input->FUN_005f9ea0(1);
     SBThreadedInput::AttachToDisplay(0);
     SBThreadedInput::SetInstantRefreshMode(!g_unk0x006c0692);
-    FUN_005f1490(SBGeoPoint2D(0, 0), SBGeoVector2D(0, 0));
+    SBThreadedInput::Create(SBGeoPoint2D(0, 0), SBGeoVector2D(0, 0));
     mouse->Run();
     SBThreadedInput::SetCursor(17, true);
     SBThreadedInput::mpointPosition = FUN_005fc580(((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point, 0.5f);
 
     g_launcherExit = false;
     FUN_005f6490(FUN_005e18a0);
-    if (config.m_3c.empty() && g_unk0x006c0685)
+    if (g_unk0x006c0580.m_3c.empty() && g_unk0x006c0685)
     {
         mouse->SetMouseEnabled(false);
         draw->FUN_005e4810(640, 480, 16);
-        Toolbox::PlaySlide(std::string(
+        Toolbox::PlaySlide((const std::string &)RHProfileText(
             // STRING: GAME 0x006a70ec
             "Slideshow_in.pak"), 4);
-        FUN_004013a0(std::string(
+        FUN_004013a0((const std::string &)RHProfileText(
             // STRING: GAME 0x006a70d0
             "Data\\Cinematics\\Intro.vid"));
-        draw->FUN_005e4810((unsigned short)((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.X(),
-            (unsigned short)((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.Y(), 16);
+        height = ((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.Y();
+        width = ((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.X();
+        draw->FUN_005e4810((unsigned short)width, (unsigned short)height, 16);
         mouse->SetMouseEnabled(true);
     }
     FUN_005f6490(RHMenuYesNo::FileNotFound);
     RHMenuLoadSaveResult operation;
-    sound->FUN_005a7b40(2);
+    sound->SetMode(RHsoundMenu);
 
     while (!g_launcherExit && !g_launcherQuitRequested)
     {
+        bool returnToMenu = false;
         profiles.FUN_0055dbb0();
-        if (config.m_3c.empty())
+        if (g_unk0x006c0580.m_3c.empty())
         {
             bool reopen;
             do
@@ -741,22 +788,22 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
                 RHPlayerProfile *profile = (RHPlayerProfile *)profiles.FUN_0055dbb0();
                 switch (intro.FUN_0052ec40())
                 {
-                case 1:
-                    g_launcherExit = true;
-                    break;
                 case 2:
                 {
                     g_launcherExit = false;
-                    RHSaveGame *save = profile->FUN_0056fb70(RHSaveGameManager::sSaveGameFileContinue);
+                    RHSaveGame *continued = profile->FUN_0056fb70(RHSaveGameManager::sSaveGameFileContinue);
                     RHSaveGame *restart = profile->FUN_0056fb70(RHSaveGameManager::sSaveGameFileRestart);
-                    if (!save || (restart && !(*save < *restart)))
-                        save = restart;
+                    RHSaveGame *save;
+                    if (continued && restart)
+                        save = *continued < *restart ? continued : restart;
+                    else
+                        save = continued ? continued : restart;
                     if (save)
                     {
                         mission = (RHMission *)((RHUnk00451f00 *)&campaign)->FUN_00451ff0(save->GetMissionID());
                         campaign.m_17c = mission;
                         operation.m_choice = 7;
-                        operation.m_slot = (int)save;
+                        operation.m_save = save;
                     }
                     else
                         campaign.FUN_004509c0();
@@ -766,96 +813,116 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
                 {
                     g_launcherExit = false;
                     operation.m_choice = 7;
-                    RHSaveGame *save = (RHSaveGame *)intro.FUN_0052ec50();
-                    operation.m_slot = (int)save;
-                    mission = (RHMission *)((RHUnk00451f00 *)&campaign)->FUN_00451ff0(save->GetMissionID());
+                    operation.m_save = intro.FUN_0052ec50();
+                    mission = (RHMission *)((RHUnk00451f00 *)&campaign)->FUN_00451ff0(operation.m_save->GetMissionID());
                     campaign.m_17c = mission;
                     break;
                 }
+                case 1:
+                    g_launcherExit = true;
+                    break;
                 case 4:
                     reopen = true;
                     break;
                 }
-            } while (reopen);
+            } while (reopen == true);
         }
 
-        while (!g_launcherExit && !g_launcherQuitRequested)
+        while (!returnToMenu && !g_launcherExit && !g_launcherQuitRequested)
         {
-            if (config.m_3c.empty())
+            bool leaveMissionLoop = false;
+            while (!returnToMenu && !leaveMissionLoop && !g_launcherQuitRequested)
             {
-                bool enabled = g_mouseEnabled;
-                mouse->SetMouseEnabled(false);
-                mouse->SetMouseEnabled(enabled);
-            }
-            if (!mission)
-            {
-                mission = campaign.FUN_004539f0();
-                continue;
-            }
-            if (operation.m_choice == 7 && operation.m_slot)
-                campaign.LoadFromSaveGame((RHSaveGame *)operation.m_slot);
-            RHGame *game = new RHGame(mission, mouse, sound);
-            if (operation.m_choice == 7 && operation.m_slot)
-            {
-                game->m_3550 = operation.m_choice;
-                game->m_3554 = (RHSaveGame *)operation.m_slot;
-                operation.m_choice = 0;
-            }
-            RHGameInputTranslator::mpInstance->ResetState();
-            bool returnToMenu = false;
-            switch (game->GameLoop())
-            {
-            case 2:
-            case 3:
-                mouse->SetMouseEnabled(false);
-                mouse->SetMouseEnabled(true);
-                if (((char *)mission->m_profile)[0x60] == 9 && mission->m_8 == 1 && campaign.m_100 == 9)
+                if (g_unk0x006c0580.m_3c.empty())
                 {
-                    if (g_unk0x006c0685)
-                    {
-                        RHSound *activeSound = g_unk0x006c1070;
-                        activeSound->FUN_005a7b40(0);
-                        mouse->SetMouseEnabled(false);
-                        draw->FUN_005e4810(640, 480, 16);
-                        FUN_004013a0(std::string(
-                            // STRING: GAME 0x006a70b4
-                            "Data\\Cinematics\\Outro.vid"));
-                        draw->FUN_005e4810((unsigned short)((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.X(),
-                            (unsigned short)((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.Y(), 16);
-                        activeSound->FUN_005a7b40(1);
-                        mouse->SetMouseEnabled(true);
-                    }
-                    ((RHGameCampaignView *)&campaign)->FUN_00456e40(10);
+                    bool enabled = g_mouseEnabled;
+                    mouse->SetMouseEnabled(false);
+                    mouse->SetMouseEnabled(enabled);
                 }
-                else if (campaign.m_100 > 9)
-                    returnToMenu = true;
-                break;
-            case 6:
-                returnToMenu = true;
-                if (!config.m_3c.empty())
-                    g_launcherExit = true;
-                break;
-            case 7:
-                operation.m_choice = game->m_3550;
-                operation.m_slot = (int)game->m_3554;
-                campaign.m_17c = (RHMission *)((RHUnk00451f00 *)&campaign)->FUN_00451ff0(game->m_3554->GetMissionID());
-                break;
+                if (mission)
+                {
+                    if (operation.m_choice == 7 && operation.m_save)
+                        campaign.LoadFromSaveGame(operation.m_save);
+                    RHGame *game = new RHGame(mission, mouse, sound);
+                    if (operation.m_choice == 7 && operation.m_save)
+                    {
+                        game->m_operation.m_choice = operation.m_choice;
+                        game->m_operation.m_save = operation.m_save;
+                        operation.m_choice = 0;
+                    }
+                    RHGameInputTranslator::mpInstance->ResetState();
+                    switch (game->GameLoop())
+                    {
+                    case 6:
+                        leaveMissionLoop = true;
+                        returnToMenu = true;
+                        if (!g_unk0x006c0580.m_3c.empty())
+                            g_launcherExit = true;
+                        break;
+                    case 2:
+                    case 3:
+                        mouse->SetMouseEnabled(false);
+                        mouse->SetMouseEnabled(true);
+                        returnToMenu = false;
+                        if (mission->m_profile->m_60 == 9 && mission->m_8 == 1 && campaign.m_100 == 9)
+                        {
+                            if (g_unk0x006c0685)
+                            {
+                                RHSound *activeSound = g_unk0x006c1070;
+                                activeSound->SetMode(RHsoundPause);
+                                mouse->SetMouseEnabled(false);
+                                draw->FUN_005e4810(640, 480, 16);
+                                {
+                                    const char *path =
+                                        // STRING: GAME 0x006a70b4
+                                        "Data\\Cinematics\\Outro.vid";
+                                    FUN_004013a0(SBNarrowStringLiteral(path, strlen(path)).Get());
+                                }
+                                height = ((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.Y();
+                                width = ((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.X();
+                                draw->FUN_005e4810((unsigned short)width, (unsigned short)height, 16);
+                                activeSound->SetMode(RHsoundResume);
+                                mouse->SetMouseEnabled(true);
+                            }
+                            ((RHGameCampaignView *)&campaign)->FUN_00456e40(10);
+                        }
+                        else if (campaign.m_100 > 9)
+                            returnToMenu = true;
+                        break;
+                    case 7:
+                        operation.m_choice = game->m_operation.m_choice;
+                        operation.m_save = game->m_operation.m_save;
+                        campaign.m_17c = (RHMission *)((RHUnk00451f00 *)&campaign)->FUN_00451ff0(operation.m_save->GetMissionID());
+                        break;
+                    }
+                    mission = 0;
+                    delete game;
+                    if (campaign.m_100 == 10)
+                    {
+                        if (((RHSectorProductionCampaign *)&campaign)->FUN_005cb6f0()->size() < 7)
+                            goto returnToLauncherMenu;
+                        campaign.ForceNextMission(SBNarrowStringLiteral("SherwoodOutro").Get(),
+                            SBNarrowStringLiteral("Sherwood").Get(), true);
+                        campaign.FUN_00455810();
+                        ((RHGameCampaignView *)&campaign)->FUN_00456e40(11);
+                    }
+                }
+                else
+                    mission = campaign.FUN_004539f0();
             }
-            mission = 0;
-            delete game;
-            if (campaign.m_100 == 10)
-            {
-                if (((RHSectorProductionCampaign *)&campaign)->FUN_005cb6f0()->size() < 7)
-                    break;
-                campaign.ForceNextMission(std::string("SherwoodOutro"), std::string("Sherwood"), true);
-                campaign.FUN_00455810();
-                ((RHGameCampaignView *)&campaign)->FUN_00456e40(11);
-            }
-            if (returnToMenu)
-                break;
         }
+    returnToLauncherMenu:
+        continue;
     }
     mouse->SetMouseEnabled(false);
+    bool showExitSlides = false;
+    if (showExitSlides == true)
+    {
+        if (((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.X() != 640 ||
+            ((RHPlayerProfile *)profiles.FUN_0055dbb0())->m_graphics.m_point.Y() != 480)
+            draw->FUN_005e4810(640, 480, 16);
+        Toolbox::PlaySlide(std::string("SlideShow_out.pak"), 30);
+    }
     mouse->Suspend();
     mouse->Destroy();
     delete mouse;
@@ -868,13 +935,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR command, int show)
 }
 
 #include <list>
-
-// FUNCTION: GAME 0x0040bc30
-void RHUnk0040bc30::FUN_0040bc30()
-{
-    typedef std::list<std::string> Strings;
-    ((Strings *)this)->~Strings();
-}
 
 // TEMPLATE: GAME 0x0040bcc0
 // ?clear@?$list@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QAEXXZ
@@ -908,19 +968,17 @@ GUID g_unk0x0067a788 = {0x15e65ec0, 0x3b9c, 0x11d2, {0xb9, 0x2f, 0x00, 0x60, 0x9
 
 typedef IUnknown IDirectMusic;
 
-// STUB: GAME 0x005e1440
+// FUNCTION: GAME 0x005e1440
 unsigned FUN_005e1440()
 {
     typedef HRESULT(WINAPI * DirectDrawCreateFn)(GUID *, LPDIRECTDRAW *, IUnknown *);
     typedef HRESULT(WINAPI * DirectDrawCreateExFn)(GUID *, LPVOID *, REFIID, IUnknown *);
 
     LPDIRECTDRAW ddraw = 0;
-    LPDIRECTDRAWSURFACE surface = 0;
-    IDirectMusic *music = 0;
     LPDIRECTDRAW2 ddraw2 = 0;
-    IUnknown *surface4 = 0;
-    IUnknown *ddraw7 = 0;
+    LPDIRECTDRAWSURFACE surface = 0;
     LPDIRECTDRAWSURFACE3 surface3 = 0;
+    IUnknown *surface4 = 0;
     DDSURFACEDESC desc;
 
     HMODULE ddrawModule = LoadLibraryA(
@@ -1028,6 +1086,7 @@ unsigned FUN_005e1440()
     surface->Release();
     ddraw->Release();
 
+    IDirectMusic *music = 0;
     CoInitialize(0);
     if (CoCreateInstance(g_unk0x0067a6a8, 0, 1, g_unk0x0067a698, (void **)&music) < 0)
     {
@@ -1049,6 +1108,7 @@ unsigned FUN_005e1440()
         return 0x601;
     }
 
+    IUnknown *ddraw7;
     if (directDrawCreateEx(0, (void **)&ddraw7, g_unk0x0067a788, 0) < 0)
     {
         FreeLibrary(ddrawModule);

@@ -129,10 +129,12 @@ char FUN_0054cc10(RHMission *mission)
 {
     return mission->FUN_0054cbf0();
 }
-void RHCampaignText::FUN_004021c0(const char *, unsigned) {}
+void RHCampaignText::FUN_004021c0(const char *value, unsigned length)
+{
+    std::string &(std::string::*assign)(const char *, unsigned) = &std::string::assign;
+    (((std::string *)this)->*assign)(value, length);
+}
 
-// GLOBAL: GAME 0x006c05cc
-RHCampaignCommandLine g_unk0x6c05cc;
 // GLOBAL: GAME 0x006c0e84
 RHProfileManager *g_unk0x6c0e84;
 
