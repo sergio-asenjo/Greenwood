@@ -1,4 +1,5 @@
 #include "SBWideStringConstructor.h"
+#include "SBNarrowStringConstructor.h"
 #include "RHMobileUnk00607da0.h"
 #include "SBGeoVector2D.h"
 #include "RHGamePad.h"
@@ -76,13 +77,11 @@ DECOMP_SIZE_ASSERT(RHGame, 0x357c)
 DECOMP_SIZE_ASSERT(RHGameMissionProfile, 0x6c)
 DECOMP_SIZE_ASSERT(RHGameMission, 0x0c)
 DECOMP_SIZE_ASSERT(RHGameCampaignView, 0x184)
-DECOMP_SIZE_ASSERT(RHGameBlazonWidget, 0xb4)
-DECOMP_SIZE_ASSERT(RHGameSaveHeader, 0x0c)
+DECOMP_SIZE_ASSERT(RHWidgetBlazonBar, 0xb4)
+DECOMP_SIZE_ASSERT(RHSaveGame::Header, 0x0c)
 DECOMP_SIZE_ASSERT(std::vector<RHSaveGame *>, 0x10)
-DECOMP_SIZE_ASSERT(RHGameSaveOwner, 0x04)
 DECOMP_SIZE_ASSERT(RHMapDescription::Entry, 0x48)
-DECOMP_SIZE_ASSERT(RHUnk006114c0, 0x38)
-DECOMP_SIZE_ASSERT(RHGameConfigTriple, 0x0c)
+DECOMP_SIZE_ASSERT(SBPictureSixteen, 0x38)
 
 // GLOBAL: GAME 0x006c12b6
 unsigned char g_unk0x006c12b6;
@@ -103,9 +102,10 @@ unsigned char g_unk0x006c12b6;
 #include "SCQuad.h"
 #include "SBSimpleVirtualMachineCore.h"
 
-// STUB: GAME 0x00512580
-void RHGame::v00(RHMessage &message)
+// FUNCTION: GAME 0x00512580
+void RHGame::ReceiveMessage(const RHMessage &received)
 {
+    RHMessage &message = const_cast<RHMessage &>(received);
     switch (message.m_type)
     {
     case 2:
@@ -156,7 +156,7 @@ void RHGame::v00(RHMessage &message)
         case 9: FUN_005139e0(&message); break;
         case 10: FUN_00513a20(&message); break;
         case 11: FUN_00512cb0(&message); break;
-        case 12: FUN_00512eb0(&message); break;
+        case 12: Process_MSG_QUICK_LOAD(&message); break;
         case 33: FUN_00513b00(&message); break;
         case 34: FUN_00513d00(&message); break;
         case 29: FUN_00513df0(&message); break;
@@ -165,9 +165,9 @@ void RHGame::v00(RHMessage &message)
         case 8: m_60 = 1; break;
         case 28:
             m_0c->SetMouseEnabled(false);
-            m_1970.m_visible = false;
+            m_1970.SetVisible(false);
             if (!m_5a)
-                m_3424.m_visible = false;
+                m_3424.SetVisible(false);
             break;
         case 41:
         {
@@ -184,7 +184,7 @@ void RHGame::v00(RHMessage &message)
             {
                 campaign->FUN_004560d0(0);
                 campaign->FUN_00456a70();
-                m_3550 = 4;
+                m_operation.m_choice = 4;
             }
             break;
         }
@@ -511,10 +511,10 @@ void RHGame::DisplayCampaignMap()
         screen.FUN_0053be40(7);
         map.Create();
         map.FUN_00544b80(true, true);
-        if (!m_56 || m_3550)
+        if (!m_56 || m_operation.m_choice)
         {
             if (!((RHCampaign *)g_unk0x6c07fc)->m_100)
-                m_3550 = 6;
+                m_operation.m_choice = 6;
             keep = screen.FUN_0053cd20();
             break;
         }
@@ -524,7 +524,7 @@ void RHGame::DisplayCampaignMap()
     blinking->SetWidgetEnabled(false);
     RHGameLifetime00516430 *button = &m_21e4;
     button->SetWidgetEnabled(true);
-    FUN_0050ed40();
+    UpdateInformationBars();
     FUN_00514670();
     m_54 = 0;
     m_3578 = 0;
@@ -672,7 +672,7 @@ void RHGame::FUN_0050ed10(bool value)
     FUN_0050eca0(value);
     FUN_0050eb80(value);
     FUN_00514c50();
-    FUN_0050ed40();
+    UpdateInformationBars();
 }
 
 #include "RHUnk005db7e0.h"
@@ -694,10 +694,10 @@ extern char g_unk0x6c0691;
 void FUN_005e1380();
 void FUN_005e1400();
 
-// STUB: GAME 0x0050ed40
-void RHGame::FUN_0050ed40()
+// FUNCTION: GAME 0x0050ed40
+void RHGame::UpdateInformationBars()
 {
-    RHMission *mission = (RHMission *)((RHGameCampaignView *)g_unk0x6c07fc)->m_178;
+    RHMission *mission = reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->m_178;
 
     if (m_29ac)
     {
@@ -713,10 +713,8 @@ void RHGame::FUN_0050ed40()
     }
     if (m_57 == 1 && m_5a == 1 || (char)mission->FUN_0054cc20())
     {
-        m_29b0 = new RHGameBlazonWidget;
-        SBGeoBoundingBox2D bounds(0.0f, 0.0f,
-            (float)(*(SBDrawManager **)((char *)this + 0x10))->FUN_005e56c0(0), 150.0f);
-        m_29b0->FUN_005cc680(bounds);
+        m_29b0 = new RHWidgetBlazonBar;
+        m_29b0->FUN_005cc680(SBGeoBoundingBox2D(0.0f, 0.0f, m_10->FUN_005e56c0(0), 150.0f));
         m_29b0->FUN_005cc900(0);
         m_68.FUN_00619800((SBUIWindowView *)m_29b0);
     }
@@ -728,28 +726,71 @@ void RHGame::FUN_0050ed40()
         m_68.FUN_00619800((SBUIWindowView *)m_29ac);
     }
 
-    float height = *(float *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x58);
-    float width = *(float *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x54);
-    FUN_0050a670((int)width, (int)height);
+    RHPlayerProfileManager &profiles = RHPlayerProfileManagerStorage::mInstance;
+    float height = reinterpret_cast<RHPlayerProfile *>(profiles.FUN_0055dbb0())->m_graphics.m_point.Y();
+    float width = reinterpret_cast<RHPlayerProfile *>(profiles.FUN_0055dbb0())->m_graphics.m_point.X();
+    ChangeResolution((unsigned short)width, (unsigned short)height);
 }
 
-// STUB: GAME 0x0050a670
-void RHGame::FUN_0050a670(int width, int height)
+// FUNCTION: GAME 0x0050a670
+bool RHGame::ChangeResolution(unsigned short width, unsigned short height)
 {
     RHMapBox bounds;
-    SBGeoVector2D size;
-    *(short *)((char *)this + 4) = (short)width;
-    *(short *)((char *)this + 6) = (short)height;
+    SBGeoVector2D offset;
+    m_04 = width;
+    m_06 = height;
     m_68.FUN_00619c20(0);
 
-    float top = (float)((unsigned short)height - 80);
-    ((RHGameToggleFrame *)((char *)this + 0x1970))->V2c(
-        RHMapBox(SBGeoPoint2D(0.0f, top),
-                 SBGeoPoint2D(0.0f, top).Unk005fc190(SBGeoVector2D((float)(unsigned short)width, 80.0f))));
-    const unsigned short &frameWidth = *(unsigned short *)((char *)this + 4);
-    const unsigned short &frameHeight = *(unsigned short *)((char *)this + 6);
-    ((RHGameToggleFrame *)((char *)this + 0x1a10))->V2c(
-        RHMapBox(SBGeoPoint2D(0.0f, (float)(frameHeight - 80)), SBGeoPoint2D((float)frameWidth, (float)frameHeight)));
+    m_1970.FUN_0061ad20(RHMapBox(SBGeoPoint2D(0, height - 80),
+        SBGeoPoint2D(0, height - 80).Unk005fc190(SBGeoVector2D(width, 80))));
+    m_1a10.FUN_0061ad20(RHMapBox(SBGeoPoint2D(0, m_06 - 80), SBGeoPoint2D(m_04, m_06)));
+    {
+        SBGeoVector2D frameOrigin(*static_cast<SBGeoPoint2D *>(m_1970.FUN_0050e530()));
+        offset = frameOrigin;
+    }
+    m_1c48.SetWidgetPosition(SBGeoPoint2D(10, 0).Unk005fc190(offset));
+    m_1d14.SetWidgetPosition(SBGeoPoint2D(width - 40, 0).Unk005fc190(offset));
+    m_1ab0.SetWidgetBounds(RHMapBox(SBGeoPoint2D(width - 26, 0), SBGeoPoint2D(width - 26, 0)));
+    m_1b7c.SetWidgetBounds(RHMapBox(SBGeoPoint2D(width - 26, 46), SBGeoPoint2D(width - 26, 46)));
+    m_2118.SetWidgetBounds(RHMapBox(SBGeoPoint2D(width - 100, 0), SBGeoPoint2D(width - 100, 0)));
+    m_21e4.SetWidgetBounds(RHMapBox(SBGeoPoint2D(width - 100, 0), SBGeoPoint2D(width - 100, 0)));
+    m_22b0.SetWidgetBounds(RHMapBox(SBGeoPoint2D(width - 100, 0), SBGeoPoint2D(width - 100, 0)));
+    m_23a4.SetWidgetBounds(RHMapBox(SBGeoPoint2D(width - 29, -15), SBGeoPoint2D(width - 29, -15)).FUN_006090d0(offset));
+    m_204c.SetWidgetBounds(RHMapBox(SBGeoPoint2D(width - 60, 13), SBGeoPoint2D(width - 60, 13)).FUN_006090d0(offset));
+    m_1f7c.SetWidgetBounds(RHMapBox(SBGeoPoint2D(0, 33), SBGeoPoint2D(0, 33)).FUN_006090d0(offset));
+    m_1eac.SetWidgetBounds(RHMapBox(SBGeoPoint2D(1, -27), SBGeoPoint2D(1, -27)).FUN_006090d0(offset));
+    m_24a0.SetWidgetPosition(SBGeoPoint2D(0, 0));
+    m_256c.SetWidgetPosition(SBGeoPoint2D(0, height - 165));
+    m_2638.SetWidgetPosition(SBGeoPoint2D(width - 320, height - 165));
+    m_2704.SetWidgetPosition(SBGeoPoint2D(320, height - 110));
+    if (m_29b0)
+        m_29b0->FUN_0061ad20(RHMapBox(0, 0, m_10->FUN_005e56c0(0), 150));
+    if (m_29ac)
+        m_29ac->FUN_0061ad20(RHMapBox(40, 2, width - 40, 2));
+    if (m_5a)
+    {
+        bounds.FUN_00607da0(m_1de0.m_30);
+        m_1de0.SetWidgetPosition(SBGeoPoint2D((width - bounds.Width()) * 0.5f, height - bounds.Height() - 10));
+    }
+    else
+        m_3424.FUN_0061ad20(RHMapBox(SBGeoPoint2D(width - 83, 38), SBGeoPoint2D(width - 83, 38)));
+    m_27d0.SetWidgetBounds(RHMapBox(SBGeoPoint2D(width - 45, 185 - height), SBGeoPoint2D(width - 45, 185 - height)).FUN_006090d0(offset));
+    m_28bc.SetWidgetBounds(RHMapBox(SBGeoPoint2D(width - 45, 230 - height), SBGeoPoint2D(width - 45, 230 - height)).FUN_006090d0(offset));
+    switch (width)
+    {
+    case 640: m_2704.m_04 = false; break;
+    case 800: m_2704.SetWidgetResource(50); m_2704.m_04 = true; break;
+    case 1024: m_2704.SetWidgetResource(51); m_2704.m_04 = true; break;
+    }
+    m_196c->Resize();
+    GenerateDeadZoneForMouseInput();
+    if (m_resultMenu)
+    {
+        m_68.FUN_00619ad0(m_resultMenu);
+        delete m_resultMenu;
+        m_resultMenu = 0;
+    }
+    return true;
 }
 
 // FUNCTION: GAME 0x0050ef90
@@ -892,7 +933,7 @@ void RHGame::DisplayLostLeicester()
     RHMapDescription description;
     char directory[260];
     GetCurrentDirectoryA(260, directory);
-    SetCurrentDirectoryA(g_unk0x006c0664 ? g_unk0x006c0664 : "");
+    SetCurrentDirectoryA(g_unk0x006c0580.m_e0.c_str());
     mission = *(unsigned *)((char *)campaign + 0x1ac);
     if (!description.FUN_0063cda0(mission))
         SBAssert(0, "P:\\Robin Hood\\RHgame.cpp", 1224,
@@ -908,6 +949,13 @@ void RHGame::DisplayLostLeicester()
     }
     RHMenuScreenView dialog(0, 0, true, true, (char *)this + 0x68);
     FUN_00529e60((RHMapWindow *)&dialog, message, false, 0);
+}
+
+static inline unsigned short RHGameMouseEvents(const SBUI &ui)
+{
+    if (ui.m_tooltip)
+        return ui.m_tooltip->m_events;
+    return 0;
 }
 
 // STUB: GAME 0x0050f710
@@ -950,10 +998,10 @@ int RHGame::GameLoop()
     }
 
     FUN_0050e7b0();
-    FUN_0050ed40();
+    UpdateInformationBars();
     reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->CreateBackup();
     FUN_0050f2d0(true);
-    if (m_3550 != 7 && m_5a)
+    if (m_operation.m_choice != 7 && m_5a)
     {
         RHScript::SendMessage(0, 1001);
         reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->FUN_00456a40();
@@ -967,9 +1015,13 @@ int RHGame::GameLoop()
     nextFrame:
         m_frameStart = GetTickCount();
         if (IsIconic(m_10->GetWindow()))
+        {
             g_unk0x006a6d27 = 0;
+            goto lostActivation;
+        }
         else if (!g_unk0x006a6d27)
         {
+        lostActivation:
             if (wasActive != true)
                 goto inactive;
             wasActive = false;
@@ -1016,7 +1068,7 @@ int RHGame::GameLoop()
             }
             else
                 event = ui.InputLoop(m_mouse, keyboard, m_18->m_0072 | m_18->m_0073);
-            FUN_005107a0(event);
+            ProcessEvent(event);
 
             if (g_inputAlternate == true)
             {
@@ -1035,12 +1087,11 @@ int RHGame::GameLoop()
             }
             else
                 m_5c = 0;
-            RHUnk006279d0 *mouse = ui.m_tooltip;
-            if (mouse && mouse->m_events != 0 && !event)
+            if (RHGameMouseEvents(ui) && !event)
             {
-                unsigned short events = mouse ? mouse->m_events : 0;
                 messenger->RHUnk005460c0(RHUnk00549120(3,
-                    ui.m_tooltip ? ui.m_tooltip->m_position : ui.m_176c, events));
+                    ui.m_tooltip ? ui.m_tooltip->m_position : ui.m_176c,
+                    RHGameMouseEvents(ui)));
             }
             m_mouse.m_wheel = 0;
         }
@@ -1049,7 +1100,7 @@ int RHGame::GameLoop()
         {
             m_5b = 0;
             m_5e = 1;
-            m_1c->FUN_005a7b40(2);
+            m_1c->SetMode(RHsoundMenu);
             FUN_00512310();
         }
         else if (m_54)
@@ -1064,33 +1115,33 @@ int RHGame::GameLoop()
             soundActivated = true;
         }
 
-        switch (m_3550)
+        switch (m_operation.m_choice)
         {
         case 7:
-            if (FUN_005f6400(m_3554->FUN_0056e5d0()) == true)
+            if (FUN_005f6400(m_operation.m_save->GetFileName()) == true)
             {
                 RHMission *mission = reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->m_178;
-                if (m_3554->GetMissionID() != (unsigned long)mission->m_profile->m_00)
+                if (m_operation.m_save->GetMissionID() != (unsigned long)mission->m_profile->m_00)
                     return 7;
-                Serialize(m_3554->GetMissionID(), m_3554, false);
-                m_3550 = 0;
+                Serialize(m_operation.m_save->GetMissionID(), m_operation.m_save, false);
+                m_operation.m_choice = 0;
                 if (m_5a)
                     RHScript::SendMessage(0, 1001);
             }
             else
-                m_3550 = 0;
+                m_operation.m_choice = 0;
             break;
         case 8:
         {
             RHCampaign *campaign = reinterpret_cast<RHCampaign *>(g_unk0x6c07fc);
-            RHSaveGame *save = m_3554;
+            RHSaveGame *save = m_operation.m_save;
             Serialize(campaign->m_178->m_profile->m_00, save, true);
-            m_3550 = 0;
+            m_operation.m_choice = 0;
             break;
         }
         case 5:
             FUN_0050f2d0(false);
-            m_3550 = 0;
+            m_operation.m_choice = 0;
             break;
         case 2:
         {
@@ -1104,17 +1155,15 @@ int RHGame::GameLoop()
                 unsigned long debriefing = m_18->m_debriefing;
                 RHMenuDebriefing::Display(debriefing, true, true);
             }
-            m_1c->FUN_005a7b40(2);
+            m_1c->SetMode(RHsoundMenu);
             if (!RHMenuDebriefing::IsLoadingRequested())
                 goto debriefSuccess;
             {
-                const RHMenuLoadSaveResult &operation = RHMenuDebriefing::GetGameOperation();
-                int choice = operation.m_choice;
-                RHSaveGame *save = reinterpret_cast<RHSaveGame *>(operation.m_slot);
-                if (choice == 7)
+                RHMenuLoadSaveResult operation = RHMenuDebriefing::GetGameOperation();
+                if (operation.m_choice == 7)
                 {
-                    m_3550 = choice;
-                    m_3554 = save;
+                    m_operation.m_choice = operation.m_choice;
+                    m_operation.m_save = operation.m_save;
                 }
             }
             goto resumeDebriefing;
@@ -1132,17 +1181,15 @@ int RHGame::GameLoop()
                 unsigned long debriefing = m_18->m_debriefing;
                 RHMenuDebriefing::Display(debriefing, false, true);
             }
-            m_1c->FUN_005a7b40(2);
+            m_1c->SetMode(RHsoundMenu);
             if (!RHMenuDebriefing::IsLoadingRequested())
                 goto debriefFailure;
             {
-                const RHMenuLoadSaveResult &operation = RHMenuDebriefing::GetGameOperation();
-                int choice = operation.m_choice;
-                RHSaveGame *save = reinterpret_cast<RHSaveGame *>(operation.m_slot);
-                if (choice == 7)
+                RHMenuLoadSaveResult operation = RHMenuDebriefing::GetGameOperation();
+                if (operation.m_choice == 7)
                 {
-                    m_3550 = choice;
-                    m_3554 = save;
+                    m_operation.m_choice = operation.m_choice;
+                    m_operation.m_save = operation.m_save;
                 }
             }
             goto resumeDebriefing;
@@ -1162,7 +1209,7 @@ int RHGame::GameLoop()
             return 6;
         }
         case 4:
-            m_1c->FUN_005a7b40(2);
+            m_1c->SetMode(RHsoundMenu);
             m_0c->SetMouseEnabled(true);
             SBThreadedInput::SetCursor(17, true);
             if (g_unk0x006c0682)
@@ -1173,11 +1220,11 @@ int RHGame::GameLoop()
 
     resumeDebriefing:
         FUN_0050e7b0();
-        m_1c->FUN_005a7b40(3);
+        m_1c->SetMode(RHsoundGame);
     finishFrame:
         if (!messenger->DisplaySuppressed() && (!m_resultMenu || !m_resultMenu->m_c8) &&
-            m_3550 != 4 && m_3550 != 7)
-            m_3550 = m_18->FUN_004c6ef0();
+            m_operation.m_choice != 4 && m_operation.m_choice != 7)
+            m_operation.m_choice = m_18->FUN_004c6ef0();
         FUN_00513e60();
         FUN_0050f010();
         Refresh(true, true);
@@ -1186,16 +1233,16 @@ int RHGame::GameLoop()
             RHGameInputTranslator::mpInstance->ResetState();
             memset(m_keyboard.m_keys, 0, sizeof(m_keyboard.m_keys) - 1);
             m_5e = 0;
-            m_1c->FUN_005a7b40(3);
+            m_1c->SetMode(RHsoundGame);
         }
         m_1c->FUN_005a9420();
         if (g_unk0x6c0691 && !m_58)
         {
             m_58 = 1;
-            bool found;
+            unsigned char found;
             {
                 std::string function("PostInitialize");
-                found = static_cast<unsigned char>(m_18->FUN_00639340(&function)) != 0;
+                found = static_cast<unsigned char>(m_18->FUN_00639340(&function));
             }
             if (found)
                 m_18->FUN_00404570();
@@ -1242,14 +1289,14 @@ int RHGame::GameLoop()
 debriefSuccess:
     if (g_unk0x006c0682)
         g_unk0x006c06a4->FUN_005e05e0();
-    return m_3550;
+    return m_operation.m_choice;
 
 debriefFailure:
-    if (m_3550 == 3)
+    if (m_operation.m_choice == 3)
     {
         if (g_unk0x006c0682)
             g_unk0x006c06a4->FUN_005e05e0();
-        return m_3550;
+        return m_operation.m_choice;
     }
     if (g_unk0x006c0682)
         g_unk0x006c06a4->FUN_005e05e0();
@@ -1297,7 +1344,7 @@ void RHGame::Refresh(bool mouseEnabled, bool flip)
 {
     if (RHUnk00546050()->DisplaySuppressed())
         return;
-    m_18->FUN_004c8380();
+    m_18->Draw();
     m_196c->UpdateBlinkings();
     m_68.FUN_006189e0(0);
     m_18->FUN_004c8140();
@@ -1308,7 +1355,7 @@ void RHGame::Refresh(bool mouseEnabled, bool flip)
         --m_3574;
     }
     DisplayInfo();
-    if (!m_18->m_00d1 && m_3550 != 2 && m_3550 != 1 && m_3550 != 3)
+    if (!m_18->m_00d1 && m_operation.m_choice != 2 && m_operation.m_choice != 1 && m_operation.m_choice != 3)
     {
         bool enabled = g_mouseEnabled;
         SBThreadedInput::FUN_005f1a90();
@@ -1325,29 +1372,165 @@ void RHGame::Refresh(bool mouseEnabled, bool flip)
 // FUNCTION: GAME 0x00510750
 bool RHGame::FUN_00510750()
 {
-    unsigned char *state = *(unsigned char **)0x006c0b54;
-    *(unsigned short *)((char *)this + 0x1eb6) = *(unsigned short *)(state + 0x16a);
-    *(unsigned short *)((char *)this + 0x1f86) = *(unsigned short *)(state + 0x168);
-    *(unsigned short *)((char *)this + 0x2056) = *(unsigned short *)(state + 0x178);
+    RHGameInputTranslator *translator = RHGameInputTranslator::mpInstance;
+    *(unsigned short *)((char *)this + 0x1eb6) = translator->m_keys[15];
+    *(unsigned short *)((char *)this + 0x1f86) = translator->m_keys[14];
+    *(unsigned short *)((char *)this + 0x2056) = translator->m_keys[22];
     if (!*((char *)this + 0x5a))
-        *(unsigned short *)((char *)this + 0x34c8) = *(unsigned short *)(state + 0x158);
+        *(unsigned short *)((char *)this + 0x34c8) = translator->m_keys[6];
     return true;
 }
 
-// Parked: Event actions, message lifetimes, and per-widget updates are only partially recovered.
-// STUB: GAME 0x005107a0
-bool RHGame::FUN_005107a0(RHPortraitWidgetEvent *event)
+// FUNCTION: GAME 0x005107a0
+bool RHGame::ProcessEvent(SBUIEvent *event)
 {
-    if (!event)
-        return false;
-    for (RHPortraitWidgetEvent *current = event; current; current = current->next)
+    RHMessenger *messenger = RHUnk00546050();
+    if (event)
     {
-        if (current->type == 2 && current->widget == &m_23a4 && !m_59)
-            FUN_005140b0();
-        if (current->type == 3 && current->widget == &m_1c48)
-            m_0c->FUN_005f4900(0);
+        messenger->RHUnk005460c0(RHUnk5490f0(24));
+        if (event->type != 1)
+            SBThreadedInput::SetCursor(17, true);
+        do
+        {
+            if (event->type == 17)
+                SBThreadedInput::SetCursor(event->value, true);
+            if (event->type == 2)
+            {
+                if (event->widget == &m_23a4 && !m_59)
+                    messenger->RHUnk005460c0(RHUnk00549250(1, 0, 0));
+                if (event->widget == &m_204c)
+                {
+                    bool selected = m_18->FUN_0049b590(0);
+                    if (selected)
+                    {
+                        if (!m_59)
+                        {
+                            unsigned short speed = FUN_00514470();
+                            m_355c = speed;
+                            messenger->RHUnk005460c0(RHUnk00549250(5, 0, speed));
+                        }
+                        else
+                        {
+                            unsigned short next = m_355c;
+                            ++next;
+                            if (next == 3)
+                                next = 0;
+                            messenger->RHUnk005460c0(RHUnk00549250(9, 0, next));
+                        }
+                    }
+                }
+                if (event->widget == &m_2118)
+                    messenger->RHUnk005460c0(RHUnk5490f0(26));
+                if (event->widget == &m_1f7c)
+                    messenger->RHUnk005460c0(RHUnk00549250(37, 0, 1));
+                if (event->widget == &m_1eac)
+                    messenger->RHUnk005460c0(RHUnk00549250(37, 0, 0));
+                if (event->widget == &m_1ab0)
+                    messenger->RHUnk005460c0(RHUnk5490f0(5));
+                if (event->widget == &m_1b7c)
+                    messenger->RHUnk005460c0(RHUnk5490f0(6));
+                if (event->widget == &m_27d0)
+                {
+                    int text, message;
+                    if (m_5a)
+                    {
+                        if (m_57)
+                        {
+                            text = 241;
+                            message = 41;
+                        }
+                        else
+                        {
+                            text = 253;
+                            message = 41;
+                            SerializeForSherwood();
+                        }
+                    }
+                    else
+                    {
+                        text = 235;
+                        message = 42;
+                    }
+                    FUN_0050ea80(FUN_005e23d0(text), message, true);
+                }
+                if (event->widget == &m_28bc)
+                {
+                    if (m_5a)
+                        FUN_0050ea80(FUN_005e23d0(255), 44, false);
+                    else
+                        FUN_0050ea80(FUN_005e23d0(238), 42, false);
+                }
+                if (event->widget == &m_1c48)
+                    m_196c->ShiftPortraitsToLeft();
+                if (event->widget == &m_1d14)
+                    m_196c->ShiftPortraitsToRight();
+                if (event->widget == &m_1de0)
+                    messenger->RHUnk005460c0(RHUnk00549250(13, 0));
+                if (event->widget == &m_21e4)
+                    RHScript::SendMessage(0, 1000);
+                if (event->widget == &m_22b0)
+                    DisplayCampaignMap();
+            }
+            if (event->type == 0)
+            {
+                if (event->widget == &m_23a4)
+                    messenger->RHUnk005460c0(RHUnk00549250(10, 0, 0));
+                int code = ConvertQuickActionWidgetToUICode(static_cast<SBWidget *>(event->widget));
+                if (code)
+                    messenger->RHUnk005460c0(RHUnk00549250(10, 0, code));
+            }
+            if (event->type == 4)
+            {
+                if (event->widget == &m_23a4)
+                    messenger->RHUnk005460c0(RHUnk00549250(3, 0, 0));
+                if (event->widget == &m_204c)
+                    messenger->RHUnk005460c0(RHUnk00549250(3, 0));
+                int code = ConvertQuickActionWidgetToUICode(static_cast<SBWidget *>(event->widget));
+                if (code)
+                    messenger->RHUnk005460c0(RHUnk00549250(3, 0, code));
+                if (event->widget == &m_2118)
+                {
+                    messenger->RHUnk005460c0(RHUnk5490f0(27));
+                    g_pEngine->SelectViewElement(0, true);
+                }
+            }
+            if (event->type == 3)
+            {
+                if (event->widget == &m_1c48)
+                    m_196c->ShiftPortraitsToLeft();
+                if (event->widget == &m_1d14)
+                    m_196c->ShiftPortraitsToRight();
+                if (event->widget == &m_204c)
+                {
+                    bool selected = m_18->FUN_0049b590(0);
+                    if (selected)
+                    {
+                        if (!m_59)
+                        {
+                            unsigned short speed = FUN_00514470();
+                            m_355c = speed;
+                            messenger->RHUnk005460c0(RHUnk00549250(5, 0, speed));
+                        }
+                        else
+                        {
+                            unsigned short next = m_355c;
+                            ++next;
+                            if (next == 3)
+                                next = 0;
+                            messenger->RHUnk005460c0(RHUnk00549250(9, 0, next));
+                        }
+                    }
+                }
+            }
+            event = event->next;
+        } while (event);
     }
     return true;
+}
+
+int RHGame::ConvertQuickActionWidgetToUICode(SBWidget *)
+{
+    return 0;
 }
 
 // FUNCTION: GAME 0x00510fc0
@@ -1402,21 +1585,20 @@ void RHGame::FUN_00511210(unsigned value)
     }
 }
 
-// Parked: 66.04%; narrow-string EH cleanup and frame-slot ordering.
 // STUB: GAME 0x00511340
-bool RHGame::Serialize(unsigned long mode, RHSaveGame *saveGame, bool loading)
+bool RHGame::Serialize(unsigned long missionID, RHSaveGame *saveGame, bool saving)
 {
     RHUnk005f4fc0 file;
-    const std::string &name = saveGame->FUN_0056e5d0();
-    RHGameSaveHeader header(mode);
-    if (file.FUN_005f5090(name, loading ? 2 : 1) != 0)
+    const std::string name = saveGame->GetFileName();
+    RHSaveGame::Header header(missionID);
+    if (file.FUN_005f5090(name, saving ? 2 : 1) != 0)
     {
         SBAssert(0, "P:\\Robin Hood\\RHgame.cpp", 2184,
                  // STRING: GAME 0x006b0444
-                 "Unable to access to the file '%s' for serialization.", saveGame->FUN_0056e5d0().c_str());
+                 "Unable to access to the file '%s' for serialization.", saveGame->GetFileName().c_str());
         return false;
     }
-    if (!RHSaveGame::SerializeHeader(file, (RHSaveGame::Header &)header))
+    if (!RHSaveGame::SerializeHeader(file, header))
         return false;
     FUN_0050e800();
     if (file.m_version >= 39)
@@ -1427,7 +1609,7 @@ bool RHGame::Serialize(unsigned long mode, RHSaveGame *saveGame, bool loading)
             ((RHCampaign *)g_unk0x6c07fc)->Serialize(file);
     }
     ((RHCampaign *)g_unk0x6c07fc)->Serialize(file);
-    bool result = ((RHEngine *)m_18)->FUN_004c4570(file);
+    bool result = m_18->FUN_004c4570(file);
     FUN_0050e7b0();
     file.FUN_005f5290();
     m_60 = 0;
@@ -1436,25 +1618,25 @@ bool RHGame::Serialize(unsigned long mode, RHSaveGame *saveGame, bool loading)
     m_61 = 0;
     if (file.m_bLoading)
     {
-        FUN_00514140();
+        ResynchronizeAfterLoad();
         m_5b = ((RHGameSaveCalls *)saveGame)->FUN_0056e790();
     }
     else
     {
-        const std::string &settingsName = ((RHGameSaveCalls *)saveGame)->FUN_0056e6b0();
-        RHUnk005f4fc0 settingsFile;
-        if (settingsFile.FUN_005f5090(settingsName, 2) != 0)
+        const std::string thumbName = saveGame->GetThumbFileName();
+        RHUnk005f4fc0 thumbFile;
+        if (thumbFile.FUN_005f5090(thumbName, 2) != 0)
         {
-            SBAssert(0, "P:\\Robin Hood\\RHgame.cpp", 2253, "Unable to access to the file '%s' for serialization.", saveGame->FUN_0056e5d0().c_str());
+            SBAssert(0, "P:\\Robin Hood\\RHgame.cpp", 2253, "Unable to access to the file '%s' for serialization.", saveGame->GetFileName().c_str());
         }
         else
         {
-            RHUnk006114c0 settings;
-            settings.FUN_006134a0((char *)m_18 + 0xe4);
-            settings.FUN_00611960(settingsFile);
-            settingsFile.FUN_005f5290();
+            SBPictureSixteen thumbnail;
+            thumbnail.Clone(m_18->m_background);
+            thumbnail.SaveToStream(thumbFile);
+            thumbFile.FUN_005f5290();
         }
-        ((RHGameSaveCalls *)saveGame)->FUN_0056ecc0();
+        saveGame->SynchronizeWithFile();
         if (m_3578)
             ((RHGameMenuCalls *)m_3578)->FUN_00528380(FUN_005e23d0(256));
     }
@@ -1462,7 +1644,7 @@ bool RHGame::Serialize(unsigned long mode, RHSaveGame *saveGame, bool loading)
     {
         FUN_0050f1a0(saveGame);
         if (!((RHGameSaveCalls *)saveGame)->FUN_0056e7f0() && !((RHGameSaveCalls *)saveGame)->FUN_0056e850())
-            ((RHGameTextCalls *)this)->FUN_00514ac0(FUN_005e23d0(256 + (loading != true)), 100);
+            ((RHGameTextCalls *)this)->FUN_00514ac0(FUN_005e23d0(saving == true ? 256 : 257), 100);
     }
     return result;
 }
@@ -1510,8 +1692,7 @@ bool RHGame::Serialize(SBFile &file)
 
 extern float g_unk0x677554;
 
-// Parked: named coordinate temporaries recover the frame but retain x87 store and call-view seams.
-// STUB: GAME 0x005119f0
+// FUNCTION: GAME 0x005119f0
 void RHGame::GenerateDeadZoneForMouseInput()
 {
     SBGeoPoint2D first;
@@ -1520,25 +1701,17 @@ void RHGame::GenerateDeadZoneForMouseInput()
         ((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x54));
     RHGameInputTranslator *translator = RHGameInputTranslator::mpInstance;
     translator->ClearDeadZone();
-    first.m_x = 0.0f;
-    first.m_y = resolution.m_y - g_unk0x677554;
-    second.m_x = 0.0f;
-    second.m_y = resolution.m_y - 3.0f;
+    first.Set(0.0f, resolution.m_y - g_unk0x677554);
+    second.Set(0.0f, resolution.m_y - 3.0f);
     translator->AddToDeadZone(first, second);
-    first.m_x = 2.0f;
-    first.m_y = resolution.m_y - 1.0f;
-    second.m_x = 60.0f;
-    second.m_y = resolution.m_y - 1.0f;
+    first.Set(2.0f, resolution.m_y - 1.0f);
+    second.Set(60.0f, resolution.m_y - 1.0f);
     translator->AddToDeadZone(first, second);
-    first.m_x = resolution.m_x - g_unk0x677554;
-    first.m_y = resolution.m_y - 1.0f;
-    second.m_x = resolution.m_x - 3.0f;
-    second.m_y = resolution.m_y - 1.0f;
+    first.Set(resolution.m_x - g_unk0x677554, resolution.m_y - 1.0f);
+    second.Set(resolution.m_x - 3.0f, resolution.m_y - 1.0f);
     translator->AddToDeadZone(first, second);
-    first.m_x = resolution.m_x - 1.0f;
-    first.m_y = resolution.m_y - 3.0f;
-    second.m_x = resolution.m_x - 1.0f;
-    second.m_y = resolution.m_y - g_unk0x677554;
+    first.Set(resolution.m_x - 1.0f, resolution.m_y - 3.0f);
+    second.Set(resolution.m_x - 1.0f, resolution.m_y - g_unk0x677554);
     translator->AddToDeadZone(first, second);
 }
 
@@ -1558,8 +1731,8 @@ void RHGame::DisplayInfo()
         m_10->PrintNice(width - 140, height - 32, "v%d.%d.%03d (%s)",
             g_unk0x006c0580.m_00, g_unk0x006c0580.m_02, g_unk0x006c0580.m_04,
             g_unk0x006c0580.m_versionText.c_str());
-        unsigned short timeX = width - 200;
-        m_10->PrintNice(timeX, 8,
+        unsigned short x = width - 200;
+        m_10->PrintNice(x, 8,
             // STRING: GAME 0x006b0534
             "%02d:%02d", minutes, seconds);
         for (unsigned short index = 0; index < 9; ++index)
@@ -1568,25 +1741,37 @@ void RHGame::DisplayInfo()
         for (int sample = 0; sample < 10; ++sample)
             average += m_frameTimes[sample];
         average /= 10;
-        m_10->PrintNice(timeX, 16,
+        m_10->PrintNice(x, 16,
             // STRING: GAME 0x006b051c
             "Time %03d -> FPS %02d", static_cast<int>(average), static_cast<int>(1000 / average));
         if (g_unk0x006c0685)
         {
             SBGeoBoundingBox2D box;
-            unsigned short x = width - 160;
+            x = width - 160;
             unsigned short y = height - 200;
             m_10->PrintNice(x, y - 12,
                 // STRING: GAME 0x006b0510
                 "Music mode");
             box.SetBounds(x, y, x + 129, y + 33);
             m_10->FUN_005ecdc0(0, box, 0xffff, 0);
-            box.SetBounds(x + 1, y + 3, x + 1 + (unsigned short)(128.0 * (float)(m_1c->m_288 / 256.0)), y + 11);
-            m_10->FUN_005e61e0(0, &box, m_10->m_depth == 16 ? 0x97cc : 0x4bec, 0);
-            box.SetBounds(x + 1, y + 13, x + 1 + (unsigned short)(128.0 * (float)(m_1c->m_28c / 256.0)), y + 21);
-            m_10->FUN_005e61e0(0, &box, m_10->m_depth == 16 ? 0xfe40 : 0x7f20, 0);
-            box.SetBounds(x + 1, y + 23, x + 1 + (unsigned short)(128.0 * (float)(m_1c->m_290 / 256.0)), y + 31);
-            unsigned short color = m_10->m_depth == 16 ? 0xfa80 : 0x7540;
+            unsigned long level = m_1c->m_288;
+            float barLeft = x + 1;
+            box.m_p0.Set(barLeft, float(y + 3));
+            box.SetValue8(x + 1 + (unsigned short)(128.0 * (float)(level / 256.0)));
+            box.SetValueC(y + 11);
+            unsigned short color = m_10->m_depth == 16 ? 0x97cc : 0x4bec;
+            m_10->FUN_005e61e0(0, &box, color, 0);
+            level = m_1c->m_28c;
+            box.m_p0.Set(barLeft, float(y + 13));
+            box.SetValue8(x + 1 + (unsigned short)(128.0 * (float)(level / 256.0)));
+            box.SetValueC(y + 21);
+            color = m_10->m_depth == 16 ? 0xfe40 : 0x7f20;
+            m_10->FUN_005e61e0(0, &box, color, 0);
+            level = m_1c->m_290;
+            box.m_p0.Set(barLeft, float(y + 23));
+            box.SetValue8(x + 1 + (unsigned short)(128.0 * (float)(level / 256.0)));
+            box.SetValueC(y + 31);
+            color = m_10->m_depth == 16 ? 0xfa80 : 0x7540;
             m_10->FUN_005e61e0(0, &box, color, 0);
             x += 96;
             y -= 12;
@@ -1615,16 +1800,17 @@ void RHGame::DisplayInfo()
             box.SetMax(SBGeoPoint2D(x + 60, y + 142));
             color = m_20->GetPackedColor(0x7f7fa0);
             m_10->FUN_005e61e0(0, &box, color, 0);
-            m_10->PrintNice(x - 120, y + 100,
+            unsigned short statsX = x - 120;
+            m_10->PrintNice(statsX, y + 100,
                 // STRING: GAME 0x006b04ec
                 "H %06d M %06d S: %05d Kb FX", static_cast<int>(stats[0].m_values[0]), static_cast<int>(stats[0].m_values[1]), static_cast<int>(stats[0].m_values[2] >> 10));
-            m_10->PrintNice(x - 120, y + 110,
+            m_10->PrintNice(statsX, y + 110,
                 // STRING: GAME 0x006b04d0
                 "H %06d M %06d S: %05d Kb SR", static_cast<int>(stats[1].m_values[0]), static_cast<int>(stats[1].m_values[1]), static_cast<int>(stats[1].m_values[2] >> 10));
-            m_10->PrintNice(x - 120, y + 120,
+            m_10->PrintNice(statsX, y + 120,
                 // STRING: GAME 0x006b04b4
                 "H %06d M %06d S: %05d Kb SP", static_cast<int>(stats[2].m_values[0]), static_cast<int>(stats[2].m_values[1]), static_cast<int>(stats[2].m_values[2] >> 10));
-            m_10->PrintNice(x - 120, y + 130,
+            m_10->PrintNice(statsX, y + 130,
                 // STRING: GAME 0x006b0498
                 "H %06d M %06d S: %05d Kb GL", static_cast<int>(stats[3].m_values[0]), static_cast<int>(stats[3].m_values[1]), static_cast<int>(stats[3].m_values[2] >> 10));
             if (pending > iMaxPendingSounds)
@@ -1633,7 +1819,7 @@ void RHGame::DisplayInfo()
             box.SetMax(SBGeoPoint2D(x + 60, y + 72));
             color = m_20->GetPackedColor(0x208040);
             m_10->FUN_005e61e0(0, &box, color, 0);
-            m_10->PrintNice(x - 120, y + 60,
+            m_10->PrintNice(statsX, y + 60,
                 // STRING: GAME 0x006b0484
                 "PS: %4d MAX: %4d", pending, iMaxPendingSounds);
         }
@@ -1836,17 +2022,16 @@ void RHGame::FUN_00512cb0(void *)
     (*(SBThreadedInput **)((char *)this + 0x0c))->CleanUpInputs();
 }
 
-// Parked: the early-return string cleanup is merged with the final cleanup instead of retaining both copies.
-// STUB: GAME 0x00512eb0
-void RHGame::FUN_00512eb0(void *)
+// FUNCTION: GAME 0x00512eb0
+void RHGame::Process_MSG_QUICK_LOAD(RHMessage *)
 {
     RHSaveGameManager *profile = reinterpret_cast<RHPlayerProfile *>(
         RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
-    RHGameMission *mission = ((RHGameCampaignView *)g_unk0x6c07fc)->m_178;
+    RHMission *mission = reinterpret_cast<RHCampaign *>(g_unk0x6c07fc)->m_178;
     std::string name;
-    if (((RHEngine *)m_18)->FUN_004c7c90() == false)
+    if (!m_18->FUN_004c7c90())
     {
-        *(char *)((char *)this + 0x63) = 1;
+        m_63 = 1;
         return;
     }
     if (*((char *)RHUnk00546050() + 0x14))
@@ -1856,18 +2041,19 @@ void RHGame::FUN_00512eb0(void *)
     RHSaveGame *saveGame = profile->FUN_0056fb70(name);
     if (saveGame)
     {
-        if (((RHUnk0063a1d0 *)saveGame)->FUN_0063a1d0() != **(unsigned long **)mission)
+        bool confirmed;
+        if (((RHUnk0063a1d0 *)saveGame)->FUN_0063a1d0() != (unsigned long)mission->m_profile->m_00)
         {
-            bool confirmed;
-            {
-                RHMenuScreenView dialog(0, 0, true, true, (char *)this + 0x68);
-                confirmed = RHMenuYesNo::AskForConfirmation(&dialog, FUN_005e23d0(0x105));
-            }
-            if (confirmed != true)
-                return;
+            RHMenuScreenView dialog(0, 0, true, true, &m_68);
+            confirmed = RHMenuYesNo::AskForConfirmation(&dialog, FUN_005e23d0(0x105));
         }
-        *(int *)((char *)this + 0x3550) = 7;
-        *(RHSaveGame **)((char *)this + 0x3554) = saveGame;
+        else
+            confirmed = true;
+        if (confirmed == true)
+        {
+            m_operation.m_choice = 7;
+            m_operation.m_save = saveGame;
+        }
     }
 }
 
@@ -2232,7 +2418,7 @@ void RHEngine::FUN_004da390(SBPicture &picture)
             camera.m_y = y;
             FUN_004c0340(camera);
             *(bool *)((char *)this + 0x48d0) = false;
-            FUN_004c8380();
+            Draw();
             ((RHMobileUnk00607da0 *)&tile)->FUN_00607da0((const RHMobileUnk00607da0 &)
                 SBGeoBoundingBox2D(SBGeoPoint2D(),
                     ((SBGeoPoint2D *)((char *)this + 0x4728))->Unk005fc190(SBGeoVector2D(0.0f, -80.0f))));
@@ -2298,7 +2484,7 @@ void RHGame::FUN_00513a60(void *)
 void RHGame::FUN_00513090(void *)
 {
     m_18->FUN_004da2f0();
-    ((RHSound *)*(void **)((char *)this + 0x1c))->FUN_005a7b40(2);
+    ((RHSound *)*(void **)((char *)this + 0x1c))->SetMode(RHsoundMenu);
     m_5e = 1;
     FUN_00512310();
 }
@@ -2354,37 +2540,38 @@ void RHGame::FUN_005140b0()
     ((RHGameMenuText *)((char *)this + 0x23a4))->v21(any);
 }
 
-// Parked: message EH temporaries and portrait-loop scheduling.
-// STUB: GAME 0x00514140
-void RHGame::FUN_00514140()
+static inline bool RHGameHasSelectedActor(RHEngine *engine, RHElementActor *actor)
+{
+    if (actor)
+        return engine->m_49f8.Unk004b8f80(actor, true) != -1;
+    return engine->m_49f8.m_count != 0;
+}
+
+// FUNCTION: GAME 0x00514140
+void RHGame::ResynchronizeAfterLoad()
 {
     RHMessenger *messenger = RHUnk00546050();
     bool any = false;
     RHGameSyncCalls *game = (RHGameSyncCalls *)this;
     for (unsigned short index = 0;
-         index < (unsigned char)(*(RHGameActorView ***)((char *)g_pEngine + 0x493c) == 0 ? 0 :
-             *(RHGameActorView ***)((char *)g_pEngine + 0x4940) -
-             *(RHGameActorView ***)((char *)g_pEngine + 0x493c)); ++index)
+         index < (unsigned char)((RHGameSelectionArray *)((char *)g_pEngine + 0x493c))->Size(); ++index)
     {
-        RHGameActorView *actor = (*(RHGameActorView ***)((char *)g_pEngine + 0x493c))[(unsigned char)index];
+        RHGameActorView *actor = ((RHGameSelectionArray *)((char *)g_pEngine + 0x493c))->GetForPortrait(index);
         RHGamePortraitCalls *portrait = game->FUN_0050f140(actor);
         if (actor->FUN_004936e0() && portrait)
         {
-            RHElementActor *value = (RHElementActor *)actor;
-            RHSectorActorList *team = (RHSectorActorList *)((char *)m_18 + 0x49f8);
-            if (value ? team->Unk004b8f80(value, true) != -1 : *(unsigned *)((char *)m_18 + 0x4a00) != 0)
+            if (RHGameHasSelectedActor(m_18, (RHElementActor *)actor))
             {
                 RHUnk00549250 message(15, actor);
-                game->FUN_00513520(message);
+                FUN_00513520(&message);
             }
             else
             {
-                value = (RHElementActor *)actor;
-                if (!(value ? team->Unk004b8f80(value, true) != -1 : *(unsigned *)((char *)m_18 + 0x4a00) != 0) &&
+                if (!RHGameHasSelectedActor(m_18, (RHElementActor *)actor) &&
                     actor->v51() > 0)
                 {
                     RHUnk00549250 message(18, actor);
-                    game->FUN_005134c0(message);
+                    FUN_005134c0(&message);
                 }
                 else
                     actor->v53(actor->v51(), false, false);
@@ -2401,15 +2588,12 @@ void RHGame::FUN_00514140()
     }
     ((RHGameMenuText *)((char *)this + 0x23a4))->v21(any);
     FUN_00513b00(0);
-    {
-        RHUnk00549250 message(22, 0, *(unsigned short *)((char *)messenger + 0xa2));
-        Process_MSG_SELECT_ACTION(&message);
-    }
+    Process_MSG_SELECT_ACTION(&RHUnk00549250(22, 0, messenger->GetCurrentAction()));
     FUN_0050eca0(m_3558 && !m_355a);
     FUN_0050eb80(m_3559 && !m_355b);
-    ((RHGameMenuText *)((char *)this + 0x1ab0))->v21(((RHGameEngineCalls *)m_18)->FUN_004c7cd0());
-    ((RHGameMenuText *)((char *)this + 0x1b7c))->v21(((RHGameEngineCalls *)m_18)->FUN_004c7cf0());
-    ((RHGame *)game)->FUN_0050ed40();
+    m_1ab0.SetWidgetEnabled(m_18->FUN_004c7cd0());
+    m_1b7c.SetWidgetEnabled(m_18->FUN_004c7cf0());
+    ((RHGame *)game)->UpdateInformationBars();
     if (m_5a)
     {
         bool hasMission = ((RHGameCampaignView *)g_unk0x6c07fc)->m_17c != 0;
@@ -3119,7 +3303,7 @@ RHPortraitWidgetEvent *RHGameWidgetLifetimeBase::MakeButtonRelease(const RHPortr
     return MakeWidgetEvent(type);
 }
 
-int RHGameLifetime00516430::HitTestButton(const SBGeoPoint2D &point)
+template<> int RHGameLifetime00516430::HitTestButton(const SBGeoPoint2D &point)
 {
     SBGeoBoundingBox2D &box = WidgetBounds();
     return box.FUN_006083b0(point) && m_renderer.FUN_0060d890(point.Unk005fc110(box.m_p0));
@@ -3339,7 +3523,6 @@ class RHUnk00515bf0 : public RHGameWidgetView
 {
 public:
     void FUN_00515ba0();
-    void FUN_00515bc0(unsigned long hardware);
     RHGameWidgetEvent *FUN_00515bf0(void *);
     RHGameWidgetEvent *FUN_00515c10(void *);
 };
@@ -3354,10 +3537,10 @@ void RHUnk00515bf0::FUN_00515ba0()
 }
 
 // FUNCTION: GAME 0x00515bc0
-void RHUnk00515bf0::FUN_00515bc0(unsigned long hardware)
+void RHGameWidgetLifetimeBase::SetWidgetPosition(const SBGeoPoint2D &position)
 {
-    ((RHGameWidgetLifetimeBase *)this)->FUN_0060d290(*(const SBGeoPoint2D *)hardware);
-    ((RHGameWidgetRendererCalls *)((char *)this + 0x80))->FUN_0060d780(*(const SBGeoPoint2D *)hardware);
+    FUN_0060d290(position);
+    ((RHGameWidgetRendererCalls *)((char *)this + 0x80))->FUN_0060d780(position);
 }
 
 // FUNCTION: GAME 0x00515bf0
@@ -3642,7 +3825,7 @@ public:
 };
 
 // FUNCTION: GAME 0x00516330
-int RHGameLifetime00516430::WidgetState()
+template<> int RHGameLifetime00516430::WidgetState()
 {
     if (!m_04)
         return 0;
@@ -3670,7 +3853,7 @@ int RHUnk00516330::FUN_00516390(const SBGeoPoint2D &point)
 }
 
 // SYNTHETIC: GAME 0x00516430
-// ??1RHGameLifetime00516430@@UAE@XZ
+// ??1?$SBWidgetButton@VRHGameRenderer0060da10@@@@UAE@XZ
 
 // FUNCTION: GAME 0x00516490
 RHGameWidgetEvent *RHUnk00516330::FUN_00516490(const RHGameWidgetInput &input)
@@ -3742,7 +3925,7 @@ RHGameWidgetEvent *RHUnk00516330::FUN_00516490(const RHGameWidgetInput &input)
 }
 
 // FUNCTION: GAME 0x005165f0
-int RHGameLifetime00516750::WidgetState()
+template<> int RHGameLifetime00516750::WidgetState()
 {
     if (!m_04)
         return 0;
@@ -3762,7 +3945,7 @@ int RHGameLifetime00516750::WidgetState()
 }
 
 // FUNCTION: GAME 0x00516670
-RHPortraitWidgetEvent *RHGameLifetime00516750::ReleaseWidgetButton(const RHPortraitWidgetInput &)
+template<> RHPortraitWidgetEvent *RHGameLifetime00516750::ReleaseWidgetButton(const RHPortraitWidgetInput &)
 {
     RHPortraitWidgetEvent *event = &m_event;
     if (event->type != 2 && event->type != 7)
@@ -3776,7 +3959,7 @@ RHPortraitWidgetEvent *RHGameLifetime00516750::ReleaseWidgetButton(const RHPortr
 }
 
 // FUNCTION: GAME 0x005166b0
-int RHGameLifetime00516750::HitTestButton(const SBGeoPoint2D &point)
+template<> int RHGameLifetime00516750::HitTestButton(const SBGeoPoint2D &point)
 {
     SBGeoBoundingBox2D &box = *(SBGeoBoundingBox2D *)((char *)this + 0x30);
     if (box.FUN_006083b0(point) &&
@@ -3786,7 +3969,7 @@ int RHGameLifetime00516750::HitTestButton(const SBGeoPoint2D &point)
 }
 
 // SYNTHETIC: GAME 0x00516750
-// ??1RHGameLifetime00516750@@UAE@XZ
+// ??1?$SBWidgetToggleButton@VRHGameRenderer0060da10@@@@UAE@XZ
 
 // FUNCTION: GAME 0x005167b0
 RHGameWidgetEvent *RHUnk005165f0::FUN_005167b0(const RHGameWidgetInput &input)
@@ -3894,10 +4077,10 @@ public:
 };
 
 // SYNTHETIC: GAME 0x00516a60
-// ??1RHGameLifetime00516a60@@UAE@XZ
+// ??1?$SBWidgetRendered@VRHUIRendererBlinking@@@@UAE@XZ
 
 // FUNCTION: GAME 0x00516ac0
-void RHGameLifetime00516a60::DrawWidget()
+template<> void RHGameLifetime00516a60::DrawWidget()
 {
     m_renderer.FUN_005c9320(WidgetState());
 }
@@ -4101,7 +4284,7 @@ void RHGameLifetime00517630Area::DrawWidget()
     m_renderer.Render(WidgetState());
 }
 
-RHPortraitWidgetEvent *RHGameLifetime00516430::HandleWidget(const RHPortraitWidgetInput &input)
+template<> RHPortraitWidgetEvent *RHGameLifetime00516430::HandleWidget(const RHPortraitWidgetInput &input)
 {
     return (RHPortraitWidgetEvent *)((RHUnk00516330 *)this)->FUN_00516490((const RHGameWidgetInput &)input);
 }
@@ -4111,12 +4294,24 @@ RHPortraitWidgetEvent *RHGameLifetime00516c50::HandleWidget(const RHPortraitWidg
     return (RHPortraitWidgetEvent *)((RHUnk00516330 *)this)->FUN_00516490((const RHGameWidgetInput &)input);
 }
 
-RHPortraitWidgetEvent *RHGameLifetime00516750::HandleWidget(const RHPortraitWidgetInput &input)
+template<> RHPortraitWidgetEvent *RHGameLifetime00516750::HandleWidget(const RHPortraitWidgetInput &input)
 {
     return (RHPortraitWidgetEvent *)((RHUnk005165f0 *)this)->FUN_005167b0((const RHGameWidgetInput &)input);
 }
 
 RHPortraitWidgetEvent *RHGameLifetime00517630::HandleWidget(const RHPortraitWidgetInput &input)
+{
+    return (RHPortraitWidgetEvent *)((RHUnk00515c30 *)this)->FUN_00515d90((const RHGameWidgetInput &)input);
+}
+
+#include "RHPortraitFullLifetime.h"
+
+RHPortraitWidgetEvent *RHPortraitActionWidget::HandleWidget(const RHPortraitWidgetInput &input)
+{
+    return (RHPortraitWidgetEvent *)((RHUnk00516330 *)this)->FUN_00516490((const RHGameWidgetInput &)input);
+}
+
+RHPortraitWidgetEvent *RHPortraitLifetime005d63b0::HandleWidget(const RHPortraitWidgetInput &input)
 {
     return (RHPortraitWidgetEvent *)((RHUnk00515c30 *)this)->FUN_00515d90((const RHGameWidgetInput &)input);
 }
@@ -4148,7 +4343,7 @@ RHPortraitWidgetEvent *RHGameLifetime005161a0::HandleWidget(const RHPortraitWidg
 }
 
 DECOMP_SIZE_ASSERT(RHGameLifetime00515d30State, 0xec)
-DECOMP_STATIC_ASSERT(offsetof(RHGameLifetime00515d30State, m_animated) == 0xd0)
+DECOMP_STATIC_ASSERT(offsetof(RHGameLifetime00515d30State, m_id) == 0xd0)
 DECOMP_SIZE_ASSERT(RHGameLifetime00516750, 0xd0)
 DECOMP_STATIC_ASSERT(offsetof(RHGameLifetime00516750, m_selected) == 0xcc)
 DECOMP_SIZE_ASSERT(RHGameLifetime00517630Area, 0xfc)
@@ -4161,7 +4356,7 @@ struct RHGameWidgetOffsets
     enum {
         ui = offsetof(RHGame, m_68), up = offsetof(RHGame, m_1eac), down = offsetof(RHGame, m_1f7c),
         quickStart = offsetof(RHGame, m_23a4), first = offsetof(RHGame, m_27d0), second = offsetof(RHGame, m_28bc),
-        status = offsetof(RHGame, m_29b4), minimap = offsetof(RHGame, m_3424), command = offsetof(RHGame, m_3550)
+        status = offsetof(RHGame, m_29b4), minimap = offsetof(RHGame, m_3424), command = offsetof(RHGame, m_operation)
     };
 };
 DECOMP_STATIC_ASSERT(RHGameWidgetOffsets::ui == 0x68)
@@ -4174,17 +4369,11 @@ DECOMP_STATIC_ASSERT(RHGameWidgetOffsets::status == 0x29b4)
 DECOMP_STATIC_ASSERT(RHGameWidgetOffsets::minimap == 0x3424)
 DECOMP_STATIC_ASSERT(RHGameWidgetOffsets::command == 0x3550)
 
-RHGameLifetime00515d30State::RHGameLifetime00515d30State() : m_animated(2)
-{
-    m_animated.m_map.FUN_00514e10(0) = 1;
-    m_animated.m_map.FUN_00514e10(2) = 0;
-}
-
 // FUNCTION: GAME 0x00517130
 RHPortraitWidgetEvent *RHGameLifetime00515d30State::HandleWidget(const RHPortraitWidgetInput &input)
 {
     RHPortraitWidgetEvent *event = ProcessInput(input);
-    m_animated.FUN_005d5790(event, m_state, false);
+    RHPortraitAnimated::FUN_005d5790(event, RHGameLifetime00515d30::m_state, false);
     return event;
 }
 
@@ -4250,7 +4439,7 @@ void *RHGameLifetime005161a0::FUN_005173e0(unsigned flags)
 }
 
 // FUNCTION: GAME 0x00517400
-void *RHGameLifetime00516430::FUN_005dee10(unsigned flags)
+template<> void *RHGameLifetime00516430::FUN_005dee10(unsigned flags)
 {
     this->RHGameLifetime00516430::~RHGameLifetime00516430();
     if (flags & 1)
@@ -4259,7 +4448,7 @@ void *RHGameLifetime00516430::FUN_005dee10(unsigned flags)
 }
 
 // FUNCTION: GAME 0x00517420
-void *RHGameLifetime00516750::FUN_00517420(unsigned flags)
+template<> void *RHGameLifetime00516750::FUN_00517420(unsigned flags)
 {
     this->RHGameLifetime00516750::~RHGameLifetime00516750();
     if (flags & 1)
@@ -4268,7 +4457,7 @@ void *RHGameLifetime00516750::FUN_00517420(unsigned flags)
 }
 
 // FUNCTION: GAME 0x00517440
-void *RHGameLifetime00516a60::FUN_00517440(unsigned flags)
+template<> void *RHGameLifetime00516a60::FUN_005dee10(unsigned flags)
 {
     this->RHGameLifetime00516a60::~RHGameLifetime00516a60();
     if (flags & 1)
@@ -4378,7 +4567,7 @@ void *RHGameLifetimeDeleteCalls::FUN_00517520(unsigned flags)
 // ??1RHGameLifetime0044fe90@@UAE@XZ
 
 // FUNCTION: GAME 0x0044fef0
-void *RHGameLifetime00517590::FUN_005dee10(unsigned flags)
+template<> void *RHGameLifetime00517590::FUN_005dee10(unsigned flags)
 {
     this->RHGameLifetime00517590::~RHGameLifetime00517590();
     if (flags & 1)
@@ -4387,16 +4576,16 @@ void *RHGameLifetime00517590::FUN_005dee10(unsigned flags)
 }
 
 // SYNTHETIC: GAME 0x0044ff10
-// ??1RHGameLifetime00517590@@UAE@XZ
+// ??1?$SBWidgetRendered@VRHGameRenderer0060da10@@@@UAE@XZ
 
 // SYNTHETIC: GAME 0x00517540
 // ??0RHGameLifetime00515b40@@QAE@XZ
 
 // SYNTHETIC: GAME 0x00517590
-// ??0RHGameLifetime00517590@@QAE@XZ
+// ??0?$SBWidgetRendered@VRHGameRenderer0060da10@@@@QAE@XZ
 
 // SYNTHETIC: GAME 0x005175e0
-// ??0RHGameLifetime00516a60@@QAE@XZ
+// ??0?$SBWidgetRendered@VRHUIRendererBlinking@@@@QAE@XZ
 
 // FUNCTION: GAME 0x00517630
 RHGameLifetime00517630::RHGameLifetime00517630()
@@ -4448,9 +4637,7 @@ void EmitRHGameWidgetRendered()
     RHGameLifetime005174a0 fifth;
     RHGameLifetime00515fd0 sixth;
     RHGameLifetime005161a0 seventh;
-    RHGameLifetime00515f00 eighth;
     RHGameLifetime0050e6c0 ninth;
-    RHGameLifetime0044fe90 tenth;
     RHPortraitRootList eleventh;
     RHGameLifetime0050a4f0Map twelfth;
 }
@@ -4464,7 +4651,6 @@ RHGameWidgetEvent *(RHUnk00515bf0::*g_rhgameWidgetEventMethods[])(void *) =
 int (RHUnk00515c30::*g_rhgameWidgetStateMethods[])() =
     { &RHUnk00515c30::FUN_00515c30, &RHUnk00515c30::FUN_00515ef0 };
 
-void (RHUnk00515bf0::*g_rhgameWidgetHardware)(unsigned long) = &RHUnk00515bf0::FUN_00515bc0;
 int (RHUnk00515c30::*g_rhgameWidgetInside)(const SBGeoPoint2D &) = &RHUnk00515c30::FUN_00515c90;
 RHGameWidgetEvent *(RHUnk00515c30::*g_rhgameWidgetButtonInput)(const RHGameWidgetInput &) = &RHUnk00515c30::FUN_00515d90;
 RHGameWidgetEvent *(RHUnk00516020::*g_rhgameWidgetPictureInput)(const RHGameWidgetInput &) = &RHUnk00516020::FUN_00516020;
@@ -4694,12 +4880,13 @@ void RHGameWidgetCalls::FUN_0051e020(void *widgets, unsigned value, bool empty)
 }
 
 #include "RHFontManager.h"
+#include "RHMenuWidgetCaption.h"
 #include "RHFrameHolder.h"
+#include "SBWidgetToggleButtonConstructor.h"
 #include "ToolboxWideString.h"
 
 class RHUnk0048a970;
 extern RHUnk0048a970 *g_unk0x6c0b3c;
-extern std::string g_unk0x006c05f0;
 extern RHFrameHolder *g_unk0x006c0b1c;
 
 static inline RHPlayerProfile &RHGameActiveProfile()
@@ -4716,16 +4903,16 @@ static inline void RHGameSetTooltip(RHGameWidgetLifetimeBase &widget, const std:
 // STUB: GAME 0x0050b640
 RHGame::RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound)
     : m_54(0), m_55(0), m_56(0), m_57(0), m_58(0), m_5b(0), m_5d(true),
-      m_29ac(0), m_29b0(0), m_3550(0), m_3554(0), m_355c(0), m_3560(0), m_3574(0), m_3578(0)
+      m_29ac(0), m_29b0(0), m_355c(0), m_3560(0), m_3574(0), m_3578(0)
 {
     std::string script;
     RHMessenger *messenger = RHUnk00546050();
-    m_3550 = 0;
+    m_operation.m_choice = 0;
     ((RHScriptBatchCalls *)g_unk0x6c07fc)->Unk004520e0(6, 0);
     g_unk0x6c0b3c = reinterpret_cast<RHUnk0048a970 *>(this);
     m_10 = g_unk0x6c11d0;
     m_14 = g_unk0x006c1840;
-    m_5a = *reinterpret_cast<const int *>(mission->m_profile->m_38 + 4) == 8;
+    m_5a = mission->m_profile->m_location == 8;
     m_0c = input;
     m_1c = sound;
     m_24 = new RHGameInputTranslator;
@@ -4744,7 +4931,7 @@ RHGame::RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound)
         g_unk0x006c06a4->FUN_005e0020(name, 0, 0, g_unk0x006c0580.m_captureStep);
     }
     SBThreadedInput::AttachToDisplay(0);
-    if (g_showEngineVersion)
+    if (g_showEngineVersion == true)
     {
         m_10->FUN_005ed270((const RHMobileUnk00607da0 &)RHMapBox(
             SBGeoPoint2D(0.0f, 0.0f), SBGeoPoint2D((float)m_04, (float)m_06)));
@@ -4753,7 +4940,7 @@ RHGame::RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound)
             "<COLOR=FF4488><FONT=Arial><FONTSIZE=24><BOLD>Robin Hood Engine</BOLD><COLOR=FFFFFF> <COLOR=FF0000>v%d.%d.%03d<COLOR=FFFFFF> %s",
             g_unk0x006c0580.m_00, g_unk0x006c0580.m_02, g_unk0x006c0580.m_04, g_unk0x006c0580.m_versionText.c_str());
     }
-    script = std::string(FUN_004e4b40(FUN_004e4b40(g_unk0x006c05f0, "\\"), mission->m_profile->m_14).c_str());
+    script = std::string((g_unk0x006c0580.m_70 + std::string("\\") + mission->m_profile->m_14).c_str());
     SBSimpleVirtualMachine::Initialize(script);
     if (g_unk0x6c0691)
         // STRING: GAME 0x006b0394
@@ -4804,8 +4991,11 @@ RHGame::RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound)
     m_1b7c.Create(L"Zoom-", RHMapBox(SBGeoPoint2D(m_04 - 30, 80 - m_06), SBGeoPoint2D(m_04 - 30, 80 - m_06)), 0, 5);
     RHGameSetTooltip(m_1ab0, FUN_005e23d0(0x121));
     RHGameSetTooltip(m_1b7c, FUN_005e23d0(0x122));
-    m_2118.Create(g_unk0x006c0b50,
-        RHMapBox(SBGeoPoint2D(m_04 - 80, 80 - m_06), SBGeoPoint2D(m_04 - 80, 80 - m_06)), 0, 0x3c);
+    {
+        const std::wstring &title = g_unk0x006c0b50;
+        m_2118.Create(title,
+            RHMapBox(SBGeoPoint2D(m_04 - 80, 80 - m_06), SBGeoPoint2D(m_04 - 80, 80 - m_06)), 0, 0x3c);
+    }
     RHGameSetTooltip(m_2118, FUN_005e23d0(0x120));
     m_21e4.Create(g_unk0x006c0b50,
         RHMapBox(SBGeoPoint2D(m_04 - 80, 80 - m_06), SBGeoPoint2D(m_04 - 80, 80 - m_06)), 0, 0xf1);
@@ -4822,10 +5012,10 @@ RHGame::RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound)
     m_1970.FUN_0061ad20(RHMapBox(SBGeoPoint2D(0.0f, (float)(m_06 - 63)), SBGeoPoint2D((float)m_04, (float)m_06)));
     m_10->FUN_005ef380(0);
     GenerateDeadZoneForMouseInput();
-    m_5f = m_60 = m_62 = m_61 = 0;
+    m_61 = m_62 = m_60 = m_5f = 0;
     m_1970.FUN_0061a800(&m_1f7c);
     m_1970.FUN_0061a800(&m_1eac);
-    m_1f7c.m_05 = m_1eac.m_05 = false;
+    m_1eac.m_05 = m_1f7c.m_05 = false;
     m_1f7c.SetWidgetEnabled(false);
     m_1eac.SetWidgetEnabled(false);
     ((RHUnk005165f0 *)&m_1eac)->FUN_005169f0(0);
@@ -4836,14 +5026,24 @@ RHGame::RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound)
     // STRING: GAME 0x006b0278
     m_256c.Create(L"Border bottom-left", RHMapBox(SBGeoPoint2D(0, -85), SBGeoPoint2D(0, -85)), 0, 0x30);
     m_1a10.FUN_0061a800(&m_256c);
-    // STRING: GAME 0x006b0250
-    m_2638.Create(L"Border bottom-right", RHMapBox(SBGeoPoint2D(m_04 - 320, -85), SBGeoPoint2D(m_04 - 320, -85)), 0, 0x31);
+    {
+        // STRING: GAME 0x006b0250
+        RHMenuWidgetCaption title(L"Border bottom-right");
+        m_2638.Create(title.Text(), RHMapBox(SBGeoPoint2D(m_04 - 320, -85), SBGeoPoint2D(m_04 - 320, -85)), 0, 0x31);
+    }
     m_1a10.FUN_0061a800(&m_2638);
-    // STRING: GAME 0x006b0224
-    m_2704.Create(L"Border bottom-center", RHMapBox(SBGeoPoint2D(m_04 - 320, -85), SBGeoPoint2D(m_04 - 320, -85)), 0, 0x32);
+    {
+        // STRING: GAME 0x006b0224
+        RHMenuWidgetCaption title(L"Border bottom-center");
+        m_2704.Create(title.Text(), RHMapBox(SBGeoPoint2D(m_04 - 320, -85), SBGeoPoint2D(m_04 - 320, -85)), 0, 0x32);
+    }
     m_1a10.FUN_0061a800(&m_2704);
-    // STRING: GAME 0x006b020c
-    m_23a4.Create(L"Quick Start", RHMapBox(SBGeoPoint2D(m_04 - 32, -20), SBGeoPoint2D(m_04 - 32, -20)), 0, 0x17);
+    {
+        std::wstring title;
+        // STRING: GAME 0x006b020c
+        title.assign(L"Quick Start");
+        m_23a4.Create(title, RHMapBox(SBGeoPoint2D(m_04 - 32, -20), SBGeoPoint2D(m_04 - 32, -20)), 0, 0x17);
+    }
     m_23a4.SetWidgetEnabled(false);
     RHGameSetTooltip(m_23a4, FUN_005e23d0(0x11f));
     // STRING: GAME 0x006b01f0
@@ -4853,10 +5053,10 @@ RHGame::RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound)
     FUN_00514c50();
     m_1970.FUN_0061a800(&m_27d0);
     m_1970.FUN_0061a800(&m_28bc);
-    m_355a = m_355b = 0;
+    m_355b = m_355a = 0;
     messenger->Subscribe(this);
 
-    std::string protoLevel(mission->m_profile->m_04);
+    std::string protoLevel(mission->m_profile->m_04.Text());
     // STRING: GAME 0x006b01bc
     FUN_005ede40(m_10, "Using protolevel \"%s\"", protoLevel.c_str());
     g_unk0x006c0b1c->FUN_00506120();
@@ -4889,7 +5089,7 @@ RHGame::RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound)
         m_1970.FUN_0061a800(&m_1d14);
         FUN_0050eca0(0);
         FUN_0050eb80(false);
-        FUN_0050ed40();
+        UpdateInformationBars();
     }
     switch (g_unk0x006c0580.m_difficultyOverride)
     {
@@ -4901,14 +5101,14 @@ RHGame::RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound)
     m_1b7c.SetWidgetEnabled(m_18->FUN_004c7cf0());
     m_0c->SetMouseEnabled(true);
     g_unk0x006c12b6 = 0;
-    float height = RHGameActiveProfile().m_graphics.m_point.m_y;
-    float width = RHGameActiveProfile().m_graphics.m_point.m_x;
-    FUN_0050a670((int)width, (int)height);
-    memset(m_frameTimes, 0, sizeof(m_frameTimes));
+    ChangeResolution((unsigned short)RHGameActiveProfile().m_graphics.m_point.X(),
+        (unsigned short)RHGameActiveProfile().m_graphics.m_point.Y());
+    for (unsigned frame = 0; frame < sizeof(m_frameTimes) / sizeof(m_frameTimes[0]); ++frame)
+        m_frameTimes[frame] = 0;
     m_frameStart = GetTickCount();
     m_18->TurnPathFinderOn();
-    m_68.FUN_00619c80(RHFontManager::FUN_005024f0()->GetFont("Tooltips"),
-        RHFontManager::FUN_005024f0()->GetFont("Background"));
+    m_68.FUN_00619c80(RHFontManager::FUN_005024f0()->GetFont(std::string().assign("Tooltips")),
+        RHFontManager::FUN_005024f0()->GetFont(std::string().assign("Background")));
     m_68.m_1784 = 25;
     FUN_0053a830();
 }
@@ -4930,8 +5130,8 @@ void RHGameMenuCalls::FUN_005283d0()
     RHMenuCampaignMap *map = (RHMenuCampaignMap *)this;
     map->FUN_005284b0();
     map->FUN_00527c00(((RHMapCampaign *)g_unk0x6c07fc)->FUN_00528050());
-    map->FUN_00527a70(*(RHMapByte *)((char *)g_unk0x6c07fc + 0x100));
-    map->FUN_00527ae0(*(RHMapByte *)((char *)g_unk0x6c07fc + 0x100));
+    map->FUN_00527a70(*(signed char *)((char *)g_unk0x6c07fc + 0x100));
+    map->FUN_00527ae0(*(signed char *)((char *)g_unk0x6c07fc + 0x100));
     (*(RHMapWindow **)((char *)this + 0xb4))->FUN_0053c7e0();
 }
 
@@ -4953,25 +5153,23 @@ void RHGameMenuCalls::FUN_00544b30()
 }
 
 // FUNCTION: GAME 0x0056e230
-RHGameSaveHeader::RHGameSaveHeader(unsigned long mode)
+RHSaveGame::Header::Header(unsigned long missionID)
 {
     m_00 = 0x52485347;
     m_04 = 0x30;
-    m_08 = mode;
+    m_08 = missionID;
 }
 
 // FUNCTION: GAME 0x0056e5d0
-std::string RHSaveGame::FUN_0056e5d0() const
+std::string RHSaveGame::GetFileName() const
 {
-    return ((*(RHGameSaveOwner *const *)this)->v0() + "\\") +
-           *(const std::string *)((const char *)this + 0x08);
+    return m_manager->GetSaveGameDirectory() + "\\" + m_08;
 }
 
 // FUNCTION: GAME 0x0056e6b0
-std::string RHGameSaveCalls::FUN_0056e6b0()
+std::string RHSaveGame::GetThumbFileName() const
 {
-    return ((*(RHGameSaveOwner **)this)->v0() + "\\") +
-           *(std::string *)((char *)this + 0x18);
+    return m_manager->GetSaveGameDirectory() + "\\" + m_18;
 }
 
 // FUNCTION: GAME 0x0056e790
@@ -4993,22 +5191,19 @@ bool RHGameSaveCalls::FUN_0056e850()
 }
 
 // FUNCTION: GAME 0x006134a0
-bool RHUnk006114c0::FUN_006134a0(void *configuration)
+bool SBPicture::Clone(const SBPicture &source)
 {
-    if (*(unsigned *)((char *)this + 0x1c))
-        ::operator delete(*(void **)((char *)this + 0x14));
-    *(unsigned *)((char *)this + 0x04) = *(unsigned *)((char *)configuration + 0x04);
-    *(RHGameConfigTriple *)((char *)this + 0x08) =
-        *(RHGameConfigTriple *)((char *)configuration + 0x08);
-    *(unsigned *)((char *)this + 0x1c) = *(unsigned *)((char *)configuration + 0x1c);
-    *(unsigned short *)((char *)this + 0x20) = *(unsigned short *)((char *)configuration + 0x20);
-    *(unsigned short *)((char *)this + 0x22) = *(unsigned short *)((char *)configuration + 0x22);
-    *(unsigned short *)((char *)this + 0x24) = *(unsigned short *)((char *)configuration + 0x24);
-    ((SBGeoVector2D *)((char *)this + 0x28))->operator=(
-        *(SBGeoVector2D *)((char *)configuration + 0x28));
-    *(void **)((char *)this + 0x14) = ::operator new(*(unsigned *)((char *)this + 0x1c));
-    memcpy(*(void **)((char *)this + 0x14), *(void **)((char *)configuration + 0x14),
-        *(unsigned *)((char *)this + 0x1c));
+    if (m_1c)
+        ::operator delete(m_14);
+    m_04 = source.m_04;
+    m_info = source.m_info;
+    m_1c = source.m_1c;
+    m_20 = source.m_20;
+    m_22 = source.m_22;
+    m_24 = source.m_24;
+    m_28 = source.m_28;
+    m_14 = (unsigned char *)::operator new(m_1c);
+    memcpy(m_14, source.m_14, m_1c);
     return true;
 }
 
@@ -5184,16 +5379,16 @@ void RHMapResizeRecords(std::vector<RHUnk0063c8b0> &records, unsigned count)
     }
 }
 
-void RHMapResizeInts(std::vector<int> &values, unsigned count)
+static __forceinline void RHMapResizeInts(std::vector<int> &values, unsigned count)
 {
+    int value = 0;
     if (values.size() < count)
     {
         typedef void (std::vector<int>::*Insert)(int *, unsigned, const int &);
         Insert insert = &std::vector<int>::insert;
-        int value = 0;
         (values.*insert)(values.end(), count - values.size(), value);
     }
-    else if (count < values.size())
+    else if (values.begin() && count < (unsigned)(values.end() - values.begin()))
     {
         typedef int *(std::vector<int>::*Erase)(int *, int *);
         Erase erase = &std::vector<int>::erase;
@@ -5228,14 +5423,14 @@ bool RHMapDescription::FUN_0063cda0(unsigned mission)
                 FUN_0063f790(file, value, 4);
         }
         FUN_0063f790(file, &count, 4);
-        entry->m_18.m_4.resize(count);
+        RHMapResizeInts(entry->m_18.m_4, count);
         FUN_0063f790(file, &entry->m_18.m_0, 4);
         for (int *value = entry->m_18.m_4.begin(); value != entry->m_18.m_4.end(); ++value)
             FUN_0063f790(file, value, 4);
         FUN_0063f790(file, &entry->m_2c, 0x10);
         FUN_0063f790(file, &entry->m_3c, 8);
     }
-    catch (CResDataBase::SSerializeError &)
+    catch (CResDataBase::SSerializeError)
     {
         file.FUN_005f5290();
         FUN_0063d340(mission);
@@ -5366,13 +5561,13 @@ void RHGame::Emit(SBFile &file)
     m_68.FUN_00510550(SBGeoVector2D(FUN_005104c0()));
     Refresh(false, false);
     FUN_00510750();
-    FUN_005107a0(0);
+    ProcessEvent(0);
     Serialize(file);
     UpdateBlazons(0, 0, 0, false);
     DisplayLostLeicester();
     Serialize(0, 0, false);
     ((RHGameSaveCalls *)this)->FUN_0056e790();
-    ((RHGameSaveCalls *)this)->FUN_0056e6b0();
+    m_operation.m_save->GetThumbFileName();
     ((RHGameSaveCalls *)this)->FUN_0056e7f0();
     ((RHGameSaveCalls *)this)->FUN_0056e850();
     FUN_0050e850();
@@ -5380,7 +5575,7 @@ void RHGame::Emit(SBFile &file)
     menu->FUN_00535950(0, 0, 0);
     menu->FUN_00544b30();
     menu->FUN_00528380(std::wstring());
-    RHGameSaveHeader header(0);
+    RHSaveGame::Header header(0);
     m_29b0->FUN_005cc900(0);
     m_29b0->FUN_005cc920(0);
     RHGameCampaignView *campaign = (RHGameCampaignView *)g_unk0x6c07fc;

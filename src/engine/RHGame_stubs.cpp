@@ -1,5 +1,8 @@
 #include "SBNullstr.h"
 #include "RHGame_calls.h"
+#include "RHEngine.h"
+#include "RHSaveGame.h"
+#include "RHWidgetPortraitClass.h"
 #include "RHPortraitRenderer0060d470.h"
 #include "RHMission.h"
 #include "SBUIBase.h"
@@ -13,6 +16,21 @@
 #include "../profile/RHPlayerProfileManagerStorage.h"
 #include "../profile/RHPlayerProfileAccess.h"
 #include <stddef.h>
+#include "RHUnk005db7e0.h"
+
+// TEMPLATE: GAME 0x0059fba0 FOLDED
+// ??0?$RHPortraitVector@PAVRHUnk005d92c0Sub@@@@QAE@ABV?$allocator@PAVRHUnk005d92c0Sub@@@std@@@Z
+template<> RHPortraitVector<RHUnk005d92c0Sub *>::RHPortraitVector(const std::allocator<RHUnk005d92c0Sub *> &allocator)
+    : std::vector<RHUnk005d92c0Sub *>(allocator)
+{
+}
+
+// TEMPLATE: GAME 0x0059fba0 FOLDED
+// ??0?$RHPortraitVector@URHPortraitQuickEntry@@@@QAE@ABV?$allocator@URHPortraitQuickEntry@@@std@@@Z
+template<> RHPortraitVector<RHPortraitQuickEntry>::RHPortraitVector(const std::allocator<RHPortraitQuickEntry> &allocator)
+    : std::vector<RHPortraitQuickEntry>(allocator)
+{
+}
 
 DECOMP_SIZE_ASSERT(SBUI, 0x17f8)
 DECOMP_STATIC_ASSERT(offsetof(SBUI, m_tooltip) == 0x1758)
@@ -37,7 +55,7 @@ void RHGame::FUN_00512310()
             ((RHEngine *)m_18)->FUN_004c02d0();
             (*(RHGameInputTranslator **)((char *)this + 0x24))->ReflectActiveKeyConfig();
             RHMenuLoadSaveResult *result = menu.FUN_0052dce0();
-            *(RHMenuLoadSaveResult *)((char *)this + 0x3550) = *result;
+            m_operation = *result;
             int choice = *(volatile int *)((char *)this + 0x3550);
             if (choice == 8)
             {
@@ -54,9 +72,9 @@ void RHGame::FUN_00512310()
         }
         float height = *(float *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x58);
         float width = *(float *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x54);
-        FUN_0050a670((int)width, (int)height);
+        ChangeResolution((unsigned short)width, (unsigned short)height);
         FUN_0050e860();
-        ((RHEngine *)m_18)->FUN_004c8380();
+        ((RHEngine *)m_18)->Draw();
         ui->FUN_006189e0(0);
     } while (true);
     char *tooltip = (char *)ui->m_tooltip;
@@ -95,47 +113,34 @@ namespace std
     }
 }
 
-// Parked: 80.39%; target keeps the clamped count in EDI and recomputes total-visible
-// for both range ends; VC6 here keeps it in EAX (param-reuse moves it to EDI but CSEs).
-// STUB: GAME 0x0044f8d0
-void RHMenuShortMissionBlazons::FUN_0044f8d0(unsigned long value)
+void RHGameSaveCalls::FUN_0056ecc0()
 {
-    unsigned level = g_unk0x6c07fc->Get(3);
-    unsigned visible = *(unsigned short *)((char *)*(void **)m_mission + 0x6a);
-    unsigned total = m_count;
-    if (level > total)
-        level = total;
-    if (level + visible <= total)
-    {
-        unsigned count = value;
-        if (count > visible)
-            count = visible;
-        m_18 = count;
-        if (count != 0)
-        {
-            RHGameLifetime0044fe90 *entries = m_widgets;
-            m_14 = true;
-            m_10 = 50;
-            RHGameLifetime0044fe90 *last = entries + (total - visible + count);
-            for (RHGameLifetime0044fe90 *entry = entries + (total - visible); entry != last; ++entry)
-                FUN_0044f750(*entry);
-        }
-    }
+    ((RHSaveGame *)this)->SynchronizeWithFile();
 }
-
-void RHGameSaveCalls::FUN_0056ecc0() {}
 
 void RHGameSyncCalls::FUN_00513520(RHUnk00549250 &) {}
 void RHGameSyncCalls::FUN_005134c0(RHUnk00549250 &) {}
-bool RHGameEngineCalls::FUN_004c7cd0() { return false; }
-bool RHGameEngineCalls::FUN_004c7cf0() { return false; }
+bool RHGameEngineCalls::FUN_004c7cd0()
+{
+    return ((RHEngine *)this)->FUN_004c7cd0();
+}
+bool RHGameEngineCalls::FUN_004c7cf0()
+{
+    return ((RHEngine *)this)->FUN_004c7cf0();
+}
 // FUNCTION: GAME 0x004936e0
 bool RHGameActorView::FUN_004936e0()
 {
     return *(bool *)((char *)*(void **)((char *)this + 0x4ec) + 0xca9);
 }
-void SBThreadedInput::FUN_005f4900(char) {}
-void RHGamePortraitCalls::FUN_005d6690() {}
+void SBThreadedInput::FUN_005f4900(char enabled)
+{
+    SetMouseEnabled(enabled != 0);
+}
+void RHGamePortraitCalls::FUN_005d6690()
+{
+    ((RHWidgetPortrait *)this)->Method005d6690();
+}
 
 // LIBRARY: GAME 0x00642a00
 // __chkstk

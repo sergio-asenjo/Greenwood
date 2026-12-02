@@ -10,7 +10,7 @@
 class RHMenuCampaignMap;
 class RHMenuMissionDescription;
 class RHMenuBuyBlazons;
-class RHGameBlazonWidget;
+class RHWidgetBlazonBar;
 
 #include "RHUnk00641782.h"
 #include "RHWidgetStateMap.h"
@@ -148,7 +148,7 @@ public:
 
 #include "RHGameMenuCalls.h"
 
-#include "RHGameBlazonWidget.h"
+#include "RHWidgetBlazonBar.h"
 
 extern RHUnk00452030 *g_unk0x6c07fc;
 class RHEngine;
@@ -157,13 +157,6 @@ extern RHEngine *g_pEngine;
 #include "RHSaveGame.h"
 
 #include "RHGameSaveCalls.h"
-
-// SIZE 0x04
-class RHGameSaveOwner
-{
-public:
-    virtual std::string v0() = 0; // vtable+0x00
-};
 
 std::string FUN_004e4b40(const std::string &first, const std::string &second);
 
@@ -178,13 +171,6 @@ class RHDialogueSet;
 class SBGeoPoint2D;
 
 #include "RHUnk005fc3b0.h"
-
-struct RHGameConfigTriple
-{
-    float values[3];
-};
-
-#include "RHUnk006114c0.h"
 
 class RHGameTextCalls
 {
@@ -280,16 +266,6 @@ void FUN_0053a830();
 
 std::wstring FUN_005e23d0(unsigned long id);
 
-// SIZE 0x0c
-class RHGameSaveHeader
-{
-public:
-    RHGameSaveHeader(unsigned long mode);
-    unsigned long m_00; // 0x00
-    unsigned long m_04; // 0x04
-    unsigned long m_08; // 0x08
-};
-
 #include "RHMapWideText.h"
 
 #include "RHMapDescription.h"
@@ -298,7 +274,6 @@ public:
 
 #include "RHMenuScreenView.h"
 
-extern char *g_unk0x006c0664;
 extern RHMapResources *g_unk0x006c1840;
 void FUN_00529e60(RHMapWindow *, const std::wstring &, bool, bool);
 

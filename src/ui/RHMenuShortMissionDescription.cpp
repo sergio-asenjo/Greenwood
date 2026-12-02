@@ -6,11 +6,12 @@
 #include "SBGeoBoundingBox2DCore.h"
 #include "SBGeoVector2D.h"
 #include "RHMenuShortMissionDescription.h"
+#include "SBWidgetRenderedConstructor.h"
 #include "RHMapBox.h"
 #include "RHMapResources.h"
 #include "RHShortMissionUpdateCalls.h"
 #include "RHMission.h"
-#include "RHGameBlazonWidget.h"
+#include "RHWidgetBlazonBar.h"
 #include "RHMapWidget.h"
 #include "SBUIRenderer.h"
 #include "SBThreadedInput.h"
@@ -137,8 +138,8 @@ void RHShortMissionUpdateCalls::FUN_00540ed0(RHMission *mission)
         menu->FUN_00540d20();
         if (mission && (char)mission->FUN_0054cbf0())
         {
-            menu->m_blazons = new RHMenuShortMissionBlazons(mission, this);
-            menu->m_blazons->FUN_0044ef60(RHMapBox(5.0f, 80.0f, 215.0f, 95.0f), 0);
+            menu->m_blazons = new RHBlazonSet(mission, this);
+            menu->m_blazons->Create(RHMapBox(5.0f, 80.0f, 215.0f, 95.0f), 0);
         }
         unsigned picture = *(unsigned short *)((char *)mission->m_profile + 0x4c) - (unsigned short)mission->m_4 - 1;
         if (picture <= 3)

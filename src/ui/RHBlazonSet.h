@@ -1,22 +1,22 @@
-#ifndef RHMENUSHORTMISSIONBLAZONS_H
-#define RHMENUSHORTMISSIONBLAZONS_H
+#ifndef RHBLAZONSET_H
+#define RHBLAZONSET_H
 
 class SBGeoBoundingBox2D;
 class RHFocusManager;
 class RHGameLifetime0044fe90;
 #include "RHMapBox.h"
 
-class RHMenuShortMissionBlazons
+class RHBlazonSet
 {
 public:
-    RHMenuShortMissionBlazons(void *mission, void *parent);
-    ~RHMenuShortMissionBlazons();
-    bool FUN_0044ef60(const RHMapBox &bounds, RHFocusManager *focus);
+    RHBlazonSet(void *mission, void *parent);
+    ~RHBlazonSet();
+    bool Create(const SBGeoBoundingBox2D &bounds, RHFocusManager *focus);
     unsigned long ComputeNumberOfBlazonsPerRow(const SBGeoBoundingBox2D &bounds, bool &normal) const;
     static void FUN_0044f400(RHGameLifetime0044fe90 &widget);
     static void FUN_0044f5d0(RHGameLifetime0044fe90 &widget);
     static void FUN_0044f750(RHGameLifetime0044fe90 &widget);
-    void FUN_0044f8d0(unsigned long value);
+    void SetBlinkingBlazons(unsigned long count);
     void FUN_0044f960(int value);
     void *m_mission;
     void *m_parent;

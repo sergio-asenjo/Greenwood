@@ -4,7 +4,7 @@
 #include "RHMenuFocusClass.h"
 #include "rhuirenderer_005cb420.h"
 #include "RHMenuShortMissionTitle.h"
-#include "RHMenuShortMissionBlazons.h"
+#include "RHBlazonSet.h"
 #include "RHMissionDescriptionText.h"
 
 class RHMission;
@@ -36,7 +36,7 @@ public:
     RHMenuShortMissionTitle m_title;
     RHMissionDescriptionText m_text;
     RHMission *m_mission;
-    RHMenuShortMissionBlazons *m_930;
+    RHBlazonSet *m_930;
     int m_choice;
 };
 

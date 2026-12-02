@@ -6,7 +6,7 @@
 #include "SBGeoBoundingBox2DCore.h"
 #endif
 #include "RHMenuWindowClass.h"
-#include "RHMenuShortMissionBlazons.h"
+#include "RHBlazonSet.h"
 #include "RHMenuShortMissionTitle.h"
 
 struct SBFrameEvent;
@@ -33,7 +33,7 @@ public:
     RHMenuShortMissionText m_text; // 0x1c8
     RHMenuShortMissionPicture m_picture; // 0x294
     SBGeoBoundingBox2D m_box; // 0x364
-    RHMenuShortMissionBlazons *m_blazons; // 0x378
+    RHBlazonSet *m_blazons; // 0x378
     void *m_mission; // 0x37c
 };
 

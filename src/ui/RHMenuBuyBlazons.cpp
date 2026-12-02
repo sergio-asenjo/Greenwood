@@ -2,6 +2,7 @@
 #include "RHRendererGeometry.h"
 #include "RHMenuBuyBlazons.h"
 #include "RHMenuScreenView.h"
+#include "RHMapWideText.h"
 #include "RHMapBox.h"
 #include "SBUIRenderer.h"
 #include "RHMapWidget.h"
@@ -38,20 +39,41 @@ inline void RHBuyBlazonsSetText(RHPortraitButton &button, const std::wstring &te
 {
     typedef std::wstring &(std::wstring::*Assign)(const std::wstring &, unsigned, unsigned);
     Assign assign = &std::wstring::assign;
-    *((bool *)&button + 8) = true;
-    (((std::wstring *)((char *)&button + 0x20))->*assign)(text, 0, std::wstring::npos);
+    button.m_08 = true;
+    (button.m_20.*assign)(text, 0, std::wstring::npos);
 }
 
 DECOMP_SIZE_ASSERT(RHMenuBuyBlazons, 0x44c)
 
-// Parked at 0.8023: first string boundary and register scheduling differ.
-// STUB: GAME 0x00524990
+class RHBuyBlazonsCaption
+{
+public:
+    std::allocator<unsigned short> m_allocator;
+    wchar_t *m_chars;
+    unsigned m_size;
+    unsigned m_capacity;
+
+    RHBuyBlazonsCaption(const wchar_t *text, const std::allocator<unsigned short> &allocator = std::allocator<unsigned short>())
+        : m_allocator(allocator)
+    {
+        reinterpret_cast<RHMapWideText *>(this)->Tidy(false);
+        std::wstring &(std::wstring::*assign)(const wchar_t *, unsigned) = &std::wstring::assign;
+        (reinterpret_cast<std::wstring *>(this)->*assign)(text, wcslen(text));
+    }
+    ~RHBuyBlazonsCaption() { reinterpret_cast<std::wstring *>(this)->~basic_string(); }
+};
+
+// FUNCTION: GAME 0x00524990
 RHMenuBuyBlazons::RHMenuBuyBlazons(RHMenuWindow *parent, RHMenuWindowScreen *screen)
     : RHMenuWindowFocus(parent, screen, 0xed, 1, true),
       m_title(RHGameLifetime00525560::SeparateBase), m_444(0),
       m_448(screen->FUN_0053be80(std::string("Debrief")))
 {
-    m_cancel.FUN_005d1e30((int)m_screen, std::wstring(g_unk0x006c0b50), 0x92);
+    void *font = m_448;
+    {
+        RHBuyBlazonsCaption caption(g_unk0x006c0b50);
+        m_cancel.FUN_005d1e30((int)m_screen, (const std::wstring &)caption, 0x92);
+    }
     m_ok.FUN_005d1e30((int)m_screen, std::wstring(g_unk0x006c0b50), 0x91);
     {
         const std::wstring price(
@@ -61,7 +83,7 @@ RHMenuBuyBlazons::RHMenuBuyBlazons(RHMenuWindow *parent, RHMenuWindowScreen *scr
     }
     RHBuyBlazonsSetText(m_ok, FUN_005e23d0(0x14a));
     RHBuyBlazonsSetText(m_cancel, FUN_005e23d0(0x14b));
-    ((SBUIUnk0060dd00 *)&m_title.m_renderer)->FUN_0060e0d0(parent, parent, parent, parent);
+    ((SBUIUnk0060dd00 *)&m_title.m_renderer)->FUN_0060e0d0(font, font, font, font);
     *(bool *)((char *)&m_title + 0xf8) = true;
 }
 
@@ -88,7 +110,7 @@ inline void RHBuyBlazonsInsert(std::vector<void *> &widgets, void *const &widget
 }
 
 // FUNCTION: GAME 0x00524dd0
-bool RHMenuBuyBlazons::Create(RHMission *mission, RHMenuShortMissionBlazons *blazons)
+bool RHMenuBuyBlazons::Create(RHMission *mission, RHBlazonSet *blazons)
 {
     if (RHMenuWindow::FUN_0061a1e0(
             // STRING: GAME 0x006b0914

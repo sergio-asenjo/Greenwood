@@ -5,10 +5,11 @@
 #include <string>
 
 class SBFile;
+class SBWidget;
 class RHMenuCampaignMap;
 class RHMenuMissionDescription;
 class RHMenuBuyBlazons;
-class RHGameBlazonWidget;
+class RHWidgetBlazonBar;
 class RHUnk005db7e0;
 class RHSaveGame;
 class RHUnk00536360;
@@ -18,6 +19,7 @@ class RHGameInputTranslator;
 #include "SBGeoBoundingBox2DCore.h"
 #include "SBUIBase.h"
 #include "RHMenuScreenView.h"
+#include "RHGameOperation.h"
 #include "RHMessenger.h"
 #include "RHPortraitRootLifetime.h"
 #include "RHGameWidgetLifetime.h"
@@ -36,13 +38,18 @@ class RHEngine;
 class RHMission;
 class RHSound;
 class RHPortraitBar;
+typedef RHPortraitWidgetEvent SBUIEvent;
 
 // VTABLE: GAME 0x00678df8
 // SIZE 0xfc
 class RHGameLifetime00517630Area : public RHGameLifetime00517630
 {
 public:
-    RHGameLifetime00517630Area() : m_e4(0), m_e6(0) {}
+    RHGameLifetime00517630Area()
+    {
+        m_e4 = 0;
+        m_e6 = 0;
+    }
     virtual void DrawWidget();
     virtual unsigned SelectWidgetResource(unsigned id);
     unsigned short m_e4;
@@ -52,12 +59,15 @@ public:
 
 // VTABLE: GAME 0x00678da0
 // SIZE 0xec
-class RHGameLifetime00515d30State : public RHGameLifetime00515d30
+class RHGameLifetime00515d30State : public RHGameLifetime00515d30, public RHPortraitAnimated
 {
 public:
-    RHGameLifetime00515d30State();
+    RHGameLifetime00515d30State() : RHPortraitAnimated(2)
+    {
+        m_map.FUN_00514e10(0) = 1;
+        m_map.FUN_00514e10(2) = 0;
+    }
     virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
-    RHPortraitAnimated m_animated;
 };
 
 // VTABLE: GAME 0x00678ca0
@@ -68,7 +78,7 @@ class RHGame : public RHReceiverInterface
 public:
     RHGame(RHMission *mission, SBThreadedInput *input, RHSound *sound);
     virtual ~RHGame();
-    virtual void v00(RHMessage &message);
+    virtual void ReceiveMessage(const RHMessage &message);
     int GameLoop();
     void FUN_0050f010();
     bool FUN_00514970();
@@ -76,7 +86,7 @@ public:
     void Process_MSG_FOCUS_ACTION(RHMessage *message);
     void Process_MSG_SWITCH_MASKED_DISPLAY(RHMessage *message);
     bool Serialize(SBFile &file);
-    bool Serialize(unsigned long mode, RHSaveGame *saveGame, bool loading);
+    bool Serialize(unsigned long missionID, RHSaveGame *saveGame, bool saving);
     void DisplayLostLeicester();
     void UpdateBlazons(RHMenuCampaignMap *map, RHMenuMissionDescription *description, RHMenuBuyBlazons *buy, bool flag);
     void FUN_0050e850();
@@ -88,8 +98,8 @@ public:
     void FUN_0050ebe0(char value);
     void FUN_0050eca0(char value);
     void FUN_0050ed10(bool value);
-    void FUN_0050ed40();
-    void FUN_0050a670(int width, int height);
+    void UpdateInformationBars();
+    bool ChangeResolution(unsigned short width, unsigned short height);
     void FUN_0050ec40(char value);
     void FUN_0050e800();
     unsigned long GetCurrentPlayingTime();
@@ -100,8 +110,9 @@ public:
     bool SerializeForSherwood();
     void Refresh(bool mouseEnabled, bool flip);
     bool FUN_00510750();
-    bool FUN_005107a0(RHPortraitWidgetEvent *event);
-    void FUN_00514140();
+    bool ProcessEvent(SBUIEvent *event);
+    int ConvertQuickActionWidgetToUICode(SBWidget *widget);
+    void ResynchronizeAfterLoad();
     void FUN_00513d00(void *);
     void FUN_00512c90(void *);
     void FUN_00513ae0(void *);
@@ -132,7 +143,7 @@ public:
     void FUN_00511210(unsigned value);
     void FUN_005145b0();
     void FUN_00514670();
-    static void GenerateDeadZoneForMouseInput();
+    void GenerateDeadZoneForMouseInput();
     void FUN_00512be0(void *);
     void FUN_00513ff0();
     void FUN_00513390(void *);
@@ -141,7 +152,7 @@ public:
     void FUN_00513210(void *);
     void FUN_00513e60();
     unsigned FUN_00514470();
-    void FUN_00512eb0(void *);
+    void Process_MSG_QUICK_LOAD(RHMessage *);
     void FUN_00513b00(void *event);
     void FUN_00512cb0(void *event);
     void FUN_00513670(void *event);
@@ -205,12 +216,11 @@ private:
     RHGameLifetime00515d30State m_28bc;
     RHUnk00536360 *m_resultMenu;
     RHUnk005db7e0 *m_29ac;
-    RHGameBlazonWidget *m_29b0; // 0x29b0
+    RHWidgetBlazonBar *m_29b0; // 0x29b0
     RHUnk0051d790 m_29b4;
     RHMinimap m_3424;
 public:
-    unsigned m_3550;
-    RHSaveGame *m_3554;
+    RHGameOperation m_operation;
 private:
     char m_3558; // 0x3558
     char m_3559; // 0x3559

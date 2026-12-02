@@ -1,6 +1,7 @@
 #include "SBGeoBoundingBox2DCore.h"
 #include "SBGeoVector2D.h"
 #include "RHMenuMissionDescription.h"
+#include "SBWidgetRenderedConstructor.h"
 #include "RHGameMenuCalls.h"
 #include "RHGame.h"
 #include "RHEngine.h"
@@ -8,7 +9,7 @@
 #include "RHMenuCloseCalls.h"
 #include "RHMenuBuyBlazons.h"
 #include "RHGameCampaignView.h"
-#include "RHGameBlazonWidget.h"
+#include "RHWidgetBlazonBar.h"
 #include "RHMapWindowClass.h"
 #include "RHMapResources.h"
 #include "RHMapWidget.h"
@@ -19,13 +20,6 @@
 #include "RHWidgetPortraitClass.h"
 #include "RHMobileUnk00607da0.h"
 #include <stddef.h>
-
-struct RHMenuEvent
-{
-    int m_type;
-    void *m_widget;
-    void *m_data;
-};
 
 class RHUnk0048a970
 {
@@ -79,7 +73,7 @@ bool RHMenuMissionDescription::HandleEvent(RHMenuEvent *event)
 RHMenuMissionDescription::RHMenuMissionDescription(RHMenuWindow *parent, RHMenuWindowScreen *screen, RHMission *mission)
     : RHMenuWindowFocus(parent, screen, 0x93, 1, false), m_mission(mission), m_930(0), m_choice(2)
 {
-    m_930 = new RHMenuShortMissionBlazons(mission, this);
+    m_930 = new RHBlazonSet(mission, this);
 }
 
 // FUNCTION: GAME 0x00534580
@@ -130,10 +124,10 @@ bool RHMenuMissionDescription::Create()
         void *textFont = m_screen->FUN_0053be80(std::string("PopupScroll"));
         std::vector<void *> widgets;
         SBGeoBoundingBox2D bounds;
-        ((RHMapWidget *)&m_picture)->V30(g_unk0x006c0b50, RHMapBox(50.0f, 40.0f, 50.0f, 40.0f), 0, FUN_00535620(m_mission));
-        ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0((const RHMobileUnk00607da0 &)m_picture.Box());
-        ((RHUnk005d92c0Sub *)&m_picture)->v08(SBGeoPoint2D(450.0f, 40.0f).FUN_005fc200(SBGeoVector2D(bounds.Width(), 0.0f)));
-        ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0((const RHMobileUnk00607da0 &)m_picture.Box());
+        static_cast<RHGameWidgetLifetimeBase &>(m_picture).Create(g_unk0x006c0b50, RHMapBox(50.0f, 40.0f, 50.0f, 40.0f), 0, FUN_00535620(m_mission));
+        bounds.FUN_00607da0(m_picture.Box());
+        static_cast<RHGameWidgetLifetimeBase &>(m_picture).SetWidgetPosition(SBGeoPoint2D(450.0f, 40.0f).FUN_005fc200(SBGeoVector2D(bounds.Width(), 0.0f)));
+        bounds.FUN_00607da0(m_picture.Box());
         m_close.FUN_005d1e30((int)m_screen, g_unk0x006c0b50, 0x92);
         ((RHMapWidget *)&m_title)->V30(FUN_00535650(m_mission, 0), RHMapBox(50.0f, 50.0f, bounds.Min().GetX() - 10.0f, 125.0f), 0, unsigned(-1));
         RHMissionDescriptionSetText(m_close, FUN_005e23d0(0x14d));
@@ -144,7 +138,7 @@ bool RHMenuMissionDescription::Create()
         {
             ((RHMapWidget *)&m_text)->V30(FUN_00535650(m_mission, 2), RHMapBox(50.0f, bounds.Max().GetY() + 5.0f, 450.0f, 385.0f), 0, unsigned(-1));
             FUN_0061a800(&m_text);
-            m_930->FUN_0044ef60(RHMapBox(50.0f, 125.0f, bounds.Min().GetX() - 20.0f, 463.0f), (RHFocusManager *)((char *)this + 0xc8));
+            m_930->Create(RHMapBox(50.0f, 125.0f, bounds.Min().GetX() - 20.0f, 463.0f), &m_focus);
             m_start.FUN_005d1e30((int)m_screen, g_unk0x006c0b50, 0x9e);
             m_buy.FUN_005d1e30((int)m_screen, g_unk0x006c0b50, 0x9d);
             m_accept.FUN_005d1e30((int)m_screen, g_unk0x006c0b50, 0x9f);
@@ -158,11 +152,11 @@ bool RHMenuMissionDescription::Create()
             RHMissionDescriptionInsert(widgets, &m_start);
             RHMissionDescriptionInsert(widgets, &m_buy);
             RHMissionDescriptionInsert(widgets, &m_accept);
-            *(char *)&m_start.m_04 = (char)((RHGameCampaignView *)g_unk0x6c07fc)->FUN_00456190((RHGameMission *)m_mission);
+            *(volatile char *)&m_start.m_04 = (char)((RHGameCampaignView *)g_unk0x6c07fc)->FUN_00456190((RHGameMission *)m_mission);
             *(char *)&m_buy.m_04 = (char)((RHGameCampaignView *)g_unk0x6c07fc)->FUN_00456230((RHGameMission *)m_mission);
             *(char *)&m_accept.m_04 = (char)((RHGameCampaignView *)g_unk0x6c07fc)->FUN_004561d0((RHGameMission *)m_mission);
-            ((RHFocusManager *)((char *)this + 0xc8))->FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_start, true);
-            RHFocusManager &focus = *(RHFocusManager *)((char *)this + 0xc8);
+            m_focus.FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_start, true);
+            RHFocusManager &focus = m_focus;
             focus.FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_buy, true);
             focus.FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_accept, true);
             if (*(unsigned *)((char *)m_mission->m_profile + 0x34) != 5)
@@ -191,13 +185,13 @@ bool RHMenuMissionDescription::Create()
             ((RHUnk005d92c0Sub *)&m_cancel)->v08(SBGeoPoint2D(0.0f, 384.0f));
             RHMissionDescriptionSetText(m_cancel, FUN_005e23d0(0x143));
             FUN_0061a800(&m_cancel);
-            ((RHFocusManager *)((char *)this + 0xc8))->FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_cancel, true);
-            RHFocusManager &focus = *(RHFocusManager *)((char *)this + 0xc8);
+            m_focus.FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_cancel, true);
+            RHFocusManager &focus = m_focus;
             focus.FUN_004ffce0((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_cancel, 0x1c);
             focus.FUN_004ffce0((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_cancel, 0x9c);
             RHMissionDescriptionInsert(widgets, &m_cancel);
         }
-        RHFocusManager &focus = *(RHFocusManager *)((char *)this + 0xc8);
+        RHFocusManager &focus = m_focus;
         focus.FUN_004ffc70((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_close, true);
         focus.FUN_004ffce0((RHFocusGroupableView *)(RHPortraitButtonStrategy *)&m_close, 1);
         focus.FUN_004ffd20(&m_picture);
