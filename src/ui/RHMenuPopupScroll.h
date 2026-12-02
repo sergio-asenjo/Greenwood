@@ -26,7 +26,7 @@ public:
     const std::wstring &FUN_0053a820();
     static std::wstring FUN_0053a660(int id);
     ~RHMenuPopupScroll();
-    void FUN_005394e0(RHMenuEvent *event);
+    virtual void RouteEvent(RHMenuEvent *event);
     bool FUN_00539500(RHMenuEvent *event);
     void *FUN_00539710(unsigned flags);
     bool FUN_0053a860(int msg, void *widget, void *data);

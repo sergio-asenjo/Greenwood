@@ -24,7 +24,7 @@ inline void RHOptionsInsert(std::vector<void *> &widgets, void *const &widget)
 bool RHMenuOptions::bReDisplay;
 
 // FUNCTION: GAME 0x00538540
-void RHMenuOptions::FUN_00538540(RHMenuEvent *event)
+void RHMenuOptions::RouteEvent(RHMenuEvent *event)
 {
     if (FUN_00538560(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);

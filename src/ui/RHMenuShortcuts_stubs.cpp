@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include "RHPortraitInputField.h"
 #include "RHPortraitWidgetInput.h"
+#include "RHMapWideText.h"
 
 // FUNCTION: GAME 0x0051ebf0
 RHMenuShortcutsKeys &RHMenuShortcutsKeys::FUN_0051ebf0(const RHKeyConfig &other)
@@ -85,7 +86,7 @@ bool RHMenuShortcutsList::FUN_005cd010(unsigned short key, std::wstring &text)
     default:
         unsigned short characters[2] = {0, 0};
         FUN_005fb030(key, characters, 2, 2);
-        text = (const wchar_t *)characters;
+        text.assign(characters, wcslen(characters));
         break;
     }
     return true;
@@ -94,98 +95,135 @@ bool RHMenuShortcutsList::FUN_005cd010(unsigned short key, std::wstring &text)
 std::wstring FUN_005d0880(const std::wstring &, const std::wstring &);
 extern wchar_t g_unk0x006c0b50[1];
 
-// STUB: GAME 0x005ce6b0
-RHPortraitWidgetEvent *RHMenuShortcutsList::FUN_005ce6b0(const RHPortraitWidgetInput &input)
+#pragma inline_depth(0)
+namespace std {
+template<> inline wstring &wstring::assign(const wchar_t *text)
 {
-    RHPortraitInputField &field = *(RHPortraitInputField *)this;
-    RHPortraitUnk005d0180 &widget = *(RHPortraitUnk005d0180 *)this;
-    RHPortraitWidgetEvent *result;
-    bool handled = false;
-    RHPortraitWidgetEvent *event = 0;
-    if ((unsigned short)field.m_10c > 0 && *(bool *)((char *)this + 0x1f8)
-        && *(bool *)((char *)this + 0x1f9))
+    unsigned size = wcslen(text);
+    if (_Grow(size, true))
+    {
+        wmemcpy(_Ptr, text, size);
+        _Eos(size);
+    }
+    return *this;
+}
+}
+#pragma inline_depth()
+
+class RHShortcutBindingText
+{
+public:
+    RHShortcutBindingText(const std::allocator<wchar_t> &allocator = std::allocator<wchar_t>())
+        : m_allocator(allocator) { reinterpret_cast<RHMapWideText *>(this)->Tidy(false); }
+    RHShortcutBindingText(const wchar_t *text, const std::allocator<wchar_t> &allocator = std::allocator<wchar_t>())
+        : m_allocator(allocator)
+    {
+        reinterpret_cast<RHMapWideText *>(this)->Tidy(false);
+        Get().assign(text);
+    }
+    ~RHShortcutBindingText() { reinterpret_cast<RHMapWideText *>(this)->Tidy(true); }
+    std::wstring &Get() { return *reinterpret_cast<std::wstring *>(this); }
+private:
+    std::allocator<wchar_t> m_allocator;
+    wchar_t *m_chars;
+    unsigned m_size;
+    unsigned m_capacity;
+};
+
+static inline RHPortraitWidgetEvent *ProcessSelectionKeys(RHPortraitUnk005d0180 &widget, const RHPortraitWidgetInput &input,
+                                                          bool &handled)
+{
+    RHPortraitInputField &field = (RHPortraitInputField &)widget;
+    RHPortraitWidgetEvent *event;
+    if ((unsigned short)widget.m_first.size() > 0 && widget.m_1f8 && widget.m_1f9)
     {
         int pressed = input.shortcuts->FUN_0060e240(0xd0);
-        int repeat = ((int *)((char *)input.shortcuts + 0xa0c))[0xd0];
+        int repeat = input.shortcuts->repeat[0xd0];
         if (pressed == 1 && (repeat == 2 || repeat == 0))
         {
             field.FUN_005d1670();
+            unsigned value = field.m_188;
             event = &widget.m_event;
-            widget.m_event.widget = this;
+            widget.m_event.widget = &widget;
             event->type = 15;
-            widget.m_event.value = field.m_188;
+            widget.m_event.value = value;
         }
         else if (field.FUN_005d1630(input, 0xc8))
         {
             field.FUN_005d1700();
             event = &widget.m_event;
-            widget.m_event.widget = this;
+            unsigned value = field.m_188;
             event->type = 15;
-            widget.m_event.value = field.m_188;
+            widget.m_event.widget = &widget;
+            widget.m_event.value = value;
         }
         else if (field.FUN_005d1630(input, 0x1c))
         {
             event = &widget.m_event;
-            widget.m_event.widget = this;
+            widget.m_event.widget = &widget;
             widget.m_event.value = 0;
             event->type = 2;
         }
-        if (event)
-        {
-            widget.m_event.next = 0;
-            handled = true;
-        }
+        else
+            return 0;
+        widget.m_event.next = 0;
+        handled = true;
+        return event;
     }
-    if (event)
-    {
-        result = event;
-        result->next = field.FUN_005cf980(input);
-    }
+    return 0;
+}
+
+// STUB: GAME 0x005ce6b0
+RHPortraitWidgetEvent *RHMenuShortcutsList::HandleWidget(const RHPortraitWidgetInput &input)
+{
+    RHPortraitInputField &field = *(RHPortraitInputField *)this;
+    bool handled = false;
+    RHPortraitWidgetEvent *baseResult = ProcessSelectionKeys(*this, input, handled);
+    if (baseResult)
+        baseResult->next = field.FUN_005cf980(input);
     else
     {
-        result = field.FUN_005cf980(input);
-        if (result)
+        baseResult = field.FUN_005cf980(input);
+        if (baseResult)
             handled = true;
     }
     RHPortraitAnimated &animated = *(RHPortraitAnimated *)((char *)this + 0x1dc);
-    animated.FUN_005d5790(result, field.m_state, handled);
+    animated.FUN_005d5790(baseResult, field.m_state, handled);
+    RHPortraitWidgetEvent *result = baseResult;
     if (m_214 == 0xffff)
     {
         (*(RHFocusManager **)((char *)this + 0x1d8))->FUN_00500780(true);
-        *(bool *)((char *)this + 0x1f9) = true;
+        m_1f9 = true;
     }
-    if (field.m_188 != m_214)
+    if (m_188 != m_214)
     {
         if (m_214 != 0xffff)
         {
             if ((*m_20c)[m_214] == 0)
             {
-                std::wstring binding;
-                FUN_005cd010(m_212, binding);
+                RHShortcutBindingText binding;
+                FUN_005cd010(m_212, binding.Get());
                 (*m_20c)[m_214] = m_212;
-                FUN_005cf010(m_214, binding);
+                SetItemKey(m_214, binding.Get());
             }
             m_214 = 0xffff;
             m_212 = 0xffff;
         }
-        if (m_214 == 0xffff && field.m_188 != 0xffff)
+        if (m_214 == 0xffff && m_188 != 0xffff)
         {
             if (((input.flags & 1)
-                 && ((SBGeoBoundingBox2D *)((char *)this + 0x30))->FUN_006083b0(input.point)
-                 && !field.Renderer().FUN_0061d7c0().FUN_00608400(input.point))
+                 && m_30.FUN_006083b0(input.point)
+                 && !m_renderer.FUN_0061d7c0().FUN_00608400(input.point))
                 || (input.shortcuts->FUN_0060e240(0x1c) == 0
                     && ((RHPortraitKeyboardCalls *)input.shortcuts)->FUN_0060e270(0x1c)
-                    && !m_216 && *(bool *)((char *)this + 0x1f8)))
+                    && !m_216 && m_1f8))
             {
-                m_212 = (*m_20c)[field.m_188];
-                m_214 = field.m_188;
-                {
-                    std::wstring binding(g_unk0x006c0b50);
-                    FUN_005cf010(field.m_188, binding);
-                }
-                (*m_20c)[field.m_188] = 0;
+                m_212 = (*m_20c)[m_188];
+                m_214 = m_188;
+                SetItemKey(m_188, RHShortcutBindingText(g_unk0x006c0b50).Get());
+                (*m_20c)[m_188] = 0;
                 (*(RHFocusManager **)((char *)this + 0x1d8))->FUN_00500780(false);
-                *(bool *)((char *)this + 0x1f9) = false;
+                m_1f9 = false;
             }
             else if (input.shortcuts->FUN_0060e240(0x1c) == 0
                      && ((RHPortraitKeyboardCalls *)input.shortcuts)->FUN_0060e270(0x1c)
@@ -195,10 +233,12 @@ RHPortraitWidgetEvent *RHMenuShortcutsList::FUN_005ce6b0(const RHPortraitWidgetI
     }
     if (m_214 != 0xffff)
     {
-        std::wstring reserved;
-        std::wstring empty;
-        reserved = FUN_005e23d0(0xea);
-        empty = FUN_005e23d0(0xe9);
+        RHMapWideText reserved;
+        RHMapWideText empty;
+        typedef std::wstring &(std::wstring::*Assign)(const std::wstring &, unsigned, unsigned);
+        Assign assign = &std::wstring::assign;
+        (reinterpret_cast<std::wstring &>(reserved).*assign)(FUN_005e23d0(0xea), 0, std::wstring::npos);
+        (reinterpret_cast<std::wstring &>(empty).*assign)(FUN_005e23d0(0xe9), 0, std::wstring::npos);
         for (unsigned short key = 0; key < 0x100; ++key)
         {
             if (((RHPortraitKeyboardCalls *)input.shortcuts)->FUN_0060e270(key)
@@ -208,7 +248,7 @@ RHPortraitWidgetEvent *RHMenuShortcutsList::FUN_005ce6b0(const RHPortraitWidgetI
                 if (FUN_005ce660(key))
                 {
                     (*m_20c)[m_214] = 0;
-                    FUN_005cf010(m_214, reserved);
+                    SetItemKey(m_214, reinterpret_cast<const std::wstring &>(reserved));
                 }
                 else
                 {
@@ -216,17 +256,17 @@ RHPortraitWidgetEvent *RHMenuShortcutsList::FUN_005ce6b0(const RHPortraitWidgetI
                     if (duplicate != 0xffff)
                     {
                         (*m_20c)[duplicate] = 0;
-                        FUN_005cf010(duplicate, empty);
+                        SetItemKey(duplicate, reinterpret_cast<const std::wstring &>(empty));
                     }
                     FUN_005cd010(key, binding);
-                    FUN_005cf010(m_214, binding);
+                    SetItemKey(m_214, binding);
                     (*m_20c)[m_214] = key;
                     m_modified = true;
                     m_214 = 0xffff;
                     m_216 = key == 0x1c;
                 }
-                m_event.type = 9;
                 m_event.widget = this;
+                m_event.type = 9;
                 m_event.value = 0;
                 m_event.next = result;
                 result = &m_event;
@@ -235,8 +275,9 @@ RHPortraitWidgetEvent *RHMenuShortcutsList::FUN_005ce6b0(const RHPortraitWidgetI
             }
         }
     }
-    animated.FUN_005d5790(result, field.m_state, false);
-    return result;
+    RHPortraitWidgetEvent *finalEvent = result;
+    animated.FUN_005d5790(finalEvent, field.m_state, false);
+    return finalEvent;
 }
 
 // FUNCTION: GAME 0x005ced90
@@ -286,31 +327,62 @@ bool g_unk0x6c069c;
 
 #include "RHSectorActorList.h"
 
-// STUB: GAME 0x005cf010
-void RHMenuShortcutsList::FUN_005cf010(unsigned short index, const std::wstring &binding)
+namespace std {
+template<> __forceinline wstring &wstring::operator+=(const wstring &suffix)
 {
-    std::wstring text;
-    RHPortraitTextLines &original = ((RHPortraitUnk005cf570 *)this)->m_first;
-    ((RHSectorActorList *)&original)->Unk005c8e40(index);
-    text = *original.m_current;
-    text.append(
-        // STRING: GAME 0x006b8dd4
-        L"|" + binding, 0, std::wstring::npos);
-    if (index < (int)((RHPortraitUnk005cf570 *)this)->m_second.size())
+    size_type count = npos;
+    if (suffix._Len < count)
+        count = suffix._Len;
+    if (npos - _Len <= count)
+        _Xlen();
+    size_type length;
+    if (0 < count && _Grow(length = _Len + count))
     {
-        RHPortraitTextLines &display = ((RHPortraitUnk005cf570 *)this)->m_second;
-        ((RHSectorActorList *)&display)->Unk005c8e40(index);
+        wchar_t *(*copy)(wchar_t *, const wchar_t *, size_t) = &wmemcpy;
+        const wchar_t *source = suffix.c_str();
+        wchar_t *destination = _Ptr + _Len;
+        copy(destination, source, count);
+        void (wstring::*finish)(size_type) = &wstring::_Eos;
+        (this->*finish)(length);
+    }
+    return *this;
+}
+}
+
+static __forceinline std::wstring &GetShortcutItem(RHPortraitTextLines &items, unsigned short index)
+{
+    ((RHSectorActorList *)&items)->Unk005c8e40(index);
+    return *items.m_current;
+}
+
+static __forceinline void SetShortcutItemText(RHPortraitUnk005cf570 &list, unsigned short index, const std::wstring &text)
+{
+    if (index < (int)list.m_second.size())
+    {
+        std::wstring &display = GetShortcutItem(list.m_second, index);
         typedef std::wstring &(std::wstring::*Assign)(const std::wstring &, unsigned, unsigned);
         Assign assign = &std::wstring::assign;
-        ((*display.m_current).*assign)(text, 0, std::wstring::npos);
-        *(bool *)((char *)this + 0x19a) = true;
-        *(bool *)((char *)this + 0x19b) = true;
+        (display.*assign)(text, 0, std::wstring::npos);
+        list.m_19a = true;
+        list.m_19b = true;
     }
+}
+
+// FUNCTION: GAME 0x005cf010
+void RHMenuShortcutsList::SetItemKey(unsigned short index, const std::wstring &binding)
+{
+    RHPortraitUnk005cf570 &list = *(RHPortraitUnk005cf570 *)this;
+    std::wstring text;
+    text = GetShortcutItem(list.m_first, index);
+    text +=
+        // STRING: GAME 0x006b8dd4
+        L"|" + binding;
+    SetShortcutItemText(list, index, text);
 }
 
 void EmitRHMenuShortcutsListBinding(RHMenuShortcutsList *list, const std::wstring &binding,
                                   const RHPortraitWidgetInput &input)
 {
-    list->FUN_005cf010(0, binding);
-    list->FUN_005ce6b0(input);
+    list->SetItemKey(0, binding);
+    list->HandleWidget(input);
 }

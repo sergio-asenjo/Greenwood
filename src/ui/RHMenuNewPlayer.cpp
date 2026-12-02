@@ -4,7 +4,7 @@
 #include "RHMenuNewPlayer.h"
 
 // FUNCTION: GAME 0x00537570
-void RHMenuNewPlayer::FUN_00537570(RHMenuEvent *event)
+void RHMenuNewPlayer::RouteEvent(RHMenuEvent *event)
 {
     if (FUN_00537590(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);

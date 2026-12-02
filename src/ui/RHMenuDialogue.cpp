@@ -53,19 +53,13 @@
 #include "RHMenuCloseCalls.h"
 #include "RHMapWindowClass.h"
 #include "RHMapWidget.h"
+#include "RHMapWideText.h"
 #include "RHFocusManager.h"
 #include "SBUIRenderer.h"
 #include "RHWidgetPortraitClass.h"
 #include <stdlib.h>
 
 typedef char RHMenuDialogueSize[(sizeof(RHMenuDialogue) == 0x55c) ? 1 : -1];
-
-struct RHMenuEvent
-{
-    int m_type;
-    void *m_widget;
-    void *m_data;
-};
 
 class RHUnk0048a970
 {
@@ -114,7 +108,7 @@ struct RHDialogueEntryView
 };
 
 extern RHMapResources *g_unk0x006c1840;
-extern std::string g_unk0x006c0660;
+#include "RHUnk00408f50.h"
 extern wchar_t g_unk0x006c0b50[1];
 extern char g_unk0x006c0685;
 std::wstring FUN_005e23d0(unsigned long);
@@ -233,7 +227,7 @@ inline void RHDialogueSetText(RHPortraitButton &button, const std::wstring &text
     (button.m_20.*assign)(text, 0, std::wstring::npos);
 }
 
-// STUB: GAME 0x0052a9a0
+// FUNCTION: GAME 0x0052a9a0
 bool RHMenuDialogue::Create()
 {
     if (RHMenuWindow::FUN_0061a1e0(g_unk0x006c0b50, RHMapBox(0.0f, 0.0f, 496.0f, 463.0f), 0))
@@ -248,7 +242,10 @@ bool RHMenuDialogue::Create()
         ((SBUIUnk0060dd00 *)&m_text.m_renderer)->FUN_0060e0d0(font, font, font, font);
         m_text.m_renderer.SetM60(4);
         m_text.m_renderer.FUN_005cb9d0(130, 170);
-        ((RHMapWidget *)&m_portrait)->V30(g_unk0x006c0b50, RHMapBox(330.0f, 50.0f, 450.0f, 210.0f), 0, 0x102);
+        {
+            RHMapWideText title(g_unk0x006c0b50);
+            ((RHMapWidget *)&m_portrait)->V30(reinterpret_cast<const std::wstring &>(title), RHMapBox(330.0f, 50.0f, 450.0f, 210.0f), 0, 0x102);
+        }
         ((RHMapWidget *)&m_portrait)->V38(0);
         FUN_0061a800(&m_skip);
         FUN_0061a800(&m_close);
@@ -288,15 +285,7 @@ void RHMenuDialogue::Display(unsigned long id)
     DisplaySingleDialogue(&screen, id);
 }
 
-class RHSequenceElement
-{
-public:
-    virtual void Unk0();
-    virtual void Unk1();
-    virtual void Unk2();
-    virtual void FUN_00585970(void *, bool);
-    int Unk00587160(int);
-};
+#include "RHSequenceElement.h"
 
 // FUNCTION: GAME 0x0052b100
 void RHMenuDialogue::Display(RHSequenceElement *sequence)
@@ -304,7 +293,7 @@ void RHMenuDialogue::Display(RHSequenceElement *sequence)
     RHMenuScreenView *screen = new RHMenuScreenView(0, 0, true, true, (char *)g_unk0x6c0b3c + 0x68);
     DisplaySingleDialogue(screen, sequence->Unk00587160(0x12));
     delete screen;
-    sequence->FUN_00585970(0, true);
+    sequence->SetState(0, true);
 }
 
 // FUNCTION: GAME 0x0052b1b0
@@ -428,7 +417,7 @@ void RHMenuDialogue::UpdateDialogue()
         if (!player->IsDialogFinished())
             RHDialogueField<RHSound *>(this, 0x558)->CloseDialog();
         ((RHMapWindowPart *)RHDialogueField<RHMenuWindowScreen *>(this, 0xb4)->FUN_0053bf30())->FUN_00618850(0);
-        RHDialogueField<RHSound *>(this, 0x558)->PlayDialog((g_unk0x006c0660 + "\\") + sound);
+        RHDialogueField<RHSound *>(this, 0x558)->PlayDialog((g_unk0x006c0580.m_e0 + "\\") + sound);
     }
     else
         ((RHGameMenuCalls *)this)->FUN_00544b30();

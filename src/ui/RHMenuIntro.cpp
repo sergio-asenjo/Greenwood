@@ -4,14 +4,14 @@
 #include "RHMenuIntro.h"
 
 // FUNCTION: GAME 0x0052e090
-void RHMenuIntro::FUN_0052e090(RHMenuEvent *event)
+void RHMenuIntro::RouteEvent(RHMenuEvent *event)
 {
-    if (FUN_0052e0b0(event))
+    if (HandleEvent(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);
 }
 
 // FUNCTION: GAME 0x0052e0b0
-bool RHMenuIntro::FUN_0052e0b0(RHMenuEvent *event)
+bool RHMenuIntro::HandleEvent(RHMenuEvent *event)
 {
     bool handled = false;
     if (event->m_type == 2 && event->m_widget == (char *)this + 0x540)
@@ -61,6 +61,7 @@ RHMenuIntro::~RHMenuIntro()
 }
 
 #include "RHMapWidget.h"
+#include "RHMapWideText.h"
 #include "SBVectorInsert.h"
 
 extern wchar_t g_unk0x006c0b50[1];
@@ -70,7 +71,7 @@ inline void RHIntroInsert(std::vector<void *> &widgets, void *const &widget)
     SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
-// STUB: GAME 0x0052e4b0
+// FUNCTION: GAME 0x0052e4b0
 bool RHMenuIntro::Create()
 {
     if (RHMenuWindow::FUN_0061a1e0(
@@ -91,8 +92,8 @@ bool RHMenuIntro::Create()
         m_740.FUN_005d1e30((int)m_screen, FUN_005e23d0(0xc), 0xbe);
         ((RHMapWidget *)&m_840)->V30(g_unk0x006c0b50, RHMapBox(0.0f, 100.0f, 480.0f, 480.0f), 0, unsigned(-1));
         {
-            std::wstring text(g_unk0x006c0b50);
-            ((RHMapWidget *)&m_940)->V30(text, RHMapBox(0.0f, 125.0f, 480.0f, 480.0f), 0, unsigned(-1));
+            RHMapWideText text(g_unk0x006c0b50);
+            ((RHMapWidget *)&m_940)->V30(reinterpret_cast<const std::wstring &>(text), RHMapBox(0.0f, 125.0f, 480.0f, 480.0f), 0, unsigned(-1));
         }
         ((SBUIUnk0060dd00 *)&m_840.m_renderer)->FUN_0060e0d0(edit, edit, edit, edit);
         ((SBUIUnk0060dd00 *)&m_940.m_renderer)->FUN_0060e0d0(normal, normal, normal, normal);
@@ -134,9 +135,9 @@ int RHMenuIntro::FUN_0052ec40()
 }
 
 // FUNCTION: GAME 0x0052ec50
-void *RHMenuIntro::FUN_0052ec50()
+RHSaveGame *RHMenuIntro::FUN_0052ec50() const
 {
-    return (void *)m_result.m_slot;
+    return m_result.m_save;
 }
 
 // FUNCTION: GAME 0x0052ec60
@@ -185,7 +186,6 @@ bool RHMenuIntro::FUN_0052ed80(int, void *, void *)
 #include "RHMenuNewPlayer.h"
 #include "RHPlayerProfile.h"
 
-extern "C" int __cdecl wsprintfW(wchar_t *, const wchar_t *, ...);
 std::wstring FUN_005e2bf0(int value);
 
 void EmitRHMenuIntroAccessors(RHMenuIntro *menu)
@@ -279,9 +279,9 @@ void RHMenuIntro::UpdatePlayerProfile()
     ((RHGameMenuText *)&m_840)->v11(profile->GetName());
     wchar_t buffer[1024];
     std::wstring rating;
-    wsprintfW(buffer, FUN_005e23d0(0x3f).c_str(), profile->GetM24());
+    swprintf(buffer, FUN_005e23d0(0x3f).c_str(), profile->GetM24());
     rating = buffer;
-    wsprintfW(buffer,
+    swprintf(buffer,
         // STRING: GAME 0x006b0dbc
         L"%s : %s\n%s\n%s : %i\n%s : %i %%\n%s : %i %%\n%s : %s",
         FUN_005e23d0(0x43).c_str(), RHPlayerProfile::ConvertDifficultyLevelToWideString(profile->GetM1c()).c_str(),

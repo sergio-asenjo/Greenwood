@@ -21,9 +21,9 @@ class RHMenuMovies : public RHMenuWindowFocus
 public:
     RHMenuMovies(RHMenuScreenView *screen);
     ~RHMenuMovies();
-    bool FUN_00536d30();
+    bool Create();
     static void FUN_00537220(RHMenuWindowUI *ui);
-    void FUN_00536ad0(RHMenuEvent *event);
+    virtual void RouteEvent(RHMenuEvent *event);
     bool FUN_00536af0(RHMenuEvent *event);
     void *FUN_00536c30(unsigned flags);
     bool FUN_005372e0(int msg, void *widget, void *data);

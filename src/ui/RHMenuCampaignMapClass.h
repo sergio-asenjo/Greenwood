@@ -21,12 +21,12 @@ public:
     RHMenuCampaignMap(RHMenuWindow *parent, RHMenuWindowScreen *screen);
     virtual ~RHMenuCampaignMap();
     virtual void RouteEvent(struct RHMenuEvent *event);
-    virtual void FUN_00528a60();
+    virtual void HandlePreRefresh();
     bool HandleEvent(struct RHMenuEvent *event);
     bool Create();
     void DisplayPseudoMissionDebriefing();
-    void FUN_00527a70(RHMapByte);
-    void FUN_00527ae0(RHMapByte);
+    void FUN_00527a70(signed char);
+    void FUN_00527ae0(signed char);
     void FUN_00527c00(const std::vector<void *> &);
     void FUN_005284b0();
     bool FUN_00528520(unsigned, unsigned, unsigned);

@@ -8,7 +8,7 @@
 #include "RHMission.h"
 
 // FUNCTION: GAME 0x0052d3e0
-void RHMenuIngame::FUN_0052d3e0(RHMenuEvent *event)
+void RHMenuIngame::RouteEvent(RHMenuEvent *event)
 {
     if (FUN_0052d400(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);

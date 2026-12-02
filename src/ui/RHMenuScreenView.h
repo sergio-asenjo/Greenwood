@@ -57,13 +57,13 @@ public:
     RHMenuScreenView(unsigned long flags, long background, unsigned short color, void *ui);
     ~RHMenuScreenView();
     static void *FUN_0053b730(long background, unsigned short color);
-    void FUN_0053c140(unsigned long flags);
+    void Initialize(unsigned long flags);
     void FUN_0053be40(unsigned long value);
     SBFontUnk0061e840 *FUN_0053be80(const std::string &name);
     void FUN_0053bb80(RHMenuWindow *window, bool display, bool modal);
     void FUN_0053b1f0(RHMenuWindow *window);
     void FUN_0053c390();
-    void FUN_0053c650(RHMenuWindow *window, bool display);
+    void RegisterWindow(RHMenuWindow *window, bool newGroup);
     void FUN_0053c870(RHMenuWindow *window);
     static void FUN_0053bbc0(RHMenuWindow *window);
     static void FUN_0053be60(RHMenuWindow *window);

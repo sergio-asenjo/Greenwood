@@ -24,7 +24,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHPortraitEditableWidget, m_text) + offsetof(RHPor
 extern wchar_t g_unk0x006c0b50[1];
 
 // FUNCTION: GAME 0x0053e480
-void RHMenuSelectPlayer::FUN_0053e480(RHMenuEvent *event)
+void RHMenuSelectPlayer::RouteEvent(RHMenuEvent *event)
 {
     if (FUN_0053e4a0(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);
@@ -154,7 +154,7 @@ bool RHMenuSelectPlayer::FUN_0053e9e0()
             m_entries[i].m_linked = &m_entries[next];
         }
         ((RHMenuWindow *)this)->FUN_00544800(widgets, 2);
-        FUN_0053f040();
+        InitializeProfiles();
         FUN_0053f9a0();
         return true;
     }
@@ -193,26 +193,31 @@ int RHMenuSelectPlayer::FUN_0053efe0()
     return index == 10 ? 0xffff : index;
 }
 
-// STUB: GAME 0x0053f040
-void RHMenuSelectPlayer::FUN_0053f040()
+inline void SetProfileInfo(RHPortraitEditableWidget &entry, const RHPlayerProfile *profile)
 {
-    for (int index = 0; index != 10; ++index)
+    entry.SetInfo(RHMenuSelectPlayer::GetProfileInfo(profile));
+}
+
+// FUNCTION: GAME 0x0053f040
+void RHMenuSelectPlayer::InitializeProfiles()
+{
+    for (unsigned long index = 0; index != 10; ++index)
     {
-        RHPlayerProfile *profile = m_profiles->FUN_0055dd10(index);
         RHPortraitEditableWidget &entry = m_entries[index];
+        RHPlayerProfile *profile = m_profiles->FUN_0055dd10(index);
         if (profile)
         {
-            ((RHGameMenuText *)&entry)->v11(profile->GetName());
-            m_entries[index].SetInfo(GetProfileInfo(profile));
-            *((bool *)&entry + 4) = true;
-            if (profile == (RHPlayerProfile *)((RHUnk0055dbb0 *)m_profiles)->FUN_0055dbb0())
+            entry.SetWidgetText(profile->GetName());
+            SetProfileInfo(entry, profile);
+            entry.m_04 = true;
+            if (profile == (RHPlayerProfile *)m_profiles->FUN_0055dbb0())
                 entry.Select();
         }
         else
         {
-            ((RHGameMenuText *)&entry)->v11(std::wstring(g_unk0x006c0b50));
-            m_entries[index].SetInfo(std::wstring(g_unk0x006c0b50));
-            *((bool *)&entry + 4) = false;
+            entry.SetWidgetText(g_unk0x006c0b50);
+            entry.SetInfo(g_unk0x006c0b50);
+            entry.m_04 = false;
         }
     }
 }
@@ -226,7 +231,7 @@ bool RHMenuSelectPlayer::FUN_0053f2a0(int, void *, void *)
         m_profiles->FUN_0055d930((unsigned short)FUN_0053efe0());
         if (m_profiles->m_profiles.size() > 0)
             m_profiles->FUN_0055e410(0);
-        FUN_0053f040();
+        InitializeProfiles();
         FUN_0053f9a0();
         m_profiles->Save();
     }

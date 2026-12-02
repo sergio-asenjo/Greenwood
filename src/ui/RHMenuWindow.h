@@ -25,12 +25,14 @@
 #include "SB.h"
 #include "Decomp.h"
 #include "RHMenuScreenView.h"
+#include "RHGameOperation.h"
 #include "RHWidgetPortrait.h"
 #include "../engine/SBUIRenderer.h"
 #include <vector>
 
 #include "RHPortraitRootList.h"
 
+class RHSaveGame;
 class SBDrawManager;
 extern SBDrawManager *g_unk0x6c11d0;
 
@@ -56,8 +58,6 @@ class RHMenuWindow;
 
 // SIZE 0x100
 
-struct RHMenuEvent;
-
 #include "RHGameWidgetLifetime.h"
 
 // VTABLE: GAME 0x00679ad8
@@ -67,8 +67,8 @@ class RHMenuYesNo : public RHMenuWindowFocus
 public:
     RHMenuYesNo(RHMenuWindowScreen *screen, const std::wstring &text);
     ~RHMenuYesNo();
-    void HandleEvent(RHMenuEvent *event);
-    bool RouteEvent(RHMenuEvent *event);
+    virtual void RouteEvent(RHMenuEvent *event);
+    bool HandleEvent(RHMenuEvent *event);
     void *FUN_00545590(unsigned flags);
     bool FUN_00545710();
     int FUN_00545ad0();
@@ -91,21 +91,7 @@ public:
     RHMenuResolution(const SBGeoPoint2D &other);
 };
 
-// SIZE 0x8
-struct RHMenuLoadSaveResult
-{
-    RHMenuLoadSaveResult() { ((SBGeoPoint2D *)this)->SBGeoPoint2D::SBGeoPoint2D(); }
-    int m_choice; // 0x00
-    int m_slot; // 0x04
-};
-
-// SIZE 0xc
-struct RHMenuEvent
-{
-    int m_type; // 0x00
-    void *m_widget; // 0x04
-    void *m_data; // 0x08
-};
+typedef RHGameOperation RHMenuLoadSaveResult;
 
 class RHUnk0048a970
 {

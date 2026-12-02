@@ -24,7 +24,7 @@ class RHMenuIngame : public RHMenuWindowFocus
 public:
     RHMenuIngame(RHMenuScreenView *screen, bool pause);
     ~RHMenuIngame();
-    void FUN_0052d3e0(RHMenuEvent *event);
+    virtual void RouteEvent(RHMenuEvent *event);
     bool FUN_0052d400(RHMenuEvent *event);
     void *FUN_0052d600(unsigned flags);
     bool FUN_0052d750();

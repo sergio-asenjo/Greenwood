@@ -37,6 +37,12 @@ public:
         }
     }
     ~RHMapTitleText() { ((RHMapWideText *)this)->Tidy(true); }
+    RHMapTitleText(const std::allocator<unsigned short> &allocator, const unsigned short *text)
+        : m_allocator(allocator)
+    {
+        reinterpret_cast<RHMapWideText *>(this)->Tidy(false);
+        *reinterpret_cast<std::wstring *>(this) = text;
+    }
 };
 
 #include "SBGeoPoint2D.h"
@@ -67,7 +73,7 @@ public:
     std::vector<void *> FUN_005286b0();
     unsigned FUN_004577a0();
     void FUN_004577b0();
-    RHMapByte UnkState() const { return m_100; }
+    signed char UnkState() const { return m_100.value; }
     undefined m_00[0x100]; // 0x00
     RHMapByte m_100; // +0x100
     undefined m_101[0x53]; // 0x101
@@ -88,8 +94,6 @@ public:
 
 #include "RHCampaignValueCalls.h"
 extern RHUnk00452030 *g_unk0x6c07fc;
-extern std::string g_unk0x006c0660;
-extern char *g_unk0x006c0664;
 extern RHMapResources *g_unk0x006c1840;
 std::wstring FUN_005e23d0(unsigned long);
 unsigned FUN_00527cc0(unsigned);

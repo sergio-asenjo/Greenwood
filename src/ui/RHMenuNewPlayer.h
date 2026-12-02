@@ -27,7 +27,7 @@ public:
     std::wstring GetName() const;
     bool FUN_005383e0();
     ~RHMenuNewPlayer();
-    void FUN_00537570(RHMenuEvent *event);
+    virtual void RouteEvent(RHMenuEvent *event);
     bool FUN_00537590(RHMenuEvent *event);
     void *FUN_00537770(unsigned flags);
     bool FUN_005383f0(int msg, void *widget, void *data);

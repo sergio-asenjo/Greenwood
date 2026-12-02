@@ -153,7 +153,7 @@ void RHMenuDebriefing::Display(unsigned long id, bool won, bool last)
 {
     RHMenuScreenView screen(0, 0, true, true, (char *)g_unk0x6c0b3c + 0x68);
     gameOperation.m_choice = 0;
-    gameOperation.m_slot = 0;
+    gameOperation.m_save = 0;
     bLoadingRequested = false;
     if (last == true)
         screen.FUN_0053be40(1);
@@ -171,7 +171,7 @@ void RHMenuDebriefing::Display(const std::vector<unsigned long> &ids, bool won, 
 {
     RHMenuScreenView screen(0, 0, true, true, (char *)g_unk0x6c0b3c + 0x68);
     gameOperation.m_choice = 0;
-    gameOperation.m_slot = 0;
+    gameOperation.m_save = 0;
     bLoadingRequested = false;
     if (last == true)
         screen.FUN_0053be40(1);
@@ -314,8 +314,8 @@ bool RHMenuDebriefing::OnRestart(int, void *, void *)
 {
     RHSaveGameManager *profile = reinterpret_cast<RHPlayerProfile *>(
         RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
-    gameOperation.m_slot = (int)profile->FUN_0056fb70(RHSaveGameManager::sSaveGameFileRestart);
-    if (gameOperation.m_slot)
+    gameOperation.m_save = profile->FUN_0056fb70(RHSaveGameManager::sSaveGameFileRestart);
+    if (gameOperation.m_save)
     {
         gameOperation.m_choice = 7;
         bLoadingRequested = true;

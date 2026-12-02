@@ -4,6 +4,14 @@
 #include "SBNullstr.h"
 #include "RHMenuWindow.h"
 
+void RHMenuWindow::RouteEvent(RHMenuEvent *)
+{
+}
+
+void RHMenuWindow::HandlePreRefresh()
+{
+}
+
 void RHMenuWindow_Emit(RHMenuWindow *window)
 {
     window->FUN_00544300();

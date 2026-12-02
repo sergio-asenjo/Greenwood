@@ -16,9 +16,9 @@ public:
     void *FUN_005dee10(unsigned flags);
     bool FUN_005cd010(unsigned short key, std::wstring &text);
     char FUN_005ce660(unsigned short key) const;
-    RHPortraitWidgetEvent *FUN_005ce6b0(const RHPortraitWidgetInput &input);
+    virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
     void FUN_005ced90();
-    void FUN_005cf010(unsigned short index, const std::wstring &binding);
+    void SetItemKey(unsigned short index, const std::wstring &binding);
     void FUN_005cf1c0(RHMenuShortcutsKeys *keys);
 
     RHMenuShortcutsKeys *m_20c;

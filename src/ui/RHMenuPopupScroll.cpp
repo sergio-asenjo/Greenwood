@@ -5,6 +5,7 @@
 #include "SBNarrowStringLiteral.h"
 extern float g_unk0x006774e4;
 #include "RHMenuPopupScroll.h"
+#include "SBWidgetRenderedConstructor.h"
 #include "RHMapBox.h"
 #include "RHMapWidget.h"
 #include "RHFocusManager.h"
@@ -12,7 +13,7 @@ extern float g_unk0x006774e4;
 #include "SBUIRenderer.h"
 
 // FUNCTION: GAME 0x005394e0
-void RHMenuPopupScroll::FUN_005394e0(RHMenuEvent *event)
+void RHMenuPopupScroll::RouteEvent(RHMenuEvent *event)
 {
     if (FUN_00539500(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);

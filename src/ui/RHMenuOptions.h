@@ -29,7 +29,7 @@ public:
     bool FUN_00538860();
     static bool FUN_00538e80(RHMenuWindowUI *ui);
     static bool bReDisplay;
-    void FUN_00538540(RHMenuEvent *event);
+    virtual void RouteEvent(RHMenuEvent *event);
     bool FUN_00538560(RHMenuEvent *event);
     void *FUN_00538710(unsigned flags);
     bool FUN_00539250(int msg, void *widget, void *data);

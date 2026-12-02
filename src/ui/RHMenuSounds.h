@@ -21,22 +21,6 @@
 #include "RHMenuWindow.h"
 #include "RHMenuShortMissionDescription.h"
 
-// SIZE 0xc
-struct RHMenuSoundsInput : public SBGeoPoint2D
-{
-    short m_08; // 0x08
-    unsigned char m_buttons; // 0x0a
-};
-
-// SIZE 0x10
-struct RHMenuSoundsEvent
-{
-    int m_type; // 0x00
-    void *m_widget; // 0x04
-    void *m_data; // 0x08
-    int m_0c; // 0x0c
-};
-
 // VTABLE: GAME 0x006799f0
 // SIZE 0xd8
 class RHMenuSoundsSlider : public RHGameLifetime00515b40
@@ -44,14 +28,13 @@ class RHMenuSoundsSlider : public RHGameLifetime00515b40
 public:
     RHMenuSoundsSlider();
     ~RHMenuSoundsSlider() {}
-    RHMenuSoundsEvent *FUN_00543bb0(const RHMenuSoundsInput &input);
-    RHMenuSoundsEvent *MakeEvent(int type);
-    int FUN_00543d10();
+    virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
+    virtual int WidgetState();
     __forceinline void Select()
     {
         m_highlighted = true;
-        if (m_parent)
-            m_parent->FUN_00543dc0(this);
+        if (m_next)
+            m_next->FUN_00543dc0(this);
     }
 
     void FUN_00543dc0(RHMenuSoundsSlider *stop);
@@ -60,12 +43,12 @@ public:
         if (stop != this)
         {
             m_highlighted = false;
-            if (m_parent)
-                m_parent->FUN_00543dc0(stop);
+            if (m_next)
+                m_next->FUN_00543dc0(stop);
         }
     }
 
-    RHMenuSoundsSlider *m_parent; // 0xd0
+    RHMenuSoundsSlider *m_next; // 0xd0
     bool m_highlighted; // 0xd4
 };
 
@@ -76,7 +59,13 @@ class RHPortraitGroupLifetime
 public:
     RHPortraitGroupLifetime();
     virtual ~RHPortraitGroupLifetime();
-    undefined m_04[0xc8];
+    bool Create(const std::wstring &name, const RHMapBox &box, unsigned flags, long resource, unsigned count);
+    undefined m_04[0x7c];
+    RHMenuSoundsSlider *m_sliders;
+    unsigned m_count;
+    unsigned m_index;
+    RHPortraitWidgetEvent **m_events;
+    undefined m_90[0x3c];
 };
 
 typedef RHGameLifetime00525560 RHMenuSoundsTitle;
@@ -96,7 +85,7 @@ public:
     bool Create();
     void SynchronizeWidgets();
     static bool FUN_00543460(void *ui);
-    void FUN_00541370(RHMenuEvent *event);
+    virtual void RouteEvent(RHMenuEvent *event);
     bool FUN_00541390(RHMenuEvent *event);
     bool FUN_00543520(int msg, void *widget, void *data);
     bool FUN_00543750(int msg, void *widget, void *data);
@@ -121,19 +110,5 @@ public:
     RHMenuSoundsSettings m_settings; // 0x118c
     bool m_changed; // 0x1198
 };
-
-#define m_sliderBox (*(SBGeoBoundingBox2D *)((char *)this + 0x30))
-#define m_sliderEvent (*(RHMenuSoundsEvent *)((char *)this + 0x4c))
-#define m_sliderVisible (*(bool *)((char *)this + 0x04))
-
-inline RHMenuSoundsEvent *RHMenuSoundsSlider::MakeEvent(int type)
-{
-    m_sliderEvent.m_type = type;
-    m_sliderEvent.m_widget = this;
-    m_sliderEvent.m_data = 0;
-    m_sliderEvent.m_0c = 0;
-    return &m_sliderEvent;
-}
-#define m_sliderEnabled (*(bool *)((char *)this + 0x06))
 
 #endif

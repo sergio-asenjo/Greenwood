@@ -2,8 +2,10 @@
 // See RHMenuSounds.h for the binding evidence.
 
 #include "SBNullstr.h"
+#include "SBGeoBoundingBox2DCore.h"
 #include "RHMenuCancelCalls.h"
 #include "RHMenuSounds.h"
+#include "RHPortraitWidgetInput.h"
 #include "RHButtonSelection.h"
 #include "RHCopyPointers.h"
 
@@ -20,7 +22,7 @@ RHMenuSoundsSlider *EmitRHMenuSoundsSliderArray(unsigned count)
 // ??_ERHMenuSoundsSlider@@UAEPAXI@Z
 
 // FUNCTION: GAME 0x00541370
-void RHMenuSounds::FUN_00541370(RHMenuEvent *event)
+void RHMenuSounds::RouteEvent(RHMenuEvent *event)
 {
     if (FUN_00541390(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);
@@ -97,6 +99,7 @@ RHMenuSounds::~RHMenuSounds()
 
 #include "RHMapWidget.h"
 #include "RHSaveGameManager.h"
+#include "RHMenuWidgetVector.h"
 #include "RHPortraitUnk005d3880.h"
 
 extern wchar_t g_unk0x006c0b50[1];
@@ -114,47 +117,36 @@ static inline void RHSoundsInsert(std::vector<void *> &widgets, void *const &wid
     SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
-class RHSoundsWidgetVector : public std::vector<void *>
+__forceinline bool RHPortraitGroupLifetime::Create(const std::wstring &name, const RHMapBox &box, unsigned flags, long resource, unsigned count)
 {
-public:
-    void Clear()
-    {
-        iterator last = FUN_004598e0(end(), end(), begin());
-        typedef void (RHSoundsWidgetVector::*Destroy)(iterator, iterator);
-        Destroy destroy = &RHSoundsWidgetVector::_Destroy;
-        (this->*destroy)(last, end());
-        _Last = last;
-    }
-};
-
-template<unsigned Offset>
-static __forceinline bool RHSoundsCreateGroup(RHMenuSounds &menu, const std::wstring &name, const RHMapBox &box)
-{
-    bool created = ((RHGameWidgetLifetimeBase *)((char *)&menu + Offset))->Create(name, box, 0);
+    bool created = ((RHGameWidgetLifetimeBase *)this)->Create(name, box, flags);
     unsigned width = 0;
-    RHSoundsField<RHMenuSoundsSlider *>(&menu, Offset + 0x80) = new RHMenuSoundsSlider[10];
-    RHSoundsField<unsigned>(&menu, Offset + 0x84) = 10;
-    RHSoundsField<void **>(&menu, Offset + 0x8c) = new void *[10];
-    for (int i = 0; i < 10 && created; ++i)
+    m_sliders = new RHMenuSoundsSlider[count];
+    m_count = count;
+    m_events = new RHPortraitWidgetEvent *[count];
+    for (int i = 0; i < (int)count && created; ++i)
     {
-        created = ((RHMapWidget *)&RHSoundsField<RHMenuSoundsSlider *>(&menu, Offset + 0x80)[i])->V30(name,
-            RHMapBox(box.m_p0.Unk005fc190(SBGeoVector2D((const SBGeoVector2D &)SBGeoPoint2D((float)width, 0.0f)))), 0, 0xd2);
-        RHMenuSoundsSlider *sliders = RHSoundsField<RHMenuSoundsSlider *>(&menu, Offset + 0x80);
-        width += RHSoundsField<SBGeoBoundingBox2D>(&sliders[i], 0x30).Width();
-        sliders[i].m_parent = &sliders[(unsigned(i) + 1) % 10];
-        RHSoundsField<void **>(&menu, Offset + 0x8c)[i] = 0;
+        created = m_sliders[i].Create(name,
+            RHMapBox(box.Min().Unk005fc190(SBGeoVector2D(SBGeoPoint2D((float)width, 0.0f)))), flags, resource);
+        width += m_sliders[i].Box().Width();
+        m_sliders[i].m_next = &m_sliders[(i + 1) % count];
+        m_events[i] = 0;
     }
-    RHSoundsField<SBGeoBoundingBox2D>(&menu, Offset + 0x30).SetMax(RHSoundsField<SBGeoBoundingBox2D>(
-        &RHSoundsField<RHMenuSoundsSlider *>(&menu, Offset + 0x80)[RHSoundsField<unsigned>(&menu, Offset + 0x84) - 1], 0x30).Max());
+    ((RHGameWidgetLifetimeBase *)this)->m_30.SetMax(m_sliders[m_count - 1].Box().Max());
     return created;
 }
 
 // STUB: GAME 0x00541a90
 bool RHMenuSounds::Create()
 {
-    if (RHMenuWindow::FUN_0061a1e0(g_unk0x006c0b50, RHMapBox(0.0f, 0.0f, 640.0f, 480.0f), 0))
+    bool created;
     {
-        RHSoundsWidgetVector widgets;
+        std::wstring name(g_unk0x006c0b50);
+        created = RHMenuWindow::FUN_0061a1e0(name, RHMapBox(0.0f, 0.0f, 640.0f, 480.0f), 0);
+    }
+    if (created)
+    {
+        RHMenuWidgetVector widgets;
         RHPortraitRootLifetime &frame = *this;
         void *normal = m_screen->FUN_0053be80(std::string("Default"));
         void *edit = m_screen->FUN_0053be80(std::string("EditField"));
@@ -203,11 +195,11 @@ bool RHMenuSounds::Create()
         RHSoundsField<void *>(&m_454, 0xd0) = edit;
         RHSoundsField<void *>(&m_568, 0xd0) = edit;
         RHSoundsField<void *>(&m_67c, 0xd0) = edit;
-        RHSoundsCreateGroup<0x790>(*this, g_unk0x006c0b50, RHMapBox(30.0f, 290.0f, 30.0f, 290.0f));
-        RHSoundsCreateGroup<0x85c>(*this, g_unk0x006c0b50, RHMapBox(30.0f, 330.0f, 30.0f, 330.0f));
-        RHSoundsCreateGroup<0x928>(*this, g_unk0x006c0b50, RHMapBox(30.0f, 370.0f, 30.0f, 370.0f));
-        RHSoundsCreateGroup<0x9f4>(*this, g_unk0x006c0b50, RHMapBox(30.0f, 410.0f, 30.0f, 410.0f));
-        RHSoundsCreateGroup<0xac0>(*this, g_unk0x006c0b50, RHMapBox(30.0f, 450.0f, 30.0f, 450.0f));
+        m_790.Create(g_unk0x006c0b50, RHMapBox(30.0f, 290.0f, 30.0f, 290.0f), 0, 0xd2, 10);
+        m_85c.Create(g_unk0x006c0b50, RHMapBox(30.0f, 330.0f, 30.0f, 330.0f), 0, 0xd2, 10);
+        m_928.Create(g_unk0x006c0b50, RHMapBox(30.0f, 370.0f, 30.0f, 370.0f), 0, 0xd2, 10);
+        m_9f4.Create(g_unk0x006c0b50, RHMapBox(30.0f, 410.0f, 30.0f, 410.0f), 0, 0xd2, 10);
+        m_ac0.Create(g_unk0x006c0b50, RHMapBox(30.0f, 450.0f, 30.0f, 450.0f), 0, 0xd2, 10);
         frame.FUN_0061a800(&m_790);
         frame.FUN_0061a800(&m_85c);
         frame.FUN_0061a800(&m_928);
@@ -244,17 +236,10 @@ bool RHMenuSounds::FUN_00543460(void *ui)
     return menu.m_changed;
 }
 
-struct RHMenuSoundsChoice
-{
-    char m_00[0xd4];
-    bool m_selected;
-    char m_d5[3];
-};
-
 static inline unsigned short RHMenuSoundsSelected(RHPortraitGroupLifetime &group)
 {
-    for (unsigned short index = 0; index < *(unsigned *)((char *)&group + 0x84); ++index)
-        if ((*(RHMenuSoundsChoice **)((char *)&group + 0x80))[index].m_selected == true)
+    for (unsigned short index = 0; index < group.m_count; ++index)
+        if (group.m_sliders[index].m_highlighted == true)
             return index;
     return 0xffff;
 }
@@ -307,7 +292,7 @@ bool RHMenuSounds::FUN_00543750(int, void *, void *)
 
 static inline RHMenuSoundsSlider &RHMenuSoundsSliderAt(RHPortraitGroupLifetime &group, unsigned short index)
 {
-    return (*(RHMenuSoundsSlider **)((char *)&group + 0x80))[index];
+    return group.m_sliders[index];
 }
 
 // FUNCTION: GAME 0x00543790
@@ -332,31 +317,33 @@ RHMenuSoundsSlider::RHMenuSoundsSlider() : m_highlighted(false)
 // SYNTHETIC: GAME 0x00543b50
 // ??1RHMenuSoundsSlider@@UAE@XZ
 
-// STUB: GAME 0x00543bb0
-RHMenuSoundsEvent *RHMenuSoundsSlider::FUN_00543bb0(const RHMenuSoundsInput &input)
+// FUNCTION: GAME 0x00543bb0
+RHPortraitWidgetEvent *RHMenuSoundsSlider::HandleWidget(const RHPortraitWidgetInput &input)
 {
-    if (!m_sliderVisible)
+    if (!m_04)
         return 0;
-    RHMenuSoundsEvent *result;
+    RHPortraitWidgetEvent *result;
     switch (m_state)
     {
     case 0:
         result = 0;
-        if (m_sliderBox.FUN_006083b0(input))
+        if (m_30.FUN_006083b0(input.point))
         {
-            unsigned buttons = input.m_buttons;
-            m_state = (buttons & 0x40) ? 3 : 1;
-            m_sliderEvent.m_widget = this;
-            m_sliderEvent.m_type = 0;
-            m_sliderEvent.m_data = 0;
-            m_sliderEvent.m_0c = 0;
-            result = &m_sliderEvent;
+            if (input.flags & 0x40)
+                m_state = 3;
+            else
+                m_state = 1;
+            m_event.widget = this;
+            m_event.type = 0;
+            m_event.value = 0;
+            m_event.next = 0;
+            result = &m_event;
         }
         return result;
     case 1:
-        if (m_sliderBox.FUN_006083b0(input))
+        if (m_30.FUN_006083b0(input.point))
         {
-            if (input.m_buttons & 0x40)
+            if (input.flags & 0x40)
                 m_state = 3;
         }
         else
@@ -364,27 +351,31 @@ RHMenuSoundsEvent *RHMenuSoundsSlider::FUN_00543bb0(const RHMenuSoundsInput &inp
         return 0;
     case 3:
         result = 0;
-        if (m_sliderBox.FUN_006083b0(input))
+        if (m_30.FUN_006083b0(input.point))
         {
-            if (input.m_buttons & 1)
+            if (input.flags & 1)
             {
                 m_state = 1;
                 m_highlighted = true;
-                if (m_parent)
-                    m_parent->Deselect(this);
-                result = MakeEvent(2);
+                if (m_next)
+                    m_next->Deselect(this);
+                m_event.type = 2;
+                m_event.widget = this;
+                m_event.value = 0;
+                m_event.next = 0;
+                result = &m_event;
             }
         }
         else
             m_state = 0;
         return result;
     case 2:
-        if (m_sliderBox.FUN_006083b0(input))
+        if (m_30.FUN_006083b0(input.point))
         {
             m_state = 3;
             return 0;
         }
-        if (input.m_buttons & 1)
+        if (input.flags & 1)
             m_state = 0;
         return 0;
     }
@@ -392,9 +383,9 @@ RHMenuSoundsEvent *RHMenuSoundsSlider::FUN_00543bb0(const RHMenuSoundsInput &inp
 }
 
 // FUNCTION: GAME 0x00543d10
-int RHMenuSoundsSlider::FUN_00543d10()
+int RHMenuSoundsSlider::WidgetState()
 {
-    if (!m_sliderVisible)
+    if (!m_04)
         return 0;
     int result;
     switch (m_state)
@@ -410,7 +401,7 @@ int RHMenuSoundsSlider::FUN_00543d10()
         result = m_highlighted ? 4 : 1;
         break;
     }
-    if (result == 1 && !m_sliderEnabled)
+    if (result == 1 && !m_06)
         result = 0xff;
     return result;
 }

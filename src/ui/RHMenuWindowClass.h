@@ -7,6 +7,14 @@ class RHMenuScreenView;
 typedef RHMenuScreenView RHMenuWindowScreen;
 class SBDrawManager;
 
+struct RHMenuEvent
+{
+    int m_type;
+    void *m_widget;
+    void *m_data;
+    RHMenuEvent *m_next;
+};
+
 // VTABLE: GAME 0x00679a28
 // SIZE 0xc8
 class RHMenuWindow : public RHPortraitRootList
@@ -22,6 +30,8 @@ public:
     unsigned FUN_00544800(const std::vector<void *> &widgets, unsigned spacing);
     void FUN_005449e0(const std::vector<void *> &widgets, unsigned spacing);
     virtual bool FUN_0061a1e0(const std::wstring &title, const RHMapBox &box, unsigned flags);
+    virtual void RouteEvent(RHMenuEvent *event);
+    virtual void HandlePreRefresh();
     void FUN_00544b80(bool display, bool modal);
 
     SBDrawManager *m_draw;

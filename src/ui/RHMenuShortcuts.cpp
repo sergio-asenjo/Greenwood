@@ -5,6 +5,7 @@
 #include "RHMenuCancelCalls.h"
 #include "RHMenuShortcuts.h"
 #include "RHMapBox.h"
+#include "RHMapWideText.h"
 #include <string>
 #include <vector>
 
@@ -16,15 +17,10 @@ inline void RHShortcutsInsert(std::vector<void *> &widgets, void *const &widget)
     widgets.insert(widgets.end(), 1, widget);
 }
 
-// STUB: GAME 0x0053fdd0
-bool RHMenuShortcuts::FUN_0053fdd0()
+// FUNCTION: GAME 0x0053fdd0
+bool RHMenuShortcuts::Create()
 {
-    bool created;
-    {
-        std::wstring title(g_unk0x006c0b50);
-        created = RHMenuWindow::FUN_0061a1e0(title, RHMapBox(0.0f, 0.0f, 640.0f, 480.0f), 0);
-    }
-    if (created)
+    if (RHMenuWindow::FUN_0061a1e0(g_unk0x006c0b50, RHMapBox(0.0f, 0.0f, 640.0f, 480.0f), 0))
     {
         std::vector<void *> widgets;
         RHPortraitRootLifetime &frame = *this;
@@ -47,7 +43,10 @@ bool RHMenuShortcuts::FUN_0053fdd0()
         frame.FUN_0061a800(&m_button440);
         frame.FUN_0061a800(&m_button540);
         FUN_00544380(widgets, 2);
-        m_list.Create(g_unk0x006c0b50, RHMapBox(30.0f, 10.0f, 450.0f, 460.0f), 0, 0xc9);
+        {
+            RHMapWideText title(g_unk0x006c0b50);
+            m_list.Create(reinterpret_cast<const std::wstring &>(title), RHMapBox(30.0f, 10.0f, 450.0f, 460.0f), 0, 0xc9);
+        }
         m_list.m_renderer.FUN_0061d980(normal, focused, selected, false);
         m_list.FUN_005cf1c0(&m_keys);
         m_list.FUN_005ced90();
@@ -64,7 +63,7 @@ bool RHMenuShortcuts::FUN_0053fdd0()
 }
 
 // FUNCTION: GAME 0x0053fae0
-void RHMenuShortcuts::FUN_0053fae0(RHMenuEvent *event)
+void RHMenuShortcuts::RouteEvent(RHMenuEvent *event)
 {
     if (FUN_0053fb00(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);
@@ -120,7 +119,7 @@ void RHMenuShortcuts::FUN_00540480(void *ui)
 {
     RHMenuScreenView screen(0, 0xbd, 0, ui);
     RHMenuShortcuts menu(&screen);
-    menu.FUN_0053fdd0();
+    menu.Create();
     menu.FUN_00544b80(true, true);
 }
 

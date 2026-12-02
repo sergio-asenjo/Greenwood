@@ -28,7 +28,7 @@ class RHMenuSelectPlayer : public RHMenuWindowFocus
 public:
     RHMenuSelectPlayer(void *screen);
     ~RHMenuSelectPlayer();
-    void FUN_0053e480(RHMenuEvent *event);
+    virtual void RouteEvent(RHMenuEvent *event);
     bool FUN_0053e4a0(RHMenuEvent *event);
     void *FUN_0053e8b0(unsigned flags);
     bool FUN_0053e9e0();
@@ -36,7 +36,7 @@ public:
     static std::wstring GetProfileInfo(const RHPlayerProfile *profile);
     int FUN_0053efe0();
     bool FUN_0053f690(int msg, void *widget, void *data);
-    void FUN_0053f040();
+    void InitializeProfiles();
     bool FUN_0053f2a0(int msg, void *widget, void *data);
     bool FUN_0053f390(int msg, void *widget, void *data);
     bool FUN_0053f410(int msg, void *widget, void *data);

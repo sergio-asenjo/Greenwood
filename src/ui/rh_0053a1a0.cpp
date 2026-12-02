@@ -10,5 +10,5 @@ public:
 void FUN_0053a1a0(RHSequenceElement *element)
 {
     RHMenuPopupScroll::FUN_0053a0b0(element->Unk00587160(0x14));
-    element->FUN_00585970(0, 1);
+    element->SetState(0, 1);
 }
