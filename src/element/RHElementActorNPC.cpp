@@ -12,6 +12,7 @@
 #include "RHspriteRenderingInfoCore.h"
 #include "SBDrawManagerCore.h"
 #include "../engine/RHMessenger.h"
+#include <math.h>
 
 RHMessenger *RHUnk00546050();
 
@@ -71,15 +72,16 @@ unsigned short g_unk0x006c08ec = 0;
 
 #define RHNPCCTOR_FIELD(type, offset) (*(type *)((char *)this + (offset)))
 
-// Parked: vbase AI member writes and the 0x005c2ec0 notification call remain unreconstructed.
-// STUB: GAME 0x004863f0
+// GLOBAL: GAME 0x00677d74
+// RHElementActorNPC::`vbtable'
+
+// FUNCTION: GAME 0x004863f0
 RHElementActorNPC::RHElementActorNPC(unsigned long type, RHHumanStatus *status)
-    : RHElementActorHuman(type, true, status)
+    : RHElementActorHuman(type, true, status), m_lifePoints(100), m_arrowCount(0x14), m_4f4(0)
 {
-    m_lifePoints = 100;
-    m_arrowCount = 0x14;
-    RHNPCCTOR_FIELD(unsigned char, 0x4f4) = 0;
+    RHElement::m_10 = 0x101;
     RHNPCCTOR_FIELD(unsigned short, 0x4ec) = g_unk0x006c08ec++;
+    m_4cc = *(RHShadowPolygon **)((char *)g_pEngine + 0x43f4);
     m_4cc = *(RHShadowPolygon **)((char *)g_pEngine + 0x43f4);
     RHNPCCTOR_FIELD(int, 0x670) = 0;
     RHNPCCTOR_FIELD(unsigned long, 0x66c) = 0x3ec90ff9;
@@ -88,7 +90,7 @@ RHElementActorNPC::RHElementActorNPC(unsigned long type, RHHumanStatus *status)
     RHNPCCTOR_FIELD(float, 0x660) = 0.8f;
     RHNPCCTOR_FIELD(float, 0x674) = 0.5f;
     RHNPCCTOR_FIELD(float, 0x678) = 0.5f;
-    RHNPCCTOR_FIELD(float, 0x67c) = 0.877582551f;
+    RHNPCCTOR_FIELD(float, 0x67c) = static_cast<float>(cos(0.5));
     RHNPCCTOR_FIELD(float, 0x680) = 0.5f;
     RHNPCCTOR_FIELD(float, 0x684) = 0.1f;
     RHNPCCTOR_FIELD(unsigned char, 0x688) = 0;
@@ -96,8 +98,8 @@ RHElementActorNPC::RHElementActorNPC(unsigned long type, RHHumanStatus *status)
     RHNPCCTOR_FIELD(unsigned short, 0x6c0) = *(unsigned short *)((char *)g_pEngine + 0x4cc0);
     RHNPCCTOR_FIELD(unsigned short, 0x6c2) = *(unsigned short *)((char *)g_pEngine + 0x4cc0);
     RHNPCCTOR_FIELD(float, 0x6c8) = 1.0f;
-    RHNPCCTOR_FIELD(unsigned short, 0x6c4) = 1000;
     RHNPCCTOR_FIELD(unsigned short, 0x6cc) = *(unsigned short *)((char *)g_pEngine + 0x4cc0);
+    RHNPCCTOR_FIELD(unsigned short, 0x6c4) = 1000;
     RHNPCCTOR_FIELD(unsigned short, 0x6c6) = 10;
     RHNPCCTOR_FIELD(unsigned char, 0x65d) = 1;
     RHNPCCTOR_FIELD(void *, 0x6bc) = 0;
@@ -111,24 +113,28 @@ RHElementActorNPC::RHElementActorNPC(unsigned long type, RHHumanStatus *status)
     RHNPCCTOR_FIELD(float, 0x698) = 0.15f;
     RHNPCCTOR_FIELD(unsigned char, 0x694) = 0;
     RHNPCCTOR_FIELD(unsigned char, 0x6e0) = 0;
-    RHNPCCTOR_FIELD(unsigned char, 0x654) = 0;
+    m_654.m_00 = 0;
     RHNPCCTOR_FIELD(unsigned char, 0x65c) = 1;
-    RHElement::m_10 = 0x101;
+    SetBrainOwner(this);
     RHElement::m_12 = 1;
     RHNPCCTOR_FIELD(unsigned char, 0x6e4) = 0;
-    RHNPCCTOR_FIELD(unsigned short, 0x4f6) = 0;
+    m_4f6 = 0;
     RHNPCCTOR_FIELD(unsigned char, 0x4ee) = 0;
+    RHArtificialIntelligence::m_9c = 0;
+    RHArtificialIntelligence::m_a4 = 0;
     RHNPCCTOR_FIELD(unsigned char, 0x92) = 0;
     RHNPCCTOR_FIELD(unsigned short, 0x4f8) = 0;
     RHNPCCTOR_FIELD(unsigned short, 0x4fa) = 0;
     RHNPCCTOR_FIELD(int, 0x4fc) = 0;
-    RHNPCCTOR_FIELD(unsigned long, 0x63c) = 0;
-    RHNPCCTOR_FIELD(unsigned long, 0x640) = 0;
-    RHNPCCTOR_FIELD(unsigned long, 0x644) = 0;
+    for (int i = 0; i < 6; ++i)
+        m_detectableStrength[i] = 0;
     RHNPCCTOR_FIELD(unsigned short, 0x648) = 0;
     RHNPCCTOR_FIELD(int, 0x64c) = 7;
     RHNPCCTOR_FIELD(int, 0x4f0) = 0;
     RHNPCCTOR_FIELD(unsigned char, 0x496) = g_unk0x006c068a;
+    RHArtificialIntelligence::m_aa = 0;
+    RHUnk00613e90 position;
+    g_unk0x6c10e8->AddTitbit(position, 0, static_cast<RHtitbitKind>(9), this, 0, 0, false, -1);
     memset((char *)this + 0x4a0, 0, 0x28);
     RHNPCCTOR_FIELD(unsigned char, 0x652) = 0;
     RHNPCCTOR_FIELD(void *, 0x500) = 0;
@@ -273,10 +279,8 @@ int RHElementActorHuman::DetectionCamp()
     return 0;
 }
 
-// FUNCTION: GAME 0x004867d0
-RHNPCUnk004867d0::~RHNPCUnk004867d0()
-{
-}
+// SYNTHETIC: GAME 0x004867d0
+// RHviewParameters::~RHviewParameters
 
 // GLOBAL: GAME 0x006c087c
 unsigned char g_unk0x006c087c = 0;
@@ -1816,20 +1820,20 @@ void RHElementActorNPC::ExecuteImmediately(RHSequenceElement *element)
     {
     case 0x7f:
         RHNPC_AI(RHUnk00418b80)->Unk(false);
-        ((RHActorTranslationSequenceCalls *)element)->V0c(0, true);
+        ((RHSequenceElement *)element)->SetState(0, true);
         return;
     case 0x80:
         RHNPC_AI(RHScriptBatchCalls)->Unk00418bc0();
-        ((RHActorTranslationSequenceCalls *)element)->V0c(0, true);
+        ((RHSequenceElement *)element)->SetState(0, true);
         return;
     case 0x81:
         if (RHNPC_FIELD(char, 8))
             RevealBlip();
-        ((RHActorTranslationSequenceCalls *)element)->V0c(0, true);
+        ((RHSequenceElement *)element)->SetState(0, true);
         return;
     case 0x92:
         SayRemark(element->Unk00587160(15), element->Unk00587160(16));
-        ((RHActorTranslationSequenceCalls *)element)->V0c(0, true);
+        ((RHSequenceElement *)element)->SetState(0, true);
         return;
     default:
         RHElementActorHuman::ExecuteImmediately(element);

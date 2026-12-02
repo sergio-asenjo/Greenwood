@@ -25,12 +25,7 @@ template<class T> const T &RHCivilianField(const void *object, unsigned offset)
     return *reinterpret_cast<const T *>(static_cast<const char *>(object) + offset);
 }
 
-// SIZE 0x34
-struct RHCivilianProfileView
-{
-    undefined m_00[0x30]; // 0x00
-    int m_30; // 0x30
-};
+#include "RHCivilianProfile.h"
 
 #include "RHSoldierNPCCalls.h"
 class RHSequenceElement;

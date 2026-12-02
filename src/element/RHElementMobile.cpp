@@ -1495,10 +1495,11 @@ RHUnk00521550::~RHUnk00521550()
 {
 }
 
-class RHFastFindGrid;
+#include "RHFastFindGridCore.h"
+
 extern RHFastFindGrid *g_unk0x6c0a9c;
 
-// STUB: GAME 0x005215f0
+// FUNCTION: GAME 0x005215f0
 void RHUnk00521550::FUN_005215f0(SBFile &file)
 {
     SBGeoPoint2D point;
@@ -1513,10 +1514,8 @@ void RHUnk00521550::FUN_005215f0(SBFile &file)
     file.Access(&layer, 2);
     m_4 = (float)x;
     m_8 = (float)y;
-    void *owner = sector == 0xffff ? RHMobileField<void *>(g_unk0x6c0a9c, 0x4184) :
-        RHMobileField<void **>(g_unk0x6c0a9c, 0x4064)[sector];
+    m_c = g_unk0x6c0a9c->MissionSector(sector);
     m_10 = layer;
-    m_c = owner;
     point.Set(m_4, m_8);
     extent.m_x = 100.0f;
     extent.m_y = 57.35764312744140625f;

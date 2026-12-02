@@ -6,6 +6,7 @@ class RHUnkSectorScript;
 class RHActorScriptContext
 {
 public:
+    RHActorScriptContext() : m_0(0) {}
     int FUN_004030a0();
     int ActionChange(int action, int previous);
     int FilterAIEvent(void *event, int value);

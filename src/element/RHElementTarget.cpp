@@ -13,15 +13,11 @@
 #include "RHHumanSequenceElement.h"
 #include "RHSpriteLastFrameCalls.h"
 #include "RHSpriteCore.h"
+#include "RHFastFindGridCore.h"
+#include "RHPositionInterface.h"
 #include <vector>
 #include <new>
 #include <stddef.h>
-
-class RHUnk005df4f0 : public RHBonusTriple
-{
-public:
-    RHUnk005df4f0(float x, float y, float z);
-};
 
 #include "RHSequenceElementCalls.h"
 
@@ -166,7 +162,7 @@ int RHUnkTargetScriptRef::FUN_00403ed0(int activator)
     return value;
 }
 
-// Parked: counted unsigned-short sprite getters corrected; local-slot coloring and SetPoint temporaries remain.
+// Parked: stream-local coloring and 2D/3D temporary slots differ.
 // STUB: GAME 0x004bb820
 void RHElementTarget::InitializeFromMissionStream(SBFile &file)
 {
@@ -182,8 +178,8 @@ void RHElementTarget::InitializeFromMissionStream(SBFile &file)
     unsigned short layer;
     short offsetY;
     short offsetX;
-    short unused0;
-    short unused1;
+    short unusedWidth;
+    short unusedHeight;
     char flag;
     unsigned short count;
     file.Access(&x, 2);
@@ -197,11 +193,11 @@ void RHElementTarget::InitializeFromMissionStream(SBFile &file)
     FUN_005e0c90(file, name);
     FUN_005e0c90(file, profile);
     file.Access(&RHElementTarget_m_168, 4);
-    file.Access(&offsetY, 2);
     file.Access(&offsetX, 2);
-    file.Access(&unused0, 2);
-    file.Access(&unused1, 2);
-    *(unsigned *)&RHElementTarget_m_f8 = 0x58635fa9;
+    file.Access(&offsetY, 2);
+    file.Access(&unusedWidth, 2);
+    file.Access(&unusedHeight, 2);
+    m_f8 = 1.0e15f;
     file.Access(&flag, 1);
     file.Access(&count, 2);
     for (unsigned short i = 0; i < count; ++i)
@@ -212,45 +208,47 @@ void RHElementTarget::InitializeFromMissionStream(SBFile &file)
         file.Access(&pointY, 2);
         m_d4.FUN_00611100(SBGeoPoint2D((float)pointX, (float)pointY));
         float height = (float)pointY;
-        if (height < RHElementTarget_m_f8)
-            RHElementTarget_m_f8 = height;
+        if (height < m_f8)
+            m_f8 = height;
     }
     file.Access(&flag, 1);
-    (*(RHSprite **)((char *)this + 0x50))->FUN_005bd050(2, name, profile, false);
-    char enabled;
-    file.Access(&enabled, 1);
-    if (enabled)
-        RHElementTarget_m_a8 = 1;
-    else
-        RHElementTarget_m_a8 = 0;
-    char scripted;
-    file.Access(&scripted, 1);
-    if (scripted)
+    (*(RHSprite **)((char *)this + 0x50))->LoadFrameInfo(2, name, profile, false);
     {
-        std::string scriptName;
-        FUN_005e0c90(file, scriptName);
-        if (scriptName.empty())
-            SBAssert(1,
-                     // STRING: GAME 0x006aee40
-                     "P:\\Robin Hood\\RHelementtarget.cpp", 101,
-                     "Script error: a scripted object had no valid script class name.");
-        if (g_unk0x6c0691 == 1)
+        char enabled;
+        file.Access(&enabled, 1);
+        if (enabled)
+            RHElementTarget_m_a8 = 1;
+        else
+            RHElementTarget_m_a8 = 0;
+    }
+    {
+        char scripted;
+        file.Access(&scripted, 1);
+        if (scripted)
         {
-            RHUnkSectorScript *script = &RHElementTarget_m_fc;
-            script->Unk00639a30(scriptName);
-            RHElementTarget_m_15c = this ? script : 0;
+            std::string scriptName;
+            FUN_005e0c90(file, scriptName);
+            if (scriptName.empty())
+                SBAssert(1,
+                         // STRING: GAME 0x006aee40
+                         "P:\\Robin Hood\\RHelementtarget.cpp", 101,
+                         "Script error: a scripted object had no valid script class name.");
+            if (g_unk0x6c0691 == 1)
+            {
+                RHUnkSectorScript *script = &RHElementTarget_m_fc;
+                script->Unk00639a30(scriptName);
+                RHUnkTargetScriptRef::m_0 = static_cast<VMCoreCustom *>(this);
+            }
         }
     }
     *(unsigned long *)(((char *)this) + 0x54) = Draw()->Unk005e4ed0(((RHCivilianSpriteView *)Info())->FUN_005bdef0(), ((RHCivilianSpriteView *)Info())->FUN_005bdf20(), 0, 0);
     *(unsigned long *)(((char *)this) + 0x58) = Draw()->Unk005e4ed0(((RHCivilianSpriteView *)Info())->FUN_005bdef0() + 6, ((RHCivilianSpriteView *)Info())->FUN_005bdf20(), 0, 0);
-    Info()->m_4.SetPoint(SBGeoPoint2D((float)x, (float)y));
-    Info()->m_4.m_da = layer;
-    Info()->m_e0 = index == 0xffff ? Global()->m_4184 : Global()->m_4064[index];
-    RHBonusProjection *projection;
-    if (projectionIndex != 0xffff)
-        projection = Global()->m_4144[projectionIndex];
-    else
-        projection = 0;
+    m_50->SetPoint(SBGeoPoint2D((float)x, (float)y));
+    m_50->SetLayer(layer);
+    m_50->SetArea(m_64->MissionSector(index));
+    void *const &projectionData = projectionIndex != 0xffff
+        ? m_64->m_4140[projectionIndex] : static_cast<void *>(0);
+    RHBonusProjection *projection = static_cast<RHBonusProjection *>(projectionData);
     m_50->SetProjection(projection);
     if (projection)
     {
@@ -271,18 +269,19 @@ void RHElementTarget::InitializeFromMissionStream(SBFile &file)
         float height = (float)z;
         float screenY = (float)(y + z);
         float screenX = (float)x;
-        Info()->m_4.m_c = RHUnk005df4f0(screenX, screenY, height);
-        Info()->m_4.m_4 = 1;
+        RHUnk00613e90 point(screenX, screenY, height);
+        m_50->Set3DPosition(point);
     }
     else
         Info()->m_4.FUN_0055f290();
     Info()->FUN_005bd560(0, true);
-    Info()->m_4.m_28 = Info()->m_4.m_c;
-    Info()->m_4.SetPoint(SBGeoPoint2D((float)offsetX, (float)offsetY));
-    Info()->RestorePoint();
-    Info()->m_4.m_4 = 7;
+    m_50->StorePrevious3DPosition(m_50->m_c);
+    m_50->SetPoint(SBGeoPoint2D((float)offsetX, (float)offsetY));
+    m_50->StorePreviousMapPosition(m_50->m_20);
+    m_50->SetValidity(7);
     reinterpret_cast<RHSprite *>(Info())->FUN_005b76e0(row, flags);
-    Info()->m_4.SetFlags(flags & 0xf);
+    RHBonusInfoBase *position = &Info()->m_4;
+    position->SetFlags(flags & 0xf);
     if (g_unk0x6c0691 && RHElementTarget_m_154)
         ((RHUnkTargetScriptRef *)(((char *)this) + 0x15c))->FUN_004034e0();
 }
@@ -427,7 +426,7 @@ bool RHElementTarget::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *p
 #include "RHSequenceConstructionCalls.h"
 
 // GLOBAL: GAME 0x006c0a34
-// ?$S26@?1??MouseFocus@RHElementTarget@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z@4EA
+// ?$S27@?1??MouseFocus@RHElementTarget@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z@4EA
 
 // FUNCTION: GAME 0x004bb320
 RHUnk0045aaf0 *RHElementTarget::MouseFocus(RHElementActorPC *actor)
@@ -444,7 +443,7 @@ RHUnk0045aaf0 *RHElementTarget::MouseFocus(RHElementActorPC *actor)
 }
 
 // LIBRARY: GAME 0x004bb390
-// $E27
+// $E28
 
 #include "RHSequenceGenericConstruction.h"
 #include "RHSequenceInteractionAction.h"

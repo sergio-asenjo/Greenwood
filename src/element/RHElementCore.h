@@ -102,7 +102,7 @@ public:
     void *m_60;
     RHFastFindGrid *m_64;
     void *m_68;
-    undefined m_6c[4];
+    class RHPathFinder *m_6c;
     char m_70;
     char m_71;
     undefined m_72[2];

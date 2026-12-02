@@ -34,7 +34,8 @@
 #include "RHElementActorHumanCore.h"
 #include "RHHumanStatus.h"
 
-#include "RHMobileUnk00607da0.h"
+#include "RHFastFindGridCore.h"
+#include "RHUnk005a3450.h"
 
 DECOMP_SIZE_ASSERT(RHElementActorNPC, 0xa78)
 DECOMP_SIZE_ASSERT(RHElementActorCivilian, 0xa9c)
@@ -42,7 +43,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_92) == 0x92)
 DECOMP_STATIC_ASSERT(offsetof(RHElement, m_a0) == 0xa0)
 DECOMP_STATIC_ASSERT(offsetof(RHElement, m_a4) == 0xa4)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_149) == 0x149)
-DECOMP_SIZE_ASSERT(RHCivilianProfileView, 0x34)
+DECOMP_SIZE_ASSERT(RHCivilianProfile, 0x3c)
 DECOMP_SIZE_ASSERT(RHCivilianSpriteView, 0x19e)
 DECOMP_SIZE_ASSERT(SBDrawManager, 0x150)
 DECOMP_SIZE_ASSERT(SBGeoPoint2D, 0x08)
@@ -51,7 +52,7 @@ DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
 DECOMP_SIZE_ASSERT(std::vector<unsigned short>, 0x10)
 DECOMP_SIZE_ASSERT(RHProfileManager, 0x70)
 
-// STUB: GAME 0x0046ffe0
+// FUNCTION: GAME 0x0046ffe0
 RHElementActorCivilian::RHElementActorCivilian()
     : RHElementActorNPC(4, new RHHumanStatus), m_layers(0), m_704(0), m_708(0)
 {
@@ -168,99 +169,90 @@ int RHElementActorCivilian::DetectionCamp()
     return RHCivilianField<int>(m_708, 0x34) == 0;
 }
 
-// Parked: scalar slots, geometry temporaries and named callees differ.
-// STUB: GAME 0x00470480
+static inline RHCivilianProfile *MissionCivilianProfile(const unsigned long &index)
+{
+    if (!g_unk0x6c0e84)
+        g_unk0x6c0e84 = new RHProfileManager;
+    return g_unk0x6c0e84->m_civilians[index];
+}
+
+static inline void ReportCivilianProjectionError(int line, const char *description, const RHBonusInfo &info)
+{
+    SBAssert(1, "P:\\Robin Hood\\rhelementactorcivilian.cpp", line, description, info.X(), info.Y());
+}
+
+// FUNCTION: GAME 0x00470480
 void RHElementActorCivilian::InitializeFromMissionStream(SBFile &file)
 {
-    unsigned short mapX, mapY, projectionIndex, animationIndex, direction;
-    unsigned flags, state, identifier;
-    int profileIndex;
+    unsigned short mapX, mapY, projectionIndex, sectorIndex, layer;
+    unsigned flags, state, material;
+    unsigned long profileIndex;
     file.Access(&mapX, 2);
     file.Access(&mapY, 2);
     file.Access(&flags, 4);
     file.Access(&state, 4);
     file.Access(&projectionIndex, 2);
-    file.Access(&animationIndex, 2);
-    file.Access(&direction, 2);
-    file.Access(&identifier, 4);
+    file.Access(&sectorIndex, 2);
+    file.Access(&layer, 2);
+    file.Access(&material, 4);
     file.Access(&profileIndex, 4);
 
-    if (!g_unk0x6c0e84)
-        g_unk0x6c0e84 = new RHProfileManager;
-    m_708 = RHCivilianField<RHCivilianProfileView **>(g_unk0x6c0e84, 0x64)[profileIndex];
+    m_708 = MissionCivilianProfile(profileIndex);
     if (FUN_00470ce0())
     {
         RHCivilianField<unsigned short>(this, 0x98) = g_unk0x6c11d0->Unk(115, 40, 203);
         RHCivilianField<unsigned short>(this, 0x94) = g_unk0x6c11d0->Unk(115, 40, 203);
         RHCivilianField<unsigned short>(this, 0x96) = g_unk0x6c11d0->Unk(115, 40, 203);
     }
-    void *status = RHCivilianField<void *>(this, 0x49c);
-    unsigned statusOffset = RHCivilianField<unsigned>(status, 4);
-    file.Access((char *)this + statusOffset + 0x4a4, 2);
+    file.Access(&this->RHArtificialIntelligence::m_08, 2);
     int value;
     file.Access(&value, 4);
-    RHCivilianField<int>(this, 0x4f0) = value;
+    m_4f0 = value;
     if (FUN_00470ca0())
         FUN_00470a10(file);
 
-    void *&info = RHCivilianField<void *>(this, 0x50);
-    ((RHSprite *)info)->FUN_005bd050(
-        !RHCivilianField<char>(g_pEngine, 0x4aa8),
-        *(std::string *)m_708, *(std::string *)((char *)m_708 + 0x10), 0);
-    void *global = RHCivilianField<void *>(this, 0x64);
-    SBGeoVector2D extent(*RHCivilianField<SBGeoPoint2D *>(global, 0x4164));
-    ((RHMobileUnk00607da0 *)&RHCivilianField<SBGeoBoundingBox2D>(info, 0x98))->FUN_00607da0((const RHMobileUnk00607da0 &)SBGeoBoundingBox2D(-extent, extent));
-    RHCivilianField<unsigned short>(info, 0x94) = 0;
-    RHCivilianField<unsigned long>(this, 0x54) =
-        RHCivilianField<SBDrawManager *>(this, 0x60)->Unk005e4ed0(
-            ((RHCivilianSpriteView *)info)->FUN_005bdef0(),
-            ((RHCivilianSpriteView *)info)->FUN_005bdf20(), 0, 0);
-    RHCivilianField<unsigned long>(this, 0x58) =
-        RHCivilianField<SBDrawManager *>(this, 0x60)->Unk005e4ed0(
-            ((RHCivilianSpriteView *)info)->FUN_005bdef0() + 6,
-            ((RHCivilianSpriteView *)info)->FUN_005bdf20(), 0, 0);
-    {
-        SBGeoPoint2D position((float)mapX, (float)mapY);
-        void *base = (char *)info + 4;
-        RHCivilianField<SBGeoPoint2D>(base, 0x20) = position;
-        SBGeoVector2D displacement(position);
-        SBGeoBoundingBox2D *box = (SBGeoBoundingBox2D *)((RHPositionInterface *)base)->Unk0055fa10(
-            RHCivilianField<int>(base, 0x88));
-        ((RHMobileUnk00607da0 *)&RHCivilianField<SBGeoBoundingBox2D>(base, 0xc0))->FUN_00607da0((const RHMobileUnk00607da0 &)box->FUN_006090d0(displacement));
-        RHCivilianField<int>(base, 4) = 2;
-    }
-    RHCivilianField<unsigned short>(info, 0xde) = direction;
-    RHCivilianField<void *>(info, 0xe0) = animationIndex == 0xffff
-        ? RHCivilianField<void *>(global, 0x4184)
-        : RHCivilianField<void **>(global, 0x4064)[animationIndex];
-    RHBonusProjection *projection = projectionIndex == 0xffff ? 0
-        : RHCivilianField<RHBonusProjection **>(global, 0x4144)[projectionIndex];
+    char spriteMode = RHCivilianField<char>(g_pEngine, 0x4aa8);
+    RHElement::m_50->LoadFrameInfo(!spriteMode, m_708->m_00, m_708->m_10, false);
+    const SBGeoVector2D *extents = RHElement::m_64->m_4160.First();
+    SBGeoVector2D extent(extents[0]);
+    RHElement::m_50->AssignBox(SBGeoBoundingBox2D(-extent, extent));
+    RHElement::m_50->SetPathFinderIndex(0);
+    RHElement::m_54 =
+        ((SBDrawManager *)RHElement::m_60)->Unk005e4ed0(
+            ((RHCivilianSpriteView *)m_50)->FUN_005bdef0(),
+            ((RHCivilianSpriteView *)m_50)->FUN_005bdf20(), 0, false);
+    RHElement::m_58 =
+        ((SBDrawManager *)RHElement::m_60)->Unk005e4ed0(
+            ((RHCivilianSpriteView *)m_50)->FUN_005bdef0() + 6,
+            ((RHCivilianSpriteView *)m_50)->FUN_005bdf20(), 0, false);
+    Position()->SetPoint(SBGeoPoint2D((float)mapX, (float)mapY));
+    m_50->SetLayer(layer);
+    m_50->SetArea(m_64->MissionSector(sectorIndex));
+    void *const &projectionData = projectionIndex != 0xffff
+        ? RHElement::m_64->m_4140[projectionIndex] : static_cast<void *>(0);
+    RHUnk005a3450 *projection = static_cast<RHUnk005a3450 *>(projectionData);
     if (projection)
     {
-        if ((RHCivilianField<unsigned>(projection, 0) & 4) == 0)
+        if (!(projection->ProjectionFlag() & 1))
             SBAssert(1, "P:\\Robin Hood\\rhelementactorcivilian.cpp", 359,
                 // STRING: GAME 0x006ae404
                 "DA F\xc4LLT MIR NICHTS MEHR EIN ! Civilian (%d,%d) not lying on projection area !",
-                (short)RHCivilianField<float>(info, 0x24), (short)RHCivilianField<float>(info, 0x28));
-        if (!RHCivilianField<SBGeoBoundingBox2D>(projection, 0x38).FUN_00608400(
-                RHCivilianField<SBGeoPoint2D>(info, 0x24)))
-            SBAssert(1, "P:\\Robin Hood\\rhelementactorcivilian.cpp", 363,
+                Info()->X(), Info()->Y());
+        if (!projection->OtherBounds().FUN_00608400(m_50->m_20))
+            ReportCivilianProjectionError(363,
                 // STRING: GAME 0x006ae39c
                 "DA F\xc4LLT MIR NICHTS MEHR EIN ! Civilian (%d,%d) map position not lying in projection area screen box !",
-                (short)RHCivilianField<float>(info, 0x24), (short)RHCivilianField<float>(info, 0x28));
+                *Info());
     }
     m_50->SetProjection(projection);
-    RHCivilianField<unsigned>(info, 0xfc) = identifier;
-    ((RHBonusInfoBase *)((char *)info + 4))->FUN_0055f290();
-    ((RHBonusInfo *)info)->FUN_005bd560(0, true);
-    RHCivilianField<undefined4>(info, 0x2c) = RHCivilianField<undefined4>(info, 0x10);
-    RHCivilianField<undefined4>(info, 0x30) = RHCivilianField<undefined4>(info, 0x14);
-    RHCivilianField<undefined4>(info, 0x34) = RHCivilianField<undefined4>(info, 0x18);
-    RHCivilianField<SBGeoPoint2D>(info, 0x40) = RHCivilianField<SBGeoPoint2D>(info, 0x24);
-    RHCivilianField<unsigned short>(info, 0xd8) = flags & 15;
-    RHCivilianField<unsigned short>(info, 0xda) = flags & 15;
-    statusOffset = RHCivilianField<unsigned>(RHCivilianField<void *>(this, 0x49c), 4);
-    RHCivilianField<unsigned>((char *)this + statusOffset, 0x4c4) = state;
+    m_50->SetMaterial(material);
+    ((RHBonusInfoBase *)((char *)m_50 + 4))->FUN_0055f290();
+    Info()->FUN_005bd560(0, true);
+    m_50->StorePrevious3DPosition(m_50->m_c);
+    m_50->StorePreviousMapPosition(m_50->m_20);
+    RHBonusInfoBase *position = (RHBonusInfoBase *)((char *)m_50 + 4);
+    position->SetFlags(flags & 15);
+    m_initialAction = state;
     std::string script;
     unsigned char hasScript;
     file.Access(&hasScript, 1);
@@ -443,7 +435,7 @@ RHUnk0045aaf0 *RHElementActorCivilian::MouseFocus(RHElementActorPC *element)
 }
 
 // LIBRARY: GAME 0x00471050
-// $E28
+// $E29
 
 // FUNCTION: GAME 0x00471090
 void RHElementActorCivilian::FUN_00471090()

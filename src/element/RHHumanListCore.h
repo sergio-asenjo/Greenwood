@@ -18,6 +18,17 @@ struct RHHumanListStorage : RHUnk0046eb30
 
 struct RHHumanList : RHHumanListStorage
 {
+    RHHumanList() {}
+    template<class T> explicit RHHumanList(const std::allocator<T> &source)
+    {
+        memcpy(&allocator, &source, sizeof(source));
+        RHScriptNode *node = (RHScriptNode *)operator new(2 * sizeof(void *) + sizeof(T));
+        node->next = node;
+        node->prev = node;
+        head = node;
+        count = 0;
+        valid = true;
+    }
     ~RHHumanList();
     void GoTo(int wanted);
     void *&At(int wanted)
@@ -84,6 +95,16 @@ struct RHHumanList : RHHumanListStorage
 
 struct RHHumanListStd
 {
+    RHHumanListStd() {}
+    template<class T> explicit RHHumanListStd(const std::allocator<T> &source)
+    {
+        memcpy(&allocator, &source, sizeof(source));
+        RHScriptNode *node = (RHScriptNode *)operator new(2 * sizeof(void *) + sizeof(T));
+        node->next = node;
+        node->prev = node;
+        head = node;
+        count = 0;
+    }
     int allocator;
     RHScriptNode *head;
     int count;

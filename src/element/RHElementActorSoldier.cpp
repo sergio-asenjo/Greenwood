@@ -46,6 +46,7 @@
 #include "RHSightObstacle.h"
 #include "RHTargetResourceCalls.h"
 #include "RHCampaignProfiles.h"
+#include "RHActorProfiles.h"
 #include "RHSpriteCore.h"
 #include "RHMalignityActorCalls.h"
 #include "RHMalignityAlertCalls.h"
@@ -175,57 +176,71 @@ RHElementActorSoldier::~RHElementActorSoldier()
 {
 }
 
-// STUB: GAME 0x004a1e90
+inline void RHArtificialIntelligence::AppendMissionIndex(unsigned short value)
+{
+    RHArtificialIntelligenceCachedList<void *> &indices = m_320;
+    RHCampaignIndexList<false> &list = (RHCampaignIndexList<false> &)indices;
+    list.FUN_004fe2e0(RHScriptIter(list.m_head), value);
+    indices.dirty = true;
+}
+
+static inline RHSoldierProfile *MissionSoldierProfile(const unsigned long &index)
+{
+    if (!g_unk0x6c0e84)
+        g_unk0x6c0e84 = new RHProfileManager;
+    RHSoldierProfile **profiles = g_unk0x6c0e84->m_soldiers.m_first;
+    return profiles[index];
+}
+
+static inline void ReportMissionProjectionError(int line, const char *description, const RHBonusInfo &info)
+{
+    SBAssert(1, "P:\\Robin Hood\\RHelementactorsoldier.cpp", line, description, info.X(), info.Y());
+}
+
+// FUNCTION: GAME 0x004a1e90
 void RHElementActorSoldier::InitializeFromMissionStream(SBFile &file)
 {
-    unsigned short mapX, mapY, projectionIndex, animationIndex, direction;
-    unsigned flags, state, identifier;
-    int profileIndex, statusIndex, statusFlag, actorValue;
+    unsigned short mapX, mapY, projectionIndex, sectorIndex, layer;
+    unsigned flags, state, material;
+    unsigned long profileIndex, statusIndex, statusFlag, actorValue;
     file.Access(&mapX, 2);
     file.Access(&mapY, 2);
     file.Access(&flags, 4);
     file.Access(&state, 4);
     file.Access(&projectionIndex, 2);
-    file.Access(&animationIndex, 2);
-    file.Access(&direction, 2);
-    file.Access(&identifier, 4);
+    file.Access(&sectorIndex, 2);
+    file.Access(&layer, 2);
+    file.Access(&material, 4);
     file.Access(&profileIndex, 4);
     file.Access(&RHSOLDIER_FIELD(unsigned char, 0xa38), 1);
     file.Access(&statusIndex, 4);
     file.Access(&statusFlag, 4);
     file.Access(&actorValue, 4);
-    RHSOLDIER_FIELD(int, 0x4f0) = actorValue;
-    RHSOLDIER_AT(unsigned char, RHSOLDIER_VBASE, 0x24) = statusFlag;
-    RHSOLDIER_FIELD(unsigned short, 0xa20) = statusIndex;
+    m_4f0 = actorValue;
+    RHArtificialIntelligence::m_24 = statusFlag;
+    m_company = statusIndex;
     unsigned short count;
     file.Access(&count, 2);
     for (unsigned short i = 0; i < count; ++i)
     {
         unsigned short value;
         file.Access(&value, 2);
-        RHCampaignIndexList<false> *list = (RHCampaignIndexList<false> *)(RHSOLDIER_VBASE + 0x320);
-        unsigned short copy = value;
-        list->FUN_004fe2e0(RHScriptIter(list->m_head), copy);
-        RHSOLDIER_AT(bool, list, 0x10) = true;
+        AppendMissionIndex(value);
     }
-    file.Access(RHSOLDIER_VBASE + 8, 2);
-    file.Access(RHSOLDIER_VBASE + 0xa, 2);
-    if (!g_unk0x6c0e84)
-        g_unk0x6c0e84 = new RHProfileManager;
-    void **profiles = RHSOLDIER_AT(void **, g_unk0x6c0e84, 0x24);
-    RHSOLDIER_FIELD(void *, 0xa1c) = profiles[profileIndex];
+    file.Access(&this->RHArtificialIntelligence::m_08, 2);
+    file.Access(&this->RHArtificialIntelligence::m_0a, 2);
+    m_soldierProfile = MissionSoldierProfile(profileIndex);
     SetOutlineColors();
-    ((RHElementActorHuman *)this)->FUN_0047ab00(RHSOLDIER_PROFILE(int, 0x48) - 1, RHSOLDIER_PROFILE(int, 0x4c) - 1);
-    StoreLifePoints(RHSOLDIER_PROFILE(short, 0x30));
-    m_status = new RHHumanStatus(*RHSOLDIER_FIELD(RHSoldierProfile *, 0xa1c));
+    FUN_0047ab00(m_soldierProfile->m_48 - 1, m_soldierProfile->m_4c - 1);
+    StoreLifePoints(m_soldierProfile->m_30);
+    m_status = new RHHumanStatus(*m_soldierProfile);
     char spriteMode = RHSOLDIER_AT(char, g_pEngine, 0x4aa8);
-    RHSOLDIER_FIELD(RHSprite *, 0x50)->FUN_005bd050(
-        !spriteMode,
-        RHSOLDIER_PROFILE(std::string, 0), RHSOLDIER_PROFILE(std::string, 0x10), 0);
-    SBGeoVector2D *extents = RHSOLDIER_AT(SBGeoVector2D *, RHSOLDIER_FIELD(void *, 0x64), 0x4164);
-    SBGeoVector2D extent(extents[RHSOLDIER_PROFILE(unsigned char, 0x5d)]);
-    RHSOLDIER_FIELD(RHSprite *, 0x50)->AssignBox(SBGeoBoundingBox2D(-extent, extent));
-    RHSOLDIER_FIELD(RHSprite *, 0x50)->m_90 = RHSOLDIER_PROFILE(unsigned char, 0x5d);
+    RHElement::m_50->LoadFrameInfo(!spriteMode,
+        (const std::string &)m_soldierProfile->m_00, (const std::string &)m_soldierProfile->m_10, false);
+    const SBGeoVector2D *extents = RHElement::m_64->m_4160.First();
+    SBGeoVector2D extent(extents[(unsigned char)m_soldierProfile->m_5c[1]]);
+    RHElement::m_50->AssignBox(SBGeoBoundingBox2D(-extent, extent));
+    RHElement::m_50->SetPathFinderIndex((unsigned char)m_soldierProfile->m_5c[1]);
     RHSOLDIER_FIELD(unsigned long, 0x54) = RHSOLDIER_FIELD(SBDrawManager *, 0x60)->Unk005e4ed0(
         RHSOLDIER_FIELD(RHCivilianSpriteView *, 0x50)->FUN_005bdef0(),
         RHSOLDIER_FIELD(RHCivilianSpriteView *, 0x50)->FUN_005bdf20(), 0, false);
@@ -233,42 +248,33 @@ void RHElementActorSoldier::InitializeFromMissionStream(SBFile &file)
         (unsigned short)(RHSOLDIER_FIELD(RHCivilianSpriteView *, 0x50)->FUN_005bdef0() + 4),
         RHSOLDIER_FIELD(RHCivilianSpriteView *, 0x50)->FUN_005bdf20(), 0, false);
     ((RHBonusInfoBase *)(RHSOLDIER_FIELD(char *, 0x50) + 4))->SetPoint(SBGeoPoint2D((float)mapX, (float)mapY));
-    RHSOLDIER_FIELD(RHSprite *, 0x50)->m_da = direction;
-    {
-        void *global = RHSOLDIER_FIELD(void *, 0x64);
-        RHSOLDIER_FIELD(RHSprite *, 0x50)->m_dc = animationIndex == 0xffff
-            ? RHSOLDIER_AT(void *, global, 0x4184)
-            : RHSOLDIER_AT(void **, global, 0x4064)[animationIndex];
-    }
-    RHBonusProjection *projection;
-    if (projectionIndex != 0xffff)
-        projection = RHSOLDIER_AT(RHBonusProjection **, RHSOLDIER_FIELD(void *, 0x64), 0x4144)[projectionIndex];
-    else
-        projection = 0;
+    RHElement::m_50->SetLayer(layer);
+    RHElement::m_50->SetArea(RHElement::m_64->MissionSector(sectorIndex));
+    void *const &projectionData = projectionIndex != 0xffff
+        ? RHElement::m_64->m_4140[projectionIndex] : static_cast<void *>(0);
+    RHUnk005a3450 *projection = static_cast<RHUnk005a3450 *>(projectionData);
     if (projection)
     {
-        if (!(projection->Flags() & 1))
-            SBAssert(1, "P:\\Robin Hood\\RHelementactorsoldier.cpp", 0xd9,
+        if (!(projection->ProjectionFlag() & 1))
+            ReportMissionProjectionError(0xd9,
                 // STRING: GAME 0x006ae910
                 "DA F\xc4LLT MIR NICHTS MEHR EIN ! Soldier (%d,%d) not lying on projection area !",
-                RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->X(),
-                RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->Y());
-        if (!projection->Inside(RHSOLDIER_FIELD(RHSprite *, 0x50)->m_20))
-            SBAssert(1, "P:\\Robin Hood\\RHelementactorsoldier.cpp", 0xdd,
+                *Info());
+        if (!projection->OtherBounds().FUN_00608400(RHElement::m_50->m_20))
+            ReportMissionProjectionError(0xdd,
                 // STRING: GAME 0x006ae8a8
                 "DA F\xc4LLT MIR NICHTS MEHR EIN ! Soldier (%d,%d) map position not lying in projection area screen box !",
-                RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->X(),
-                RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->Y());
+                *Info());
     }
     RHElement::m_50->SetProjection(projection);
-    RHSOLDIER_FIELD(RHSprite *, 0x50)->m_f8 = identifier;
+    RHElement::m_50->SetMaterial(material);
     ((RHBonusInfoBase *)(RHSOLDIER_FIELD(char *, 0x50) + 4))->FUN_0055f290();
     RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->FUN_005bd560(0, true);
-    RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->m_4.m_28 = RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->m_4.m_c;
-    RHSOLDIER_FIELD(RHBonusInfo *, 0x50)->RestorePoint();
+    RHElement::m_50->StorePrevious3DPosition(RHElement::m_50->m_c);
+    RHElement::m_50->StorePreviousMapPosition(RHElement::m_50->m_20);
     RHBonusInfoBase *position = (RHBonusInfoBase *)(RHSOLDIER_FIELD(char *, 0x50) + 4);
     position->SetFlags(flags & 0xf);
-    RHSOLDIER_AT(unsigned, RHSOLDIER_VBASE, 0x28) = state;
+    m_initialAction = state;
     std::string script;
     unsigned char hasScript;
     file.Access(&hasScript, 1);
@@ -312,7 +318,7 @@ void RHElementActorSoldier::Translate(RHSequenceElement *element, RHcommand comm
         }
         else
         {
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
             RHSOLDIER_FIELD(char, 0xa2c) = 1;
         }
         goto finished;
@@ -326,7 +332,7 @@ void RHElementActorSoldier::Translate(RHSequenceElement *element, RHcommand comm
         }
         else
         {
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
             RHSOLDIER_FIELD(char, 0xa2c) = 0;
         }
         goto finished;
@@ -648,7 +654,7 @@ int RHElementActorSoldier::Execute(RHOrder *order)
             else
                 sprite->Turn();
             RHOrder *following = RHActorMovement(this)->FollowingOrder();
-            result = sprite->PerformMotion(order, following, animation, 1, RHActorMovement(this)->FUN_005882e0(), 0, false);
+            result = sprite->PerformMotion(order, following, animation, 1, RHActorMovement(this)->GetSpeedFactor(), 0, false);
         }
         if (result == 1)
             Unk0046bcf0(1, 2);
@@ -675,7 +681,7 @@ int RHElementActorSoldier::Execute(RHOrder *order)
             {
                 sprite->Turn();
                 RHOrder *following = RHActorMovement(this)->FollowingOrder();
-                result = sprite->PerformMotion(order, following, 7, 2, RHActorMovement(this)->FUN_005882e0(), 0, false);
+                result = sprite->PerformMotion(order, following, 7, 2, RHActorMovement(this)->GetSpeedFactor(), 0, false);
             }
         }
         if (result == 1)

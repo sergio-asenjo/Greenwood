@@ -51,7 +51,6 @@ double g_unk0x00678318 = 57.295777918682042;
 // GLOBAL: GAME 0x00678320
 double g_unk0x00678320 = 0.0666666666667;
 
-extern double g_unk0x006774b8;
 
 struct RHArrowTrajectoryNode
 {
@@ -305,7 +304,7 @@ void *RHElementArrow::Refresh(unsigned long surface, float value, const SBGeoBou
             unsigned short result = heading;
             sprite->FUN_005bd450();
             *(unsigned short *)((char *)sprite + 0x184) = result;
-            short frame = (short)((double)pitch * g_unk0x00678320 + g_unk0x006774b8) + 4;
+            short frame = (short)((double)pitch * g_unk0x00678320 + 0.5) + 4;
             sprite = *(RHSprite **)((char *)this + 0x50);
             result = heading;
             sprite->FUN_005bd450();

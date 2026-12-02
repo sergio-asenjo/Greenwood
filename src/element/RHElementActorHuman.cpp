@@ -138,7 +138,6 @@ int g_unk0x006b797c[9] = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
 DECOMP_SIZE_ASSERT(RHElementActorHuman, 0x49c)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorHuman, m_1d0) == 0x1d0)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorHuman, m_1ec) == 0x1ec)
-DECOMP_STATIC_ASSERT(offsetof(RHHumanUnk001ec, m_8) == 0x08)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorHuman, m_294) == 0x294)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorHuman, m_43c) == 0x43c)
 DECOMP_SIZE_ASSERT(RHSequenceElementDamage, 0x7c)
@@ -165,39 +164,17 @@ DECOMP_SIZE_ASSERT(RHHumanFloatList, 0x24)
 DECOMP_SIZE_ASSERT(RHUnkHumanPlacementA, 0x08)
 DECOMP_SIZE_ASSERT(RHUnkHumanPlacementB, 0x08)
 
-// STUB: GAME 0x00471630
+// FUNCTION: GAME 0x00471630
 RHElementActorHuman::RHElementActorHuman(unsigned long type, bool flag, RHHumanStatus *status)
-    : RHElementActor(type, flag)
+    : RHElementActor(type, flag), m_1b8(std::allocator<RHSequenceElement *>()),
+      m_status(status), m_1c8(0), m_1ca(0), m_1cc(0), m_1ce(0),
+      m_20c(std::allocator<RHElementActorHuman *>()), m_bow(0), m_25c(0),
+      m_260(std::allocator<RHHumanOpponent>()), m_496(0)
 {
-    *(char *)&m_1b8.allocator = (char)flag;
-    m_1b8.head = (RHScriptNode *)operator new(0xc);
-    m_1b8.head->next = m_1b8.head;
-    m_1b8.head->prev = m_1b8.head;
-    m_1b8.count = 0;
-    m_status = status;
-    m_1c8 = 0;
-    m_1ca = 0;
-    m_1cc = 0;
-    m_1ce = 0;
-    RHActorField<char>(this, 0x1fc) = 0;
-    *(char *)&m_20c.allocator = (char)flag;
-    m_20c.head = (RHScriptNode *)operator new(0xc);
-    m_20c.head->next = m_20c.head;
-    m_20c.head->prev = m_20c.head;
-    m_20c.count = 0;
-    m_20c.valid = 1;
-    m_bow = 0;
-    m_25c = 0;
-    *(char *)&m_260.allocator = (char)(unsigned long)status;
-    m_260.head = (RHScriptNode *)operator new(0x10);
-    m_260.head->next = m_260.head;
-    m_260.head->prev = m_260.head;
-    m_260.count = 0;
-    m_260.valid = 1;
-    m_43c.SetForce(4.0f, 12.0f);
     m_254 = 0;
-    RHActorField<float>(m_50, 0x120) = 12.0f;
-    RHActorField<float>(m_50, 0x11c) = 12.0f;
+    m_43c.SetForce(4.0f, 12.0f);
+    RHPositionInterface &position = RHActorField<RHPositionInterface>(m_50, 4);
+    position.m_118 = position.m_11c = 4.0f;
     m_47c = 0;
     m_480 = 0;
     m_48a = 1;
@@ -217,11 +194,8 @@ RHElementActorHuman::RHElementActorHuman(unsigned long type, bool flag, RHHumanS
     *(short *)((char *)this + 0x23c) = 0;
     m_23e = 0;
     m_23f = 0;
-    RHActorField<int>(this, 0x240) = 0;
-    RHActorField<int>(this, 0x244) = 0;
-    RHActorField<int>(this, 0x248) = 0;
-    RHActorField<int>(this, 0x24c) = 0;
-    RHActorField<short>(this, 0x250) = 0;
+    for (unsigned i = 0; i < 9; ++i)
+        m_240[i] = 0;
     m_498 = 0;
 }
 
@@ -497,7 +471,7 @@ void RHElementActorHuman::TranslateArrowDamage(RHSequenceElementDamage *damage)
             knocked = 0x29;
         else
         {
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
             return;
         }
         break;
@@ -550,7 +524,7 @@ void RHElementActorHuman::TranslateDamage(RHSequenceElementDamage *damage)
             dead = 0x29;
         else
         {
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
             return;
         }
         break;
@@ -602,7 +576,7 @@ void RHElementActorHuman::TranslateLadderWallFall(RHSequenceElement *element)
     void *area = RHActorField<void *>(RHActorField<void *>(this, 0x50), 0xe0);
     RHActorTranslationSequenceCalls *previous = RHActorField<RHActorTranslationSequenceCalls *>(sequence, 0x50);
     if (previous)
-        previous->V0c(6, true);
+        previous->SetState(6, true);
     SBGeoPoint2D point(RHHumanDoorPoint(area));
     void *projection = RHHumanDoorArea(area)->FUN_0057d800(point);
     RHUnk00613e90 position;
@@ -1642,7 +1616,7 @@ void RHElementActorHuman::TranslateSwordDamage(RHSequenceElementDamage *damage, 
     case 12: case 13:
         if (!((RHHumanVirtualCalls *)this)->V0f4() || (short)((RHHumanVirtualCalls *)this)->V0cc() > 0)
         {
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
             return;
         }
         first = 0x29;
@@ -2124,7 +2098,7 @@ int RHElementActorHuman::ExecuteRiderCharge(RHOrder *order)
     m_50->Turn();
     RHSequenceElementMovement *movement = reinterpret_cast<RHSequenceElementMovement *>(m_130);
     RHOrder *following = movement->FollowingOrder();
-    float speed = reinterpret_cast<RHSequenceElementMovement *>(m_130)->FUN_005882e0();
+    float speed = reinterpret_cast<RHSequenceElementMovement *>(m_130)->GetSpeedFactor();
     int result = m_50->PerformMotion(order, following, 0x9c, 2, speed, 0, false);
     unsigned frame = m_50->m_186;
     RHSpriteFrameTable *frames = static_cast<RHSpriteFrameTable *>(reinterpret_cast<RHUnk005b5e00 *>(m_50)->Unk());
@@ -2368,7 +2342,7 @@ void RHElementActorHuman::Translate(RHSequenceElement *element, RHcommand comman
         RHSequenceElementDamage *damage = static_cast<RHSequenceElementDamage *>(element);
         if (!damage->m_48->m_12)
         {
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
             return;
         }
         unsigned long flags = ReceiveSwordDamage(damage);
@@ -2474,7 +2448,7 @@ void RHElementActorHuman::Translate(RHSequenceElement *element, RHcommand comman
             }
         }
         if (m_50->m_88 == 3)
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
         else
         {
             if (m_1ce)
@@ -2491,7 +2465,7 @@ void RHElementActorHuman::Translate(RHSequenceElement *element, RHcommand comman
         {
             if (IsDead())
                 FUN_00462940(IsDead() ? 13 : 3);
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
             return;
         }
         switch (m_144)
@@ -2508,7 +2482,7 @@ void RHElementActorHuman::Translate(RHSequenceElement *element, RHcommand comman
         RHSequenceElementDamage *damage = static_cast<RHSequenceElementDamage *>(element);
         if (!damage->m_48->m_12)
         {
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
             return;
         }
         ReceivePiercingDamage(damage);
@@ -2523,7 +2497,7 @@ void RHElementActorHuman::Translate(RHSequenceElement *element, RHcommand comman
     {
         RHSequenceElementDamage *damage = static_cast<RHSequenceElementDamage *>(element);
         if (!damage->m_48->m_12)
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
         else
         {
             ReceivePiercingDamage(damage);
@@ -2562,7 +2536,7 @@ void RHElementActorHuman::Translate(RHSequenceElement *element, RHcommand comman
     case 110:
         if (RHActorField<int>(this, 0x144) == 12)
         {
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
             return;
         }
         orderCode = 0xaa;
@@ -4860,7 +4834,7 @@ void RHElementActorHuman::TranslateHitDamage(RHSequenceElementDamage *damage)
     switch (RHActorField<int>(RHActorField<void *>(this, 0x50), 0x8c))
     {
     case 3: case 7: case 9: case 12: case 13: case 16: case 17: case 18:
-        sequence->V0c(0, true);
+        sequence->SetState(0, true);
         return;
     }
     SayOuch();

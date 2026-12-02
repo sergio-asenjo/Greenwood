@@ -6,7 +6,7 @@
 
 class RHSequenceElement;
 struct RHSoldierSequenceElement;
-struct RHCivilianProfileView;
+struct RHCivilianProfile;
 
 #include "RHElementActorNPC.h"
 #include "RHArtificialBonhomie.h"
@@ -50,7 +50,7 @@ public:
 private:
     std::vector<unsigned short> *m_layers;
     int m_704;
-    RHCivilianProfileView *m_708;
+    RHCivilianProfile *m_708;
 };
 
 // SYNTHETIC: GAME 0x004714f0
@@ -67,5 +67,11 @@ private:
 
 // SYNTHETIC: GAME 0x00471570
 // ?V38@RHArtificialBonhomie@@WM@AEX_N@Z
+
+// GLOBAL: GAME 0x006779a0
+// RHElementActorCivilian::`vbtable'{for `RHArtificialBonhomie'}
+
+// GLOBAL: GAME 0x006779a8
+// RHElementActorCivilian::`vbtable'{for `RHElementActorNPC'}
 
 #endif

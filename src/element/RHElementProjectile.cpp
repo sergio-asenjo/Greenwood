@@ -119,7 +119,6 @@ RHElementProjectile::RHElementProjectile(int action, void *victim)
       m_132(0), m_133(0), m_134(0), m_138(*(unsigned char *)&action)
 {
     m_12 = true;
-    *(unsigned long *)this = 0x00678758;
     m_135 = 0;
     m_120 = 0;
 }
@@ -136,7 +135,6 @@ void *RHElementProjectile::FUN_004b40f0(unsigned flags)
 // STUB: GAME 0x004b4110
 RHElementProjectile::~RHElementProjectile()
 {
-    RHUnk0046eb30 *tail = (RHUnk0046eb30 *)&m_138;
     int count = m_138.m_count;
     if ((unsigned short)count != 0)
     {
@@ -148,23 +146,18 @@ RHElementProjectile::~RHElementProjectile()
             operator delete(entries->m_cursor.node->data);
         }
     }
-    while (tail->count != 0)
+    RHScriptNode *end = m_138.m_head;
+    for (RHScriptNode *node = end->next; node != end;)
     {
-        RHScriptNode *node = tail->head->next;
-        FUN_0048f170(node);
-        RHScriptNode *next = node->next;
-        RHScriptNode *previous = node->prev;
-        previous->next = next;
-        next->prev = previous;
-        operator delete(node);
-        --tail->count;
+        RHScriptNode *removed = node;
+        node = node->next;
+        FUN_0048f170(removed);
+        removed->prev->next = removed->next;
+        removed->next->prev = removed->prev;
+        operator delete(removed);
+        --m_138.m_count;
     }
-    tail->valid = true;
-    while (tail->head->next != tail->head)
-        tail->erase(RHScriptIter(tail->head->next));
-    operator delete(tail->head);
-    tail->head = 0;
-    tail->count = 0;
+    m_138.m_valid = true;
 }
 
 

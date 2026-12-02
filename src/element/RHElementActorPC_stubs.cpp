@@ -210,7 +210,7 @@ void RHElementActorPC::Translate(RHSequenceElement *element, RHcommand command)
         if (!partner->FUN_0049ff70())
         {
             static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, new RHUnk00584d60(1, 0x5e, partner));
-            sequence->V0c(5, true);
+            sequence->SetState(5, true);
         }
         else
         {
@@ -303,7 +303,7 @@ void RHElementActorPC::Translate(RHSequenceElement *element, RHcommand command)
             sequence->FUN_00585970(order);
         }
         else
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
         return;
     }
     case 0x68:
@@ -315,7 +315,7 @@ void RHElementActorPC::Translate(RHSequenceElement *element, RHcommand command)
         if (GetAmmoAmount(static_cast<RHaction>(13)) > 0)
             AppendTranslatedOrder(sequence, new RHOrder, 0xee);
         else
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
         return;
     case 0x75:
         m_14c = 25;
@@ -341,7 +341,7 @@ void RHElementActorPC::Translate(RHSequenceElement *element, RHcommand command)
             FUN_004a0cc0(partner);
         if (m_144 == 12 || m_144 == 14)
         {
-            sequence->V0c(0, true);
+            sequence->SetState(0, true);
             if (m_5e0)
             {
                 RHSequenceElementMovement *movement;
@@ -396,7 +396,7 @@ void RHElementActorPC::Translate(RHSequenceElement *element, RHcommand command)
             sequence->FUN_00585970(order);
         }
         else
-            sequence->V0c(6, true);
+            sequence->SetState(6, true);
         return;
     }
     case 0x6e:
@@ -965,7 +965,7 @@ int RHElementActorPC::Execute(RHOrder *order)
         else
         {
             FUN_00467210();
-            float speed = RHActorMovement(this)->FUN_005882e0();
+            float speed = RHActorMovement(this)->GetSpeedFactor();
             result = m_50->PerformMotion(order, RHActorMovement(this)->FollowingOrder(), command, 1, speed, 0, false);
         }
         unsigned short heading = (m_50->m_d4 - (command == 0xc9 ? 8 : 4)) & 15;
@@ -1262,7 +1262,7 @@ int RHElementActorPC::Execute(RHOrder *order)
             result = PerformSeek(order, movement->FollowingOrder(), animation, 1);
         else
         {
-            float speed = movement->FUN_005882e0();
+            float speed = movement->GetSpeedFactor();
             result = m_50->PerformMotion(order, RHActorMovement(this)->FollowingOrder(), animation, 1, speed, 0, false);
         }
         UpdateShield();

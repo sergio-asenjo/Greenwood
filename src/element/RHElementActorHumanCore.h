@@ -8,6 +8,7 @@
 #include "RHRepulsivePoint.h"
 #include "RHElementActor.h"
 #include "RHUnk005a3450.h"
+#include "SBGeoBoundingBox2DCore.h"
 
 class SBFile;
 class SBGeoPoint2D;
@@ -22,13 +23,6 @@ class RHSightObstacle;
 class RHElementArrow;
 class RHUnk0051e1e0;
 struct RHMalignityPosition;
-
-struct RHHumanUnk001ec
-{
-    SBGeoPoint2D m_0;
-    SBGeoPoint2D m_8;
-    char m_10[0x10];
-};
 
 // VTABLE: GAME 0x006779d0
 // VTABLE: GAME 0x006779cc SBSimpleVirtualMachine
@@ -208,7 +202,8 @@ public:
     char m_1ce;
     char m_1cf;
     char m_1d0[0x1c];
-    RHHumanUnk001ec m_1ec;
+    SBGeoBoundingBox2D m_1ec;
+    undefined m_200[0xc];
     RHHumanList m_20c;
     undefined m_224[0xc];
     float m_230;

@@ -5,77 +5,47 @@
 #include "SBGeoPoint2D.h"
 #endif
 #include <iterator>
-#include <new>
+#include <list>
+
+namespace std
+{
+    template <>
+    inline list<SBGeoPoint2D>::list(const std::allocator<SBGeoPoint2D> &source) : allocator(source)
+    {
+        _Nodeptr (_Myt::*buy)(_Nodeptr, _Nodeptr) = &_Myt::_Buynode;
+        _Head = (this->*buy)(0, 0);
+        _Size = 0;
+    }
+}
 
 struct RHUnk005c9010Iterator;
 void FUN_005c9010(RHUnk005c9010Iterator &current, int distance, std::bidirectional_iterator_tag category);
 
-struct RHActorPointNode
-{
-    RHActorPointNode *next;
-    RHActorPointNode *previous;
-    SBGeoPoint2D point;
-};
-struct RHActorPointIterator
-{
-    RHActorPointNode *node;
-    RHActorPointIterator(RHActorPointNode *value) : node(value) {}
-};
-class RHActorPointList
+class RHActorPointList : public std::list<SBGeoPoint2D>
 {
 public:
-    RHActorPointList()
-    {
-        m_0 = 0;
-        head = (RHActorPointNode *)operator new(sizeof(RHActorPointNode));
-        head->next = head;
-        head->previous = head;
-        count = 0;
-        cursor = 0;
-        dirty = 1;
-        index = 0;
-    }
-    void Clear()
-    {
-        while (count != 0)
-        {
-            RHActorPointNode *node = head->next;
-            node->previous->next = node->next;
-            node->next->previous = node->previous;
-            node->point.~SBGeoPoint2D();
-            operator delete(node);
-            --count;
-        }
-    }
-    ~RHActorPointList()
-    {
-        Clear();
-        operator delete(head);
-        head = 0;
-    }
-    int m_0;
-    RHActorPointNode *head;
-    int count;
-    RHActorPointNode *cursor;
+    RHActorPointList() : dirty(1) {}
+    ~RHActorPointList() { erase(begin(), end()); }
+    iterator cursor;
     char dirty;
     char m_11[3];
     int index;
-    RHActorPointIterator begin() { return RHActorPointIterator(head->next); }
-    RHActorPointIterator end() { return RHActorPointIterator(head); }
+    char m_18[8];
+    SBGeoPoint2D m_20;
     SBGeoPoint2D &Get(int wanted)
     {
-        int size = count;
+        int size = this->size();
         if (dirty)
         {
             if (wanted <= (size + 1) / 2)
             {
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)(cursor = begin().node), wanted, category);
+                FUN_005c9010((RHUnk005c9010Iterator &)(cursor = begin()), wanted, category);
             }
             else
             {
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)(cursor = end().node), wanted - size, category);
+                FUN_005c9010((RHUnk005c9010Iterator &)(cursor = end()), wanted - size, category);
             }
             dirty = 0;
             index = wanted;
@@ -90,7 +60,7 @@ public:
                     if (wanted < (previous + 1) / 2)
                     {
                         std::bidirectional_iterator_tag category;
-                        FUN_005c9010((RHUnk005c9010Iterator &)(cursor = begin().node), wanted, category);
+                        FUN_005c9010((RHUnk005c9010Iterator &)(cursor = begin()), wanted, category);
                     }
                     else
                     {
@@ -106,34 +76,18 @@ public:
                 else
                 {
                     std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)(cursor = end().node), wanted - size, category);
+                        FUN_005c9010((RHUnk005c9010Iterator &)(cursor = end()), wanted - size, category);
                 }
                 index = wanted;
             }
         }
-        return cursor->point;
+        return *cursor;
     }
-    RHActorPointNode *BuyNode(RHActorPointNode *next, RHActorPointNode *previous)
+    iterator InsertPoint(iterator position, const SBGeoPoint2D &source)
     {
-        RHActorPointNode *node = (RHActorPointNode *)::operator new(sizeof(RHActorPointNode));
-        node->next = next ? next : node;
-        node->previous = previous ? previous : node;
-        return node;
-    }
-    void Construct(SBGeoPoint2D *point, const SBGeoPoint2D &source)
-    {
-        new (point) SBGeoPoint2D(source);
-    }
-    RHActorPointIterator insert(RHActorPointIterator position, const SBGeoPoint2D &source)
-    {
-        RHActorPointNode *node = position.node;
-        node->previous = BuyNode(node, node->previous);
-        node = node->previous;
-        node->previous->next = node;
-        Construct(&node->point, source);
-        ++count;
+        iterator result = insert(position, source);
         dirty = 1;
-        return RHActorPointIterator(node);
+        return result;
     }
 };
 

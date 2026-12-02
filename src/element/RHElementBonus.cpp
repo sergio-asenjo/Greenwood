@@ -169,35 +169,10 @@ void EmitFUN_004a7460()
     FUN_004a7460(0);
 }
 
-inline void RHElementBonus::ApplyProjection(RHBonusProjection *projection)
-{
-    if (projection != 0)
-    {
-        if (!(projection->Flags() & 1))
-        {
-            SBAssert(1,
-                     // STRING: GAME 0x006ae9ac
-                     "P:\\Robin Hood\\RHElementBonus.cpp", 0x1cf,
-                     // STRING: GAME 0x006aea34
-                     "DA F\xc4LLT MIR NICHTS MEHR EIN ! Bonus (%d,%d) not lying on projection area !",
-                     Info()->X(), Info()->Y());
-        }
-        if (!projection->Inside(Info()->m_4.m_20))
-        {
-            SBAssert(1, "P:\\Robin Hood\\RHElementBonus.cpp", 0x1da,
-                     // STRING: GAME 0x006ae9d0
-                     "DA F\xc4LLT MIR NICHTS MEHR EIN ! Bonus (%d,%d) map position not lying in projection area screen box !",
-                     Info()->X(), Info()->Y());
-        }
-    }
-    m_50->SetProjection(projection);
-}
-
-// Parked: the null-projection branch and its edi initialization are scheduled later.
-// STUB: GAME 0x004a74f0
+// FUNCTION: GAME 0x004a74f0
 RHElementBonus *RHElementBonus::CreateBonusFromMissionStream(SBFile &file)
 {
-    RHBonusGlobalView *global = (RHBonusGlobalView *)g_unk0x6c0a9c;
+    RHFastFindGrid *grid = g_unk0x6c0a9c;
     unsigned short type;
     unsigned short quantity;
     file.Access(&type, 2);
@@ -219,15 +194,35 @@ RHElementBonus *RHElementBonus::CreateBonusFromMissionStream(SBFile &file)
     file.Access(&layer, 2);
     bonus->Info()->m_4.SetPoint(SBGeoPoint2D((float)x, (float)y));
     bonus->Info()->m_4.m_da = layer;
-    bonus->Info()->m_e0 = index == 0xffff ? global->m_4184 : global->m_4064[index];
-    RHBonusProjection *projection = 0;
-    if (projectionIndex != 0xffff)
-        projection = global->m_4144[projectionIndex];
-    bonus->ApplyProjection(projection);
+    bonus->Info()->m_e0 = grid->MissionSector(index);
+    void *const &projectionData = projectionIndex != 0xffff
+        ? grid->m_4140[projectionIndex] : static_cast<void *>(0);
+    RHBonusProjection *projection = static_cast<RHBonusProjection *>(projectionData);
+    if (projection)
+    {
+        if (!(projection->Flags() & 1))
+            SBAssert(1,
+                     // STRING: GAME 0x006ae9ac
+                     "P:\\Robin Hood\\RHElementBonus.cpp", 0x1cf,
+                     // STRING: GAME 0x006aea34
+                     "DA F\xc4LLT MIR NICHTS MEHR EIN ! Bonus (%d,%d) not lying on projection area !",
+                     bonus->Info()->X(), bonus->Info()->Y());
+        const SBGeoBoundingBox2D &projectionBounds = projection->OtherBounds();
+        if (!projectionBounds.FUN_00608400(bonus->m_50->m_20))
+        {
+            short y = bonus->Info()->Y();
+            short x = bonus->Info()->X();
+            SBAssert(1, "P:\\Robin Hood\\RHElementBonus.cpp", 0x1da,
+                     // STRING: GAME 0x006ae9d0
+                     "DA F\xc4LLT MIR NICHTS MEHR EIN ! Bonus (%d,%d) map position not lying in projection area screen box !",
+                     x, y);
+        }
+    }
+    bonus->m_50->SetProjection(projection);
     bonus->Info()->m_4.FUN_0055f290();
     bonus->Info()->FUN_005bd560(0, true);
-    bonus->Info()->m_4.m_28 = bonus->Info()->m_4.m_c;
-    bonus->Info()->RestorePoint();
+    bonus->m_50->StorePrevious3DPosition(bonus->m_50->m_c);
+    bonus->m_50->StorePreviousMapPosition(bonus->m_50->m_20);
     RHBonusInfoBase &base = bonus->Info()->m_4;
     base.SetFlags(a & 0xf);
     return bonus;

@@ -250,7 +250,8 @@ public:
     char m_193;
     char m_194;
     bool m_195;
-    char m_196[4];
+    bool m_196;
+    short m_198;
     unsigned short m_19a;
     unsigned short m_19c;
     unsigned short m_19e;
@@ -283,7 +284,7 @@ public:
     void FUN_005b5e60();
     void FUN_005b5ea0(SBFile &, int);
     void Unk005bc920(SBFile &, int);
-    void FUN_005bd050(int kind, const std::string &name, const std::string &profile, bool alternate);
+    void LoadFrameInfo(int kind, const std::string &name, const std::string &profile, bool alternate);
     int PerformAction(RHOrder *, int, int, bool);
     bool IsActionDone(RHOrder *, int);
     int PerformFlight(RHOrder *, int, int, int, bool);

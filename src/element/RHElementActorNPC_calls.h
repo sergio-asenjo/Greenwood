@@ -7,19 +7,6 @@
 
 #include "RHElementActorNPC.h"
 
-// SIZE 0x90
-class RHNPCUnk004867d0
-{
-public:
-    ~RHNPCUnk004867d0();
-    char m_00[0x48];
-    SBGeoPoint2D m_48; // 0x48
-    SBGeoPoint2D m_50; // 0x50
-    SBGeoPoint2D m_58; // 0x58
-    SBGeoPoint2D m_60; // 0x60
-    char m_68[0x28];
-};
-
 void RHSerializeName(SBFile &file, const char *name);
 bool FUN_00416b30(void *&value, SBFile &file);
 

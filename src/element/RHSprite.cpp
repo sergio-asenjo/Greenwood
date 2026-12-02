@@ -10,6 +10,8 @@
 #include "RHFrameHolder.h"
 #include "RHMobileUnk00607da0.h"
 #include "RHFastFindGridCore.h"
+#include "RHUnk005a3450.h"
+#include "RHSectorCore.h"
 #include "RHUnk004a96a0.h"
 #include "RHspriteRenderingInfoCore.h"
 #include "RHPlayerProfileAccess.h"
@@ -377,8 +379,13 @@ void RHSprite::LoadPositionInfoFromFile(SBFile &file, int kind)
     short x;
     short y;
     unsigned short value;
+    unsigned char index;
+    unsigned short x0, y0, x1, y1;
     void *area;
-    unsigned char byte;
+    unsigned char material;
+    unsigned char initialHeading;
+    bool positioned;
+    short heading;
     switch (kind)
     {
     case 2:
@@ -386,156 +393,131 @@ void RHSprite::LoadPositionInfoFromFile(SBFile &file, int kind)
             file.Access(&x, 2);
             file.Access(&y, 2);
             file.Access(&value, 2);
-            RHUnk005df4f0 source(x + RHSpriteField<SBGeoPoint2D>(this, 0x84).m_x,
-                y + RHSpriteField<SBGeoPoint2D>(this, 0x84).m_y + value, (float)value);
-            RHPositionInterface *position = (RHPositionInterface *)((char *)this + 4);
-            RHSpriteField<int>(position, 4) = 1;
-            RHSpriteField<RHUnk005df4f0>(this, 0x10) = source;
-            ((RHBonusInfoBase *)position)->FUN_0055f290();
+            float height = (float)value;
+            float mapY = y + m_80.m_y + value;
+            float mapX = x + m_80.m_x;
+            RHUnk00613e90 source(mapX, mapY, height);
+            Set3DPosition(source);
+            ((RHBonusInfoBase *)&m_0)->FUN_0055f290();
             ((RHBonusInfo *)this)->FUN_005bd560(0, true);
         }
         break;
     case 0:
     case 1:
         {
-            RHPositionInterface *position = (RHPositionInterface *)((char *)this + 4);
-            unsigned char index;
-            unsigned short x0, y0, x1, y1;
             file.Access(&index, 1);
-            RHSpriteField<unsigned short>(this, 0x94) = index;
+            SetPathFinderIndex(index);
             file.Access(&x0, 2);
             file.Access(&y0, 2);
             file.Access(&x1, 2);
             file.Access(&y1, 2);
-            if (((RHSpriteEngineCalls *)g_pEngine)->FUN_004d9090() <= index)
+            if ((unsigned short)((RHSpriteEngineCalls *)g_pEngine)->FUN_004d9090() <= index)
                 SBAssert(1, g_spriteFile, 0x17b,
                     // STRING: GAME 0x006b8924
                     "VERBOTEN : Pathfinder graph does not contain the index %d corresponding to box ((%d,%d),(%d,%d)) !",
                     index, x0, y0, x1, y1);
             float centerX = (x0 + x1) * 0.5f;
             float centerY = (y0 + y1) * 0.5f;
-            box.m_flag = true;
-            box.m_p0 = SBGeoPoint2D(x0 - centerX, y0 - centerY);
-            box.m_flag = true;
-            box.m_p1 = SBGeoPoint2D(x1 - centerX, y1 - centerY);
-            ((RHMobileUnk00607da0 *)&RHSpriteField<SBGeoBoundingBox2D>(this, 0x98))->FUN_00607da0((const RHMobileUnk00607da0 &)box);
+            box.SetMin(SBGeoPoint2D(x0 - centerX, y0 - centerY));
+            box.SetMax(SBGeoPoint2D(x1 - centerX, y1 - centerY));
+            AssignBox(box);
             file.Access(&index, 1);
-            RHSpriteField<unsigned short>(this, 0x96) = index;
+            SetAlternatePathFinderIndex(index);
             file.Access(&x0, 2);
             file.Access(&y0, 2);
             file.Access(&x1, 2);
             file.Access(&y1, 2);
-            if (((RHSpriteEngineCalls *)g_pEngine)->FUN_004d9090() <= index)
+            if ((unsigned short)((RHSpriteEngineCalls *)g_pEngine)->FUN_004d9090() <= index)
                 SBAssert(1, g_spriteFile, 0x18f,
                     // STRING: GAME 0x006b88b4
                     "VERBOTEN : Pathfinder graph does not contain the (alternate) index %d corresponding to box ((%d,%d),(%d,%d)) !",
                     index, x0, y0, x1, y1);
             centerX = (x0 + x1) * 0.5f;
             centerY = (y0 + y1) * 0.5f;
-            ((RHUnk005fc3b0 *)&RHSpriteField<SBGeoPoint2D>(this, 0x84))->FUN_005fc430(SBGeoVector2D(centerX, centerY));
-            box.m_flag = true;
-            box.m_p0 = SBGeoPoint2D(x0 - centerX, y0 - centerY);
-            box.m_flag = true;
-            box.m_p1 = SBGeoPoint2D(x1 - centerX, y1 - centerY);
-            ((RHMobileUnk00607da0 *)&RHSpriteField<SBGeoBoundingBox2D>(this, 0xac))->FUN_00607da0((const RHMobileUnk00607da0 &)box);
+            AssignOffset(SBGeoVector2D(centerX, centerY));
+            box.SetMin(SBGeoPoint2D(x0 - centerX, y0 - centerY));
+            box.SetMax(SBGeoPoint2D(x1 - centerX, y1 - centerY));
+            ((RHMobileUnk00607da0 *)&m_a8)->FUN_00607da0((const RHMobileUnk00607da0 &)box);
             file.Access(&x, 2);
             file.Access(&y, 2);
-            {
-                SBGeoPoint2D source((float)x, (float)y);
-                RHSpriteField<float>(this, 0x1c) = (float)FUN_006433ab(source.m_x);
-                RHSpriteField<float>(this, 0x20) = (float)FUN_006433ab(source.m_y);
-                RHSpriteField<int>(position, 4) = 4;
-            }
-            position->ComputePositionMap();
+            SetSpritePosition(SBGeoPoint2D((float)x, (float)y));
+            ComputePositionMap();
             file.Access(&value, 2);
-            RHSpriteField<unsigned short>(this, 0xde) = value;
-            ((RHUnkPathGeometry *)RHSpriteField<void *>(this, 0x1d4))->Unk004fbec0(file, area);
-            RHSpriteField<void *>(this, 0xe0) = area;
-            unsigned flags = RHSpriteField<unsigned>(area, 0x30);
-            if (!((flags >> 1) & 1) || !(flags & 1))
+            SetLayer(value);
+            ((RHUnkPathGeometry *)m_1d4)->Unk004fbec0(file, area);
+            SetArea(area);
+            RHSector *sector = static_cast<RHSector *>(area);
+            if (!(sector->SectorFlag() & 1) || !(sector->BaseFlag() & 1))
                 SBAssert(1, g_spriteFile, 0x1ad,
                     // STRING: GAME 0x006b887c
                     "VERBOTEN : Character not lying on motion area (%f,%f) !",
-                    RHSpriteField<SBGeoPoint2D>(this, 0x24).m_x, RHSpriteField<SBGeoPoint2D>(this, 0x24).m_y);
+                    m_20.m_x, m_20.m_y);
             file.Access(&value, 2);
             if (value)
             {
-                void *view = RHSpriteField<void **>(RHSpriteField<void *>(this, 0x1d4), 0x4044)[value];
-                if (!(RHSpriteField<unsigned>(view, 0) & 4))
+                RHUnk005a3450 *view = (RHUnk005a3450 *)((RHFastFindGrid *)m_1d4)->m_projectionAreas[value];
+                if (!(view->Flags() & 1))
                     SBAssert(1, g_spriteFile, 0x1b9,
                         // STRING: GAME 0x006b8844
                         "VERBOTEN : Character not lying on view area (%f,%f) !",
-                        RHSpriteField<SBGeoPoint2D>(this, 0x24).m_x, RHSpriteField<SBGeoPoint2D>(this, 0x24).m_y);
-                position->SetProjection(static_cast<RHUnk005a3450 *>(view));
-                if (!RHSpriteField<SBGeoBoundingBox2D>(view, 0x38).FUN_00608400(
-                    RHSpriteField<SBGeoPoint2D>(this, 0x1c).Unk005fc190(RHSpriteField<SBGeoPoint2D>(this, 0x84))))
+                        m_20.m_x, m_20.m_y);
+                SetProjection(view);
+                if (!view->Inside(m_18.Unk005fc190(m_80)))
                     SBAssert(1, g_spriteFile, 0x1c1,
                         // STRING: GAME 0x006b880c
                         "VERBOTEN : Character lying on wrong view area (%f,%f) !",
-                        RHSpriteField<SBGeoPoint2D>(this, 0x24).m_x, RHSpriteField<SBGeoPoint2D>(this, 0x24).m_y);
+                        m_20.m_x, m_20.m_y);
             }
             else
-                position->SetProjection(0);
-            file.Access(&byte, 1);
-            RHSpriteField<int>(this, 0xfc) = byte;
-            ((RHBonusInfoBase *)position)->FUN_0055f290();
+                SetProjection(0);
+            file.Access(&material, 1);
+            SetMaterial(material);
+            ((RHBonusInfoBase *)&m_0)->FUN_0055f290();
             ((RHBonusInfo *)this)->FUN_005bd560(0, true);
-            RHSpriteField<RHUnk005df4f0>(this, 0x2c) = RHSpriteField<RHUnk005df4f0>(this, 0x10);
-            RHSpriteField<SBGeoPoint2D>(this, 0x40) = RHSpriteField<SBGeoPoint2D>(this, 0x24);
-            file.Access(&byte, 1);
-            RHSpriteField<unsigned short>(this, 0xd8) = byte & 15;
-            RHSpriteField<unsigned short>(this, 0xda) = byte & 15;
-            m_184 = byte;
+            StorePrevious3DPosition(m_c);
+            StorePreviousMapPosition(m_20);
+            file.Access(&initialHeading, 1);
+            unsigned short initialRow = initialHeading;
+            SetInitialHeading(initialRow);
+            m_184 = initialRow;
             m_186 = 0;
         }
         break;
     case 3:
         {
-            RHPositionInterface *position = (RHPositionInterface *)((char *)this + 4);
-            file.Access(&byte, 1);
-            RHSpriteField<bool>(this, 0x196) = byte == 0;
-            file.Access(&RHSpriteField<unsigned short>(this, 0x198), 2);
-            {
-                SBGeoPoint2D source(0.0f, 0.0f);
-                RHSpriteField<float>(this, 0x1c) = (float)FUN_006433ab(source.m_x);
-                RHSpriteField<float>(this, 0x20) = (float)FUN_006433ab(source.m_y);
-                RHSpriteField<int>(position, 4) = 4;
-            }
-            if (byte == 1)
+            file.Access(&positioned, 1);
+            positioned = !positioned;
+            m_196 = positioned;
+            file.Access(&m_198, 2);
+            SetSpritePosition(SBGeoPoint2D(0.0f, 0.0f));
+            if (positioned == true)
             {
                 file.Access(&x, 2);
                 file.Access(&y, 2);
-                {
-                    SBGeoPoint2D source((float)x, (float)y);
-                    RHSpriteField<float>(this, 0x1c) = (float)FUN_006433ab(source.m_x);
-                    RHSpriteField<float>(this, 0x20) = (float)FUN_006433ab(source.m_y);
-                    RHSpriteField<int>(position, 4) = 4;
-                }
+                SetSpritePosition(SBGeoPoint2D((float)x, (float)y));
                 file.Access(&value, 2);
-                RHSpriteField<unsigned short>(this, 0xde) = value;
-                ((RHUnkPathGeometry *)RHSpriteField<void *>(this, 0x1d4))->Unk004fbec0(file, area);
-                RHSpriteField<void *>(this, 0xe0) = area;
+                SetLayer(value);
+                ((RHUnkPathGeometry *)m_1d4)->Unk004fbec0(file, area);
+                SetArea(area);
                 file.Access(&value, 2);
                 if (value)
                 {
-                    void *view = RHSpriteField<void **>(RHSpriteField<void *>(this, 0x1d4), 0x4044)[value];
-                    if (!(RHSpriteField<unsigned>(view, 0) & 4))
+                    RHUnk005a3450 *view = (RHUnk005a3450 *)((RHFastFindGrid *)m_1d4)->m_projectionAreas[value];
+                    if (!(view->Flags() & 1))
                         SBAssert(1, g_spriteFile, 0x205,
                             // STRING: GAME 0x006b87d8
                             "VERBOTEN : Object not lying on view area (%f,%f) !",
-                            RHSpriteField<SBGeoPoint2D>(this, 0x24).m_x, RHSpriteField<SBGeoPoint2D>(this, 0x24).m_y);
-                    position->SetProjection(static_cast<RHUnk005a3450 *>(view));
-                    ((RHBonusInfoBase *)position)->FUN_0055f290();
-                    if (!RHSpriteField<SBGeoBoundingBox2D>(view, 0x38).FUN_00608400(
-                        RHSpriteField<SBGeoPoint2D>(this, 0x1c).Unk005fc190(RHSpriteField<SBGeoPoint2D>(this, 0x84))))
+                            m_20.m_x, m_20.m_y);
+                    SetProjection(view);
+                    ((RHBonusInfoBase *)&m_0)->FUN_0055f290();
+                    if (!view->Inside(m_18.Unk005fc190(m_80)))
                         SBAssert(1, g_spriteFile, 0x210,
                             // STRING: GAME 0x006b87a0
                             "VERBOTEN : Object lying on wrong view area (%f,%f) !",
-                            RHSpriteField<SBGeoPoint2D>(this, 0x24).m_x, RHSpriteField<SBGeoPoint2D>(this, 0x24).m_y);
+                            m_20.m_x, m_20.m_y);
                 }
-                file.Access(&value, 2);
-                RHSpriteField<unsigned short>(this, 0xd8) = value & 15;
-                RHSpriteField<unsigned short>(this, 0xda) = value & 15;
+                file.Access(&heading, 2);
+                SetInitialHeading(heading);
                 file.Access(&value, 2);
                 if (((RHSpriteFrameTable *)((RHUnk005b5e00 *)this)->Unk())->Frame(value) != 0xffff)
                     FUN_005b76e0(value, 0);
@@ -544,8 +526,8 @@ void RHSprite::LoadPositionInfoFromFile(SBFile &file, int kind)
                         // STRING: GAME 0x006b8770
                         "VERBOTEN : Initial animation does not exist !");
             }
-            ((RHMobileUnk00607da0 *)&RHSpriteField<SBGeoBoundingBox2D>(this, 0x98))->FUN_00607da0((const RHMobileUnk00607da0 &)SBGeoBoundingBox2D(SBGeoVector2D(-2.0f, -2.0f), SBGeoVector2D(2.0f, 2.0f)));
-            ((RHBonusInfoBase *)position)->FUN_0055f290();
+            AssignBox(SBGeoBoundingBox2D(SBGeoVector2D(-2.0f, -2.0f), SBGeoVector2D(2.0f, 2.0f)));
+            ((RHBonusInfoBase *)&m_0)->FUN_0055f290();
             ((RHBonusInfo *)this)->FUN_005bd560(0, true);
         }
         break;
@@ -2294,8 +2276,8 @@ void RHSprite::Unk005bc920(SBFile &file, int kind)
         FUN_005bd8b0();
 }
 
-// STUB: GAME 0x005bd050
-void RHSprite::FUN_005bd050(int kind, const std::string &name, const std::string &profile, bool alternate)
+// FUNCTION: GAME 0x005bd050
+void RHSprite::LoadFrameInfo(int kind, const std::string &name, const std::string &profile, bool alternate)
 {
     SBGeoVector2D unused;
     RHUnk005f4fc0 file;
@@ -2305,14 +2287,14 @@ void RHSprite::FUN_005bd050(int kind, const std::string &name, const std::string
     m_195 = false;
     if (!alternate)
     {
-        m_164.Assign(profile);
+        static_cast<std::string &>(m_164) = profile;
         m_154 = info.m_rows;
         m_15c = info.m_indices;
         m_80 = info.m_size;
     }
     else
     {
-        RHSpriteAssignText(m_174, profile);
+        m_174 = profile;
         m_158 = info.m_rows;
         m_160 = info.m_indices;
     }
@@ -2322,10 +2304,9 @@ void RHSprite::FUN_005bd050(int kind, const std::string &name, const std::string
         m_19c = (int)info.m_position.GetY();
     if (kind == 1)
     {
-        FUN_005bd050(0, std::string("blip00"),
-            std::string(
-                // STRING: GAME 0x006b8a44
-                "Blip 00"), true);
+        LoadFrameInfo(0, "blip00",
+            // STRING: GAME 0x006b8a44
+            "Blip 00", true);
         FUN_005bd8b0();
     }
 }
@@ -2620,7 +2601,7 @@ void RHSprite::Emit(SBFile &file)
     FUN_005b5e20();
     FUN_005b5e60();
     FUN_005b5ea0(file, 0);
-    FUN_005bd050(0, std::string(), std::string(), false);
+    LoadFrameInfo(0, std::string(), std::string(), false);
     FUN_005b5ed0(file);
     LoadPositionInfoFromFile(file, 0);
     PerformAction(0, 0, 0, false);

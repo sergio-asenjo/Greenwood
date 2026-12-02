@@ -25,7 +25,6 @@ public:
     virtual void SetQuantity(unsigned short quantity);
     void Initialize(RHobjectType type, unsigned short quantity);
     void RefreshDiscovered();
-    void ApplyProjection(RHBonusProjection *projection);
     RHBonusInfo *&Info() { return *(RHBonusInfo **)((char *)this + 0x50); }
     static RHElementBonus *CreateBonusFromMissionStream(SBFile &file);
 };

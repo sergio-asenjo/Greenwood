@@ -25,7 +25,7 @@ public:
     void FUN_00404780();
     int FUN_00404860(unsigned long value);
     void FUN_00404960(int value);
-    void *m_0;
+    VMCore *m_0;
 };
 
 // VTABLE: GAME 0x00678898
@@ -49,7 +49,7 @@ public:
     virtual bool Serialize(SBFile &file);
     virtual unsigned V68();
     static void SetScrollExecutingScript(RHElementScroll *scroll);
-    void FUN_004ba400();
+    void InitializeStatus();
     void Emit(SBFile &file);
     RHBonusInfo *Info() { return *(RHBonusInfo **)((char *)this + 0x50); }
     RHBonusGlobalView *Global() { return *(RHBonusGlobalView **)((char *)this + 0x64); }

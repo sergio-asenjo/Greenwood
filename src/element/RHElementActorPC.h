@@ -16,6 +16,7 @@ class RHElementActorHuman;
 class RHUnk00613e90;
 class RHBonusInfo;
 class RHPCDescription;
+class RHCharacterProfile;
 class RHPortraitRootLifetime;
 struct RHBonusGlobalView;
 class RHUnk005a3450;
@@ -24,6 +25,7 @@ typedef RHUnk005a3450 RHBonusProjection;
 #include "RHMessage.h"
 #include "RHActorSequenceStorage.h"
 #include "SBGeoPoint2D.h"
+#include "RHUnk00613e90.h"
 #include <iterator>
 #include <new>
 
@@ -47,6 +49,7 @@ void FUN_005c9010(RHUnk005c9010Iterator &, int, std::bidirectional_iterator_tag)
 class RHPCSpeechList
 {
 public:
+    RHPCSpeechList(const std::allocator<RHPCSpeechValue> &value = std::allocator<RHPCSpeechValue>());
     void Advance(int distance)
     {
         while (distance > 0) { current = current->next; --distance; }
@@ -119,7 +122,7 @@ public:
         head = 0;
         count = 0;
     }
-    unsigned allocator;
+    std::allocator<RHPCSpeechValue> allocator;
     RHPCSpeechNode *head;
     int count;
     RHPCSpeechNode *current;
@@ -128,9 +131,13 @@ public:
 };
 
 // SIZE 0x60c
+// VTABLE: GAME 0x00677dfc
+// VTABLE: GAME 0x00677df8 SBSimpleVirtualMachine
+// VTABLE: GAME 0x00677df4 RHScript
 class RHElementActorPC : public RHElementActorHuman
 {
 public:
+    explicit RHElementActorPC(RHPCDescription *description);
     virtual ~RHElementActorPC();
     virtual void InitializeFromProtoStream(SBFile &) {}
     virtual void InitializeFromMissionStream(SBFile &) {}
@@ -149,7 +156,7 @@ public:
     virtual bool IsVIP() const;
     virtual int GetWeaponMaterial();
     virtual int GetArmorMaterial();
-    void FUN_0048fa30();
+    void Initialize();
     void AbortQuickAction(unsigned short action);
     void StartQuickAction(unsigned short action);
     int GetResourceForCharacter(const std::string &name);
@@ -266,14 +273,21 @@ public:
     RHSequence *m_quickActionSecond[3];
     int m_quickActionKinds[3];
     unsigned long m_quickActionIds[3];
-    char m_544[0x18];
+    int m_544[3];
+    char m_550[6];
+    char m_556;
+    char m_557;
+    char m_558;
+    char m_559;
+    unsigned short m_55a;
     RHPCSpeechList m_55c;
     char m_574[0x10];
     SBGeoPoint2D m_584;
     char m_58c[0x4];
     RHUnk0045aaf0 m_590;
     RHElementActor *m_5cc;
-    char m_5d0[0x10];
+    char m_5d0[4];
+    RHUnk00613e90 m_5d4;
     RHElementActorPC *m_5e0;
     char m_5e4[4];
     void *m_5e8;
@@ -281,7 +295,7 @@ public:
     int m_5f0;
     undefined m_5f4[4];
     RHPCDescription *m_5f8;
-    void *m_5fc; // +0x5fc
+    RHCharacterProfile *m_5fc; // +0x5fc
     void *m_600; // +0x600
     undefined m_604[8]; // 0x604
 };

@@ -342,28 +342,28 @@ void RHElementFX::RestoreBackground()
     }
 }
 
-// STUB: GAME 0x004a9ec0
+// FUNCTION: GAME 0x004a9ec0
 void RHElementFX::InitializeFromProtoStream(SBFile &file)
 {
-    bool enabled;
+    char enabled;
     char flag;
     unsigned short count;
-    short x;
-    short y;
-    fx_sprite->FUN_005b5ea0(file, 2);
-    *(SBGeoPoint2D *)((char *)fx_sprite + 0x40) = *(SBGeoPoint2D *)((char *)fx_sprite + 0x1c);
+    m_50->FUN_005b5ea0(file, 2);
+    m_50->StorePreviousMapPosition(m_50->m_18);
     file.Access(&enabled, 1);
     if (enabled)
         m_a8 = 1;
     else
         m_a8 = 0;
-    file.Access((char *)this + 0x12, 1);
+    file.Access(&m_12, 1);
     file.Access(&m_d0, 1);
-    *(unsigned *)&m_f8 = 0x58635fa9;
+    m_f8 = 1.0e15f;
     file.Access(&flag, 1);
     file.Access(&count, 2);
     for (unsigned short i = 0; i < count; ++i)
     {
+        short x;
+        short y;
         file.Access(&x, 2);
         file.Access(&y, 2);
         m_d4.FUN_00611100(SBGeoPoint2D((float)x, (float)y));

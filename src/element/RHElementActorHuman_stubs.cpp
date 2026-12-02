@@ -317,7 +317,7 @@ int RHElementActorHuman::Execute(RHOrder *order)
         if (!m_260.count && movement->m_5c && !(movement->m_88 & 0x200))
         {
             if (movement->m_5c >= 5)
-                movement->FUN_00589c70(5);
+                movement->Stop(5);
             RHUnk00584d60 *element = new RHUnk00584d60(1, 0x33, this);
             static_cast<RHSequenceManager *>(m_5c)->Unk0058a940("", 0, element);
             if (m_kind5 == 0x14)
@@ -333,7 +333,7 @@ int RHElementActorHuman::Execute(RHOrder *order)
         {
             RHOrder *following = movement->FollowingOrder();
             result = m_50->PerformMotion(order, following, animation, method,
-                reinterpret_cast<RHSequenceElementMovement *>(m_130)->FUN_005882e0(), 0, false);
+                reinterpret_cast<RHSequenceElementMovement *>(m_130)->GetSpeedFactor(), 0, false);
         }
         FUN_0047cb00();
         if (result == 1)
@@ -509,7 +509,7 @@ stateDone:
     {
         RHSequenceElement *order = elementSlot.value;
         if (order != 0)
-            order->FUN_00585970((void *)5, true);
+            order->SetState(5, true);
     }
     break;
     }
@@ -529,7 +529,7 @@ stateDone:
                 action = 0x11b;
             else
                 action = m_134->m_24;
-            m_108.ActionChange(action, m_10c);
+            ActionChange(action, m_10c);
             g_unk0x6c100c = saved;
             m_10c = m_134 == 0 ? 0x11b : m_134->m_24;
         }

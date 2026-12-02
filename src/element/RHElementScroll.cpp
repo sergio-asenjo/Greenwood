@@ -10,6 +10,9 @@
 #include "RHSequenceTimedCalls.h"
 #include "RHSequenceManager.h"
 #include "RHSpriteCore.h"
+#include "RHFastFindGridCore.h"
+#include "RHUnk005a3450.h"
+#include "RHPositionInterface.h"
 #include <algorithm>
 #include <string.h>
 
@@ -18,31 +21,32 @@ extern "C" int __cdecl rand();
 // FUNCTION: GAME 0x00404780
 void RHUnk00404860::FUN_00404780()
 {
-    ((VMCore *)m_0)->FUN_00639300(&std::string("Initialize"));
+    m_0->FUN_00639300(&std::string("Initialize"));
 }
 
 // FUNCTION: GAME 0x00404860
 int RHUnk00404860::FUN_00404860(unsigned long value)
 {
-    ((VMCore *)m_0)->FUN_006392e0(&value, 4);
+    m_0->FUN_006392e0(&value, 4);
     // STRING: GAME 0x006a6ce0
-    ((VMCore *)m_0)->FUN_00639300(&std::string("IsTaken"));
+    m_0->FUN_00639300(&std::string("IsTaken"));
     int result;
-    ((VMCore *)m_0)->FUN_00639360(result);
+    m_0->FUN_00639360(result);
     return result;
 }
 
 // FUNCTION: GAME 0x00404960
 void RHUnk00404860::FUN_00404960(int value)
 {
-    ((VMCore *)m_0)->FUN_006392e0(&value, 4);
-    ((VMCore *)m_0)->FUN_00639300(&std::string("Hourglass"));
+    m_0->FUN_006392e0(&value, 4);
+    m_0->FUN_00639300(&std::string("Hourglass"));
 }
 
 class RHEngine;
 extern RHEngine *g_pEngine;
 
 #include "RHPlayerProfileAccess.h"
+#include "RHPlayerProfile.h"
 
 DECOMP_SIZE_ASSERT(RHElementObject, 0x100)
 DECOMP_SIZE_ASSERT(VMCoreCustom, 0x60)
@@ -53,6 +57,9 @@ DECOMP_STATIC_ASSERT(offsetof(RHElementScroll, m_member) == 0xbc)
 DECOMP_STATIC_ASSERT(offsetof(RHElementScroll, m_bound) == 0x158)
 DECOMP_STATIC_ASSERT(offsetof(RHElementScroll, RHUnk00404860::m_0) == 0x160)
 DECOMP_STATIC_ASSERT(offsetof(RHElementScroll, m_164) == 0x164)
+DECOMP_STATIC_ASSERT(offsetof(RHElementScroll, m_168) == 0x168)
+DECOMP_STATIC_ASSERT(offsetof(RHElementScroll, m_16c) == 0x16c)
+DECOMP_STATIC_ASSERT(offsetof(RHElementScroll, m_16f) == 0x16f)
 
 // GLOBAL: GAME 0x006c09ec
 RHElementScroll *g_scrollExecutingScript;
@@ -62,17 +69,32 @@ RHElementScroll *g_scrollExecutingScript;
 
 void *FUN_004b3120(int type);
 
-// Parked: native folds the pointer-vector helpers into another instantiation; receiver register differs.
+// Parked: the primary and secondary receivers use the opposite registers.
 // STUB: GAME 0x004b9b70
 RHElementScroll::RHElementScroll()
     : RHElementObject(0xb, false, 0), m_164(0), m_168(0), m_16f(0)
 {
     m_b0 = 0xc;
-    Create(true, *(const RHElementObject *)FUN_004b3120(0xc));
+    Create(true, *static_cast<const RHElementObject *>(FUN_004b3120(m_b0)));
     RHElementScrollStaticStorage::aAllScrolls.push_back(this);
     memset(m_16c, 0, sizeof(m_16c));
     ((RHUnk004ba7a0 *)this)->FUN_004ba7e0();
 }
+
+// TEMPLATE: GAME 0x004fe420 FOLDED
+// ?_Ucopy@?$vector@PAVRHElementScroll@@V?$allocator@PAVRHElementScroll@@@std@@@std@@IAEPAPAVRHElementScroll@@PBQAV3@0PAPAV3@@Z
+
+// TEMPLATE: GAME 0x004fe450 FOLDED
+// ?_Ufill@?$vector@PAVRHElementScroll@@V?$allocator@PAVRHElementScroll@@@std@@@std@@IAEXPAPAVRHElementScroll@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@PAVRHElementScroll@@V?$allocator@PAVRHElementScroll@@@std@@@std@@IAEXPAPAVRHElementScroll@@0@Z
+
+// TEMPLATE: GAME 0x0059fb00 FOLDED
+// ?_Construct@std@@YAXPAPAVRHElementScroll@@ABQAV2@@Z
+
+// LIBRARY: GAME 0x0059fbc0 FOLDED
+// ?size@?$vector@PAVRHElementScroll@@V?$allocator@PAVRHElementScroll@@@std@@@std@@QBEIXZ
 
 // SYNTHETIC: GAME 0x004b9e00
 // RHElementScroll::`scalar deleting destructor'
@@ -128,7 +150,6 @@ void FUN_004ba000()
         (*current)->FUN_004b9fa0();
 }
 
-// Parked: local coloring and projection-branch scheduling.
 // STUB: GAME 0x004ba030
 void RHElementScroll::InitializeFromMissionStream(SBFile &file)
 {
@@ -141,7 +162,6 @@ void RHElementScroll::InitializeFromMissionStream(SBFile &file)
     unsigned short index;
     unsigned short layer;
     char taken;
-    char scripted;
     file.Access(&x, 2);
     file.Access(&y, 2);
     file.Access(&flags, 4);
@@ -154,66 +174,69 @@ void RHElementScroll::InitializeFromMissionStream(SBFile &file)
     file.Access(&taken, 1);
     if (taken)
         ((RHUnk004ba7a0 *)this)->Set(1);
-    file.Access(&scripted, 1);
-    if (scripted)
     {
-        std::string name;
-        FUN_005e0c90(file, name);
-        if (name.empty())
-            SBAssert(1,
-                     // STRING: GAME 0x006aedd0
-                     "P:\\Robin Hood\\RHElementScroll.Cpp", 101,
-                     // STRING: GAME 0x006ae798
-                     "Script error: a scripted object had no valid script class name.");
-        if (g_unk0x6c0691 == 1)
+        char scripted;
+        file.Access(&scripted, 1);
+        if (scripted)
         {
-            RHUnkSectorScript *script = (RHUnkSectorScript *)((char *)this + 0x100);
-            script->Unk00639a30(name);
-            RHUnk00404860::m_0 = this ? script : 0;
+            std::string name;
+            FUN_005e0c90(file, name);
+            if (name.empty())
+                SBAssert(1,
+                         // STRING: GAME 0x006aedd0
+                         "P:\\Robin Hood\\RHElementScroll.Cpp", 101,
+                         // STRING: GAME 0x006ae798
+                         "Script error: a scripted object had no valid script class name.");
+            if (g_unk0x6c0691 == 1)
+            {
+                RHUnkSectorScript *script = (RHUnkSectorScript *)((char *)this + 0x100);
+                script->Unk00639a30(name);
+                RHUnk00404860::m_0 = static_cast<VMCoreCustom *>(this);
+            }
         }
     }
-    Info()->m_4.SetPoint(SBGeoPoint2D((float)x, (float)y));
-    Info()->m_4.m_da = layer;
-    Info()->m_e0 = index == 0xffff ? Global()->m_4184 : Global()->m_4064[index];
-    RHBonusProjection *projection;
-    if (projectionIndex != 0xffff)
-        projection = Global()->m_4144[projectionIndex];
-    else
-        projection = 0;
-    if (projection != 0)
+    m_50->SetPoint(SBGeoPoint2D((float)x, (float)y));
+    m_50->SetLayer(layer);
+    m_50->SetArea(m_64->MissionSector(index));
+    void *const &projectionData = projectionIndex != 0xffff
+        ? m_64->m_4140[projectionIndex] : static_cast<void *>(0);
+    RHUnk005a3450 *projection = static_cast<RHUnk005a3450 *>(projectionData);
+    if (projection)
     {
-        if (!(projection->Flags() & 1))
+        if (!(projection->ProjectionFlag() & 1))
             SBAssert(1, "P:\\Robin Hood\\RHElementScroll.Cpp", 245,
-                      "DA F\xc4LLT MIR NICHTS MEHR EIN ! Civilian (%d,%d) not lying on projection area !",
+                     "DA F\xc4LLT MIR NICHTS MEHR EIN ! Civilian (%d,%d) not lying on projection area !",
                      Info()->X(), Info()->Y());
-        if (!projection->Inside(Info()->m_4.m_20))
+        if (!projection->OtherBounds().FUN_00608400(m_50->m_20))
             SBAssert(1, "P:\\Robin Hood\\RHElementScroll.Cpp", 249,
-                      "DA F\xc4LLT MIR NICHTS MEHR EIN ! Civilian (%d,%d) map position not lying in projection area screen box !",
+                     "DA F\xc4LLT MIR NICHTS MEHR EIN ! Civilian (%d,%d) map position not lying in projection area screen box !",
                      Info()->X(), Info()->Y());
     }
     m_50->SetProjection(projection);
     Info()->m_4.FUN_0055f290();
     Info()->FUN_005bd560(0, true);
-    Info()->m_4.m_28 = Info()->m_4.m_c;
-    Info()->RestorePoint();
-    Info()->m_4.SetFlags(flags & 0xf);
-    FUN_004ba400();
+    m_50->StorePrevious3DPosition(m_50->m_c);
+    m_50->StorePreviousMapPosition(m_50->m_20);
+    RHBonusInfoBase *position = (RHBonusInfoBase *)((char *)m_50 + 4);
+    position->SetFlags(flags & 0xf);
+    InitializeStatus();
 }
 
-// Parked: VC6 hoists the shared pop edi/esi above the branch; target pops after each call.
-// STUB: GAME 0x004ba400
-void RHElementScroll::FUN_004ba400()
+// FUNCTION: GAME 0x004ba400
+void RHElementScroll::InitializeStatus()
 {
-    char *profile = ((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0();
+    const RHPlayerProfile *profile = reinterpret_cast<const RHPlayerProfile *>(
+        RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0());
     if ((unsigned char)FUN_004ba550())
         m_12 = 1;
     else
-        m_12 = m_16c[*(int *)(profile + 0x1c)];
-    RHBonusInfo *info = Info();
+        m_12 = m_16c[profile->GetM1c()];
     if (m_16f)
-        ((RHSprite *)info)->FUN_005b76e0(0xbf, *(unsigned short *)((char *)info + 0xd8));
-    else
-        ((RHSprite *)info)->FUN_005b76e0(0xbe, *(unsigned short *)((char *)info + 0xd8));
+    {
+        m_50->FUN_005b76e0(0xbf, m_50->m_d4);
+        return;
+    }
+    m_50->FUN_005b76e0(0xbe, m_50->m_d4);
 }
 
 // FUNCTION: GAME 0x004ba470
@@ -435,6 +458,6 @@ void RHElementScroll::Emit(SBFile &file)
     InitializeFromMissionStream(file);
     Serialize(file);
     SetScrollExecutingScript(this);
-    FUN_004ba400();
+    InitializeStatus();
     ((RHUnk004ba7a0 *)this)->Set(0);
 }

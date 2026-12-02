@@ -57,7 +57,7 @@ public:
 // VTABLE: GAME 0x00677710
 // VTABLE: GAME 0x0067770c SBSimpleVirtualMachine
 // VTABLE: GAME 0x00677708 RHScript
-class RHElementActor : public RHElement, public VMCoreCustom
+class RHElementActor : public RHElement, public RHActorScriptContext, public VMCoreCustom
 {
 public:
     RHElementActor(unsigned long type, bool flag);
@@ -134,7 +134,6 @@ public:
     void InitializeScript(std::string &name);
     void Emit(SBFile &file, std::string &name);
 
-    RHActorScriptContext m_108; // 0x108
     int m_10c; // 0x10c
     char m_110; // 0x110
     undefined m_111[3]; // 0x111
@@ -171,12 +170,10 @@ public:
     void *m_170; // 0x170
     SBGeoPoint2D m_174; // 0x174
     RHActorPointList m_17c; // 0x17c
-    undefined m_194[8]; // 0x194
-    SBGeoPoint2D m_19c; // 0x19c
     char m_1a4; // 0x1a4
     char m_1a5; // 0x1a5
     undefined m_1a6[2]; // 0x1a6
-    RHActorString m_1a8; // 0x1a8
+    std::string m_1a8; // 0x1a8
 };
 
 #endif

@@ -42,6 +42,20 @@ struct RHProjectileList
         m_valid = true;
     }
 
+    ~RHProjectileList()
+    {
+        RHScriptNode *end = m_head;
+        for (RHScriptNode *node = end->next; node != end;)
+        {
+            RHScriptNode *removed = node;
+            node = node->next;
+            reinterpret_cast<RHUnk0046eb30 *>(this)->erase(RHScriptIter(removed));
+        }
+        operator delete(m_head);
+        m_head = 0;
+        m_count = 0;
+    }
+
     int m_00;
     RHScriptNode *m_head;
     int m_count;
@@ -145,7 +159,8 @@ struct RHProjectileVector;
 
 class SBGeoBoundingBox2D;
 
-class __declspec(novtable) RHElementProjectile : public RHElementObject
+// VTABLE: GAME 0x00678758
+class RHElementProjectile : public RHElementObject
 {
 public:
     RHElementProjectile(int action, void *victim);

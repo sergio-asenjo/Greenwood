@@ -132,26 +132,7 @@ class RHUnk00452030;
 
 #include "RHCampaignProfiles.h"
 
-// SIZE 0x48
-class RHPCDescription
-{
-public:
-    RHPCDescription(void *profile, bool playable);
-    ~RHPCDescription();
-    undefined m_0[0x14]; // 0x00
-    unsigned short m_14; // 0x14
-    undefined m_16[0x2e]; // 0x16
-    char m_44; // 0x44
-    undefined m_45[3]; // 0x45
-};
-
-// SIZE 0x60c
-class RHUnk0048f280
-{
-public:
-    RHUnk0048f280(void *description);
-    undefined m_data[0x60c]; // 0x00
-};
+#include "RHPCDescription.h"
 
 #include "RHEngineSerializationCalls.h"
 
@@ -279,45 +260,4 @@ public:
 };
 
 // SIZE 0xe8
-class RHActorPCWidgetState
-{
-public:
-    void FUN_005db620(RHActorPCWidgetState *state);
-    void Mark()
-    {
-        if (!m_cc)
-        {
-            m_cc = 1;
-            if (m_7c == 5)
-                m_7c = 8;
-            if (m_7c == 6)
-                m_7c = 9;
-        }
-    }
-    void ClearLinked()
-    {
-        if (m_d0 && this != m_d0)
-        {
-            RHActorPCWidgetState *linked = m_d0;
-            if (linked->m_cc == 1)
-            {
-                if (linked->m_7c == 9)
-                    linked->m_7c = 6;
-                if (linked->m_7c == 8)
-                    linked->m_7c = 5;
-                linked->m_cc = 0;
-            }
-            linked->m_d0->FUN_005db620(this);
-        }
-    }
-    undefined m_0[0x7c]; // 0x00
-    int m_7c; // 0x7c
-    undefined m_80[0x4c]; // 0x80
-    char m_cc; // 0xcc
-    undefined m_cd[3]; // 0xcd
-    RHActorPCWidgetState *m_d0; // 0xd0
-    undefined m_d4[0x14]; // 0xd4
-};
-
-
 #endif

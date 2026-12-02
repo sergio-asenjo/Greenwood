@@ -399,7 +399,7 @@ bool RHElementActor::Serialize(SBFile &file)
         RH_ACTOR_ACCESS(present, 1, 192);
         if (present)
             m_15c->Serialize(file, false);
-        count = m_17c.count;
+        count = m_17c.size();
         RH_ACTOR_ACCESS(count, 2, 199);
         for (unsigned short i = 0; i < (unsigned short)count; ++i)
         {
@@ -421,18 +421,18 @@ bool RHElementActor::Serialize(SBFile &file)
         for (unsigned short i = 0; i < (unsigned short)count; ++i)
         {
             point.Serialize(file);
-            m_17c.insert(m_17c.end(), point);
+            m_17c.InsertPoint(m_17c.end(), point);
         }
     }
     FUN_005e0c90(file, (std::string &)m_1a8);
-    if (file.m_bLoading && !m_1a5 && m_1a8.m_8 != 0 && g_unk0x6c0691 == 1)
+    if (file.m_bLoading && !m_1a5 && !m_1a8.empty() && g_unk0x6c0691 == 1)
     {
         m_1a5 = 1;
         RHUnkSectorScript *script = (RHUnkSectorScript *)((char *)this + 0xa8);
         if (!script->Unk00639a30((std::string &)m_1a8))
             SBAssert(1, "P:\\Robin Hood\\RHelementactor.cpp", 239,
                      "ICH GLAUB' DEIN SCHWEIN PFEIFT : Structural error in RHM, an Actor has got a script reference that does not exist !");
-        m_108.m_0 = (SBSimpleVirtualMachine *)this;
+        RHActorScriptContext::m_0 = (SBSimpleVirtualMachine *)this;
     }
     if (((char *)this)[0xa8 + 0x58])
         ((VMCore *)((char *)this + 0xa8))->SerializeMemberVariable(file);
@@ -440,23 +440,20 @@ bool RHElementActor::Serialize(SBFile &file)
     return RHElement::Serialize(file);
 }
 
-// STUB: GAME 0x00462f90
+// TEMPLATE: GAME 0x0059fcc0 FOLDED
+// ?_Buynode@?$list@VSBGeoPoint2D@@V?$allocator@VSBGeoPoint2D@@@std@@@std@@IAEPAU_Node@12@PAU312@0@Z
+
+// FUNCTION: GAME 0x00462f90
 RHElementActor::RHElementActor(unsigned long type, bool flag) : RHElement((int)type, flag)
 {
-    m_108.m_0 = 0;
-    m_1a8.m_4 = 0;
-    m_1a8.m_0 = flag;
-    m_1a8.m_8 = 0;
-    m_1a8.m_c = 0;
+    m_6c = g_pEngine->m_pathFinder;
     m_144 = 0;
-    *(void **)((char *)this + 0x6c) = g_pEngine->m_pathFinder;
     m_119 = 0;
     m_118 = 0;
     m_110 = 0;
     m_114 = -1;
     m_12 = 1;
-    m_128.m_x = 19841984.0f;
-    m_128.m_y = 19841984.0f;
+    m_128.Set(19841984.0f, 19841984.0f);
     m_148 = 1;
     m_130 = 0;
     m_138 = 0;
@@ -498,7 +495,7 @@ public:
 inline void RHClearActorPoints(RHActorPointList &points)
 {
     ((RHShadowPointListBase *)&points)->FUN_0044e850(((RHUnk0046eb30 *)&points)->FUN_0046eb80(),
-                                                     RHScriptIter((RHScriptNode *)points.head));
+                                                     RHScriptIter((RHScriptNode *)points.end()._Mynode()));
     points.dirty = 1;
 }
 
@@ -514,24 +511,15 @@ void RHElementActor::ShowDetectionPolygon(SBGeoBoundingBox2D &, float, unsigned 
 // STUB: GAME 0x00463290
 RHElementActor::~RHElementActor()
 {
-    if (m_1a8.m_4)
-    {
-        unsigned char *reference = (unsigned char *)m_1a8.m_4 - 1;
-        if (*reference != 0 && *reference != 0xff)
-            --*reference;
-        else
-            operator delete(reference);
-    }
-    m_1a8.m_4 = 0;
-    m_1a8.m_8 = 0;
-    m_1a8.m_c = 0;
-    m_17c.Clear();
 }
 
 bool RHElementActor::FUN_004b26a0(const SBGeoPoint2D *, unsigned short, RHElementActorPC *)
 {
     return false;
 }
+
+// TEMPLATE: GAME 0x00463d90 FOLDED
+// ?ConvertQuickActionWidgetToUICode@RHGame@@QAEHPAVSBWidget@@@Z
 
 // TEMPLATE: GAME 0x00463d90 FOLDED
 // ?MouseFocus@RHElementFX@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z
@@ -647,7 +635,7 @@ void RHElementActor::FUN_004645f0()
 // FUNCTION: GAME 0x00464630
 void RHScriptBatchCalls::Unk00464630()
 {
-    RHUnk00584d60 *element = new RHUnk00584d60(1, 0xa1, this);
+    RHSequenceElement *element = new RHSequenceElement(1, 0xa1, this);
     RHActorField<RHUnk00584d60 *>(this, 0x138) = element;
     RHActorField<int>(element, 0x5c) = 9;
     RHActorField<RHSequenceManager *>(this, 0x5c)->Unk0058a940(
@@ -974,7 +962,7 @@ int RHElementActor::Execute(RHOrder *order)
         if (seek)
             result = PerformSeek(order, following, 6, 1);
         else
-            result = m_50->PerformMotion(order, following, 6, 1, RHActorMovement(this)->FUN_005882e0(), 0, false);
+            result = m_50->PerformMotion(order, following, 6, 1, RHActorMovement(this)->GetSpeedFactor(), 0, false);
         if (result == 1)
             Unk0046bcf0(1, 2);
         return result;
@@ -987,7 +975,7 @@ int RHElementActor::Execute(RHOrder *order)
         else
         {
             FUN_00467210();
-            float speed = RHActorMovement(this)->FUN_005882e0();
+            float speed = RHActorMovement(this)->GetSpeedFactor();
             RHOrder *following = static_cast<RHOrder *>(reinterpret_cast<RHActorSequenceAccessors *>(m_130)->FUN_00466ff0());
             result = m_50->PerformMotion(order, following, 7, 1, speed, 0, false);
         }
@@ -1006,7 +994,7 @@ int RHElementActor::Execute(RHOrder *order)
         else
         {
             FUN_00467210();
-            float speed = RHActorMovement(this)->FUN_005882e0();
+            float speed = RHActorMovement(this)->GetSpeedFactor();
             RHOrder *following = static_cast<RHOrder *>(reinterpret_cast<RHActorSequenceAccessors *>(m_130)->FUN_00466ff0());
             result = m_50->PerformMotion(order, following, 10, 2, speed, 0, false);
         }
@@ -1046,7 +1034,7 @@ int RHElementActor::Execute(RHOrder *order)
             m_50->Turn();
             RHOrder *following = RHActorMovement(this)->FollowingOrder();
             result = m_50->PerformMotion(order, following, animation, doubleStep ? 2 : 1,
-                RHActorMovement(this)->FUN_005882e0(), 0, false);
+                RHActorMovement(this)->GetSpeedFactor(), 0, false);
             if (result == 3)
                 break;
         }
@@ -1209,7 +1197,7 @@ int RHElementActor::Execute(RHOrder *order)
             for (int i = 0; i < 2; ++i)
             {
                 FUN_00467210();
-                float speed = RHActorMovement(this)->FUN_005882e0();
+                float speed = RHActorMovement(this)->GetSpeedFactor();
                 RHOrder *following = static_cast<RHOrder *>(reinterpret_cast<RHActorSequenceAccessors *>(m_130)->FUN_00466ff0());
                 result = m_50->PerformMotion(order, following, 7, 2, speed, 0, false);
             }
@@ -1329,7 +1317,7 @@ void RHElementActor::ExecuteImmediately(RHSequenceElement *element)
         RHUnk00613e90 step;
         FUN_0046bcb0(8);
         ((RHActorEngineFlags *)g_pEngine)->m_4d98 |= 1;
-        point = element->m_6c;
+        point = static_cast<RHSequenceElementMovement *>(element)->m_6c;
         bool same = point == *(SBGeoPoint2D *)((char *)Info() + 0x24);
         bool draw;
         int effect;
@@ -1437,25 +1425,25 @@ void RHElementActor::ExecuteImmediately(RHSequenceElement *element)
     }
     case 170:
         Info()->FUN_005bd650(element->Unk00587160(37), element->Unk00587160(38));
-        element->FUN_00585970(0, true);
+        element->SetState(0, true);
         break;
     case 171:
         Info()->FUN_005bd7b0(element->Unk00587160(37));
-        element->FUN_00585970(0, true);
+        element->SetState(0, true);
         break;
     case 15:
         if (((char *)this)[0xa8 + 0x58])
         {
             RHElementActor *saved = g_unk0x6c100c;
             g_unk0x6c100c = this;
-            m_108.FUN_004033b0(element->Unk00587160(3), element->Unk00587160(4), element->Unk00587160(5));
+            FUN_004033b0(element->Unk00587160(3), element->Unk00587160(4), element->Unk00587160(5));
             g_unk0x6c100c = saved;
         }
         else
             SBAssert(0, "P:\\Robin Hood\\RHelementactor.cpp", 2948,
                      // STRING: GAME 0x006ae230
                      "Can't process a send message command on a npc without a script class");
-        element->FUN_00585970(0, true);
+        element->SetState(0, true);
         break;
     }
 }
@@ -1502,14 +1490,14 @@ void RHElementActor::Translate(RHSequenceElement *element, RHcommand command)
         if (!movement->m_78)
         {
             if (other->m_50->m_20.Unk005fc110(movement->m_6c).FUN_005fc700(1.0f) < movement->m_8c + 5.0f)
-                movement->FUN_00589c00(0, true);
+                movement->SetState(0, true);
             else
-                movement->FUN_00589c00(6, true);
+                movement->SetState(6, true);
         }
         else if (other->GetSector() == movement->m_78)
-            movement->FUN_00589c00(0, true);
+            movement->SetState(0, true);
         else
-            movement->FUN_00589c00(6, true);
+            movement->SetState(6, true);
         break;
     }
     case 0xb1:
@@ -1521,7 +1509,7 @@ void RHElementActor::Translate(RHSequenceElement *element, RHcommand command)
         RHSequenceElementMovement *movement = reinterpret_cast<RHSequenceElementMovement *>(element);
         if (selected == 0x15 && movement->m_84 == this)
         {
-            movement->FUN_00589c00(0, true);
+            movement->SetState(0, true);
             if (m_15c)
             {
                 static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, m_15c);
@@ -1549,13 +1537,13 @@ void RHElementActor::Translate(RHSequenceElement *element, RHcommand command)
         }
         if (movement->m_84 == this)
         {
-            movement->FUN_00589c00(0, true);
+            movement->SetState(0, true);
             break;
         }
         if (m_50->m_88 == 0x17 && m_elementType == 12)
         {
             static_cast<RHElementActorPC *>(this)->HeroSpeaking(14, 0, 255);
-            movement->FUN_00589c00(5, true);
+            movement->SetState(5, true);
             break;
         }
         if (IsDead())
@@ -1582,7 +1570,7 @@ void RHElementActor::Translate(RHSequenceElement *element, RHcommand command)
                 {
                     reinterpret_cast<RHActorPositionCalls *>(Position())->FUN_00464530(movement->m_6c);
                     Position()->FUN_0055f290();
-                    movement->FUN_00589c00(0, true);
+                    movement->SetState(0, true);
                 }
                 else if (m_15c && !movement->m_84)
                     static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, m_15c);
@@ -1659,7 +1647,7 @@ void RHElementActor::Translate(RHSequenceElement *element, RHcommand command)
         bool reverse = RHActorField<RHSector *>(Info(), 0xe0) != firstSector;
         if (!door->FUN_0051abe0(reverse, this, true, false, passage && (movement->m_88 & 2)))
         {
-            sequence->V0c(5, true);
+            sequence->SetState(5, true);
             break;
         }
         if (kind == 1 || kind == 2)
@@ -1679,7 +1667,7 @@ void RHElementActor::Translate(RHSequenceElement *element, RHcommand command)
             RHSector *destination = reverse ? door->m_10 : door->m_0c;
             if (Type() == 12 && RHActorField<bool>(destination, 0xec) && RHActorField<int>(element, 0x3c) != 10)
             {
-                movement->FUN_00588d40(16);
+                movement->SetActionRecursive(16);
                 order = new RHOrder;
                 order->m_24 = 13;
                 sequence->FUN_00585970(order);
@@ -2037,7 +2025,7 @@ void RHElementActor::FUN_00469770(RHUnk00588530 *sequence, bool first, bool reve
                     ((RHActorTranslationSequenceCalls *)sequence)->FUN_00585970(order);
                 }
                 else
-                    ((RHActorTranslationSequenceCalls *)sequence)->V24(16);
+                    sequence->SetActionRecursive(16);
             }
             order = new RHOrder;
             order->m_24 = 0x127;
@@ -2107,7 +2095,7 @@ void RHElementActor::FUN_00469770(RHUnk00588530 *sequence, bool first, bool reve
             type = RHActorField<unsigned>(this, 4) & 15;
             if ((char)type == 12 && RHActorField<bool>(door->m_0c, 0xec))
             {
-                ((RHActorTranslationSequenceCalls *)sequence)->V24(16);
+                sequence->SetActionRecursive(16);
                 order = new RHOrder;
                 order->m_24 = 13;
                 ((RHActorTranslationSequenceCalls *)sequence)->FUN_00585970(order);
@@ -2232,7 +2220,7 @@ void RHElementActor::TranslatePassDoorWall(RHSequenceElementMovement *sequence, 
             }
             else
             {
-                sequence->FUN_00588d40(16);
+                sequence->SetActionRecursive(16);
                 order = new RHOrder;
                 order->m_14 = door->m_18;
                 order->m_24 = 0x10;
@@ -2280,7 +2268,7 @@ void RHElementActor::TranslatePassDoorWall(RHSequenceElementMovement *sequence, 
         sequence->FUN_00585970(order);
         if (Type() == 12 && ((RHUnk0057d490 *)door->m_0c)->m_ec)
         {
-            sequence->FUN_00588d40(16);
+            sequence->SetActionRecursive(16);
             order = new RHOrder;
             order->m_24 = 0xd;
             sequence->FUN_00585970(order);
@@ -2877,7 +2865,7 @@ void RHElementActor::RefreshSeek(RHElement *target, int animation)
         if (!m_64->FUN_004f5e50(bounds, target->m_50->m_20, target->m_50->m_da))
         {
             delete route;
-            movement->FUN_00589c00(5, true);
+            movement->SetState(5, true);
             return;
         }
         destination = bounds.FUN_00608f40();
@@ -2885,7 +2873,7 @@ void RHElementActor::RefreshSeek(RHElement *target, int animation)
                 destination, target->m_50->m_dc, target->m_50->m_da, target, m_160, flags | 4, 1.0f))
         {
             delete route;
-            movement->FUN_00589c00(5, true);
+            movement->SetState(5, true);
             return;
         }
     }
@@ -2968,7 +2956,7 @@ void RHElementActor::RefreshSeek(RHElement *target, int animation)
         if (!m_64->FUN_004f5e50(bounds, target->m_50->m_20, target->m_50->m_da))
         {
             delete route;
-            movement->FUN_00589c00(5, true);
+            movement->SetState(5, true);
             return;
         }
         destination = bounds.FUN_00608f40();
@@ -2976,12 +2964,12 @@ void RHElementActor::RefreshSeek(RHElement *target, int animation)
                 destination, target->m_50->m_dc, target->m_50->m_da, target, distance, flags | 4, speed))
         {
             delete route;
-            movement->FUN_00589c00(5, true);
+            movement->SetState(5, true);
             return;
         }
     }
     if (movement)
-        movement->FUN_00589c00(6, true);
+        movement->SetState(6, true);
     m_154 = target->m_50->m_20;
     static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, route);
 }
@@ -3004,7 +2992,7 @@ void RHElementActor::FUN_0046c6b0(const SBGeoPoint2D &destination, int style)
         {
             if (sequence)
                 delete sequence;
-            current->V0c(5, true);
+            current->SetState(5, true);
             return;
         }
     }
@@ -3019,7 +3007,7 @@ void RHElementActor::FUN_0046c6b0(const SBGeoPoint2D &destination, int style)
         {
             if (sequence)
                 delete sequence;
-            current->V0c(5, true);
+            current->SetState(5, true);
             return;
         }
     }
@@ -3033,12 +3021,12 @@ void RHElementActor::FUN_0046c6b0(const SBGeoPoint2D &destination, int style)
         {
             if (sequence)
                 delete sequence;
-            current->V0c(5, true);
+            current->SetState(5, true);
             return;
         }
     }
     if (current)
-        current->V0c(6, true);
+        current->SetState(6, true);
     static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, sequence);
 }
 
@@ -3312,7 +3300,7 @@ bool RHElementActor::MakeActionTransition(unsigned long flags, RHSequenceElement
                     return true;
                 if (RHActorField<int>(element, 0x10) == 0x6a)
                 {
-                    ((RHActorTranslationSequenceCalls *)element)->V0c(0, true);
+                    element->SetState(0, true);
                     return false;
                 }
                 order = new RHOrder;
@@ -3593,7 +3581,7 @@ int RHElementActor::PerformSeek(RHOrder *order, RHOrder *following, int animatio
         m_50->Turn();
         following = reinterpret_cast<RHUnk00584d60 *>(m_130)->FollowingOrder();
         int result = m_50->PerformMotion(order, following, animation, method,
-            reinterpret_cast<RHSequenceElementMovement *>(m_130)->FUN_005882e0(), 0, false);
+            reinterpret_cast<RHSequenceElementMovement *>(m_130)->GetSpeedFactor(), 0, false);
         if (result == 3 && m_168 == GetSector() &&
             !reinterpret_cast<RHUnk00584d60 *>(m_130)->FollowingOrder() && FUN_0046e270())
             return 3;
@@ -3616,7 +3604,7 @@ int RHElementActor::PerformSeek(RHOrder *order, RHOrder *following, int animatio
             RefreshSeek(m_150, reinterpret_cast<RHSequenceElementMovement *>(m_130)->m_94);
             return 2;
         }
-        distanceSquared = m_130->m_6c.Unk005fc110(m_50->m_20).Unk005fc6d0(1.0f);
+        distanceSquared = static_cast<RHSequenceElementMovement *>(m_130)->m_6c.Unk005fc110(m_50->m_20).Unk005fc6d0(1.0f);
     }
     else
     {
@@ -3645,7 +3633,7 @@ int RHElementActor::PerformSeek(RHOrder *order, RHOrder *following, int animatio
         m_50->Turn();
         following = reinterpret_cast<RHUnk00584d60 *>(m_130)->FollowingOrder();
         if (m_50->PerformMotion(order, following, animation, method,
-                reinterpret_cast<RHSequenceElementMovement *>(m_130)->FUN_005882e0(), 0, false) != 3)
+                reinterpret_cast<RHSequenceElementMovement *>(m_130)->GetSpeedFactor(), 0, false) != 3)
             return 2;
         if (!reinterpret_cast<RHUnk00584d60 *>(m_130)->FollowingOrder())
         {
@@ -3690,7 +3678,7 @@ bool RHElementActor::FUN_0046e270()
         if (m_150 && (*(unsigned *)((char *)m_150 + 4) & 15) == 12)
             static_cast<RHElementActor *>(m_150)->FUN_0046bcb0(8);
         m_150 = 0;
-        m_130->FUN_00585970(0, true);
+        m_130->SetState(0, true);
         static_cast<RHSequenceManager *>(m_5c)->Launch("", 0, static_cast<RHSequence *>(m_15c));
         FUN_0046c8e0(0);
         return true;
@@ -3723,9 +3711,9 @@ void RHElementActor::InitializeScript(std::string &name)
                      "P:\\Robin Hood\\RHelementactor.cpp", 7964,
                      // STRING: GAME 0x006ae1ac
                      "ICH GLAUB' DEIN SCHWEIN PFEIFT : Structural error in RHM, an Actor has got a script reference that does not exist !");
-        m_108.m_0 = (SBSimpleVirtualMachine *)this;
+        RHActorScriptContext::m_0 = (SBSimpleVirtualMachine *)this;
     }
-    m_108.FUN_004030a0();
+    FUN_004030a0();
 }
 
 // FUNCTION: GAME 0x0046e960

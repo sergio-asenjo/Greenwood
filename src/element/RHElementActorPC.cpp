@@ -1,5 +1,5 @@
 #include "RHElementActorPC.h"
-#include "RHPortraitRootLifetime.h"
+#include "RHPortraitFullLifetime.h"
 #include "RHElementActorPC_calls.h"
 #include "RHPCStatusCore.h"
 #include "RHPlayerProfileAccess.h"
@@ -53,13 +53,13 @@ DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_a0) == 0xa0)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_a4) == 0xa4)
 DECOMP_SIZE_ASSERT(RHUnk00549250, 0x14)
 DECOMP_SIZE_ASSERT(SBGeoBoundingBox2D, 0x14)
-DECOMP_SIZE_ASSERT(RHActorPCWidgetState, 0xe8)
+DECOMP_SIZE_ASSERT(RHPortraitMessageWidget, 0xe8)
 DECOMP_SIZE_ASSERT(RHProfileManager, 0x70)
 DECOMP_SIZE_ASSERT(RHUnk00613e90, 0x0c)
 DECOMP_SIZE_ASSERT(RHUnk005df510, 0x0c)
 DECOMP_SIZE_ASSERT(RHSightObstacle, 0x15c)
 DECOMP_SIZE_ASSERT(RHPCDescription, 0x48)
-DECOMP_SIZE_ASSERT(RHUnk0048f280, 0x60c)
+DECOMP_STATIC_ASSERT(offsetof(RHPCDescription, m_profile) == 0x40)
 DECOMP_SIZE_ASSERT(RHPCSequenceDelegateCalls, 0x04)
 DECOMP_SIZE_ASSERT(RHPCSequenceDelegateCalls::VTable, 0x54)
 DECOMP_SIZE_ASSERT(SBGeoPoint2D, 8)
@@ -76,6 +76,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_lastDropHeading) == 0x4fd)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_55c) == 0x55c)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_584) == 0x584)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_590) == 0x590)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorPC, m_5d4) == 0x5d4)
 
 // STUB: GAME 0x004902d0
 RHElementActorPC::~RHElementActorPC()
@@ -303,7 +304,7 @@ std::wstring FUN_005e23d0(unsigned long id);
 // GLOBAL: GAME 0x00677f88
 float g_unk0x00677f88 = 75.0f;
 RHMessenger *RHUnk00546050();
-bool FUN_00453da0(SBFile &file, void *&value);
+bool FUN_00453da0(SBFile &file, RHPCDescription *&value);
 
 
 // STRING: GAME 0x006ae5e0
@@ -367,35 +368,24 @@ void RHScriptBatchCalls::Unk0048ec00(void *scroll)
     }
 }
 
-// Parked: flat subobjects omit the original member-cleanup EH states.
-// STUB: GAME 0x0048f280
-RHUnk0048f280::RHUnk0048f280(void *description)
+#include "RHActorProfiles.h"
+
+inline RHPCSpeechList::RHPCSpeechList(const std::allocator<RHPCSpeechValue> &value)
+    : allocator(value)
 {
-    ((RHElementActorHuman *)this)->RHElementActorHuman::RHElementActorHuman(12, false, (RHHumanStatus *)description);
-    ((SBGeoPoint2D *)((char *)this + 0x4f0))->SBGeoPoint2D::SBGeoPoint2D();
-    RHActorPCField<int>(this, 0x4f8) = 0;
-    RHActorPCField<char>(this, 0x4fc) = 0;
-    char allocator;
-    RHActorPCField<char>(this, 0x55c) = allocator;
-    RHActorPCField<RHScriptNode *>(this, 0x560) = ((RHUnk0046eb30 *)((char *)this + 0x55c))->Unk0059f720(0, 0);
-    RHActorPCField<int>(this, 0x564) = 0;
-    RHActorPCField<char>(this, 0x56c) = 1;
-    ((SBGeoPoint2D *)((char *)this + 0x584))->SBGeoPoint2D::SBGeoPoint2D();
-    ((RHUnk0045aaf0 *)((char *)this + 0x590))->RHUnk0045aaf0::RHUnk0045aaf0();
-    ((RHUnk00613e90 *)((char *)this + 0x5d4))->RHUnk00613e90::RHUnk00613e90();
-    RHActorPCField<int>(this, 0x5e8) = 0;
-    RHActorPCField<void *>(this, 0x5f8) = description;
-    RHActorPCField<void *>(this, 0x5fc) = RHActorPCField<void *>(description, 0x40);
-    RHActorPCField<void *>(this, 0x600) = description;
-    RHActorPCField<unsigned>(this, 0) = 0x677dfc;
-    RHActorPCField<unsigned>(this, 0xa8) = 0x677df8;
-    RHActorPCField<unsigned>(this, 0x104) = 0x677df4;
+    head = (RHPCSpeechNode *)((RHUnk0046eb30 *)this)->Unk0059f720(0, 0);
+    count = 0;
+    dirty = true;
+}
+
+// FUNCTION: GAME 0x0048f280
+RHElementActorPC::RHElementActorPC(RHPCDescription *description)
+    : RHElementActorHuman(12, false, (RHHumanStatus *)description),
+      m_lastDroppedBonus(0), m_stackDroppedBonus(false), m_5e8(0),
+      m_5f8(description), m_5fc(description->m_profile), m_600(description)
+{
     RHActorPCField<unsigned short>(this, 0x10) = 1;
-    void *profile = RHActorPCField<void *>(this, 0x5fc);
-    const char *name = RHActorPCField<char *>(profile, 8);
-    if (name == 0)
-        name = "";
-    if (strcmp(name, "RobinTown") == 0)
+    if (strcmp(m_5fc->m_04.c_str(), "RobinTown") == 0)
     {
         RHActorPCField<char>(this, 0x5f5) = 1;
         if (((RHBonusEngineView *)g_pEngine)->Flag())
@@ -403,18 +393,15 @@ RHUnk0048f280::RHUnk0048f280(void *description)
             RHProfileManager *profiles = g_unk0x6c0e84;
             if (profiles == 0)
                 g_unk0x6c0e84 = profiles = new RHProfileManager;
-            RHActorPCField<void *>(this, 0x5fc) = profiles->m_characters.begin()[0];
-            RHActorPCField<void *>(RHActorPCField<void *>(this, 0x5f8), 0x40) = RHActorPCField<void *>(this, 0x5fc);
-            name = RHActorPCField<char *>(RHActorPCField<void *>(this, 0x5fc), 8);
-            if (name == 0)
-                name = "";
-            if (strcmp(name, "RobinHood") != 0)
+            m_5fc = profiles->m_characters.begin()[0];
+            m_5f8->m_profile = m_5fc;
+            if (strcmp(m_5fc->m_04.c_str(), "RobinHood") != 0)
                 SBAssert(1, g_actorPCFile, 0x8d,
                     // STRING: GAME 0x006ae65c
                     "UNGLAUBLICH ABER WAHR : Robin Hood profile is not at position 0 in character profiles !");
         }
     }
-    else if (strcmp(name, "RobinHood") == 0)
+    else if (strcmp(m_5fc->m_04.c_str(), "RobinHood") == 0)
     {
         RHActorPCField<char>(this, 0x5f5) = 1;
         if (!((RHBonusEngineView *)g_pEngine)->Flag())
@@ -422,12 +409,9 @@ RHUnk0048f280::RHUnk0048f280(void *description)
             RHProfileManager *profiles = g_unk0x6c0e84;
             if (profiles == 0)
                 g_unk0x6c0e84 = profiles = new RHProfileManager;
-            RHActorPCField<void *>(this, 0x5fc) = profiles->m_characters.begin()[1];
-            RHActorPCField<void *>(RHActorPCField<void *>(this, 0x5f8), 0x40) = RHActorPCField<void *>(this, 0x5fc);
-            name = RHActorPCField<char *>(RHActorPCField<void *>(this, 0x5fc), 8);
-            if (name == 0)
-                name = "";
-            if (strcmp(name, "RobinTown") != 0)
+            m_5fc = profiles->m_characters.begin()[1];
+            m_5f8->m_profile = m_5fc;
+            if (strcmp(m_5fc->m_04.c_str(), "RobinTown") != 0)
                 SBAssert(1, g_actorPCFile, 0x9c,
                     // STRING: GAME 0x006ae604
                     "UNGLAUBLICH ABER WAHR : Robin Town profile is not at position 1 in character profiles !");
@@ -435,60 +419,58 @@ RHUnk0048f280::RHUnk0048f280(void *description)
     }
     else
         RHActorPCField<char>(this, 0x5f5) = 0;
-    RHActorPCField<char>(this, 0x604) = 0;
-    RHActorPCField<char>(this, 0x496) = g_unk0x6c0689;
-    RHActorPCField<char>(this, 0x5f4) = g_unk0x6c0689;
-    RHActorPCField<char>(this, 0x12) = 1;
+    m_604[0] = 0;
+    m_496 = g_unk0x6c0689;
+    m_5f4[0] = g_unk0x6c0689;
+    m_12 = 1;
     for (unsigned i = 0; i < 3; ++i)
     {
-        RHActorPCField<int>(this, 0x514 + i * 4) = 0;
-        RHActorPCField<int>(this, 0x520 + i * 4) = 0;
-        RHActorPCField<int>(this, 0x544 + i * 4) = 0;
-        RHActorPCField<int>(this, 0x52c + i * 4) = 0;
-        RHActorPCField<int>(this, 0x538 + i * 4) = -1;
-        RHActorPCField<unsigned short>(this, 0x50e + i * 2) = 0;
+        m_quickActionFirst[i] = 0;
+        m_quickActionSecond[i] = 0;
+        m_544[i] = 0;
+        m_quickActionKinds[i] = 0;
+        m_quickActionIds[i] = -1;
+        m_quickActionStates[i] = 0;
     }
     RHActorPCField<unsigned short>(this, 0x580) = 0;
     RHActorPCField<char>(this, 0x58c) = 0;
-    RHActorPCField<char>(this, 0x92) = 0;
-    RHActorPCField<char>(this, 0x556) = 0;
-    RHActorPCField<char>(this, 0x557) = 0;
-    RHActorPCField<char>(this, 0x558) = 0;
-    RHActorPCField<unsigned short>(this, 0x55a) = 0xffff;
-    RHActorPCField<int>(this, 0x480) = 0;
-    RHActorPCField<unsigned short>(this, 0x98) = g_unk0x6c11d0->Unk(165, 255, 82);
-    RHActorPCField<unsigned short>(this, 0x94) = g_unk0x6c11d0->Unk(165, 255, 82);
-    RHActorPCField<unsigned short>(this, 0x96) = g_unk0x6c11d0->Unk(165, 255, 82);
-    RHActorPCField<float>(this, 0x48c) = 1.0f;
-    RHActorPCField<int>(this, 0x484) = 20;
-    RHActorPCField<char>(this, 0x4e8) = 1;
+    m_92 = 0;
+    m_556 = 0;
+    m_557 = 0;
+    m_558 = 0;
+    m_55a = 0xffff;
+    m_480 = 0;
+    m_98 = g_unk0x6c11d0->Unk(165, 255, 82);
+    m_94w = g_unk0x6c11d0->Unk(165, 255, 82);
+    m_96 = g_unk0x6c11d0->Unk(165, 255, 82);
+    m_48c = 1.0f;
+    m_484 = 20;
+    m_4e8 = 1;
     for (unsigned j = 0; j < 3; ++j)
     {
-        RHActorPCField<char>(this, 0x508 + j) = 0;
-        RHActorPCField<char>(this, 0x50b + j) = 0;
+        m_508[j] = 0;
+        m_50b[j] = false;
     }
-    RHActorPCField<int>(this, 0x500) = 0;
-    RHActorPCField<int>(this, 0x504) = 0;
-    RHActorPCField<RHUnk00549250 *>(this, 0x4ac) = new RHUnk00549250(1, this, 0);
-    RHActorPCField<RHUnk00549250 *>(this, 0x4b0) = new RHUnk00549250(1, this, 1);
-    RHActorPCField<RHUnk00549250 *>(this, 0x4b4) = new RHUnk00549250(1, this, 2);
-    RHActorPCField<RHUnk00549250 *>(this, 0x4b8) = new RHUnk00549250(3, this, 0);
-    RHActorPCField<RHUnk00549250 *>(this, 0x4bc) = new RHUnk00549250(3, this, 1);
-    RHActorPCField<RHUnk00549250 *>(this, 0x4c0) = new RHUnk00549250(3, this, 2);
-    RHActorPCField<RHUnk00549250 *>(this, 0x4c4) = new RHUnk00549250(10, this, 0);
-    RHActorPCField<RHUnk00549250 *>(this, 0x4c8) = new RHUnk00549250(10, this, 1);
-    RHActorPCField<RHUnk00549250 *>(this, 0x4cc) = new RHUnk00549250(10, this, 2);
-    RHActorPCField<int>(this, 0x5cc) = 0;
-    RHActorPCField<int>(this, 0x5d4) = 0;
-    RHActorPCField<int>(this, 0x5d8) = 0;
-    RHActorPCField<int>(this, 0x5dc) = 0;
-    RHActorPCField<int>(this, 0x5e0) = 0;
+    m_500 = 0;
+    m_504 = 0;
+    m_messages[4] = new RHUnk00549250(1, this, 0);
+    m_messages[5] = new RHUnk00549250(1, this, 1);
+    m_messages[6] = new RHUnk00549250(1, this, 2);
+    m_messages[7] = new RHUnk00549250(3, this, 0);
+    m_messages[8] = new RHUnk00549250(3, this, 1);
+    m_messages[9] = new RHUnk00549250(3, this, 2);
+    m_messages[10] = new RHUnk00549250(10, this, 0);
+    m_messages[11] = new RHUnk00549250(10, this, 1);
+    m_messages[12] = new RHUnk00549250(10, this, 2);
+    m_5cc = 0;
+    m_5d4.Set(0.0f, 0.0f, 0.0f);
+    m_5e0 = 0;
     RHActorPCField<int>(this, 0x5e4) = 0;
     RHActorPCField<unsigned short>(this, 0x4ea) = 0xffff;
     RHActorPCField<int>(this, 0x5ec) = -1;
-    RHActorPCField<int>(this, 0x144) = 1;
-    RHActorPCField<int>(this, 0x4ec) = 0;
-    RHActorPCField<int>(this, 0x5f0) = 12;
+    m_144 = 1;
+    m_4ec = 0;
+    m_5f0 = 12;
     if (RHActorPCField<char>(g_unk0x6c0b3c, 0x5a))
     {
         RHUnk00613e90 position;
@@ -501,27 +483,29 @@ RHUnk0048f280::RHUnk0048f280(void *description)
 
 inline void RHElementActorPC::ApplyProjection(RHBonusProjection *projection)
 {
-    if (projection != 0)
+    if (projection)
     {
-        if (!(projection->Flags() & 1))
+        if (!(projection->ProjectionFlag() & 1))
             SBAssert(1, g_actorPCFile, 0x639,
                 // STRING: GAME 0x006ae734
                 "DA F\xc4LLT MIR NICHTS MEHR EIN ! Beam-me (%d,%d) not lying on projection area !", Info()->X(), Info()->Y());
-        if (!projection->Inside(Info()->m_4.m_20))
+        if (!projection->OtherBounds().FUN_00608400(m_50->m_20))
+        {
+            const RHBonusInfo &info = *Info();
             SBAssert(1, g_actorPCFile, 0x63d,
                 // STRING: GAME 0x006ae6cc
-                "DA F\xc4LLT MIR NICHTS MEHR EIN ! Beam-me (%d,%d) map position not lying in projection area screen box !", Info()->X(), Info()->Y());
+                "DA F\xc4LLT MIR NICHTS MEHR EIN ! Beam-me (%d,%d) map position not lying in projection area screen box !", info.X(), info.Y());
+        }
     }
     m_50->SetProjection(projection);
 }
 
-// Parked: projection branches, register scheduling and word-mask width differ.
-// STUB: GAME 0x00491fd0
+// FUNCTION: GAME 0x00491fd0
 void RHEngineReinforcementCalls::FUN_00491fd0(const RHbeamMe &beamMe)
 {
     RHElementActorPC *actor = (RHElementActorPC *)this;
     *(unsigned short *)((char *)actor + 0x4ea) = beamMe.m_12;
-    actor->FUN_0048fa30();
+    actor->Initialize();
     ((RHActorPCTemplateCalls *)actor)->FUN_00493660(0);
     {
         SBGeoVector2D vector(*(SBGeoVector2D *)((char *)actor->m_5fc + 0x84));
@@ -532,18 +516,18 @@ void RHEngineReinforcementCalls::FUN_00491fd0(const RHbeamMe &beamMe)
     ((RHActorPCInfo *)actor->m_50)->Layer(beamMe.m_8);
     RHFastFindGrid *global = actor->m_64;
     actor->m_actorInfo->m_e0 = beamMe.m_a == 0xffff ? global->m_4184 : global->m_sectors.First()[beamMe.m_a];
-    RHBonusProjection *projection;
-    projection = beamMe.m_c == 0xffff ? 0 : static_cast<RHBonusProjection *>(actor->m_64->m_4140.First()[beamMe.m_c]);
+    void *const &projectionData = beamMe.m_c != 0xffff
+        ? actor->m_64->m_4140[beamMe.m_c] : static_cast<void *>(0);
+    RHBonusProjection *projection = static_cast<RHBonusProjection *>(projectionData);
     actor->ApplyProjection(projection);
-    ((RHActorPCInfo *)actor->m_50)->ByteValue(beamMe.m_e);
+    actor->m_50->SetMaterial(beamMe.m_e);
     actor->m_actorInfo->m_4.FUN_0055f290();
     actor->m_actorInfo->FUN_005bd560(0, true);
     actor->m_actorInfo->m_4.m_28 = actor->m_actorInfo->m_4.m_c;
     actor->m_actorInfo->RestorePoint();
     RHBonusInfoBase &position = actor->m_actorInfo->m_4;
-    unsigned short flags = *(volatile const unsigned short *)&beamMe.m_10 & 0xf;
-    position.m_d4 = flags;
-    position.m_d6 = flags;
+    position.m_d4 = beamMe.m_10 & 15;
+    position.m_d6 = position.m_d4;
     if (g_unk0x6c0691 && beamMe.m_20.size())
         ((RHElementActor *)actor)->InitializeScript((std::string &)beamMe.m_20);
     actor->InitializeAction(beamMe.m_1c);
@@ -616,21 +600,84 @@ int RHElementActorPC::GetArmorMaterial()
     return RHActorPCField<int>(m_5fc, 0x98);
 }
 
-// STUB: GAME 0x0048fa30
-void RHElementActorPC::FUN_0048fa30()
+#include "RHCivilianSpriteView.h"
+#include "RHCampaignValueCalls.h"
+
+DECOMP_SIZE_ASSERT(RHPortraitFullLifetime, 0xe58)
+DECOMP_STATIC_ASSERT(offsetof(RHCharacterProfile, m_actions) == 0x48)
+
+// FUNCTION: GAME 0x0048fa30
+void RHElementActorPC::Initialize()
 {
-    void *profile = m_5fc;
-    RHActorPCField<RHUnk00549250 *>(this, 0x49c) = new RHUnk00549250(0x16, this, RHActorPCField<int>(profile, 0x48));
-    RHActorPCField<RHUnk00549250 *>(this, 0x4a0) = new RHUnk00549250(0x16, this, RHActorPCField<int>(profile, 0x4c));
-    RHActorPCField<RHUnk00549250 *>(this, 0x4a4) = new RHUnk00549250(0x16, this, RHActorPCField<int>(profile, 0x50));
-    RHActorPCField<RHUnk00549250 *>(this, 0x4a8) = new RHUnk00549250(0x16, this, 0);
-    RHActorPCField<RHUnk00549250 *>(this, 0x4d0) = new RHUnk00549250(0x23, this, RHActorPCField<int>(profile, 0x48));
-    RHActorPCField<RHUnk00549250 *>(this, 0x4d4) = new RHUnk00549250(0x23, this, RHActorPCField<int>(profile, 0x4c));
-    RHActorPCField<RHUnk00549250 *>(this, 0x4d8) = new RHUnk00549250(0x23, this, RHActorPCField<int>(profile, 0x50));
-    RHActorPCField<RHUnk00549250 *>(this, 0x4dc) = new RHUnk00549250(0x24, this, RHActorPCField<int>(profile, 0x48));
-    RHActorPCField<RHUnk00549250 *>(this, 0x4e0) = new RHUnk00549250(0x24, this, RHActorPCField<int>(profile, 0x4c));
-    RHActorPCField<RHUnk00549250 *>(this, 0x4e4) = new RHUnk00549250(0x24, this, RHActorPCField<int>(profile, 0x50));
-    FUN_0047ab00(RHActorPCField<int>(profile, 0x40) - 1, RHActorPCField<int>(profile, 0x44) - 1);
+    m_messages[0] = new RHUnk00549250(0x16, this, m_5fc->m_actions[0]);
+    m_messages[1] = new RHUnk00549250(0x16, this, m_5fc->m_actions[1]);
+    m_messages[2] = new RHUnk00549250(0x16, this, m_5fc->m_actions[2]);
+    m_messages[3] = new RHUnk00549250(0x16, this, 0);
+    m_messages[13] = new RHUnk00549250(0x23, this, m_5fc->m_actions[0]);
+    m_messages[14] = new RHUnk00549250(0x23, this, m_5fc->m_actions[1]);
+    m_messages[15] = new RHUnk00549250(0x23, this, m_5fc->m_actions[2]);
+    m_messages[16] = new RHUnk00549250(0x24, this, m_5fc->m_actions[0]);
+    m_messages[17] = new RHUnk00549250(0x24, this, m_5fc->m_actions[1]);
+    m_messages[18] = new RHUnk00549250(0x24, this, m_5fc->m_actions[2]);
+    FUN_0047ab00(m_5fc->m_40 - 1, m_5fc->m_44 - 1);
+
+    m_4ec = new RHPortraitFullLifetime(0, this);
+    RHWidgetPortrait *const &portrait = reinterpret_cast<RHWidgetPortrait *const &>(m_4ec);
+    portrait->FUN_005d75c0(0x27, 0x28, 0x29);
+    portrait->FUN_005d7730(GetResourceForCharacter((const std::string &)m_5fc->m_14));
+    portrait->FUN_005d7930(0xa5);
+    portrait->FUN_005d7a30(0xd1);
+    portrait->FUN_005d7b30(0xe0);
+
+    if ((unsigned short)m_5fc->m_54 > 0)
+        portrait->SetParametersForAction(0, ConvertActionToResource((const std::string &)m_5fc->m_14, m_5fc->m_actions[0], 0),
+            m_messages[0], 0, m_messages[3], m_messages[13], m_messages[16], GetTooltipTextForAction(m_5fc->m_actions[0]));
+    else
+        portrait->SetParametersForAction(0, ConvertActionToResource((const std::string &)m_5fc->m_14, m_5fc->m_actions[0], 0),
+            m_messages[0], 0, m_messages[3], m_messages[3], m_messages[3], GetTooltipTextForAction(m_5fc->m_actions[0]));
+    if ((unsigned short)m_5fc->m_56 > 0)
+        portrait->SetParametersForAction(1, ConvertActionToResource((const std::string &)m_5fc->m_14, m_5fc->m_actions[1], 1),
+            m_messages[1], 0, m_messages[3], m_messages[14], m_messages[17], GetTooltipTextForAction(m_5fc->m_actions[1]));
+    else
+        portrait->SetParametersForAction(1, ConvertActionToResource((const std::string &)m_5fc->m_14, m_5fc->m_actions[1], 1),
+            m_messages[1], 0, m_messages[3], m_messages[3], m_messages[3], GetTooltipTextForAction(m_5fc->m_actions[1]));
+    if ((unsigned short)m_5fc->m_58 > 0)
+        portrait->SetParametersForAction(2, ConvertActionToResource((const std::string &)m_5fc->m_14, m_5fc->m_actions[2], 2),
+            m_messages[2], 0, m_messages[3], m_messages[15], m_messages[18], GetTooltipTextForAction(m_5fc->m_actions[2]));
+    else
+        portrait->SetParametersForAction(2, ConvertActionToResource((const std::string &)m_5fc->m_14, m_5fc->m_actions[2], 2),
+            m_messages[2], 0, m_messages[3], m_messages[3], m_messages[3], GetTooltipTextForAction(m_5fc->m_actions[2]));
+    if (!m_5fc->m_actions[2])
+        portrait->FUN_005d9920();
+
+    portrait->SetQuickActionResource(0, 14, 15, m_messages[10], m_messages[4], m_messages[7]);
+    portrait->SetQuickActionResource(1, 14, 15, m_messages[11], m_messages[5], m_messages[8]);
+    portrait->SetQuickActionResource(2, 14, 15, m_messages[12], m_messages[6], m_messages[9]);
+    portrait->SetLifeLevel(((RHPCStatus *)m_600)->m_14, 100);
+    for (unsigned short slot = 0; slot < 3; ++slot)
+    {
+        RHaction action = m_5fc->m_actions[slot];
+        unsigned short amount = GetAmmoAmount(action);
+        static_cast<RHPortraitFullLifetime *>(m_4ec)->SetActionCount(slot, amount);
+        if ((!amount && ((RHPCStatus *)m_600)->GetAmmoCounter(action)) ||
+            (action == 4 && g_unk0x6c07fc->Get(1) < 50))
+        {
+            ((RHGamePortraitCalls *)m_4ec)->FUN_005d9950(slot);
+            FUN_0049d890(slot);
+        }
+    }
+
+    m_50->LoadFrameInfo(0, (const std::string &)m_5fc->m_04, (const std::string &)m_5fc->m_14, false);
+    if (m_5fc->m_34)
+        m_50->LoadFrameInfo(0, (const std::string &)m_5fc->m_04, m_5fc->m_24, true);
+    const SBGeoVector2D *extents = m_64->m_4160.First();
+    SBGeoVector2D extent(extents[(unsigned char)m_5fc->m_6c[0]]);
+    m_50->AssignBox(SBGeoBoundingBox2D(-extent, extent));
+    m_50->SetPathFinderIndex((unsigned char)m_5fc->m_6c[0]);
+    m_54 = ((SBDrawManager *)m_60)->Unk005e4ed0(((RHCivilianSpriteView *)m_50)->FUN_005bdef0(),
+        ((RHCivilianSpriteView *)m_50)->FUN_005bdf20(), 0, false);
+    m_58 = ((SBDrawManager *)m_60)->Unk005e4ed0(((RHCivilianSpriteView *)m_50)->FUN_005bdef0() + 4,
+        ((RHCivilianSpriteView *)m_50)->FUN_005bdf20(), 0, false);
 }
 
 void EmitRHActorPCSmallMethods(RHElementActorPC *actor)
@@ -912,8 +959,8 @@ bool RHElementActorPC::Serialize(SBFile &file)
     if (file.m_version >= 0x23)
         RHPC_ACCESS(&m_5f0, 4, 0x8d4);
     RHEngine *engine = g_pEngine;
-    FUN_00453da0(file, *(void **)&m_5f8);
-    m_5fc = *(void **)((char *)m_5f8 + 0x40);
+    FUN_00453da0(file, m_5f8);
+    m_5fc = m_5f8->m_profile;
     m_600 = m_5f8;
     RHPC_ACCESS(&m_4e8, 1, 0x8df);
     RHPC_ACCESS((char *)this + 0x4ea, 2, 0x8e0);
@@ -1113,7 +1160,7 @@ void RHElementActorPC::StartQuickAction(unsigned short action)
                     delete second;
                     goto dispatch;
                 }
-                RHSequenceElement *copy = element->Unk1();
+                RHSequenceElement *copy = element->CreateCopy();
                 RHActorPCField<char>(copy, 0x60) = 1;
                 ((RHUnk00584d60 *)copy)->AppendToSequence(second);
             }
@@ -1137,7 +1184,7 @@ void RHElementActorPC::StartQuickAction(unsigned short action)
                 delete second;
                 goto dispatch;
             }
-            RHSequenceElement *copy = element->Unk1();
+            RHSequenceElement *copy = element->CreateCopy();
             RHActorPCField<char>(copy, 0x60) = 1;
             RHActorPCField<unsigned short>(copy, 0x14) = RHActorPCField<unsigned short>(element, 0x14);
             ((RHUnk00584d60 *)copy)->AppendToSequence(first);
@@ -1554,7 +1601,7 @@ void RHElementActorPC::SetLifePoints(short amount, RHElement *source, bool mode)
     int previous = ((RHActorPCVTableCalls *)this)->FUN_51();
     RHElementActorHuman::SetLifePoints(amount, source, mode);
     int current = ((RHActorPCVTableCalls *)this)->FUN_51();
-    RHActorPCField<RHWidgetPortrait *>(this, 0x4ec)->FUN_005d8ed0(current, 100);
+    RHActorPCField<RHWidgetPortrait *>(this, 0x4ec)->SetLifeLevel(current, 100);
     if (current == 0 && !((RHUnk005d73d0Actor *)this)->FUN_0049f510())
         HeroSpeaking(10, 0, 255);
     else if (current < previous - 20)
@@ -1642,11 +1689,11 @@ char RHElementActorPC::Instruct(RHSequenceElementCalls *incoming)
             FUN_0046bcb0(7);
         break;
     case 0x51:
-        ((RHActorTranslationSequenceCalls *)element)->V0c(0, true);
+        element->SetState(0, true);
         HeroSpeaking(13, 0, 255);
         return true;
     case 0x52:
-        ((RHActorTranslationSequenceCalls *)element)->V0c(0, true);
+        element->SetState(0, true);
         HeroSpeaking(6, 0, 255);
         return true;
     case 0x14:
@@ -3312,11 +3359,11 @@ RHElementActorPC *RHElementActorPC::CreatePCFromMissionStream(SBFile &file)
             campaign->FUN_00455d40(description);
         }
         else
-            description->m_14 = 100;
+            ((RHPCStatus *)description)->m_14 = 100;
     }
-    RHElementActorPC *actor = (RHElementActorPC *)new RHUnk0048f280(description);
+    RHElementActorPC *actor = new RHElementActorPC(description);
     description->m_44 = 1;
-    actor->FUN_0048fa30();
+    actor->Initialize();
     {
         SBGeoVector2D vector(*(SBGeoVector2D *)((char *)actor->m_5fc + 0x84));
         ((SBGeoVector2D *)((char *)&((RHActorPCInfo *)actor->m_50)->Position() + 0x80))->operator=(vector);
@@ -3354,7 +3401,7 @@ RHElementActorPC *RHElementActorPC::CreatePCFromMissionStream(SBFile &file)
         if (g_unk0x6c0691 == 1)
         {
             ((RHUnkSectorScript *)((char *)actor + 0xa8))->Unk00639a30(name);
-            actor->m_108.m_0 = actor;
+            actor->RHActorScriptContext::m_0 = actor;
         }
     }
     if (g_unk0x6c0691 && actor->m_bound)
@@ -3615,22 +3662,22 @@ void RHActorPCWidgetCalls::FUN_005d9700(unsigned short action)
     {
     case 0:
         {
-            RHActorPCWidgetState *state = (RHActorPCWidgetState *)((char *)this + 0x344);
+            RHPortraitMessageWidget *state = (RHPortraitMessageWidget *)((char *)this + 0x344);
             state->Mark();
             state->ClearLinked();
         }
         break;
     case 1:
         {
-            RHActorPCWidgetState *state = (RHActorPCWidgetState *)((char *)this + 0x42c);
+            RHPortraitMessageWidget *state = (RHPortraitMessageWidget *)((char *)this + 0x42c);
             state->Mark();
-            if (state->m_d0)
-                state->m_d0->FUN_005db620(state);
+            if (state->m_linked)
+                state->m_linked->FUN_005db620(state);
         }
         break;
     case 2:
         {
-            RHActorPCWidgetState *state = (RHActorPCWidgetState *)((char *)this + 0x514);
+            RHPortraitMessageWidget *state = (RHPortraitMessageWidget *)((char *)this + 0x514);
             state->Mark();
             state->ClearLinked();
         }

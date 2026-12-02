@@ -555,7 +555,7 @@ void *FUN_004b3120(int type)
 void RHElementObjectMaster::FUN_004b3170(const std::string &first, const std::string &second, bool flag)
 {
     *(bool *)((char *)this + 0xad) = flag;
-    (*(RHSprite **)((char *)this + 0x50))->FUN_005bd050(3, first, second, false);
+    (*(RHSprite **)((char *)this + 0x50))->LoadFrameInfo(3, first, second, false);
     *(unsigned long *)((char *)this + 0x54) = (*(SBDrawManager **)((char *)this + 0x60))->Unk005e4ed0(
         (*(RHCivilianSpriteView **)((char *)this + 0x50))->FUN_005bdef0(),
         (*(RHCivilianSpriteView **)((char *)this + 0x50))->FUN_005bdf20(), 0, 0);

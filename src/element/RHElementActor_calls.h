@@ -23,19 +23,7 @@ typedef RHTransientPointerList<void> RHActorTransientList;
 
 #include "RHEngine.h"
 class RHOrder;
-class RHSequenceElement
-{
-public:
-    virtual void Unk0();
-    virtual void Unk1();
-    virtual void Unk2();
-    virtual void FUN_00585970(void *value, bool flag);
-    int Unk00587160(int argument);
-    char m_4[0xc];
-    int m_10;
-    char m_14[0x58];
-    SBGeoPoint2D m_6c;
-};
+#include "RHSequenceElement.h"
 #include "RHSequenceManager.h"
 #include "RHSequenceConstructionCalls.h"
 class RHFastFindGrid;

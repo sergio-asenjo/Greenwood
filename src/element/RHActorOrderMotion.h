@@ -17,7 +17,7 @@ __forceinline int RHActorOrderMotion(RHElementActor *actor, RHOrder *order, int 
         return actor->PerformSeek(order, movement->FollowingOrder(), animation, method);
     actor->m_50->Turn();
     RHOrder *following = RHActorMovement(actor)->FollowingOrder();
-    float speed = method == 5 ? 1.0f : RHActorMovement(actor)->FUN_005882e0();
+    float speed = method == 5 ? 1.0f : RHActorMovement(actor)->GetSpeedFactor();
     return actor->m_50->PerformMotion(order, following, animation, method, speed, 0, false);
 }
 

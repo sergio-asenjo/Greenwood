@@ -244,7 +244,9 @@ public:
     bool m_4ee;
     char m_4ef;
     int m_4f0;
-    char m_4f4[4];
+    unsigned char m_4f4;
+    char m_4f5;
+    unsigned short m_4f6;
     unsigned short m_4f8;
     char m_4fa[0xa];
     RHNPCDetectableList m_detectables[6];
