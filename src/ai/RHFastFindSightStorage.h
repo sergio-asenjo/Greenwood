@@ -61,26 +61,27 @@ template<> inline RHFastFindSightVertex &SBList<RHFastFindSightVertex>::GetForTr
                 if (wanted < (previous + 1) / 2)
                 {
                     iterator (List::*first)() = &List::begin;
-                    m_current = (this->*first)();
                     std::bidirectional_iterator_tag category;
-                    advance(m_current, wanted, category);
+                    advance(m_current = (this->*first)(), wanted, category);
                 }
                 else
                 {
+                    int distance = wanted - previous;
                     std::bidirectional_iterator_tag category;
-                    advance(m_current, wanted - previous, category);
+                    advance(m_current, distance, category);
                 }
             }
             else if (wanted < (previous + count) / 2)
             {
+                int distance = wanted;
                 std::bidirectional_iterator_tag category;
-                advance(m_current, wanted - previous, category);
+                distance -= previous;
+                advance(m_current, distance, category);
             }
             else
             {
-                m_current = end();
                 std::bidirectional_iterator_tag category;
-                advance(m_current, wanted - count, category);
+                advance(m_current = end(), wanted - count, category);
             }
             m_index = wanted;
         }

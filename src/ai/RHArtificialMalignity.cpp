@@ -72,14 +72,14 @@ DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_54) == 0x54)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_78) == 0x78)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_9c) == 0x9c)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_d0) == 0xd0)
-DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_seekCursor) == 0xdc)
-DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_seekDirty) == 0xe0)
-DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_seekIndex) == 0xe4)
+DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_d0.cursor) == 0xdc)
+DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_d0.dirty) == 0xe0)
+DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_d0.index) == 0xe4)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_f4) == 0xf4)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_f8) == 0xf8)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_seekIndices) == 0x110)
-DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_indexCursor) == 0x11c)
-DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_seekIndicesDirty) == 0x120)
+DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_seekIndices.cursor) == 0x11c)
+DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_seekIndices.dirty) == 0x120)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_194) == 0x194)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_174Position) == 0x174)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_reactionAction) == 0x10)
@@ -114,6 +114,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_33c) == 0x33c)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_340) == 0x340)
 
 typedef std::list<void *> RHMalignityPointerStorage;
+typedef std::list<unsigned short> RHMalignityIndexStorage;
 typedef SBListCursor<RHMalignityPointerStorage> RHMalignityPointerCursor;
 typedef SBList<RHSeekPoint *> RHMalignityWaypointCursor;
 typedef std::list<RHMalignityPosition> RHMalignityPositionStorage;
@@ -164,16 +165,69 @@ template<> __forceinline void SBList<RHSeekPoint *>::GoTo(int index)
     reinterpret_cast<RHProfileListCursor *>(this)->GoTo(index);
 }
 
-// STUB: GAME 0x00424540
-RHArtificialMalignity::RHArtificialMalignity()
-    : m_64(true), m_88(true), m_ac(true), m_seekDirty(true), m_seekIndicesDirty(true), m_1c8(true),
-      m_210(true), m_240(true)
+// GLOBAL: GAME 0x0067754c
+// RHArtificialMalignity::`vbtable'
+
+namespace std
 {
-    VirtualBase().m_0c = 1;
+    template <>
+    inline list<unsigned short>::list(const std::allocator<unsigned short> &source) : allocator(source)
+    {
+        _Head = reinterpret_cast<_Nodeptr>(reinterpret_cast<RHUnk0046eb30 *>(this)->Unk0059f720(0, 0));
+        _Size = 0;
+    }
+
+    template <>
+    inline list<RHMalignityPosition>::list(const std::allocator<RHMalignityPosition> &source) : allocator(source)
+    {
+        _Head = reinterpret_cast<_Nodeptr>(reinterpret_cast<RHScriptPositionList *>(this)->Unk004242b0(0, 0));
+        _Size = 0;
+    }
+}
+
+RHArtificialMalignity::AmbushStatusStorage::AmbushStatusStorage(const AmbushStatusStorage &source)
+    : m_allocator(source.m_allocator), m_first(0), m_last(0), m_end(0)
+{
+    *this = source;
+}
+
+RHArtificialMalignity::AmbushStatusStorage &
+RHArtificialMalignity::AmbushStatusStorage::operator=(const AmbushStatusStorage &source)
+{
+    if (this == &source)
+        return *this;
+    unsigned count = source.m_first ? source.m_last - source.m_first : 0;
+    unsigned capacity = m_first ? m_end - m_first : 0;
+    if (count > capacity)
+    {
+        RHambushPointStatus *storage = m_allocator.allocate(count, 0);
+        std::uninitialized_copy(source.m_first, source.m_last, storage);
+        m_allocator.deallocate(m_first, capacity);
+        m_first = storage;
+        m_end = storage + count;
+        m_last = m_end;
+    }
+    else
+    {
+        const RHambushPointStatus *next = source.m_first;
+        RHambushPointStatus *out = m_first;
+        while (out != m_last && next != source.m_last)
+            *out++ = *next++;
+        while (next != source.m_last)
+            m_allocator.construct(out++, *next++);
+        m_last = out;
+    }
+    return *this;
+}
+
+// FUNCTION: GAME 0x00424540
+RHArtificialMalignity::RHArtificialMalignity()
+{
+    RHArtificialIntelligence::m_0c = 1;
     M(unsigned char, 0x08) = 0;
     M(int, 0x04) = 0;
     M(unsigned char, 0x09) = 0;
-    VirtualBase().m_20 = 4;
+    RHArtificialIntelligence::m_20 = 4;
     M(unsigned short, 0x10) = 0;
     M(unsigned short, 0x12) = 0;
     M(unsigned short, 0x14) = 0;
@@ -691,28 +745,28 @@ void RHArtificialMalignity::V10(int state, int substate)
         {
         case 0:
             actor = m_npcActor;
-            actor->m_108.FilterAIEvent(actor, 0x64);
+            actor->FilterAIEvent(actor, 0x64);
             break;
         case 1:
             actor = m_npcActor;
-            actor->m_108.FilterAIEvent(actor, 0x65);
+            actor->FilterAIEvent(actor, 0x65);
             break;
         case 2:
             actor = m_npcActor;
-            actor->m_108.FilterAIEvent(actor, 0x66);
+            actor->FilterAIEvent(actor, 0x66);
             break;
         case 3:
             actor = m_npcActor;
-            actor->m_108.FilterAIEvent(actor, 0x67);
+            actor->FilterAIEvent(actor, 0x67);
             break;
         case 4:
-            m_npcActor->m_108.FilterAIEvent(m_80, 0x68);
+            m_npcActor->FilterAIEvent(m_80, 0x68);
             break;
         case 5:
-            m_npcActor->m_108.FilterAIEvent(m_80, 0x69);
+            m_npcActor->FilterAIEvent(m_80, 0x69);
             break;
         case 6:
-            m_npcActor->m_108.FilterAIEvent(m_80, 0x6a);
+            m_npcActor->FilterAIEvent(m_80, 0x6a);
             break;
         }
         g_unk0x6c100c = saved;
@@ -898,14 +952,14 @@ void RHArtificialMalignity::V00(int flags)
         m_294.area = 0;
     }
 
-    if ((int)m_1b8.size() > 0 && !(flags & 2))
+    if ((int)reinterpret_cast<RHMalignityPointerStorage &>(m_1b8).size() > 0 && !(flags & 2))
     {
         SBList<void *> &pending = reinterpret_cast<SBList<void *> &>(m_1b8);
         pending.SeekForRemoval(0, false);
         m_8c = static_cast<RHElement *>(*pending.m_current);
         m_1f8 = static_cast<RHElementObject *>(m_8c);
-        m_1b8.pop_front();
-        m_1c8 = true;
+        pending.pop_front();
+        pending.m_dirty = true;
         V10(2, 0x36);
         FUN_00412cf0(FUN_004165e0(m_8c, true), 20, 0x200);
         m_294 = FUN_004165e0(m_npcActor, true);
@@ -1006,10 +1060,8 @@ void RHArtificialMalignity::V14()
         m_hasWaypoints = false;
 
     m_308 = true;
-    typedef SBArray<RHambushPointStatus> StatusArray;
-    StatusArray &array = m_30c;
-    array.Last() = array.First();
-    array.m_changed = true;
+    AmbushPointStatuses &array = m_30c;
+    array.Reset();
     unsigned tacticalCount = (unsigned short)g_unk0x006c0718.size();
     RHambushPointStatus empty = AmbushPointStatusZero;
     while (tacticalCount != 0)
@@ -1017,7 +1069,7 @@ void RHArtificialMalignity::V14()
         array.InsertLast(empty);
         --tacticalCount;
     }
-    m_1c8 = *g_unk0x006c08a4;
+    m_1b8.dirty = *g_unk0x006c08a4;
 }
 
 // FUNCTION: GAME 0x00438600
@@ -2190,16 +2242,16 @@ void RHArtificialMalignity::FUN_0043d530()
         if (waypoint)
             waypoint->m_39 = false;
         M(unsigned short, 0x10) = 5;
-        RHMalignityPointerStorage &waypoints = m_d0;
+        RHMalignityPointerStorage &waypoints = reinterpret_cast<RHMalignityPointerStorage &>(m_d0);
         RHMalignityPointerStorage::iterator (RHMalignityPointerStorage::*eraseWaypoint)(
             RHMalignityPointerStorage::iterator) = &RHMalignityPointerStorage::erase;
         while (!waypoints.empty())
         {
             reinterpret_cast<RHProfileListCursor *>(&waypoints)->GoTo(0);
-            if (*m_seekCursor)
+            if (m_d0.cursor->value)
                 break;
             (waypoints.*eraseWaypoint)(waypoints.begin());
-            m_seekDirty = true;
+            m_d0.dirty = true;
         }
         RHMalignityPointerCursor &targets = M(RHMalignityPointerCursor, 0x78);
         if (!targets.empty())
@@ -2227,9 +2279,9 @@ void RHArtificialMalignity::FUN_0043d530()
             return;
         }
         reinterpret_cast<RHProfileListCursor *>(&waypoints)->GoTo(0);
-        waypoint = static_cast<RHSeekPoint *>(*m_seekCursor);
+        waypoint = m_d0.cursor->value;
         (waypoints.*eraseWaypoint)(waypoints.begin());
-        m_seekDirty = true;
+        m_d0.dirty = true;
         if (waypoint->m_39)
             continue;
         int chance = waypoint->CalculateInterest();
@@ -2252,15 +2304,15 @@ void RHArtificialMalignity::AddToSeekPointList(RHSeekPoint *point)
     RHMalignityPosition position = point->Position();
     RHMalignityPointerStorage::iterator (RHMalignityPointerStorage::*insert)(
         RHMalignityPointerStorage::iterator, void *const &) = &RHMalignityPointerStorage::insert;
-    unsigned short count = m_d0.size();
-    if (m_d0.empty())
+    unsigned short count = M(RHMalignityPointerStorage, 0xd0).size();
+    if (M(RHMalignityPointerStorage, 0xd0).empty())
     {
-        (m_d0.*insert)(m_d0.end(), point);
-        m_seekDirty = true;
+        (M(RHMalignityPointerStorage, 0xd0).*insert)(M(RHMalignityPointerStorage, 0xd0).end(), point);
+        m_d0.dirty = true;
         return;
     }
 
-    RHMalignityPosition last = static_cast<RHSeekPoint *>(m_d0.back())->Position();
+    RHMalignityPosition last = static_cast<RHSeekPoint *>(M(RHMalignityPointerStorage, 0xd0).back())->Position();
     float bestCost = FUN_0040ec20(position, last).Unk005fc6a0(1.0f);
     if (position.layer != last.layer)
         bestCost += (position.layer - last.layer) * 100;
@@ -2270,7 +2322,7 @@ void RHArtificialMalignity::AddToSeekPointList(RHSeekPoint *point)
     for (int i = 0; i < count; ++i)
     {
         reinterpret_cast<RHProfileListCursor *>(&m_d0)->GoTo(i);
-        RHMalignityPosition next = static_cast<RHSeekPoint *>(*m_seekCursor)->Position();
+        RHMalignityPosition next = static_cast<RHSeekPoint *>(*M(RHMalignityPointerStorage::iterator, 0xdc))->Position();
         float cost;
         {
             SBGeoVector2D toPoint = FUN_0040ec20(position, previous);
@@ -2292,14 +2344,14 @@ void RHArtificialMalignity::AddToSeekPointList(RHSeekPoint *point)
         previous = next;
     }
     int index = (int)bestIndex;
-    if (index == (int)m_d0.size())
-        m_d0.push_back(point);
+    if (index == (int)M(RHMalignityPointerStorage, 0xd0).size())
+        M(RHMalignityPointerStorage, 0xd0).push_back(point);
     else
     {
         reinterpret_cast<RHMalignityCachedList *>(&m_d0)->Seek(index);
-        (m_d0.*insert)(m_seekCursor, point);
+        (M(RHMalignityPointerStorage, 0xd0).*insert)(M(RHMalignityPointerStorage::iterator, 0xdc), point);
     }
-    m_seekDirty = true;
+    m_d0.dirty = true;
 }
 
 // FUNCTION: GAME 0x0043d780
@@ -2683,8 +2735,8 @@ void RHArtificialMalignity::FUN_00441f20()
             if (RHMalignityField<unsigned char>(element, 0x1ce) && RHMalignityField<int>(element, 0x254) == 0 &&
                 VirtualBase().m_npcActor->FUN_0048a130(element) && FUN_0044afa0(element))
             {
-                if (list.Find((RHElementActor *)element) == -1)
-                    list.InsertLast((RHElementActor *)element);
+                if (list.Find(static_cast<RHElementActorHuman *>(element)) == -1)
+                    list.InsertLast(static_cast<RHElementActorHuman *>(element));
             }
             ++index;
         } while (--remaining != 0);
@@ -3110,7 +3162,6 @@ void RHArtificialMalignity::ForceAttentiveMode(bool attentive)
 #include "RHWaypoint.h"
 #include "SBListTraversal.h"
 
-// SIZE 0x10
 struct RHMalignityOwnedList
 {
     std::list<RHMalignityPosition *> m_list;
@@ -3119,6 +3170,7 @@ struct RHMalignityOwnedList
 };
 
 DECOMP_SIZE_ASSERT(RHMalignityOwnedList, 0x10)
+
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_checkpointWaypoint) == 0x52)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_stateBeforeCharly) == 0x184)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_substateBeforeCharly) == 0x188)
@@ -3881,8 +3933,8 @@ void RHArtificialMalignity::FUN_00430020()
             void *value = ((RHMalignityActorCalls *)VirtualBase().m_actor)->FUN_0048ee90(i);
             if (!((RHMalignityTargetCalls *)value)->V048())
             {
-                if (list.Find((RHElementActor *)value) == -1)
-                    list.InsertLast((RHElementActor *)value);
+                if (list.Find(static_cast<RHElementActorHuman *>(value)) == -1)
+                    list.InsertLast(static_cast<RHElementActorHuman *>(value));
             }
         }
     }
@@ -4271,10 +4323,11 @@ RHElement *RHArtificialMalignity::FUN_00445d40()
     origin = VirtualBase().FUN_0040cc20(VirtualBase().m_npcActor);
     unsigned short layer = VirtualBase().FUN_004165e0(VirtualBase().m_npcActor, true).layer;
     unsigned short selected = 0;
-    unsigned short count = (unsigned short)m_194.size();
+    SBList<RHElement *> &objects = reinterpret_cast<SBList<RHElement *> &>(m_194);
+    unsigned short count = (unsigned short)objects.size();
     for (unsigned short index = 0; index < count; ++index)
     {
-        RHElement *candidate = m_194.At(index);
+        RHElement *candidate = objects.At(index);
         unsigned short distance = (unsigned short)(int)VirtualBase().FUN_0040cc20(candidate)
             .Unk005fc110(origin).FUN_005fc700(1.0f);
         if (candidate->m_50->Layer() != layer)
@@ -4287,11 +4340,11 @@ RHElement *RHArtificialMalignity::FUN_00445d40()
     }
     if (!count)
         return 0;
-    SeekMalignityEnemy(m_194, selected);
-    RHElement *result = *m_194.m_current;
-    SeekMalignityEnemy(m_194, selected);
-    m_194.erase(m_194.m_current);
-    m_194.m_dirty = true;
+    SeekMalignityEnemy(objects, selected);
+    RHElement *result = *objects.m_current;
+    SeekMalignityEnemy(objects, selected);
+    objects.erase(objects.m_current);
+    objects.m_dirty = true;
     return result;
 }
 
@@ -5487,7 +5540,7 @@ void RHArtificialMalignity::FUN_00434320(void *actor)
         RHSectorActorList &list = M(RHSectorActorList, 0x2c);
         if (list.Unk004b8f80((RHElementActor *const &)actor, true) == -1)
         {
-            RHElementActor *value = (RHElementActor *)actor;
+            RHElementActorHuman *value = (RHElementActorHuman *)actor;
             ((RHMalignityTargetList *)&list)->InsertLast(value);
         }
     }
@@ -7134,8 +7187,10 @@ DECOMP_SIZE_ASSERT(SBListAutoDelete<RHMalignityPosition *>, 0x18)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_150) == 0x150)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialMalignity, m_targets) == 0x2e4)
 
-template class SBListAutoDelete<RHMalignityPosition *>;
 template class SBListAutoDelete<RHUnk00441dd0Record *>;
+
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0?$SBListAutoDeleteStorage@PAURHMalignityPosition@@@@IAE@ABV?$allocator@PAURHMalignityPosition@@@std@@@Z
 
 // TEMPLATE: GAME 0x0044e500
 // ??1?$SBListAutoDelete@PAURHMalignityPosition@@@@QAE@XZ
@@ -7628,8 +7683,8 @@ void RHMalignityOwnedPointList::FUN_004e6540()
 // FUNCTION: GAME 0x004e65b0
 void RHMalignityOwnedList::FUN_004e65b0()
 {
-    std::list<RHMalignityPosition *>::iterator end;
-    for (m_current = m_list.begin(); end = m_list.end(), m_current != end; ++m_current)
+    std::list<RHMalignityPosition *>::iterator last;
+    for (m_current = m_list.begin(); last = m_list.end(), m_current != last; ++m_current)
     {
         if (*m_current)
             delete *m_current;
@@ -8277,8 +8332,9 @@ void RHArtificialMalignity::SeekArea(RHMalignityPosition position, unsigned shor
     }
     m_reactionFlags = flags;
     m_seekOrigin = position;
-    m_d0.erase(m_d0.begin(), m_d0.end());
-    m_seekDirty = true;
+    reinterpret_cast<RHMalignityPointerStorage &>(m_d0).erase(reinterpret_cast<RHMalignityPointerStorage &>(m_d0).begin(),
+        reinterpret_cast<RHMalignityPointerStorage &>(m_d0).end());
+    m_d0.dirty = true;
     m_reactionFlags |= flags & 0x18;
 
     if (radius && !M(bool, 0x351))
@@ -8406,8 +8462,8 @@ void RHArtificialMalignity::SeekArea(RHMalignityPosition position, unsigned shor
         }
         if (ahead)
         {
-            m_d0.push_front(ahead);
-            m_seekDirty = true;
+            reinterpret_cast<RHMalignityPointerStorage &>(m_d0).push_front(ahead);
+            m_d0.dirty = true;
         }
     }
 
@@ -8426,23 +8482,23 @@ void RHArtificialMalignity::SeekArea(RHMalignityPosition position, unsigned shor
             m_f4 = new RHSeekPoint(&oriented);
         }
         m_f4->m_3a = 0x457;
-        m_d0.push_front(m_f4);
-        m_seekDirty = true;
+        reinterpret_cast<RHMalignityPointerStorage &>(m_d0).push_front(m_f4);
+        m_d0.dirty = true;
     }
-    if ((flags & 1) || m_d0.empty())
+    if ((flags & 1) || reinterpret_cast<RHMalignityPointerStorage &>(m_d0).empty())
     {
         delete m_f8;
         m_f8 = new RHSeekPoint(&m_seekOrigin);
         m_f8->m_3a = 0x8ae;
-        m_d0.push_back(m_f8);
-        m_seekDirty = true;
+        reinterpret_cast<RHMalignityPointerStorage &>(m_d0).push_back(m_f8);
+        m_d0.dirty = true;
     }
     m_currentSeekPoint = 0;
     void *sector = RHMalignityField<void *>(VirtualBase().m_npcActor->m_50, 0xe0);
     if (sector && RHMalignitySectorFlag(sector, 13))
     {
-        m_seekIndices.clear();
-        m_seekIndicesDirty = true;
+        reinterpret_cast<std::list<unsigned short> &>(m_seekIndices).clear();
+        m_seekIndices.dirty = true;
         VirtualBase().V10(3, 0x4b);
         VirtualBase().Unk00416710(3);
     }
@@ -8585,13 +8641,13 @@ bool RHArtificialMalignity::SerializeExactlyThisAI(SBFile &file)
         unsigned current;
         MALIGNITY_ACCESS(&current, 4, 0x27d9)
         MALIGNITY_ACCESS(&count, 4, 0x27df)
-        m_seekIndices.erase(m_seekIndices.begin(), m_seekIndices.end());
-        m_seekIndicesDirty = true;
+        M(RHMalignityIndexStorage, 0x110).erase(M(RHMalignityIndexStorage, 0x110).begin(), M(RHMalignityIndexStorage, 0x110).end());
+        m_seekIndices.dirty = true;
         for (i = 0; i < count; ++i)
         {
             MALIGNITY_ACCESS(&index, 2, 0x27e5)
-            m_seekIndices.insert(m_seekIndices.end(), index);
-            m_seekIndicesDirty = true;
+            M(RHMalignityIndexStorage, 0x110).insert(M(RHMalignityIndexStorage, 0x110).end(), index);
+            m_seekIndices.dirty = true;
         }
         delete m_f4;
         m_f4 = 0;
@@ -8654,12 +8710,12 @@ bool RHArtificialMalignity::SerializeExactlyThisAI(SBFile &file)
         }
         waypoint = m_currentSeekPoint ? m_currentSeekPoint->m_3a : 0x1a0a;
         MALIGNITY_ACCESS(&waypoint, 4, 0x285a)
-        count = m_seekIndices.size();
+        count = M(RHMalignityIndexStorage, 0x110).size();
         MALIGNITY_ACCESS(&count, 4, 0x285f)
         for (i = 0; i < count; ++i)
         {
             reinterpret_cast<RHProfileListCursor *>(&m_seekIndices)->GoTo(i);
-            index = *m_indexCursor;
+            index = *reinterpret_cast<std::list<unsigned short>::iterator &>(m_seekIndices.cursor);
             MALIGNITY_ACCESS(&index, 2, 0x2865)
         }
         present = m_f4 != 0;
@@ -8687,47 +8743,48 @@ bool RHArtificialMalignity::SerializeExactlyThisAI(SBFile &file)
     if (file.m_bLoading)
     {
         MALIGNITY_ACCESS(&count, 4, 0x2888)
-        m_seekIndices.clear();
-        m_seekIndicesDirty = true;
+        M(RHMalignityIndexStorage, 0x110).clear();
+        m_seekIndices.dirty = true;
         for (i = 0; i < count; ++i)
         {
             MALIGNITY_ACCESS(&index, 2, 0x288e)
-            m_seekIndices.push_back(index);
-            m_seekIndicesDirty = true;
+            M(RHMalignityIndexStorage, 0x110).push_back(index);
+            m_seekIndices.dirty = true;
         }
     }
     else
     {
-        count = m_seekIndices.size();
+        count = M(RHMalignityIndexStorage, 0x110).size();
         MALIGNITY_ACCESS(&count, 4, 0x2896)
         for (i = 0; i < count; ++i)
         {
             reinterpret_cast<RHProfileListCursor *>(&m_seekIndices)->GoTo(i);
-            index = *m_indexCursor;
+            index = *reinterpret_cast<std::list<unsigned short>::iterator &>(m_seekIndices.cursor);
             MALIGNITY_ACCESS(&index, 2, 0x289c)
         }
     }
     if (file.m_bLoading)
     {
         MALIGNITY_ACCESS(&count, 4, 0x28a6)
-        m_9c.clear();
-        m_ac = true;
+        M(RHMalignityPositionStorage, 0x9c).clear();
+        m_9c.dirty = true;
         for (i = 0; i < count; ++i)
         {
             RHMalignityPosition position;
             MALIGNITY_CHECK(SerializePosition(reinterpret_cast<RHArtificialIntelligencePosition &>(position), file), 0x28ac)
-            m_9c.push_back(position);
-            m_ac = true;
+            M(RHMalignityPositionStorage, 0x9c).push_back(position);
+            m_9c.dirty = true;
         }
     }
     else
     {
-        count = m_9c.size();
+        count = reinterpret_cast<RHMalignityPositionStorage &>(m_9c).size();
         MALIGNITY_ACCESS(&count, 4, 0x28b4)
         for (i = 0; i < count; ++i)
         {
             reinterpret_cast<RHProfileListCursor *>(&m_9c)->GoTo(i);
-            MALIGNITY_CHECK(SerializePosition(reinterpret_cast<RHArtificialIntelligencePosition &>(*m_positionCursor), file), 0x28b9)
+            MALIGNITY_CHECK(SerializePosition(reinterpret_cast<RHArtificialIntelligencePosition &>(
+                *reinterpret_cast<RHMalignityPositionStorage::iterator &>(m_9c.cursor)), file), 0x28b9)
         }
     }
 
@@ -9086,10 +9143,8 @@ bool RHArtificialMalignity::ThinkUnexpectedEvent(RHMalignityStimulus &stimulus)
         {
             if (target != M(RHElementActorHuman *, 0xc))
             {
-                m_78.push_back(target);
-                m_88 = true;
-                m_9c.push_back(ai.FUN_004165e0(target, true));
-                m_ac = true;
+                m_78.InsertLast(target);
+                m_9c.InsertLast(ai.FUN_004165e0(target, true));
             }
             RHElementActorNPC::FUN_0048c6a0(target, 5);
         }
@@ -9259,77 +9314,83 @@ extern char g_unk0x006c07de;
 // STUB: GAME 0x0043db20
 void RHArtificialMalignity::ReconsiderSwordfight(bool checkRange)
 {
-    RHArtificialIntelligence &ai = VirtualBase();
     RHUnk00441dd0Record choice;
-    if (ai.m_14 == 0xa0)
-        ai.Unk00416710(20);
-    if (RHSequenceManager::Instance()->FUN_0058bd70(ai.m_npcActor, 0x32))
+    if (m_14 == 0xa0)
+        Unk00416710(20);
+    if (RHSequenceManager::Instance()->FUN_0058bd70(m_npcActor, 0x32))
         return;
-    RHSequenceElement *current = ai.m_npcActor->m_130;
+    RHSequenceElement *current = m_npcActor->m_130;
     if (current && current->m_50 && current->m_50->m_10 == 0x32)
         return;
-    if (!ai.m_npcActor->RHElementActorHuman::m_260.count)
+    if (!m_npcActor->RHElementActorHuman::m_260.count)
     {
         RHMalignityStimulus stimulus;
         reinterpret_cast<RHStimulus &>(stimulus).Unk004188d0(0x18);
-        ai.V24(&stimulus);
+        VirtualBase().V24(&stimulus);
         return;
     }
-    if (ai.FUN_00419e10(ai.m_80))
+    if (FUN_00419e10(m_80))
     {
         FUN_0042ff90();
-        ((RHMalignityActorCalls *)ai.m_actor)->V148(0);
-        ((RHMalignityActorCalls *)ai.m_actor)->V14c(0);
-        ai.V10(4, 0xa3);
-        ai.Unk00416710(3);
+        ((RHMalignityActorCalls *)m_actor)->V148(0);
+        ((RHMalignityActorCalls *)m_actor)->V14c(0);
+        VirtualBase().V10(4, 0xa3);
+        Unk00416710(3);
         return;
     }
-    ai.m_80 = FirstSwordOpponent(ai.m_npcActor);
-    if (!ai.m_npcActor->FUN_0048a130(ai.m_80))
+    m_80 = FirstSwordOpponent(m_npcActor);
+    if (!m_npcActor->FUN_0048a130(m_80))
     {
-        static_cast<RHElementActorHuman *>(ai.m_80)->FUN_00485a40(&ai.m_reactionPosition, M(unsigned short, 0xa));
-        M(RHElement *, 4) = ai.m_80;
+        static_cast<RHElementActorHuman *>(m_80)->FUN_00485a40(&m_reactionPosition, M(unsigned short, 0xa));
+        M(RHElement *, 4) = m_80;
         M(bool, 9) = true;
         FUN_0042ff90();
-        ai.m_npcActor->FUN_00487aa0(0);
+        m_npcActor->FUN_00487aa0(0);
         if (M(RHElement *, 4)->m_elementType == 0xc && FUN_00438cb0(2, false))
         {
-            ai.Unk00418c40(4, 0);
-            SeekArea(ai.m_reactionPosition, 300, 0x102, M(unsigned short, 0xa));
+            Unk00418c40(4, 0);
+            SeekArea(m_reactionPosition, 300, 0x102, M(unsigned short, 0xa));
         }
         else
         {
-            ai.m_npcActor->m_50->SetHeadingInstantly(FUN_0040ec20(ai.FUN_004165e0(M(RHElement *, 4), true),
-                ai.FUN_004165e0(ai.m_actor, true)).FUN_005fcc50(0.57357645f) & 15);
+            m_npcActor->m_50->SetHeadingInstantly(FUN_0040ec20(FUN_004165e0(M(RHElement *, 4), true),
+                FUN_004165e0(m_actor, true)).FUN_005fcc50(0.57357645f) & 15);
             FUN_00430300(0);
         }
         return;
     }
-    short heading = RHMalignityHeading(ai.m_actor);
-    int bearing = ai.m_80->FUN_004237d0().Unk005fc110(ai.m_npcActor->FUN_004237d0()).FUN_005fcc50(0.57357645f);
+    short heading = RHMalignityHeading(m_actor);
+    int bearing = m_80->FUN_004237d0().Unk005fc110(m_npcActor->FUN_004237d0()).FUN_005fcc50(0.57357645f);
     int turn = (heading - bearing + 16) % 16;
     if (turn < 0 || (turn > 1 && turn != 15))
         return;
 
     unsigned short nearest = 0xff98;
     RHElementActorHuman *ally = 0;
-    int team = ai.m_npcActor->DetectionCamp();
-    int enemyTeam = ai.m_npcActor->DetectionCamp() == 0;
-    RHMalignityTargetList &allies = reinterpret_cast<RHMalignityTargetList &>(ai.m_100);
-    allies.Clear();
-    if (allies.Find(ai.m_npcActor) == -1)
-        allies.InsertLast(ai.m_npcActor);
+    int team = m_npcActor->DetectionCamp();
+    int enemyTeam = m_npcActor->DetectionCamp() == 0;
+    m_100.erase(m_100.begin(), m_100.end());
+    m_100.dirty = true;
+    RHElementActor *self = m_npcActor;
+    if (reinterpret_cast<RHSectorActorList &>(m_100).Unk004b8f80(self, true) == -1)
+    {
+        m_100.insert(m_100.end(), self);
+        m_100.dirty = true;
+    }
     unsigned short count = g_pEngine->m_teamHumans[team].size();
     for (unsigned short i = 0; i < count; ++i)
     {
         RHElementActorHuman *actor = g_pEngine->m_teamHumans[team][i];
-        if (!actor->m_260.count || actor == ai.m_npcActor)
+        if (!actor->m_260.count || actor == m_npcActor)
             continue;
-        unsigned short distance = (unsigned short)ai.FUN_0041a0b0(actor);
+        unsigned short distance = (unsigned short)FUN_0041a0b0(actor);
         if (distance < 500)
         {
-            if (allies.Find(actor) == -1)
-                allies.InsertLast(actor);
+            if (reinterpret_cast<RHSectorActorList &>(m_100).Unk004b8f80(actor, true) == -1)
+            {
+                m_100.insert(m_100.end(), actor);
+                m_100.dirty = true;
+            }
             if (actor->m_260.count > 1 && distance < nearest)
             {
                 nearest = distance;
@@ -9337,21 +9398,22 @@ void RHArtificialMalignity::ReconsiderSwordfight(bool checkRange)
             }
         }
     }
-    unsigned short allyCount = allies.size();
+    unsigned short allyCount = m_100.size();
     m_targets.Clear();
     unsigned short engaged = 0;
     count = g_pEngine->m_teamHumans[enemyTeam].size();
     for (unsigned short j = 0; j < count; ++j)
     {
         RHElementActorHuman *actor = g_pEngine->m_teamHumans[enemyTeam][j];
-        if (actor->IsAbleToFight() && ai.m_npcActor->FUN_0048a130(actor))
+        if (actor->IsAbleToFight() && m_npcActor->FUN_0048a130(actor))
         {
-            if (m_targets.Find(actor) == -1)
-                m_targets.InsertLast(actor);
+            if (reinterpret_cast<RHSectorActorList &>(m_targets).Unk004b8f80(actor, true) == -1)
+                m_targets.InsertLastWithConstruct(actor);
             if (actor->m_260.count)
                 ++engaged;
         }
     }
+    RHArtificialIntelligence &ai = VirtualBase();
     if (!ai.m_npcActor->DetectionCamp() && g_pEngine->m_4aa8 && !ai.m_npcActor->IsRider() &&
         ai.m_npcActor->m_bow && FUN_0044d1d0())
         return;
@@ -9830,8 +9892,7 @@ static void HandleSoldierRecruitmentEvent(RHArtificialMalignity &guard, int subs
             if (ai.m_npcActor->IsRider() || target->IsDead())
             {
                 ai.V10(3, 0x71);
-                guard.m_230.push_back(reinterpret_cast<void *>(ai.m_88));
-                guard.m_240 = true;
+                guard.m_230.InsertLast(target);
                 ai.Unk00416710(50);
                 ai.SetReactionState(3);
             }
@@ -10572,7 +10633,7 @@ bool RHArtificialMalignity::ThinkExpectedEvent(RHMalignityStimulus &stimulus)
         {
             if (ai.m_80 && ai.m_npcActor->IsDetecting180Degrees(static_cast<RHElementActorHuman *>(ai.m_80)))
             {
-                RHElementActor *target = static_cast<RHElementActor *>(ai.m_80);
+                RHElementActorHuman *target = static_cast<RHElementActorHuman *>(ai.m_80);
                 if (m_targets.Find(target) == -1)
                     m_targets.InsertLast(target);
                 BattleDecisions();

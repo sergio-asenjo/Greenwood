@@ -1,12 +1,10 @@
 #include "SBNullstr.h"
-extern "C" __declspec(dllimport) __declspec(noreturn) void __stdcall ExitThread(unsigned long);
 #include "RHPathFinder.h"
 #include "RHFastFindRangeArray.h"
 #include "RHMobileVectorArray.h"
 #include "RHUnk0055b380.h"
 #include "RHSpriteListStorage.h"
 #include "SBEvent.h"
-#include "RHEngineWidenedCalls.h"
 #include "RHActorDirectionCalls.h"
 #include "RHMovementPathFinderCalls.h"
 #include "SBGeoSegment2D.h"
@@ -19,6 +17,7 @@ extern "C" __declspec(dllimport) __declspec(noreturn) void __stdcall ExitThread(
 #include "RHElementActor.h"
 #include "RHPathMotionArea.h"
 #include "RHPathGraph.h"
+#include "SBListCursor.h"
 #include "RHPathSectorStateList.h"
 #include "RHSectorBuilding.h"
 
@@ -112,10 +111,18 @@ DECOMP_SIZE_ASSERT(RHPathWorkList, 0x24)
 DECOMP_SIZE_ASSERT(RHPathSectorStateStorage::Node, 0x0c)
 DECOMP_SIZE_ASSERT(RHPathSectorStateStorage, 0x0c)
 DECOMP_SIZE_ASSERT(RHPathSectorStateList, 0x24)
+DECOMP_STATIC_ASSERT(offsetof(RHPathSectorStateList, m_current) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHPathSectorStateList, m_dirty) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHMotionAreaList<RHSector *>, m_cursor) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHMotionAreaList<RHSector *>, m_dirty) == 0x10)
 DECOMP_SIZE_ASSERT(RHMalignityQueryList, 0x24)
 DECOMP_SIZE_ASSERT(RHUnk005fc3b0, 0x08)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk005594f0, m_18) == 0x18)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005594f0, requiredState) == 0x68)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk005595b0, m_4) == 0x04)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005595b0, requiredState) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHSector, m_34) == 0x34)
+DECOMP_STATIC_ASSERT(offsetof(RHSector, m_54) == 0x54)
 DECOMP_SIZE_ASSERT(RHPathPointList, 0x28)
 
 // GLOBAL: GAME 0x006c0d40
@@ -547,6 +554,9 @@ RHUnk005594f0::~RHUnk005594f0()
 // TEMPLATE: GAME 0x0055b9c0
 // ?erase@?$vector@EV?$allocator@E@std@@@std@@QAEPAEPAE0@Z
 
+// LIBRARY: GAME 0x00457cb0 FOLDED
+// ?insert@?$vector@EV?$allocator@E@std@@@std@@QAEXPAEIABE@Z
+
 // TEMPLATE: GAME 0x0044e8b0 FOLDED
 // ?erase@?$list@TRHPathLinkReference@@V?$allocator@TRHPathLinkReference@@@std@@@std@@QAE?AViterator@12@V312@0@Z
 
@@ -555,6 +565,15 @@ RHUnk005594f0::~RHUnk005594f0()
 
 // TEMPLATE: GAME 0x0046eb30 FOLDED
 // ?erase@?$list@_NV?$allocator@_N@std@@@std@@QAE?AViterator@12@V312@@Z
+
+// TEMPLATE: GAME 0x0046eb30 FOLDED
+// ?erase@?$list@PAVRHUnk005594f0@@V?$allocator@PAVRHUnk005594f0@@@std@@@std@@QAE?AViterator@12@V312@@Z
+
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?begin@?$list@PAVRHSector@@V?$allocator@PAVRHSector@@@std@@@std@@QAE?AViterator@12@XZ
+
+// TEMPLATE: GAME 0x005c9010 FOLDED
+// ?_Advance@std@@YAXAAViterator@?$list@PAVRHSector@@V?$allocator@PAVRHSector@@@std@@@1@HUbidirectional_iterator_tag@1@@Z
 
 // TEMPLATE: GAME 0x0057c9c0 FOLDED
 // ??Eiterator@?$list@TRHPathLinkReference@@V?$allocator@TRHPathLinkReference@@@std@@@std@@QAE?AV012@H@Z
@@ -576,47 +595,15 @@ RHUnk005595e0::~RHUnk005595e0()
 }
 
 DECOMP_SIZE_ASSERT(SBGeoSegmentVector, 0x10)
-DECOMP_STATIC_ASSERT(offsetof(SBGeoSegmentVector, m_first) == 0x04)
-DECOMP_STATIC_ASSERT(offsetof(SBGeoSegmentVector, m_last) == 0x08)
-DECOMP_STATIC_ASSERT(offsetof(SBGeoSegmentVector, m_end) == 0x0c)
+
+RHPathMotionOutline::RHPathMotionOutline()
+    : m_dirty(true), m_value(SBGeoPoint2D(0.0f, 0.0f), SBGeoPoint2D(0.0f, 0.0f))
+{
+}
 
 // FUNCTION: GAME 0x00552c40
 RHmotionArea::~RHmotionArea()
 {
-}
-
-void RHPathMotionOutline::Append(const SBGeoSegment2D &segment)
-{
-    if (m_last != m_end)
-    {
-        m_allocator.construct(m_last, segment);
-        ++m_last;
-    }
-    else
-    {
-        unsigned count = Size();
-        unsigned capacity = count == 0 ? 1 : count * 2;
-        SBGeoSegment2D *storage = m_allocator.allocate(capacity, 0);
-        SBGeoSegment2D *next = storage;
-        try
-        {
-            for (SBGeoSegment2D *current = m_first; current != m_last; ++current, ++next)
-                m_allocator.construct(next, *current);
-            m_allocator.construct(next, segment);
-        }
-        catch (...)
-        {
-            DestroyElements(storage, next);
-            m_allocator.deallocate(storage, capacity);
-            throw;
-        }
-        DestroyElements(m_first, m_last);
-        m_allocator.deallocate(m_first, m_end - m_first);
-        m_first = storage;
-        m_last = next + 1;
-        m_end = storage + capacity;
-    }
-    m_dirty = true;
 }
 
 // FUNCTION: GAME 0x00552d50
@@ -1154,7 +1141,7 @@ void RHPathFinder::GetPath(RHPathPointList &path)
 }
 
 // FUNCTION: GAME 0x005545c0
-void __stdcall FUN_005545c0(void *)
+DWORD WINAPI FUN_005545c0(void *)
 {
     while (g_pathStatus)
     {
@@ -1193,6 +1180,7 @@ void __stdcall FUN_005545c0(void *)
         }
     }
     ExitThread(0);
+    return 0;
 }
 
 // FUNCTION: GAME 0x005546e0
@@ -1208,7 +1196,7 @@ bool RHPathFinder::TurnOn()
         g_currentPathRequest = node->_Value;
     }
     g_pathThreadDone = 0;
-    m_8 = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)0x005545c0, 0, 0, &m_4);
+    m_8 = CreateThread(0, 0, FUN_005545c0, 0, 0, &m_4);
     if (!m_8)
     {
         SBAssert(0,
@@ -1522,7 +1510,7 @@ void FUN_005557c0()
 // FUNCTION: GAME 0x005559b0
 void RHPathFinder::FUN_005559b0(unsigned short graph, unsigned short node, unsigned short state, RHPathSectorStateList &list)
 {
-    unsigned long value = marrayStates[graph].m_values[node];
+    unsigned long value = marrayStates[graph][node];
     unsigned long mask = 1UL << ((unsigned)state << 1);
     if (value & mask)
         value += mask;
@@ -1531,25 +1519,20 @@ void RHPathFinder::FUN_005559b0(unsigned short graph, unsigned short node, unsig
     SetStateArea(graph, node, value, list);
 }
 
-static inline void UpdatePathLinks(SBList<RHPathLinkReference> &source, SBList<RHPathLinkReference> &destination,
-                                  unsigned long state, bool enabled)
+template<class T> inline T &RHPathGraphEntry(SBList<T> &list, int index)
 {
-    unsigned short count = source.size();
-    for (unsigned short i = 0; i < count; ++i)
-    {
-        RHPathLinkReference link = source.At(i);
-        unsigned long required = link.link->requiredState;
-        bool allowed = (state & required) == required;
-        if (allowed == enabled)
-        {
-            destination.InsertLast(link);
-            source.GoTo(i);
-            source.erase(source.Current());
-            source.m_dirty = true;
-            --i;
-            --count;
-        }
-    }
+    reinterpret_cast<RHProfileListCursor *>(&list)->GoTo(index);
+    return *list.m_current;
+}
+
+template<class T> __forceinline void RemovePathGraphEntry(SBList<T> &list, int index)
+{
+    typedef std::list<T> List;
+    typedef typename List::iterator Iterator;
+    Iterator (List::*erase)(Iterator) = &List::erase;
+    reinterpret_cast<RHProfileListCursor *>(&list)->GoTo(index);
+    (list.*erase)(list.m_current);
+    list.m_dirty = true;
 }
 
 // STUB: GAME 0x00555a10
@@ -1557,85 +1540,139 @@ bool RHPathFinder::SetStateArea(unsigned short layer, unsigned short area, unsig
 {
     RHFastFindGrid *grid = g_unk0x6c0a9c;
     bool changed = false;
-    marrayStates[layer].m_values[area] = state;
+    marrayStates[layer][area] = state;
     RHPathGraphArea &active = *(*mListPathGraphLayers[layer])[area];
     RHPathGraphArea &inactive = *(*mListAlternativePathGraphLayers[layer])[area];
-    unsigned short groups = active.size();
-    for (int group = 0; group < groups; ++group)
+    unsigned short sectorIndex, sectorCount;
+    RHUnk005594f0 *node;
+    RHPathLinkReference link;
+    RHSector *sector;
+    RHPathGraphNodes *nodes, *disabled;
+    unsigned short linkCount, entry;
+    unsigned short groupCount = active.size();
+    unsigned short group;
+    for (group = 0; group < groupCount; ++group)
     {
-        RHPathGraphNodes &nodes = *active[group];
-        RHPathGraphNodes &disabled = *inactive[group];
-        for (int i = (short)(nodes.size() - 1); i >= 0; --i)
+        nodes = active[group];
+        disabled = inactive[group];
+        for (short i = nodes->size() - 1; i >= 0; --i)
         {
-            RHUnk005594f0 *node = nodes.At(i);
-            if ((state & node->requiredState) == node->requiredState)
+            node = RHPathGraphEntry(*nodes, (unsigned short)i);
+            if ((state & node->requiredState) != node->requiredState)
             {
-                UpdatePathLinks(node->m_20, node->m_44, state, false);
-                UpdatePathLinks(node->m_44, node->m_20, state, true);
+                disabled->InsertLast(node);
+                RemovePathGraphEntry(*nodes, (unsigned short)i);
             }
             else
             {
-                disabled.InsertLast(node);
-                nodes.GoTo(i);
-                nodes.erase(nodes.Current());
-                nodes.m_dirty = true;
+                linkCount = node->m_20.size();
+                for (entry = 0; entry < linkCount; ++entry)
+                {
+                    link = RHPathGraphEntry(node->m_20, entry);
+                    unsigned long required = link.link->requiredState;
+                    if ((state & required) != required)
+                    {
+                        node->m_44.InsertLast(link);
+                        RemovePathGraphEntry(node->m_20, entry);
+                        --entry;
+                        --linkCount;
+                    }
+                }
+                linkCount = node->m_44.size();
+                for (entry = 0; entry < linkCount; ++entry)
+                {
+                    link = RHPathGraphEntry(node->m_44, entry);
+                    unsigned long required = link.link->requiredState;
+                    if ((state & required) == required)
+                    {
+                        node->m_20.InsertLast(link);
+                        RemovePathGraphEntry(node->m_44, entry);
+                        --entry;
+                        --linkCount;
+                    }
+                }
             }
         }
     }
-    groups = inactive.size();
-    for (int otherGroup = 0; otherGroup < groups; ++otherGroup)
+    groupCount = inactive.size();
+    for (group = 0; group < groupCount; ++group)
     {
-        RHPathGraphNodes &nodes = *active[otherGroup];
-        RHPathGraphNodes &disabled = *inactive[otherGroup];
-        for (int i = (short)(disabled.size() - 1); i >= 0; --i)
+        nodes = active[group];
+        disabled = inactive[group];
+        for (short i = disabled->size() - 1; i >= 0; --i)
         {
-            RHUnk005594f0 *node = disabled.At(i);
+            node = RHPathGraphEntry(*disabled, (unsigned short)i);
             if ((state & node->requiredState) == node->requiredState)
             {
-                nodes.InsertLast(node);
-                disabled.GoTo(i);
-                disabled.erase(disabled.Current());
-                disabled.m_dirty = true;
-                UpdatePathLinks(node->m_20, node->m_44, state, false);
-                UpdatePathLinks(node->m_44, node->m_20, state, true);
+                nodes->InsertLast(node);
+                RemovePathGraphEntry(*disabled, (unsigned short)i);
+                linkCount = node->m_20.size();
+                for (entry = 0; entry < linkCount; ++entry)
+                {
+                    link = RHPathGraphEntry(node->m_20, entry);
+                    unsigned long required = link.link->requiredState;
+                    if ((state & required) != required)
+                    {
+                        node->m_44.InsertLast(link);
+                        RemovePathGraphEntry(node->m_20, entry);
+                        --entry;
+                        --linkCount;
+                    }
+                }
+                linkCount = node->m_44.size();
+                for (entry = 0; entry < linkCount; ++entry)
+                {
+                    link = RHPathGraphEntry(node->m_44, entry);
+                    unsigned long required = link.link->requiredState;
+                    if ((state & required) == required)
+                    {
+                        node->m_20.InsertLast(link);
+                        RemovePathGraphEntry(node->m_44, entry);
+                        --entry;
+                        --linkCount;
+                    }
+                }
             }
         }
     }
     RHMotionAreaList<RHSector *> &sectors = (*(*g_unk0x006c0da0)[layer])[area]->m_subsectors;
     RHMotionAreaList<RHSector *> &disabledSectors = (*(*g_unk0x006c0dac)[layer])[area]->m_subsectors;
-    unsigned short count = sectors.size();
-    for (unsigned short i = 0; i < count; ++i)
+    sectorCount = sectors.size();
+    for (sectorIndex = 0; sectorIndex < sectorCount; ++sectorIndex)
     {
-        RHSector *sector = sectors.At(i);
+        sector = sectors.At(sectorIndex);
         if ((state & sector->m_54) != sector->m_54)
         {
             sector->m_34 = false;
             grid->FUN_004e9d00(false, layer, sector);
             changed = true;
-            disabledSectors.InsertLast(sector);
-            sectors.GoTo(i);
+            void (*construct)(RHSector **, RHSector *const &) = &std::_Construct;
+            disabledSectors.InsertLastWithConstruct(sector, construct);
+            sectors.GoTo(sectorIndex);
             sectors.erase(sectors.Cursor());
             sectors.m_dirty = true;
-            --i;
-            --count;
+            --sectorIndex;
+            --sectorCount;
         }
     }
-    count = disabledSectors.size();
-    for (unsigned short j = 0; j < count; ++j)
+    sectorCount = disabledSectors.size();
+    for (sectorIndex = 0; sectorIndex < sectorCount; ++sectorIndex)
     {
-        RHSector *sector = disabledSectors.At(j);
+        sector = disabledSectors.At(sectorIndex);
         if ((state & sector->m_54) == sector->m_54)
         {
             sector->m_34 = true;
             grid->FUN_004e9d00(true, layer, sector);
-            activated.InsertLast(sector);
+            activated.InsertLastInline(sector);
             changed = true;
-            sectors.InsertLast(sector);
-            disabledSectors.GoTo(j);
-            disabledSectors.erase(disabledSectors.Cursor());
+            sectors.InsertLastInline(sector);
+            disabledSectors.SeekForStateChange(sectorIndex);
+            typedef std::list<RHSector *> SectorList;
+            SectorList::iterator (SectorList::*erase)(SectorList::iterator) = &SectorList::erase;
+            (disabledSectors.*erase)(disabledSectors.Cursor());
             disabledSectors.m_dirty = true;
-            --j;
-            --count;
+            --sectorIndex;
+            --sectorCount;
         }
     }
     return changed;
@@ -1647,8 +1684,7 @@ void RHPathFinder::FUN_00556230(unsigned short graph, unsigned short sector, uns
     FUN_005559b0(graph, ConvertSector(sector), state, list);
 }
 
-// Parked: graph-count null tails, state-offset induction and cleanup scheduling.
-// STUB: GAME 0x00556260
+// FUNCTION: GAME 0x00556260
 void RHPathFinder::FUN_00556260()
 {
     RHPathSectorStateOwner<false> list;
@@ -1657,34 +1693,19 @@ void RHPathFinder::FUN_00556260()
     {
         unsigned short count = mListPathGraphLayers[graph]->size();
         for (unsigned short node = 0; node < count; ++node)
-            SetStateArea(graph, node, marrayStates[graph].m_values[node], list);
+            SetStateArea(graph, node, marrayStates[graph][node], list);
     }
 }
 
-// Parked: graph-count null tail, register allocation and state-offset induction differ.
-// STUB: GAME 0x005563f0
-void RHEngineWidenedCalls::FUN_005563f0(unsigned value)
+// FUNCTION: GAME 0x005563f0
+void RHPathFinder::InitializeAllStates(unsigned long value)
 {
-    unsigned short graphs = g_pathGraphFirst ? g_pathGraphLast - g_pathGraphFirst : 0;
-    if (graphs > 0)
+    const unsigned short layers = mListPathGraphLayers.size();
+    for (unsigned short layer = 0; layer < layers; ++layer)
     {
-        unsigned graph = 0;
-        unsigned remainingGraphs = graphs;
-        do
-        {
-            unsigned short nodes = g_pathGraphFirst[graph]->size();
-            if (nodes > 0)
-            {
-                unsigned node = 0;
-                unsigned remainingNodes = nodes;
-                do
-                {
-                    RHPathFinder::marrayStates[graph].m_values[node] = value;
-                    ++node;
-                } while (--remainingNodes);
-            }
-            ++graph;
-        } while (--remainingGraphs);
+        const unsigned short areas = mListPathGraphLayers[layer]->size();
+        for (unsigned short area = 0; area < areas; ++area)
+            marrayStates[layer][area] = value;
     }
 }
 
@@ -1768,14 +1789,40 @@ float RHPathFinder::EstimateDistance(SBGeoPoint2D &first, SBGeoPoint2D &last)
     return ((RHUnk005fc3b0 *)&last.Unk005fc110(first))->Unk005fc6a0(1.0f);
 }
 
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAV?$SBArray@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@@@V?$allocator@PAV?$SBArray@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@@@@std@@@std@@QAEXPAPAV?$SBArray@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@V?$allocator@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@@std@@@std@@QAEXPAPAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAV?$SBList@PAVRHUnk005594f0@@@@V?$allocator@PAV?$SBList@PAVRHUnk005594f0@@@@@std@@@std@@QAEXPAPAV?$SBList@PAVRHUnk005594f0@@@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@URHPathSectorConversion@@V?$allocator@URHPathSectorConversion@@@std@@@std@@QAEXPAURHPathSectorConversion@@IABU3@@Z
+
+// TEMPLATE: GAME 0x0059f720 FOLDED
+// ?_Buynode@?$list@PAVRHUnk005594f0@@V?$allocator@PAVRHUnk005594f0@@@std@@@std@@IAEPAU_Node@12@PAU312@0@Z
+
+// TEMPLATE: GAME 0x00424410 FOLDED
+// ?insert@?$list@PAVRHUnk005594f0@@V?$allocator@PAVRHUnk005594f0@@@std@@@std@@QAE?AViterator@12@V312@ABQAVRHUnk005594f0@@@Z
+
+// TEMPLATE: GAME 0x00424410 FOLDED
+// ?insert@?$list@TRHPathLinkReference@@V?$allocator@TRHPathLinkReference@@@std@@@std@@QAE?AViterator@12@V312@ABTRHPathLinkReference@@@Z
+
+// TEMPLATE: GAME 0x00424410 FOLDED
+// ?insert@?$list@TRHPathConfigurationReference@@V?$allocator@TRHPathConfigurationReference@@@std@@@std@@QAE?AViterator@12@V312@ABTRHPathConfigurationReference@@@Z
+
+#include "RHPathStateInsert.h"
+
 // STUB: GAME 0x00558670
 void RHPathFinder::InitializeGraphFromProtoStream(SBFile &file)
 {
     unsigned short diagonalCount;
+    float x, y, linkWeight;
     file.Access(&diagonalCount, 2);
     for (unsigned short diagonal = 0; diagonal < diagonalCount; ++diagonal)
     {
-        float x, y;
         file.Access(&x, 4);
         file.Access(&y, 4);
         mListHalfDiagonals.InsertLast(SBGeoVector2D(x, y));
@@ -1788,36 +1835,46 @@ void RHPathFinder::InitializeGraphFromProtoStream(SBFile &file)
     unsigned short area;
     unsigned short group;
     unsigned short node;
+    unsigned short areaCount, groupCount, nodeCount, linkCount, configurationCount, index;
+    RHPathGraphLayer *areas;
+    RHPathGraphArea *groups;
+    RHPathGraphNodes *nodes;
+    RHPathGraphLayer *alternatives;
+    RHPathGraphArea *alternativeGroups;
+    RHPathGraphNodes *alternativeNodes;
+    union {
+        unsigned char value;
+        bool enabled;
+    } byte;
+    unsigned long flags;
     for (layer = 0; layer < layerCount; ++layer)
     {
-        unsigned short areaCount;
         file.Access(&areaCount, 2);
-        RHPathGraphLayer *areas = new RHPathGraphLayer;
+        areas = new RHPathGraphLayer;
         mListPathGraphLayers.InsertLast(areas);
         marrayStates.Append(RHUnk0055b830());
-        RHPathGraphLayer *alternatives = new RHPathGraphLayer;
+        alternatives = new RHPathGraphLayer;
         mListAlternativePathGraphLayers.InsertLast(alternatives);
 
         for (area = 0; area < areaCount; ++area)
         {
-            unsigned short groupCount;
             file.Access(&groupCount, 2);
-            RHPathGraphArea *groups = new RHPathGraphArea;
+            groups = new RHPathGraphArea;
             areas->InsertLast(groups);
+            RHUnk0055b830 &states = marrayStates[layer];
             unsigned long initialState = 0;
-            SBVectorAppend(marrayStates[layer].m_values, initialState);
-            marrayStates[layer].m_values.m_dirty = true;
-            RHPathGraphArea *alternativeGroups = new RHPathGraphArea;
+            SBVectorAppend(states, initialState);
+            states.m_dirty = true;
+            alternativeGroups = new RHPathGraphArea;
             alternatives->InsertLast(alternativeGroups);
 
             for (group = 0; group < groupCount; ++group)
             {
-                unsigned short nodeCount;
                 file.Access(&nodeCount, 2);
-                RHPathGraphNodes *nodes = new RHPathGraphNodes;
+                nodes = new RHPathGraphNodes;
                 ++g_pathNodeLists;
                 groups->InsertLast(nodes);
-                RHPathGraphNodes *alternativeNodes = new RHPathGraphNodes;
+                alternativeNodes = new RHPathGraphNodes;
                 ++g_pathAlternativeNodeLists;
                 alternativeGroups->InsertLast(alternativeNodes);
                 RHUnk005594f0 *block = new RHUnk005594f0[nodeCount];
@@ -1825,46 +1882,41 @@ void RHPathFinder::InitializeGraphFromProtoStream(SBFile &file)
 
                 for (node = 0; node < nodeCount; ++node)
                 {
-                    RHUnk005594f0 *entry = block + node;
-                    nodes->InsertLast(entry);
-                    unsigned short modeCount;
-                    file.Access(&modeCount, 2);
-                    for (unsigned short mode = 0; mode < modeCount; ++mode)
+                    nodes->InsertLast(block + node);
+                    file.Access(&configurationCount, 2);
+                    for (unsigned short mode = 0; mode < configurationCount; ++mode)
                     {
-                        unsigned char value;
-                        file.Access(&value, 1);
-                        entry->m_7c.Append(value);
+                        file.Access(&byte.value, 1);
+                        RHUnk005594f0Array &modes = block[node].m_7c;
+                        SBVectorAppend(modes, byte.value);
+                        modes.m_dirty = true;
                     }
 
-                    short x, y;
-                    file.Access(&x, 2);
-                    file.Access(&y, 2);
-                    entry->m_0.Set(x, y);
-                    file.Access(&x, 2);
-                    file.Access(&y, 2);
-                    entry->m_74.Set(x, y);
-                    file.Access(&x, 2);
-                    file.Access(&y, 2);
-                    entry->m_6c.Set(x, y);
-                    unsigned long flags;
+                    struct { short x, y; } point;
+                    file.Access(&point.x, 2);
+                    file.Access(&point.y, 2);
+                    block[node].m_0.Set((float)point.x, (float)point.y);
+                    file.Access(&point.x, 2);
+                    file.Access(&point.y, 2);
+                    block[node].m_74.Set((float)point.x, (float)point.y);
+                    file.Access(&point.x, 2);
+                    file.Access(&point.y, 2);
+                    block[node].m_6c.Set((float)point.x, (float)point.y);
                     file.Access(&flags, 4);
-                    entry->requiredState = flags;
-                    unsigned short linkCount;
+                    block[node].requiredState = flags;
                     file.Access(&linkCount, 2);
                     for (unsigned short linkIndex = 0; linkIndex < linkCount; ++linkIndex)
                     {
-                        unsigned short index;
                         file.Access(&index, 2);
                         RHPathLinkReference reference;
                         reference.index = index;
-                        entry->m_20.InsertLast(reference);
+                        block[node].m_20.InsertLast(reference);
                     }
                 }
             }
         }
     }
 
-    unsigned short linkCount;
     file.Access(&linkCount, 2);
     RHUnk005595b0 *links = new RHUnk005595b0[linkCount];
     g_pathLinks = links;
@@ -1875,26 +1927,22 @@ void RHPathFinder::InitializeGraphFromProtoStream(SBFile &file)
         file.Access(&area, 2);
         file.Access(&group, 2);
         file.Access(&node, 2);
-        links[i].m_0 = (*(*(*mListPathGraphLayers[layer])[area])[group]).At(node);
+        links[i].m_0 = RHPathGraphEntry(*(*(*mListPathGraphLayers[layer])[area])[group], node);
 
         file.Access(&layer, 2);
         file.Access(&area, 2);
         file.Access(&group, 2);
         file.Access(&node, 2);
-        links[i].m_4 = (*(*(*mListPathGraphLayers[layer])[area])[group]).At(node);
+        links[i].m_4 = RHPathGraphEntry(*(*(*mListPathGraphLayers[layer])[area])[group], node);
 
-        float first;
-        unsigned long requiredState;
-        file.Access(&first, 4);
-        links[i].m_8 = first;
-        file.Access(&requiredState, 4);
-        links[i].requiredState = requiredState;
+        file.Access(&linkWeight, 4);
+        links[i].m_8 = linkWeight;
+        file.Access(&flags, 4);
+        links[i].requiredState = flags;
 
-        unsigned short referenceCount;
-        file.Access(&referenceCount, 2);
-        for (unsigned short entry = 0; entry < referenceCount; ++entry)
+        file.Access(&configurationCount, 2);
+        for (unsigned short entry = 0; entry < configurationCount; ++entry)
         {
-            unsigned short index;
             file.Access(&index, 2);
             RHPathConfigurationReference reference;
             reference.index = index;
@@ -1902,101 +1950,98 @@ void RHPathFinder::InitializeGraphFromProtoStream(SBFile &file)
         }
     }
 
-    unsigned short configurationCount;
     file.Access(&configurationCount, 2);
     RHUnk005595e0 *configurations = new RHUnk005595e0[configurationCount];
     g_pathConfigurations = configurations;
     for (i = 0; i < configurationCount; ++i)
     {
-        unsigned char value;
-        file.Access(&value, 1);
-        RHUnk005595e0 &configuration = configurations[i];
-        configuration.m_0 = value;
-        if (value != 0xff)
+        file.Access(&byte.value, 1);
+        configurations[i].m_0 = byte.value;
+        if (byte.value != 0xff)
         {
-            file.Access(&value, 1);
-            configuration.m_1 = value;
+            file.Access(&byte.value, 1);
+            configurations[i].m_1 = byte.value;
             unsigned short count;
             file.Access(&count, 2);
             unsigned short entry;
             for (entry = 0; entry < count; ++entry)
             {
-                bool enabled;
-                file.Access(&enabled, 1);
-                configuration.m_4.InsertLast(enabled);
+                file.Access(&byte.enabled, 1);
+                configurations[i].m_4.InsertLast(byte.enabled);
             }
             file.Access(&count, 2);
             for (entry = 0; entry < count; ++entry)
             {
-                bool enabled;
-                file.Access(&enabled, 1);
-                configuration.m_28.InsertLast(enabled);
+                file.Access(&byte.enabled, 1);
+                configurations[i].m_28.InsertLast(byte.enabled);
             }
         }
     }
 
     for (i = 0; i < linkCount; ++i)
     {
-        SBList<RHPathConfigurationReference> &references = links[i].m_10;
-        unsigned short count = references.size();
-        for (unsigned short entry = 0; entry < count; ++entry)
+        RHUnk005595b0 &link = links[i];
+        configurationCount = link.m_10.size();
+        for (unsigned short entry = 0; entry < configurationCount; ++entry)
         {
-            if (configurations[(unsigned short)references.At(entry).index].m_0 == 0xff)
-                references.At(entry).configuration = 0;
-            else
+            SBList<RHPathConfigurationReference> &references = link.m_10;
+            if (configurations[(unsigned short)RHPathGraphEntry(references, entry).index].m_0 != 0xff)
             {
-                RHUnk005595e0 *configuration = configurations + (unsigned short)references.At(entry).index;
-                references.At(entry).configuration = configuration;
+                RHUnk005595e0 *configuration = configurations + (unsigned short)RHPathGraphEntry(references, entry).index;
+                RHPathGraphEntry(references, entry).configuration = configuration;
             }
+            else
+                RHPathGraphEntry(references, entry).configuration = 0;
         }
     }
 
     for (layer = 0; layer < layerCount; ++layer)
     {
-        RHPathGraphLayer *areas = mListPathGraphLayers[layer];
-        unsigned short areaCount = areas->size();
+        areas = mListPathGraphLayers[layer];
+        areaCount = areas->size();
         for (area = 0; area < areaCount; ++area)
         {
-            RHPathGraphArea *groups = (*areas)[area];
-            unsigned short groupCount = groups->size();
+            groups = (*areas)[area];
+            groupCount = groups->size();
             for (group = 0; group < groupCount; ++group)
             {
-                RHPathGraphNodes *nodes = (*groups)[group];
-                unsigned short nodeCount = nodes->size();
+                nodes = (*groups)[group];
+                nodeCount = nodes->size();
                 for (node = 0; node < nodeCount; ++node)
                 {
-                    SBList<RHPathLinkReference> &references = nodes->At(node)->m_20;
-                    unsigned short count = references.size();
-                    for (unsigned short entry = 0; entry < count; ++entry)
+                    RHUnk005594f0 *graphNode = RHPathGraphEntry(*nodes, node);
+                    linkCount = graphNode->m_20.size();
+                    for (unsigned short entry = 0; entry < linkCount; ++entry)
                     {
-                        RHUnk005595b0 *link = links + (unsigned short)references.At(entry).index;
-                        references.At(entry).link = link;
+                        SBList<RHPathLinkReference> &references = graphNode->m_20;
+                        RHUnk005595b0 *link = links + (unsigned short)RHPathGraphEntry(references, entry).index;
+                        RHPathGraphEntry(references, entry).link = link;
                     }
                 }
             }
         }
     }
 
-    unsigned offset = 0;
+    groupCount = 0;
     for (layer = 0; layer < layerCount; ++layer)
     {
         RHPathMotionLayer *areas = (*g_unk0x006c0da0)[layer];
-        unsigned short areaCount = areas->size();
+        areaCount = areas->size();
         for (area = 0; area < areaCount; ++area)
         {
             RHmotionArea *motion = (*areas)[area];
             RHPathSectorConversion conversion;
-            conversion.source = (unsigned short)offset;
             conversion.destination = area;
+            conversion.source = groupCount;
             mListSectorConversion.InsertLast(conversion);
-            offset += 1 + motion->m_subsectors.size();
+            groupCount += 1 + motion->m_subsectors.size();
         }
     }
 
     for (layer = 0; layer < layerCount; ++layer)
     {
         RHPathMotionLayer *areas = (*g_unk0x006c0da0)[layer];
-        unsigned short areaCount = areas->size();
+        areaCount = areas->size();
         for (area = 0; area < areaCount; ++area)
         {
             RHmotionArea *motion = (*areas)[area];
@@ -2093,7 +2138,7 @@ bool RHPathFinder::Serialize(SBFile &file)
             {
                 unsigned value;
                 PATH_ACCESS(&value, 4, 5523)
-                marrayStates[graph].m_values[node] = value;
+                marrayStates[graph][node] = value;
             }
         }
         FUN_00556260();
@@ -2134,7 +2179,7 @@ bool RHPathFinder::Serialize(SBFile &file)
             unsigned short size = g_pathGraphFirst[graph]->size();
             for (unsigned short node = 0; node < size; ++node)
             {
-                unsigned value = marrayStates[graph].m_values[node];
+                unsigned value = marrayStates[graph][node];
                 PATH_ACCESS(&value, 4, 5579)
             }
         }

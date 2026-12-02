@@ -41,6 +41,8 @@ class RHFastFindGrid
 {
 public:
     RHFastFindGrid();
+    unsigned short LayerCount() const { return m_layerCount; }
+    int DefaultMaterial() const { return m_defaultMaterial; }
     virtual ~RHFastFindGrid();
     void Finalize();
     void FUN_004e89d0(SBListUnique<RHSector *> &output, unsigned long cell, unsigned mask);
@@ -61,7 +63,7 @@ public:
     void FUN_004ed070(class RHFastFindUniqueList &, unsigned short, const SBGeoBoundingBox2D &, unsigned long);
     void FUN_004ed370(class RHFastFindUniqueList &, unsigned short, const SBGeoSegment2D &, unsigned long);
     void FUN_004ed9b0(SBFile &);
-    void FUN_004eda80(void *value, unsigned short layer, bool mode);
+    void FUN_004eda80(RHMask *value, unsigned short layer, bool mode);
     void FUN_004edcf0(class RHFastFindUniqueList &output, unsigned long cell, unsigned long mask);
     void FUN_004ede00(class RHFastFindUniqueList &output, unsigned short layer, const SBGeoBoundingBox2D &box, void *point);
     void FUN_004ee120(class RHFastFindUniqueList &output, unsigned short layer, const SBGeoBoundingBox2D &box, void *point, undefined4 mode);
@@ -123,10 +125,10 @@ public:
     void FUN_004e99e0(void *sector, unsigned short layer, bool mode);
     void FUN_004e9d00(unsigned char enabled, unsigned short layer, void *sector);
     void CreateStaticRepulsivePoints(RHSector &sector, unsigned short layer, bool mode);
-    void FUN_004ed690(RHFastFindAddress line, unsigned short layer, bool mode);
+    void FUN_004ed690(RHFastFindLine *line, unsigned short layer, bool mode);
     __forceinline void FUN_004ed690(void *line, unsigned short layer, bool mode)
     {
-        FUN_004ed690(reinterpret_cast<RHFastFindAddress>(line), layer, mode);
+        FUN_004ed690(static_cast<RHFastFindLine *>(line), layer, mode);
     }
     void FUN_004ef8e0(RHFastFindPointerValue<RHUnk005a3450> area, unsigned short layer, bool mode);
     __forceinline void FUN_004ef8e0(RHUnk005a3450 *area, unsigned short layer, bool mode)
@@ -143,6 +145,8 @@ public:
     SBGeoBoundingBox2D m_box;
     unsigned short m_width;
     unsigned short m_height;
+    unsigned short Width() const { return m_width; }
+    unsigned short Height() const { return m_height; }
     unsigned short m_layerCount;
     char m_3e9e[2];
     RHUnk004fe200 m_layerRecords;
@@ -160,6 +164,16 @@ public:
     RHFastFindPointerArray m_4140;
     SBArray<SBGeoVector2D> m_4160;
     RHSector *m_4184;
+    RHSector *MissionSector(unsigned short index) const
+    {
+        return index == 0xffff ? m_4184 : m_sectors[index];
+    }
+    RHUnk005a3450 *MissionObstacle(unsigned short index) const
+    {
+        if (index == 0xffff)
+            return 0;
+        return (RHUnk005a3450 *)m_4140[index];
+    }
     int m_defaultMaterial;
     RHFastFindGridList m_list;
     char m_41b0[4];

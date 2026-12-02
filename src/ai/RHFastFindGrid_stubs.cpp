@@ -7,6 +7,11 @@
 
 typedef std::vector<void *> RHFastFindPointerVector;
 
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0RHJumpSectorListRoot@@QAE@ABV?$allocator@PAVRHUnk0051e5e0@@@std@@@Z
+RHJumpSectorListRoot::RHJumpSectorListRoot(const std::allocator<RHUnk0051e5e0 *> &allocator)
+    : RHJumpSectorNodes(allocator) {}
+
 // SYNTHETIC: GAME 0x0051e630
 // ??_GRHUnk0051e5e0@@UAEPAXI@Z
 
@@ -119,24 +124,6 @@ RHUnk005a3450::RHUnk005a3450(int type)
 
 // STUB: GAME 0x005a3670
 RHUnk005a3450::~RHUnk005a3450() {}
-// STUB: GAME 0x005a5780
-void *RHUnk005a3450::Unk005a5780()
-{
-    SBGeoPoint2D point;
-    RHUnk0057d3a0 *sector = new RHUnk0057d3a0;
-    sector->m_58 = this;
-    ((RHMobileUnk00607da0 *)&sector->m_3c)->FUN_00607da0((const RHMobileUnk00607da0 &)m_otherBounds);
-    unsigned count = m_vertices.size();
-    for (unsigned short index = 0; index < (unsigned short)count; ++index)
-    {
-        RHFastFindSightVertex vertex = m_vertices.GetForTraversal(index);
-        point.m_x = vertex.x;
-        point.m_y = vertex.y - vertex.upper;
-        sector->FUN_0060ceb0(point);
-    }
-    sector->FUN_0060c2e0();
-    return sector;
-}
 // FUNCTION: GAME 0x005223f0
 void RHUnk005223f0::FUN_005223f0(SBFile &file)
 {

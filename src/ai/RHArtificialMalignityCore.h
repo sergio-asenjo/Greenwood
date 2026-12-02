@@ -3,8 +3,11 @@
 
 #include "RHArtificialIntelligenceCore.h"
 #include "RHMalignityTargetList.h"
+#include "RHMalignityNodeList.h"
 #include "SBArray.h"
 #include "SBList.h"
+#include "RHCampaignArrayOps.h"
+#include "RHProfileArrayStorage.h"
 
 class SBFile;
 class RHUnk00521550;
@@ -22,10 +25,73 @@ struct RHnoise;
 
 typedef SBList<RHUnk00441dd0Record *> RHMalignityRecordList;
 
+template<> class SBListAutoDelete<RHMalignityPosition *> : public SBListAutoDeleteStorage<RHMalignityPosition *>
+{
+public:
+    SBListAutoDelete(const std::allocator<RHMalignityPosition *> &source = std::allocator<RHMalignityPosition *>())
+        : SBListAutoDeleteStorage<RHMalignityPosition *>(source) { m_dirty = true; }
+    ~SBListAutoDelete() { Destroy(); }
+};
+
+// VTABLE: GAME 0x00677508
 class RHArtificialMalignity : public virtual RHArtificialIntelligence
 {
 public:
     enum RHambushPointStatus { AmbushPointStatusZero = 0, AmbushPointStatusOne = 1, AmbushPointStatusTwo = 2 };
+    class AmbushStatusStorage
+    {
+    protected:
+        AmbushStatusStorage(const std::allocator<RHambushPointStatus> &source) : m_allocator(source) {}
+        AmbushStatusStorage(const AmbushStatusStorage &source);
+        AmbushStatusStorage &operator=(const AmbushStatusStorage &source);
+    public:
+        ~AmbushStatusStorage() { reinterpret_cast<RHCampaignArrayOps *>(this)->FUN_00570330(); }
+        RHambushPointStatus *begin() { return m_first; }
+        RHambushPointStatus &operator[](unsigned index) { return *(begin() + index); }
+        std::allocator<RHambushPointStatus> m_allocator;
+        RHambushPointStatus *m_first;
+        RHambushPointStatus *m_last;
+        RHambushPointStatus *m_end;
+    };
+    class AmbushPointStatuses : public AmbushStatusStorage
+    {
+    public:
+        AmbushPointStatuses(const std::allocator<RHambushPointStatus> &source = std::allocator<RHambushPointStatus>())
+            : AmbushStatusStorage(source)
+        {
+            m_first = 0;
+            m_last = 0;
+            m_end = 0;
+            m_changed = true;
+        }
+        AmbushPointStatuses(const AmbushPointStatuses &source) : AmbushStatusStorage(source), m_changed(true) {}
+        AmbushPointStatuses &operator=(const AmbushPointStatuses &source)
+        {
+            if (this != &source)
+            {
+                AmbushStatusStorage::operator=(source);
+                m_changed = true;
+            }
+            return *this;
+        }
+        ~AmbushPointStatuses()
+        {
+            RHCampaignArrayOps &storage = reinterpret_cast<RHCampaignArrayOps &>(*this);
+            storage.FUN_0044ea70();
+        }
+        void Reset() { m_last = m_first; m_changed = true; }
+        void InsertLast(const RHambushPointStatus &value)
+        {
+            reinterpret_cast<RHProfileArrayStorage<unsigned long> &>(*this).Insert(
+                reinterpret_cast<unsigned long *>(m_last), 1, reinterpret_cast<const unsigned long &>(value));
+            m_changed = true;
+        }
+        RHambushPointStatus *m_search;
+        bool m_changed;
+        bool m_searching;
+        int m_index;
+        RHambushPointStatus m_value;
+    };
     RHArtificialMalignity();
     ~RHArtificialMalignity();
     virtual void V00(int flags);
@@ -191,31 +257,16 @@ public:
     RHArtificialIntelligenceCachedList<void *> m_2c;
     char m_50[2];
     unsigned short m_checkpointWaypoint;
-    std::list<void *> m_54;
-    char m_60[4];
-    bool m_64;
-    char m_65[0x13];
-    std::list<void *> m_78;
-    char m_84[4];
-    bool m_88;
-    char m_89[0x13];
-    std::list<RHMalignityPosition> m_9c;
-    std::list<RHMalignityPosition>::iterator m_positionCursor;
-    bool m_ac;
-    char m_ad[0x23];
-    std::list<void *> m_d0;
-    std::list<void *>::iterator m_seekCursor;
-    bool m_seekDirty;
-    int m_seekIndex;
-    char m_e8[0xc];
+    RHMalignityNodeList<RHElementActorHuman *> m_54;
+    RHMalignityNodeList<RHElementActorHuman *> m_78;
+    RHMalignityNodeList<RHMalignityPosition> m_9c;
+    char m_cc[4];
+    RHMalignityNodeList<RHSeekPoint *> m_d0;
     RHSeekPoint *m_f4;
     RHSeekPoint *m_f8;
     RHMalignityPosition m_seekOrigin;
     RHSeekPoint *m_currentSeekPoint;
-    std::list<unsigned short> m_seekIndices;
-    std::list<unsigned short>::iterator m_indexCursor;
-    bool m_seekIndicesDirty;
-    char m_121[0x13];
+    RHMalignityNodeList<unsigned short> m_seekIndices;
     unsigned short m_reactionFlags;
     char m_136[6];
     RHMalignityPosition m_selectedPosition;
@@ -228,24 +279,15 @@ public:
     int m_stateBeforeCharly;
     int m_substateBeforeCharly;
     char m_18c[8];
-    SBList<RHElement *> m_194;
-    std::list<void *> m_1b8;
-    char m_1c4[4];
-    bool m_1c8;
-    char m_1c9[0x13];
+    RHMalignityNodeList<RHElementObject *> m_194;
+    RHMalignityNodeList<RHElementObject *> m_1b8;
     RHArtificialIntelligenceCachedList<void *> m_1dc;
-    std::list<void *> m_200;
-    char m_20c[4];
-    bool m_210;
-    char m_211[0x13];
+    RHMalignityNodeList<RHElementActorNPC *> m_200;
     RHElementActorSoldier *m_protectedArcher;
     RHElementActorSoldier *m_shieldBearer;
     unsigned short m_formationHeading;
     char m_22e[2];
-    std::list<void *> m_230;
-    char m_23c[4];
-    bool m_240;
-    char m_241[0x13];
+    RHMalignityNodeList<RHElementActorHuman *> m_230;
     RHArtificialIntelligenceCachedList<void *> m_254;
     char m_278[0x10];
     int m_288;
@@ -260,7 +302,7 @@ public:
     RHMalignityTargetList m_targets;
     bool m_308;
     char m_309[3];
-    SBArray<RHambushPointStatus> m_30c;
+    AmbushPointStatuses m_30c;
     int m_forcedBattleDecision;
     char m_330[4];
     RHSoldierProfile *m_soldierProfile;
@@ -278,13 +320,6 @@ public:
         return *(RHArtificialIntelligence *)((char *)this + (*(int **)((char *)this - 0x358))[1] - 0x358);
     }
 };
-
-template<> inline SBArray<RHArtificialMalignity::RHambushPointStatus>::~SBArray()
-{
-    typedef std::vector<RHArtificialMalignity::RHambushPointStatus> Statuses;
-    void (Statuses::*clearStatuses)() = &Statuses::clear;
-    (this->*clearStatuses)();
-}
 
 // SYNTHETIC: GAME 0x0044ec20
 // ?V00@RHArtificialMalignity@@$4PPPPPPPM@A@AEXH@Z

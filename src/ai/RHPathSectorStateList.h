@@ -90,6 +90,19 @@ public:
         insert(end(), sector);
         m_dirty = true;
     }
+    __forceinline void InsertLastInline(RHSector *const &sector)
+    {
+        Node *head = m_head;
+        Node *previous = head->previous;
+        Node *node = static_cast<Node *>(operator new(sizeof(Node)));
+        node->next = head ? head : node;
+        node->previous = previous ? previous : node;
+        head->previous = node;
+        node->previous->next = node;
+        m_allocator.construct(&node->value, sector);
+        ++m_size;
+        m_dirty = true;
+    }
 
     bool m_searching;
     int m_found;
@@ -107,16 +120,19 @@ protected:
         if (RangeErase)
             erase(begin(), end());
         else
-        {
-            Node *last = m_head;
-            for (Node *next = last->next; next != last;)
-            {
-                iterator removed(next);
-                next = next->next;
-                erase(removed);
-            }
-        }
+            EraseRemaining(begin(), end());
         ReleaseSentinel();
+    }
+
+private:
+    __forceinline void EraseRemaining(iterator first, iterator last)
+    {
+        while (first != last)
+        {
+            iterator removed = first;
+            ++first;
+            erase(removed);
+        }
     }
 };
 
@@ -137,8 +153,9 @@ public:
             Node *next = last->next;
             while (next != last)
             {
-                iterator current(next);
+                Node *position = next;
                 next = next->next;
+                iterator current(position);
                 Node *removed = (current++).NodeValue();
                 removed->previous->next = removed->next;
                 removed->next->previous = removed->previous;

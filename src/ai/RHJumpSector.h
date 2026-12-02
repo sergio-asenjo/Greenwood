@@ -4,12 +4,20 @@
 #include "RHFastFindPointerArray.h"
 #include "RHSectorCore.h"
 #include "RHUnk0051f0f0.h"
+#include "SBList.h"
 
 class SBFile;
 class SBGeoPoint2D;
 class RHElementActor;
 class RHUnk0051e1e0;
-class RHSeqList;
+class RHUnk0051e5e0;
+typedef std::list<RHUnk0051e5e0 *> RHJumpSectorNodes;
+class RHJumpSectorListRoot : public RHJumpSectorNodes
+{
+public:
+    explicit RHJumpSectorListRoot(const std::allocator<RHUnk0051e5e0 *> &allocator = std::allocator<RHUnk0051e5e0 *>());
+};
+template<> struct SBListBase<RHUnk0051e5e0 *> { typedef RHJumpSectorListRoot Type; };
 
 // VTABLE: GAME 0x006790c8
 class RHUnk0051e5e0 : public RHSector
@@ -37,7 +45,7 @@ public:
     void *FUN_0051e200(unsigned flags);
     RHUnk0051e1e0();
     ~RHUnk0051e1e0();
-    int Unk0051e230(SBFile &file, RHSeqList &sectors);
+    int Unk0051e230(SBFile &file, const SBList<RHUnk0051e5e0 *> &sectors);
     unsigned short GetLayer() const { return m_layer; }
     RHSector *Owner() const { return reinterpret_cast<RHSector *>(m_1c); }
     void SetOwner(RHSector *owner) { m_1c = reinterpret_cast<unsigned>(owner); }

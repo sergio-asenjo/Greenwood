@@ -34,6 +34,9 @@ template class std::vector<unsigned short>;
 // ?assign@?$vector@KV?$allocator@K@std@@@std@@QAEXPBK0@Z
 template class std::vector<unsigned long>;
 
+template class std::vector<RHFastFindLine *>;
+template class std::vector<RHMask *>;
+template class std::vector<RHPatch *>;
 template class std::vector<RHUnk005209d0 *>;
 template class std::vector<RHUnk005a3450 *>;
 
@@ -48,6 +51,9 @@ template class std::vector<RHUnk005a3450 *>;
 
 // TEMPLATE: GAME 0x0059fb00 FOLDED
 // ?_Construct@std@@YAXPAPAVRHUnk00521550@@ABQAV2@@Z
+
+// TEMPLATE: GAME 0x0059fb00 FOLDED
+// ?_Construct@std@@YAXPAPAVRHSector@@ABQAV2@@Z
 
 // TEMPLATE: GAME 0x004fe450 FOLDED
 // ?_Ufill@?$vector@PAVRHUnk00521550@@V?$allocator@PAVRHUnk00521550@@@std@@@std@@IAEXPAPAVRHUnk00521550@@IABQAV3@@Z
@@ -79,29 +85,31 @@ unsigned long g_unk0x006c0ab4;
 
 #include "RHGeoStaticStorage.h"
 
+// TEMPLATE: GAME 0x0059fba0 FOLDED
+// ??0RHFastFindLayerPathVector@@QAE@ABV?$allocator@PAVRHPatch@@@std@@@Z
+RHFastFindLayerPathVector::RHFastFindLayerPathVector(const std::allocator<RHPatch *> &allocator)
+    : std::vector<RHPatch *>(allocator)
+{
+}
+
 // FUNCTION: GAME 0x004fd750
 RHUnk004fd7f0::RHUnk004fd7f0()
 {
 }
 
-// STUB: GAME 0x004fd7f0
+// FUNCTION: GAME 0x004fd7f0
 RHUnk004fd7f0::~RHUnk004fd7f0()
 {
-    m_paths.EraseAll();
 }
 
-namespace std {
+// LIBRARY: GAME 0x00570330 FOLDED
+// ??1RHFastFindLayerLineVector@@QAE@XZ
+RHFastFindLayerLineVector::~RHFastFindLayerLineVector()
+{
+}
+
 // LIBRARY: GAME 0x00570330 FOLDED
 // ??1?$vector@PAVRHFastFindLine@@V?$allocator@PAVRHFastFindLine@@@std@@@std@@QAE@XZ
-template<> vector<RHFastFindLine *>::~vector()
-{
-    _Destroy(_First, _Last);
-    allocator.deallocate(_First, _End - _First);
-    _First = 0;
-    _Last = 0;
-    _End = 0;
-}
-}
 
 // TEMPLATE: GAME 0x004e5270 FOLDED
 // ??0RHSeqList@@QAE@ABD@Z
@@ -119,20 +127,19 @@ RHSeqList::RHSeqList(const char &allocator)
 #include "RHElementAreaShape.h"
 #include "RHSectorCore.h"
 
-// STUB: GAME 0x004e8bd0
+// FUNCTION: GAME 0x004e8bd0
 void RHFastFindGrid::FUN_004e8bd0(RHSector *sector, unsigned short layer, bool mode)
 {
     SBGeoBoundingBox2D bounds;
     SBGeoBoundingBox2D cellBounds;
     SBGeoPoint2D point;
-    unsigned count = m_sectors.size();
-    if (sector->Index() + 1 > (int)(unsigned short)count)
+    unsigned short count = m_sectors.size();
+    if (sector->Index() + 1 > count)
     {
-        while ((int)(unsigned short)count < sector->Index())
+        for (unsigned short index = count; index < sector->Index(); ++index)
         {
-            RHSector *empty = 0;
-            m_sectors.InsertSingleLast(empty);
-            ++count;
+            unsigned long empty = 0;
+            reinterpret_cast<SBArray<unsigned long> &>(m_sectors).InsertSingleLast(empty);
         }
         m_sectors.InsertLast(sector);
     }
@@ -142,7 +149,7 @@ void RHFastFindGrid::FUN_004e8bd0(RHSector *sector, unsigned short layer, bool m
     {
         if (mode)
         {
-            m_layerRecords.First()[layer].m_sectors.InsertLast(sector);
+            m_layerRecords[layer].m_sectors.InsertLast(sector);
         }
         ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0((const RHMobileUnk00607da0 &)sector->Bounds());
         short firstX = (short)bounds.m_p0.m_x >> 6;
@@ -157,17 +164,19 @@ void RHFastFindGrid::FUN_004e8bd0(RHSector *sector, unsigned short layer, bool m
         else if (lastX >= m_width) lastX = m_width - 1;
         if (lastY < 0) lastY = 0;
         else if (lastY >= m_height) lastY = m_height - 1;
-        unsigned cell = (m_height * layer + firstY) * m_width + firstX;
+        unsigned long cell = (m_height * layer + firstY) * m_width + firstX;
         int skip = m_width - (lastX - firstX) - 1;
+        unsigned short endX = lastX;
+        unsigned short startX = firstX;
         for (unsigned short y = firstY; y <= (unsigned short)lastY; ++y)
         {
-            for (unsigned short x = firstX; x <= (unsigned short)lastX; ++cell, ++x)
+            for (unsigned short x = startX; x <= endX; ++cell, ++x)
             {
                 point.m_x = (float)(int)(x << 6);
                 point.m_y = (float)(int)(y << 6);
                 cellBounds.FUN_00609050(point, point.Unk005fc190(*(SBGeoPoint2D *)g_unk0x006c0aa8));
                 if (sector->FUN_0060c650(cellBounds))
-                    m_cellRecordArray.First()[cell].m_40.InsertLast(sector);
+                    m_cellRecordArray[cell].m_40.InsertLast(sector);
             }
             cell += skip;
         }
@@ -485,12 +494,12 @@ void RHFastFindGrid::InitializeBuildingsFromProtoStream(SBFile &file)
     FUN_005e20c0(file);
 }
 
-// Parked: capacity-aware insertion receiver and clamped grid-coordinate register allocation differ.
-// STUB: GAME 0x004ebfe0
+// FUNCTION: GAME 0x004ebfe0
 void RHFastFindGrid::FUN_004ebfe0(RHFastFindAddress point, unsigned short layer, bool mode)
 {
+    RHUnk005209d0 *const &pointValue = reinterpret_cast<RHUnk005209d0 *const &>(point);
     if (mode) {
-        m_layerRecords.First()[layer].m_points.InsertLast(point);
+        m_layerRecords.First()[layer].m_points.InsertLast(pointValue);
     }
     const char *position = reinterpret_cast<const char *>(point);
     short x = (short)*reinterpret_cast<const float *>(position + 4) >> 6;
@@ -500,8 +509,8 @@ void RHFastFindGrid::FUN_004ebfe0(RHFastFindAddress point, unsigned short layer,
     if (y < 0) y = 0;
     else if (y >= m_height) y = m_height - 1;
     unsigned long cell = (m_height * layer + y) * m_width + x;
-    SBArray<unsigned long> &points = m_cellRecordArray.First()[cell].m_00;
-    points.InsertCount(points.end(), 1, point);
+    SBArray<RHUnk005209d0 *> &points = m_cellRecordArray.First()[cell].m_00;
+    points.InsertCount(points.end(), 1, pointValue);
     points.m_changed = true;
 }
 
@@ -1160,20 +1169,18 @@ void RHFastFindGrid::FUN_004ed370(RHFastFindUniqueList &output, unsigned short l
     }
 }
 
-// Parked: array insertion receivers allocate this/index to different registers; initial argument pushes move before receiver scaling.
-// STUB: GAME 0x004ed690
-void RHFastFindGrid::FUN_004ed690(RHFastFindAddress address, unsigned short layer, bool mode)
+// FUNCTION: GAME 0x004ed690
+void RHFastFindGrid::FUN_004ed690(RHFastFindLine *line, unsigned short layer, bool mode)
 {
     SBGeoPoint2D point;
     SBGeoBoundingBox2D box;
     if (mode) {
-        RHFastFindLine *line = reinterpret_cast<RHFastFindLine *>(address);
-        m_layerRecords.First()[layer].m_lines.InsertLast(line);
+        m_layerRecords[layer].m_lines.InsertLast(line);
     }
-    short firstX = (short)reinterpret_cast<RHFastFindLine *>(address)->FUN_0051f470() >> 6;
-    short firstY = (short)reinterpret_cast<RHFastFindLine *>(address)->FUN_0051f490() >> 6;
-    short lastX = (short)reinterpret_cast<RHFastFindLine *>(address)->FUN_0051f450() >> 6;
-    short lastY = (short)reinterpret_cast<RHFastFindLine *>(address)->FUN_0051f4b0() >> 6;
+    short firstX = (short)line->FUN_0051f470() >> 6;
+    short firstY = (short)line->FUN_0051f490() >> 6;
+    short lastX = (short)line->FUN_0051f450() >> 6;
+    short lastY = (short)line->FUN_0051f4b0() >> 6;
     if (firstX < 0) firstX = 0;
     else if (firstX >= m_width) firstX = m_width - 1;
     if (firstY < 0) firstY = 0;
@@ -1184,13 +1191,17 @@ void RHFastFindGrid::FUN_004ed690(RHFastFindAddress address, unsigned short laye
     else if (lastY >= m_height) lastY = m_height - 1;
     unsigned long cell = (m_height * layer + firstY) * m_width + firstX;
     int skip = m_width - (lastX - firstX) - 1;
+    unsigned short endX = lastX;
+    unsigned short startX = firstX;
     for (unsigned short y = firstY; y <= (unsigned short)lastY; ++y) {
-        for (unsigned short x = firstX; x <= (unsigned short)lastX; ++x, ++cell) {
+        for (unsigned short x = startX; x <= endX; ++cell, ++x) {
             point.m_x = (float)(x << 6);
             point.m_y = (float)(y << 6);
             box.FUN_00609050(point, point.Unk005fc190(*(SBGeoPoint2D *)g_unk0x006c0aa8));
-            if (reinterpret_cast<RHUnk0051f0f0 *>(address)->FUN_0060ad50(box)) {
-                m_cellRecordArray.First()[cell].m_20.InsertLast(address);
+            if (line->FUN_0060ad50(box)) {
+                RHFastFindCellLines &lines = m_cellRecordArray[cell].m_20;
+                SBVectorAppend<unsigned long>(lines, reinterpret_cast<const unsigned long &>(line));
+                lines.m_changed = true;
             }
         }
         cell += skip;
@@ -1213,19 +1224,17 @@ void RHFastFindGrid::FUN_004ed9b0(SBFile &file)
     FUN_005e20c0(file);
 }
 
-// Parked: insertion receiver scheduling changes this/index registers and argument slots.
-// STUB: GAME 0x004eda80
-void RHFastFindGrid::FUN_004eda80(void *value, unsigned short layer, bool mode)
+// FUNCTION: GAME 0x004eda80
+void RHFastFindGrid::FUN_004eda80(RHMask *value, unsigned short layer, bool mode)
 {
     SBGeoBoundingBox2D box;
     if (mode)
-        m_layerRecords.First()[layer].m_masks.InsertLast(static_cast<RHMask *>(value));
+        m_layerRecords[layer].m_masks.InsertLast(value);
     ((RHMobileUnk00607da0 *)&box)->FUN_00607da0(*(RHMobileUnk00607da0 *)((char *)value + 8));
-    const float *bounds = (const float *)&box;
-    short firstX = (short)bounds[0] >> 6;
-    short firstY = (short)bounds[1] >> 6;
-    short lastX = (short)bounds[2] >> 6;
-    short lastY = (short)bounds[3] >> 6;
+    short firstX = (short)box.m_p0.m_x >> 6;
+    short firstY = (short)box.m_p0.m_y >> 6;
+    short lastX = (short)box.m_p1.m_x >> 6;
+    short lastY = (short)box.m_p1.m_y >> 6;
     if (firstX < 0) firstX = 0;
     else if (firstX >= m_width) firstX = m_width - 1;
     if (firstY < 0) firstY = 0;
@@ -1239,7 +1248,7 @@ void RHFastFindGrid::FUN_004eda80(void *value, unsigned short layer, bool mode)
     for (unsigned short y = firstY; y <= (unsigned short)lastY; ++y)
     {
         for (unsigned short x = firstX; x <= (unsigned short)lastX; ++x, ++cell)
-            (*(RHFastFindPointerArray *)(*(char **)((char *)this + 0x3f80) + cell * 0xa0 + 0x80)).InsertLast(value);
+            m_cellRecordArray[cell].m_masks.InsertLast(value);
         cell += skip;
     }
 }
@@ -2687,8 +2696,7 @@ bool RHFastFindGrid::FindAutorizedPositionStraight(SBGeoBoundingBox2D &box, cons
     return false;
 }
 
-// parked: best probe 61.16%.
-// STUB: GAME 0x004ef340
+// FUNCTION: GAME 0x004ef340
 void RHFastFindGrid::InitializeSightObstaclesFromProtoStream(SBFile &file)
 {
     FUN_005e1d50(file, 0x574f4157, 3);
@@ -2697,47 +2705,48 @@ void RHFastFindGrid::InitializeSightObstaclesFromProtoStream(SBFile &file)
         RHUnk00613e90 first(0.0f, 10.0f, 0.0f);
         RHUnk00613e90 second(10.0f, 0.0f, 0.0f);
         RHUnk00613e90 third(0.0f, 0.0f, 0.0f);
-        area->FirstPlane().Unk005df860(third, second, first);
-        area->FirstPlane().Unk005dfa00();
+        RHUnk005df860 &plane = area->FirstPlane();
+        plane.Unk005df860(third, second, first);
+        plane.Unk005dfa00();
     }
     {
         RHUnk00613e90 first(0.0f, 10.0f, 0.0f);
         RHUnk00613e90 second(10.0f, 0.0f, 0.0f);
         RHUnk00613e90 third(0.0f, 0.0f, 0.0f);
-        area->SecondPlane().Unk005df860(third, second, first);
-        area->SecondPlane().Unk005dfa00();
+        RHUnk005df860 &plane = area->SecondPlane();
+        plane.Unk005df860(third, second, first);
+        plane.Unk005dfa00();
     }
     area->Bounds().Unk00607dc0(SBGeoPoint2D(0.0f, 0.0f));
     area->Bounds().Unk00607dc0(SBGeoPoint2D(2000.0f, 2000.0f));
-    area->OtherBounds() = area->Bounds();
+    area->OtherBounds().FUN_00607da0(area->Bounds());
     area->SetLayer(0);
     area->SetSector(0);
     area->m_flags |= 4;
     area->m_active = false;
-    m_projectionAreas.InsertLast((void *const &)area);
-    RHFastFindPointerArray &materials = m_materials;
+    m_projectionAreas.InsertLast(*reinterpret_cast<void **>(&area));
     unsigned short materialCount;
     unsigned short materialIndex;
     file.Access(&materialCount, 2);
     for (unsigned short i = 0; i < materialCount; ++i)
     {
         file.Access(&materialIndex, 2);
-        if (materialIndex >= materials.size())
+        if (materialIndex >= m_materials.size())
             SBAssert(1, "P:\\Robin Hood\\RHfastfindgrid.cpp", 0x1406,
                 // STRING: GAME 0x006afcdc
                 "HALT ! STEHENBLEIBEN ! : Trying to associate non-existing material with default sight obstacle !");
-        FUN_004e8bd0(static_cast<RHSector *>(materials[materialIndex]), 0, true);
-        FUN_004e99e0(materials[materialIndex], 0, true);
+        FUN_004e8bd0(static_cast<RHSector *>(m_materials[materialIndex]), 0, true);
+        FUN_004e99e0(m_materials[materialIndex], 0, true);
     }
     unsigned short obstacleCount;
     file.Access(&obstacleCount, 2);
     for (unsigned short j = 0; j < obstacleCount; ++j)
     {
         area = new RHUnk005a3450;
-        area->Unk005a3810(file, materials);
+        area->Unk005a3810(file, m_materials);
         if (area->ProjectionFlag() & 1)
         {
-            m_projectionAreas.InsertLast((void *const &)area);
+            m_projectionAreas.InsertLast(*reinterpret_cast<void **>(&area));
             RHFastFindSightSector *sector = (RHFastFindSightSector *)m_sectors[area->m_sector];
             if ((sector->SectorFlag() & 1) && (sector->BaseFlag() & 1))
             {
@@ -2757,11 +2766,12 @@ void RHFastFindGrid::InitializeSightObstaclesFromProtoStream(SBFile &file)
                 SBAssert(1, "P:\\Robin Hood\\RHfastfindgrid.cpp", 0x1420,
                     // STRING: GAME 0x006afca8
                     "Illegal sight obstacle/motion area association !\n");
-            area->m_motionArea = area->Unk005a5780();
-            FUN_004e8bd0(static_cast<RHSector *>(area->m_motionArea), 0, true);
+            RHSector *motionArea = static_cast<RHSector *>(area->Unk005a5780());
+            area->m_motionArea = motionArea;
+            FUN_004e8bd0(motionArea, 0, true);
         }
         FUN_004ef8e0(area, 0, true);
-        (*(RHFastFindGateArray *)((char *)this + 0x4140)).InsertLast((void *const &)area, false, true);
+        reinterpret_cast<RHFastFindGateArray &>(m_4140).InsertLast(*reinterpret_cast<void **>(&area), false, true);
     }
     FUN_005e20c0(file);
 }
@@ -2796,7 +2806,7 @@ void RHFastFindGrid::FUN_004ef8e0(RHFastFindPointerValue<RHUnk005a3450> area, un
             cellBounds.FUN_00609050(point, point.Unk005fc190(*(SBGeoPoint2D *)g_unk0x006c0aa8));
             if (area->m_polygon.FUN_0060c650(cellBounds))
             {
-                m_cellRecordArray.First()[cell].m_60.InsertLast(area.Value());
+                m_cellRecordArray.First()[cell].m_60.InsertLast(reinterpret_cast<RHUnk005a3450 *const &>(area.Value()));
             }
         }
         cell += skip;
@@ -3286,8 +3296,7 @@ void RHFastFindGrid::FUN_004fa6f0(void *value)
     }
 }
 
-// New probe: marker flip leaves default-branch cleanup split at 93.24% and creates an effective row.
-// STUB: GAME 0x004fa8e0
+// FUNCTION: GAME 0x004fa8e0
 void RHFastFindGrid::InitializeTacticalInfosFromMissionStream(SBFile &file)
 {
     FUN_005e1d50(file, 0x4849524e, 2);
@@ -3316,7 +3325,9 @@ void RHFastFindGrid::InitializeTacticalInfosFromMissionStream(SBFile &file)
             *(unsigned long *)chunk = FUN_005e1d00(file);
             chunk[4] = 0;
             FUN_005e2300(file);
-            SBAssert(0, "P:\\Robin Hood\\RHfastfindgrid.cpp", 0x265f,
+            typedef void (*Assert)(int, const char *, int, const char *, ...);
+            Assert report = &SBAssert;
+            report(0, "P:\\Robin Hood\\RHfastfindgrid.cpp", 0x265f,
                 // STRING: GAME 0x006afd50
                 "ACHTUNG : Unimplemented or unknown chunk %s, skipped", chunk);
             break;
@@ -3366,7 +3377,7 @@ void RHFastFindGrid::InitializeReinforcementPointsFromMissionStream(SBFile &file
         gate->m_a0 = 6;
         gate->m_a4 = 6;
         gate->m_a8 = 6;
-        gate->m_b0 = 0;
+        gate->m_patch = 0;
         gate->m_14 = m_layerCount;
         gate->m_0c = fastfind_defaultSector;
         gate->m_18.Set((short)first.m_x, (short)first.m_y);
@@ -3499,18 +3510,34 @@ void RHFastFindGrid::FUN_004fb230(SBFile &file)
 // LIBRARY: GAME 0x0059fbc0 FOLDED
 // ?size@?$vector@PAVRHSectorArchery@@V?$allocator@PAVRHSectorArchery@@@std@@@std@@QBEIXZ
 
+template<> inline void RHJumpSectorNodes::clear()
+{
+    iterator position = begin();
+    iterator last = end();
+    while (position != last)
+        erase(position++);
+}
+
+template<> inline void SBList<RHUnk0051e5e0 *>::GoTo(int index)
+{
+    ((RHSectorActorList *)this)->Unk005c8e40(index);
+}
+
+// TEMPLATE: GAME 0x00424410 FOLDED
+// ?insert@?$list@PAVRHUnk0051e5e0@@V?$allocator@PAVRHUnk0051e5e0@@@std@@@std@@QAE?AViterator@12@V312@ABQAVRHUnk0051e5e0@@@Z
+
 // STUB: GAME 0x004fb510
 void RHFastFindGrid::InitializeJumpStuffFromProtoStream(SBFile &file)
 {
-    char allocator;
-    RHUnk004e5270 sectors(allocator);
+    SBList<RHUnk0051e5e0 *> sectors;
     FUN_005e1d50(file, 0x50505050, 4);
+    RHUnk0051e5e0 *sector;
     unsigned short sectorCount;
     file.Access(&sectorCount, 2);
     for (unsigned short i = 0; i < sectorCount; ++i)
     {
-        void *sector = new RHUnk0051e5e0;
-        ((RHUnk0051e5e0 *)sector)->Unk0051e700(file);
+        sector = new RHUnk0051e5e0;
+        sector->Unk0051e700(file);
         sectors.InsertLast(sector);
     }
     unsigned short jumpCount;
@@ -3523,30 +3550,26 @@ void RHFastFindGrid::InitializeJumpStuffFromProtoStream(SBFile &file)
         second->Unk0051e230(file, sectors);
         first->m_other = second;
         second->m_other = first;
-        bool mode;
+        char mode;
         file.Access(&mode, 1);
-        first->m_mode = mode;
-        second->m_mode = mode;
+        first->m_38 = mode;
+        second->m_38 = mode;
         first->m_layer = second->m_sector->m_36;
         first->SetOwner(second->m_sector->m_98);
-        void *value = first;
-        ((RHUnk004e5270 *)((char *)first->Owner() + 0xc8))->InsertLast(value);
+        ((RHUnk004e5270 *)&((RHUnk0057d490 *)first->Owner())->m_c8)->InsertLast(first);
         second->m_layer = first->m_sector->m_36;
         second->SetOwner(first->m_sector->m_98);
-        value = second;
-        ((RHUnk004e5270 *)((char *)second->Owner() + 0xc8))->InsertLast(value);
+        ((RHUnk004e5270 *)&((RHUnk0057d490 *)second->Owner())->m_c8)->InsertLast(second);
         FUN_004ed690(first, first->m_layer, true);
         FUN_004ed690(second, second->m_layer, true);
         RHUnk0051b6e0 *gate = new RHUnk0051b6e0(first, second);
-        value = gate;
-        m_gates.InsertLast(value);
+        m_gates.InsertLast((void *)gate);
         first->m_gate = gate;
         second->m_gate = gate;
     }
     for (unsigned short k = 0; k < sectorCount; ++k)
     {
-        sectors.GoTo(k);
-        RHUnk0051e5e0 *sector = (RHUnk0051e5e0 *)sectors.m_current->m_data;
+        sector = sectors.At(k);
         sector->Unk0051e800();
         FUN_004e8bd0(sector, sector->m_36, true);
         if (sector->m_lines.size() == 0)
@@ -3559,8 +3582,7 @@ void RHFastFindGrid::InitializeJumpStuffFromProtoStream(SBFile &file)
     FUN_005e20c0(file);
 }
 
-// Parked: word-argument registers and sector-constructor cleanup scheduling differ.
-// STUB: GAME 0x004fb8e0
+// FUNCTION: GAME 0x004fb8e0
 void RHFastFindGrid::InitializeScriptStuffFromMissionStream(SBFile &file)
 {
     FUN_005e1d50(file, 0x47554c50, 2);
@@ -3571,8 +3593,8 @@ void RHFastFindGrid::InitializeScriptStuffFromMissionStream(SBFile &file)
         RHUnk00522470 *point = new RHUnk00522470;
         point->Unk005224d0(file);
         FUN_004ebfe0(point, point->m_layer, true);
-        void *value = point ? (char *)point + 0x14 : 0;
-        (*(RHFastFindPointerArray *)((char *)this + 0x40e0)).InsertLast(value);
+        void *value = point ? &point->m_14 : 0;
+        m_40e0.InsertLast(value);
     }
     file.Access(&count, 2);
     for (unsigned short j = 0; j < count; ++j)
@@ -3590,8 +3612,8 @@ void RHFastFindGrid::InitializeScriptStuffFromMissionStream(SBFile &file)
             SBAssert(0, "P:\\Robin Hood\\RHfastfindgrid.cpp", 0x284d,
                 // STRING: GAME 0x006afe08
                 "ACHTUNG : Script sector with less than 3 points !");
-        void *value = sector ? (char *)sector + 0xb8 : 0;
-        (*(RHFastFindGateArray *)((char *)this + 0x40e0)).InsertLast(value, false);
+        RHObjectScript *value = sector;
+        reinterpret_cast<RHFastFindGateArray &>(m_40e0).InsertLast(value, false);
     }
     FUN_005e20c0(file);
 }
@@ -3994,7 +4016,11 @@ template <> void std::vector<RHUnk00520ae0>::insert(RHUnk00520ae0 *position, uns
 #include "RHUnk0057ee90.h"
 #include "RHEngine.h"
 
+DECOMP_STATIC_ASSERT(offsetof(RHUnk004fd7f0, m_points) == 0)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk004fd7f0, m_lines) == 0x20)
+DECOMP_SIZE_ASSERT(RHFastFindLayerLineVector, 0x10)
+DECOMP_SIZE_ASSERT(RHFastFindLayerLines, 0x20)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk004fd7f0, m_sectors) == 0x40)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk004fd7f0, m_obstacles) == 0x60)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk004fd7f0, m_masks) == 0x80)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk004fd7f0, m_paths) == 0xa0)
@@ -4004,6 +4030,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_slots) == 4)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindSlot, m_occupied) == 5)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk004fda20, m_40) == 0x40)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk004fda20, m_60) == 0x60)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk004fda20, m_masks) == 0x80)
 DECOMP_SIZE_ASSERT(SBArray<RHUnk0051e1e0 *>, 0x20)
 DECOMP_SIZE_ASSERT(RHUnk004fd7f0, 0xc0)
 DECOMP_SIZE_ASSERT(RHUnk004fda20, 0xa0)
@@ -4075,7 +4102,7 @@ void RHFastFindGrid::Finalize()
                 RH_FINALIZE_BUCKET(FastFindRecordAt(m_cellRecordArray.First(), stagedCell).m_20, FastFindRecordAt(m_cells, cell), m_lineCount, m_lines, void)
                 RH_FINALIZE_BUCKET(FastFindRecordAt(m_cellRecordArray.First(), stagedCell).m_40, FastFindRecordAt(m_cells, cell), m_extraCount, m_extraValues, RHSector)
                 RH_FINALIZE_BUCKET(FastFindRecordAt(m_cellRecordArray.First(), stagedCell).m_60, FastFindRecordAt(m_cells, cell), m_obstacleCount, m_obstacles, void)
-                RH_FINALIZE_BUCKET(FastFindRecordAt(m_cellRecordArray.First(), stagedCell).m_80.m_values, FastFindRecordAt(m_cells, cell), m_pointCount, m_points, void)
+                RH_FINALIZE_BUCKET(FastFindRecordAt(m_cellRecordArray.First(), stagedCell).m_masks.m_values, FastFindRecordAt(m_cells, cell), m_pointCount, m_points, void)
                 ++cell;
             }
     m_layers = new (operator new(sizeof(RHFastFindLayer) * layers)) RHFastFindLayer[layers];
@@ -4209,13 +4236,17 @@ RHUnk004fda20::RHUnk004fda20()
 {
 }
 
-void RHFastFindCellSectors::InsertSectors(unsigned long *position, unsigned count, RHSector *const &sector)
+template<> inline RHFastFindCellWords<RHFastFindLine>::~RHFastFindCellWords()
 {
-    SBVectorInsert<unsigned long>(*this, position, count, reinterpret_cast<unsigned long>(sector));
+    EraseAll();
 }
 
-// Parked at 0.6299: nested cleanup EH states, receiver registers and destructor inlining differ.
-// STUB: GAME 0x004fda20
+template<> inline RHFastFindCellWords<RHSector>::~RHFastFindCellWords() throw()
+{
+    EraseAll();
+}
+
+// FUNCTION: GAME 0x004fda20
 RHUnk004fda20::~RHUnk004fda20()
 {
 }
@@ -4296,6 +4327,9 @@ void RHUnk004fdf40::FUN_004fdf40()
 // ?erase@?$vector@PAVRHSector@@V?$allocator@PAVRHSector@@@std@@@std@@QAEPAPAVRHSector@@PAPAV3@0@Z
 
 // LIBRARY: GAME 0x004609a0 FOLDED
+// ?erase@?$vector@PAVRHUnk005a3450@@V?$allocator@PAVRHUnk005a3450@@@std@@@std@@QAEPAPAVRHUnk005a3450@@PAPAV3@0@Z
+
+// LIBRARY: GAME 0x004609a0 FOLDED
 // ?erase@?$vector@KV?$allocator@K@std@@@std@@QAEPAKPAK0@Z
 
 // TEMPLATE: GAME 0x004582d0 FOLDED
@@ -4348,6 +4382,9 @@ void RHUnk004fdf40::FUN_004fdf40()
 
 // TEMPLATE: GAME 0x005008e0 FOLDED
 // ?_Destroy@?$vector@PAVRHUnk005209d0@@V?$allocator@PAVRHUnk005209d0@@@std@@@std@@IAEXPAPAVRHUnk005209d0@@0@Z
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@PAVRHSector@@V?$allocator@PAVRHSector@@@std@@@std@@IAEXPAPAVRHSector@@0@Z
 
 // LIBRARY: GAME 0x0059fbc0 FOLDED
 // ?size@?$vector@PAVRHUnk005a3450@@V?$allocator@PAVRHUnk005a3450@@@std@@@std@@QBEIXZ
@@ -4417,7 +4454,13 @@ DECOMP_SIZE_ASSERT(RHFastFindRecordA0, 0xa0)
 
 void FUN_004fe9d0(RHUnk004fd7f0 *destination, const RHUnk004fd7f0 &value);
 
-// STUB: GAME 0x004fe9d0
+inline RHUnk004fd7f0::RHUnk004fd7f0(const RHUnk004fd7f0 &other)
+    : m_points(other.m_points), m_lines(other.m_lines), m_sectors(other.m_sectors),
+      m_obstacles(other.m_obstacles), m_masks(other.m_masks), m_paths(other.m_paths, std::allocator<RHPatch *>())
+{
+}
+
+// FUNCTION: GAME 0x004fe9d0
 void FUN_004fe9d0(RHUnk004fd7f0 *destination, const RHUnk004fd7f0 &value)
 {
     new (destination) RHUnk004fd7f0(value);
@@ -4521,6 +4564,19 @@ void RHUnk004fe260::Resize(unsigned count, const RHUnk004fda20 &value)
     }
 }
 
+template<class T>
+inline void AppendMotionPointer(SBArray<T *> &values, T *const &value)
+{
+    SBVectorAppend<unsigned long>(reinterpret_cast<std::vector<unsigned long> &>(values),
+        reinterpret_cast<const unsigned long &>(value));
+    values.m_changed = true;
+}
+
+inline void AppendMotionLayer(RHPathMotionLayers &layers, RHPathMotionLayer *layer)
+{
+    AppendMotionPointer<RHPathMotionLayer>(layers, layer);
+}
+
 // STUB: GAME 0x004eb120
 void RHFastFindGrid::InitializeMotionObstaclesFromProtoStream(SBFile &file, RHPathFinder *)
 {
@@ -4529,26 +4585,24 @@ void RHFastFindGrid::InitializeMotionObstaclesFromProtoStream(SBFile &file, RHPa
     unsigned short layerCount;
     file.Access(&layerCount, 2);
     unsigned layerRecordCount = layerCount + 1;
-    m_layerRecords.Resize(layerRecordCount, RHUnk004fd7f0());
-    m_layerRecords.m_changed = true;
+    m_layerRecords.Resize(layerRecordCount);
     unsigned cellRecordCount = (unsigned)m_height * m_width * (layerCount + 1);
-    m_cellRecordArray.Resize(cellRecordCount, RHUnk004fda20());
-    m_cellRecordArray.m_changed = true;
+    m_cellRecordArray.Resize(cellRecordCount);
     m_layerCount = layerCount;
 
-    for (unsigned layer = 0; (unsigned short)layer < layerCount; ++layer)
+    for (unsigned short layer = 0; layer < layerCount; ++layer)
     {
         unsigned short areaCount;
         file.Access(&areaCount, 2);
         RHPathMotionLayer *areas = new RHPathMotionLayer;
-        g_unk0x006c0da0->InsertLast(areas);
+        AppendMotionLayer(*g_unk0x006c0da0, areas);
         RHPathMotionLayer *alternatives = new RHPathMotionLayer;
-        g_unk0x006c0dac->InsertLast(alternatives);
+        AppendMotionLayer(*g_unk0x006c0dac, alternatives);
 
-        for (unsigned index = 0; (unsigned short)index < areaCount; ++index)
+        for (unsigned short index = 0; index < areaCount; ++index)
         {
             RHmotionArea *area = new RHmotionArea;
-            areas->InsertLast(area);
+            AppendMotionPointer<RHmotionArea>(*areas, area);
 
             unsigned char lift;
             file.Access(&lift, 1);
@@ -4566,7 +4620,7 @@ void RHFastFindGrid::InitializeMotionObstaclesFromProtoStream(SBFile &file, RHPa
 
             unsigned short segmentCount;
             file.Access(&segmentCount, 2);
-            for (unsigned edge = 0; (unsigned short)edge < segmentCount; ++edge)
+            for (unsigned short edge = 0; edge < segmentCount; ++edge)
             {
                 short x, y;
                 file.Access(&x, 2);
@@ -4584,15 +4638,14 @@ void RHFastFindGrid::InitializeMotionObstaclesFromProtoStream(SBFile &file, RHPa
             file.Access(&alternativeFlag, 4);
             area->m_sector->m_ec = alternativeFlag != 0;
             RHmotionArea *alternative = new RHmotionArea(std::allocator<RHSector *>());
-            alternatives->InsertLast(alternative);
+            AppendMotionPointer<RHmotionArea>(*alternatives, alternative);
 
             unsigned short sectorCount;
             file.Access(&sectorCount, 2);
-            for (unsigned sectorIndex = 0; (unsigned short)sectorIndex < sectorCount; ++sectorIndex)
+            for (unsigned short sectorIndex = 0; sectorIndex < sectorCount; ++sectorIndex)
             {
                 RHSector *sector = new RHSector(0x42);
-                area->m_subsectors.push_back(sector);
-                area->m_subsectors.m_dirty = true;
+                area->m_subsectors.InsertLastWithConstruct(sector);
                 file.Access(&sector->m_54, 4);
                 sector->Unk0057cd60(file, false);
                 sector->m_36 = layer;
@@ -4849,7 +4902,7 @@ RHFastFindPointerArray &RHFastFindPointerArray::FUN_004ff0a0(const RHFastFindPoi
             int index = 0;
             int count = ((RHFastFindGateArray *)&source)->FUN_0059fbc0();
             unsigned added = ((RHFastFindGateArray *)&source)->FUN_0059fbc0();
-            ((RHUnk0055b830Values *)this)->Resize(((RHFastFindGateArray *)this)->FUN_0059fbc0() + added);
+            ((RHUnk0055b830 *)this)->Resize(((RHFastFindGateArray *)this)->FUN_0059fbc0() + added);
             for (; index < count; ++index)
                 _First[position + index] = source[index];
             m_changed = true;
@@ -5030,7 +5083,7 @@ RHUnk0051aa00::RHUnk0051aa00()
     m_8c[1] = 0;
     m_8c[2] = 0;
     m_8c[3] = 0;
-    m_b0 = 0;
+    m_patch = 0;
     *(int *)((char *)this + 0xac) = 0;
     m_b4[0] = 0;
     *(short *)((char *)this + 0xb6) = 0;
@@ -5067,11 +5120,38 @@ DECOMP_STATIC_ASSERT(offsetof(RHUnk0051e1e0, m_sector) == 0x28)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0051e1e0, m_30) == 0x30)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0051e1e0, m_34) == 0x34)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0051e1e0, m_mode) == 0x39)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk0051e1e0, m_38) == 0x38)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0051e5e0, m_lines) == 0x58)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0051e5e0, m_98) == 0x98)
 
-// STUB: GAME 0x0051e230
-int RHUnk0051e1e0::Unk0051e230(SBFile &file, RHSeqList &sectors)
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?begin@?$list@PAVRHUnk0051e5e0@@V?$allocator@PAVRHUnk0051e5e0@@@std@@@std@@QAE?AViterator@12@XZ
+
+// TEMPLATE: GAME 0x005c9010 FOLDED
+// ?_Advance@std@@YAXAAViterator@?$list@PAVRHUnk0051e5e0@@V?$allocator@PAVRHUnk0051e5e0@@@std@@@1@HUbidirectional_iterator_tag@1@@Z
+
+// TEMPLATE: GAME 0x004fe420 FOLDED
+// ?_Ucopy@?$vector@PAVRHUnk0051e1e0@@V?$allocator@PAVRHUnk0051e1e0@@@std@@@std@@IAEPAPAVRHUnk0051e1e0@@PBQAV3@0PAPAV3@@Z
+
+// TEMPLATE: GAME 0x004fe450 FOLDED
+// ?_Ufill@?$vector@PAVRHUnk0051e1e0@@V?$allocator@PAVRHUnk0051e1e0@@@std@@@std@@IAEXPAPAVRHUnk0051e1e0@@IABQAV3@@Z
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@PAVRHUnk0051e1e0@@V?$allocator@PAVRHUnk0051e1e0@@@std@@@std@@IAEXPAPAVRHUnk0051e1e0@@0@Z
+
+// LIBRARY: GAME 0x0059fbc0 FOLDED
+// ?size@?$vector@PAVRHUnk0051e1e0@@V?$allocator@PAVRHUnk0051e1e0@@@std@@@std@@QBEIXZ
+
+template<> __forceinline unsigned SBArray<RHUnk0051e1e0 *>::CapacityForInsert(unsigned count) const
+{
+    typedef std::vector<RHUnk0051e1e0 *> Lines;
+    unsigned (Lines::*length)() const = &Lines::size;
+    unsigned growth = count < (this->*length)() ? (this->*length)() : count;
+    return (this->*length)() + growth;
+}
+
+// FUNCTION: GAME 0x0051e230
+int RHUnk0051e1e0::Unk0051e230(SBFile &file, const SBList<RHUnk0051e5e0 *> &sectors)
 {
     int start = ((ToolboxPositionFile *)&file)->FUN_005f5440();
     short x;
@@ -5089,10 +5169,14 @@ int RHUnk0051e1e0::Unk0051e230(SBFile &file, RHSeqList &sectors)
     m_34 = (float)height;
     unsigned short index;
     file.Access(&index, 2);
-    sectors.GoTo(index);
-    m_sector = (RHUnk0051e5e0 *)sectors.m_current->m_data;
-    RHUnk0051e1e0 *line = this;
-    m_sector->m_lines.InsertLast(line);
+    typedef SBList<RHUnk0051e5e0 *> SectorList;
+    SectorList &sectorList = const_cast<SectorList &>(sectors);
+    sectorList.Seek(index, SectorList::ExternalBeginOnRewind);
+    RHUnk0051e5e0 *sector = *sectorList.m_current;
+    m_sector = sector;
+    SBArray<RHUnk0051e1e0 *> &lines = sector->m_lines;
+    lines.InsertCount(lines.end(), 1, this);
+    lines.m_changed = true;
     return ((ToolboxPositionFile *)&file)->FUN_005f5440() - start;
 }
 
@@ -5523,7 +5607,7 @@ void RHFastFindGrid::Emit(SBFile &file, void *&value)
     FUN_004ed070(*(RHFastFindUniqueList *)value, 0, *(SBGeoBoundingBox2D *)value, 0);
     FUN_004ed370(*(RHFastFindUniqueList *)value, 0, *(SBGeoSegment2D *)value, 0);
     FUN_004ed9b0(file);
-    FUN_004eda80(value, 0, false);
+    FUN_004eda80(static_cast<RHMask *>(value), 0, false);
     FUN_004edcf0(*(RHFastFindUniqueList *)value, 0, 0);
     FUN_004ede00(*(RHFastFindUniqueList *)value, 0, *(SBGeoBoundingBox2D *)value, value);
     FUN_004ee120(*(RHFastFindUniqueList *)value, 0, *(SBGeoBoundingBox2D *)value, value, 0);

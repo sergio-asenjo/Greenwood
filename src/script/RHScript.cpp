@@ -485,7 +485,17 @@ bool RHElementActorNPC::IsDetecting(RHElementActorHuman *target)
     return ComputeVisibility(target) > 0.0f;
 }
 
-// FUNCTION: GAME 0x0048a970
+// TEMPLATE: GAME 0x0048a970 FOLDED
+// ?Process_MSG_SELECT_ACTION@RHGame@@QAEXPAVRHMessage@@@Z
+
+// TEMPLATE: GAME 0x0048a970 FOLDED
+// ?Process_MSG_FOCUS_ACTION@RHGame@@QAEXPAVRHMessage@@@Z
+
+// TEMPLATE: GAME 0x0048a970 FOLDED
+// ?Process_MSG_SWITCH_MASKED_DISPLAY@RHGame@@QAEXPAVRHMessage@@@Z
+
+// TEMPLATE: GAME 0x0048a970 FOLDED
+// ?Unk@RHUnk0048a970@@QAEXH@Z
 void RHUnk0048a970::Unk(int)
 {
 }
@@ -493,7 +503,7 @@ void RHUnk0048a970::Unk(int)
 // FUNCTION: GAME 0x0049d4f0
 bool RHElementActorPC::FUN_0049d4f0(int value) const
 {
-    const int *entry = static_cast<const int *>(m_5fc);
+    const int *entry = reinterpret_cast<const int *>(m_5fc);
     unsigned int index = 0;
     entry += 0x48 / 4;
     for (; index < 3; ++index, ++entry)
@@ -507,7 +517,7 @@ bool RHElementActorPC::FUN_0049d4f0(int value) const
 // FUNCTION: GAME 0x0049d560
 bool RHElementActorPC::HasContextualAction(int action) const
 {
-    const int *entry = static_cast<const int *>(m_5fc);
+    const int *entry = reinterpret_cast<const int *>(m_5fc);
     bool found = false;
     unsigned int index = 0;
     entry += 0x5c / 4;
@@ -5605,7 +5615,7 @@ void RHScript::WinBlazon(void *blazon)
         ((RHScriptBatchCalls *)g_pEngine)->Unk004e3220(1);
     if (g_unk0x006c0580.m_3c.empty())
     {
-        ((RHGame *)g_unk0x6c0b3c)->FUN_0050ed40();
+        ((RHGame *)g_unk0x6c0b3c)->UpdateInformationBars();
         ((RHGame *)g_unk0x6c0b3c)->UpdateBlazons(0, 0, 0, false);
     }
 }
@@ -5623,7 +5633,7 @@ void RHScript::LoseBlazon(void *blazon)
         if (g_unk0x006c0580.m_3c.empty())
         {
             ((RHScriptBatchCalls *)g_unk0x6c07fc)->Unk00450be0(3, *(unsigned short *)((char *)blazon + 0xae));
-            ((RHGame *)g_unk0x6c0b3c)->FUN_0050ed40();
+            ((RHGame *)g_unk0x6c0b3c)->UpdateInformationBars();
         }
     }
 }

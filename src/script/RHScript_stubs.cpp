@@ -222,7 +222,7 @@ RHUnk00522470::~RHUnk00522470()
 
 
 // FUNCTION: GAME 0x00584d30
-float RHUnk00584d60::FUN_00584d30()
+float RHSequenceElement::GetSpeedFactor() const
 {
     return 1.0f;
 }
@@ -242,7 +242,9 @@ struct RHScriptPositionNode
 
 DECOMP_SIZE_ASSERT(RHScriptPositionNode, 0x18)
 
-// FUNCTION: GAME 0x0057c950
+// TEMPLATE: GAME 0x0057c950 FOLDED
+// ?Unk0057c950@RHUnk0046eb30@@QAE?AURHScriptIter@@U2@ABURHUnk00571160Position@@@Z
+
 RHScriptIter RHUnk0046eb30::Unk0057c950(RHScriptIter position, const RHUnk00571160Position &value)
 {
     RHScriptNode *previous = position.node->prev;

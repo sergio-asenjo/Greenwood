@@ -50,6 +50,8 @@ public:
     static RHUnk00424060List mlistForbiddenRemarks;
     bool FUN_0041a2e0();
     RHArtificialIntelligence();
+    void SetBrainOwner(RHElementActorNPC *actor);
+    void AppendMissionIndex(unsigned short value);
     virtual void V00(int value);
     virtual void V04(int value);
     virtual bool SerializeExactlyThisAI(SBFile &file) = 0;

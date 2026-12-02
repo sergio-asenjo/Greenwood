@@ -14,6 +14,11 @@ public:
     int FUN_004fe220();
     void FUN_004fe250(RHUnk004fd7f0 *first, RHUnk004fd7f0 *last);
     void Resize(unsigned count, const RHUnk004fd7f0 &value);
+    void Resize(unsigned count)
+    {
+        Resize(count, RHUnk004fd7f0());
+        m_changed = true;
+    }
     void FUN_004feec0();
     static void FUN_004fe480(RHUnk004fd7f0 *first, RHUnk004fd7f0 *last,
         const RHUnk004fd7f0 &value);
@@ -50,6 +55,11 @@ public:
     int FUN_004fe280();
     void FUN_004fe2b0(RHUnk004fda20 *first, RHUnk004fda20 *last);
     void Resize(unsigned count, const RHUnk004fda20 &value);
+    void Resize(unsigned count)
+    {
+        Resize(count, RHUnk004fda20());
+        m_changed = true;
+    }
     void Insert(RHUnk004fda20 *position, unsigned count, const RHUnk004fda20 &value);
     void FUN_004fefb0();
     unsigned Size() const { return _First == 0 ? 0 : _Last - _First; }

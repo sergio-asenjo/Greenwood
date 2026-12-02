@@ -30,14 +30,14 @@ void SBGeoSegmentVector::DestroyElements(SBGeoSegment2D *first, SBGeoSegment2D *
 // FUNCTION: GAME 0x0055b970
 SBGeoSegment2D *SBGeoSegmentVector::Erase(SBGeoSegment2D *first, SBGeoSegment2D *last)
 {
-    SBGeoSegment2D *end = m_last;
+    SBGeoSegment2D *end = _Last;
     SBGeoSegment2D *next = first;
     for (; last != end; ++last, ++next)
         *next = *last;
-    end = m_last;
+    end = _Last;
     for (SBGeoSegment2D *entry = next; entry != end; ++entry)
         ((RHGameInputSegment *)entry)->FUN_004611c0();
-    m_last = next;
+    _Last = next;
     return first;
 }
 

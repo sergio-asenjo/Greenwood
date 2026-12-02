@@ -98,6 +98,7 @@ public:
     static unsigned char FUN_00556920(unsigned char places);
     static float EstimateDistance(SBGeoPoint2D &first, SBGeoPoint2D &last);
     void FUN_00554750();
+    void InitializeAllStates(unsigned long value);
     void FUN_00556260();
     void FUN_005596d0(const SBGeoBoundingBox2D &bounds, float scale, unsigned short layer);
     void FUN_00559e00(const SBGeoBoundingBox2D &bounds, float scale, unsigned short layer);

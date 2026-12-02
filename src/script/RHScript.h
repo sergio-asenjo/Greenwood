@@ -614,12 +614,7 @@ public:
     RHUnk00613e90 Unk004fbdd0(const RHUnk00571160Position &position);
 };
 
-class RHScriptPositionList
-{
-public:
-    RHScriptNode *Unk004242b0(RHScriptNode *next, RHScriptNode *previous);
-    static void Unk00588190(RHUnk00571160Position *destination, const RHUnk00571160Position *source);
-};
+#include "RHScriptPositionList.h"
 
 #include "RHActorMessage.h"
 

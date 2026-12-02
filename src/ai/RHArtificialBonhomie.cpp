@@ -245,28 +245,28 @@ void RHArtificialBonhomie::V10(int state, int substate)
         {
         case 0:
             actor = m_npcActor;
-            actor->m_108.FilterAIEvent(actor, 0x64);
+            actor->FilterAIEvent(actor, 0x64);
             break;
         case 1:
             actor = m_npcActor;
-            actor->m_108.FilterAIEvent(actor, 0x65);
+            actor->FilterAIEvent(actor, 0x65);
             break;
         case 2:
             actor = m_npcActor;
-            actor->m_108.FilterAIEvent(actor, 0x66);
+            actor->FilterAIEvent(actor, 0x66);
             break;
         case 3:
             actor = m_npcActor;
-            actor->m_108.FilterAIEvent(actor, 0x67);
+            actor->FilterAIEvent(actor, 0x67);
             break;
         case 4:
-            m_npcActor->m_108.FilterAIEvent(m_80, 0x68);
+            m_npcActor->FilterAIEvent(m_80, 0x68);
             break;
         case 5:
-            m_npcActor->m_108.FilterAIEvent(m_80, 0x69);
+            m_npcActor->FilterAIEvent(m_80, 0x69);
             break;
         case 6:
-            m_npcActor->m_108.FilterAIEvent(m_80, 0x6a);
+            m_npcActor->FilterAIEvent(m_80, 0x6a);
             break;
         }
         g_unk0x6c100c = saved;

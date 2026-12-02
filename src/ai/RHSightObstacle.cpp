@@ -8,6 +8,7 @@
 #include "RHUnk005fc3b0.h"
 #include "RHFastFindGrid.h"
 #include "RHSectorMaterial.h"
+#include "RHSectorObstacle.h"
 #include "SBFilePosition.h"
 #include "SBGeoSegment2D.h"
 #include "SBGeoIntersection2D.h"
@@ -52,7 +53,8 @@ void RHUnk005a3450::FUN_005a5060(SBDrawManager *draw, unsigned long surface, con
         unsigned index = 0;
         do
         {
-            const RHFastFindSightVertex vertex = m_vertices.GetForTraversal(index);
+            m_vertices.GoTo(index);
+            const RHFastFindSightVertex vertex = *m_vertices.Current();
             upper.Set(vertex.x, vertex.y - vertex.upper);
             lower.Set(vertex.x, vertex.y - vertex.lower);
 
@@ -383,18 +385,6 @@ void RHUnk005dfd00::FUN_005dfc60(RHUnk00613e90 point)
     m_14 = point.z;
 }
 
-// FUNCTION: GAME 0x00607dc0
-void SBGeoBoundingBox2D::Unk00607dc0(const SBGeoPoint2D &point)
-{
-    float x = point.m_x;
-    float y = point.m_y;
-    if (!m_flag || x < m_p0.m_x) m_p0.m_x = x;
-    if (!m_flag || x > m_p1.m_x) m_p1.m_x = x;
-    if (!m_flag || m_p0.m_y > y) m_p0.m_y = y;
-    if (!m_flag || m_p1.m_y < y) m_p1.m_y = y;
-    m_flag = true;
-}
-
 // FUNCTION: GAME 0x00607e50
 void SBGeoBoundingBox2D::FUN_00607e50(SBGeoPolyLine2DList *list)
 {
@@ -435,8 +425,11 @@ void RHSightObstacle::Emit(SBFile &file)
     m_7c.FUN_0060ceb0(point);
 }
 
+// TEMPLATE: GAME 0x0057c950 FOLDED
+// ?insert@?$list@URHFastFindSightVertex@@V?$allocator@URHFastFindSightVertex@@@std@@@std@@QAE?AViterator@12@V312@ABURHFastFindSightVertex@@@Z
+
 // STUB: GAME 0x005a3810
-int RHUnk005a3450::Unk005a3810(SBFile &file, RHFastFindPointerArray &materials)
+int RHUnk005a3450::Unk005a3810(SBFile &file, const RHFastFindPointerArray &materials)
 {
     unsigned char projectionFlag;
     unsigned char heightFlag;
@@ -546,9 +539,9 @@ int RHUnk005a3450::Unk005a3810(SBFile &file, RHFastFindPointerArray &materials)
         else
             m_flags &= ~8;
     }
-    int materialByte;
+    unsigned char materialByte;
     file.Access(&materialByte, 1);
-    m_defaultMaterial = materialByte & 0xff;
+    m_defaultMaterial = materialByte;
     RHFastFindGrid *grid = g_unk0x6c0a9c;
     unsigned short materialCount;
     file.Access(&materialCount, 2);
@@ -566,4 +559,23 @@ int RHUnk005a3450::Unk005a3810(SBFile &file, RHFastFindPointerArray &materials)
         grid->FUN_004e99e0(material, m_layer, true);
     }
     return ((ToolboxPositionFile *)&file)->FUN_005f5440() - start;
+}
+
+// FUNCTION: GAME 0x005a5780
+void *RHUnk005a3450::Unk005a5780()
+{
+    SBGeoPoint2D point;
+    RHUnk0057d3a0 *sector = new RHUnk0057d3a0;
+    sector->m_58 = this;
+    sector->m_3c.FUN_00607da0(m_otherBounds);
+    unsigned count = m_vertices.size();
+    for (unsigned short index = 0; index < (unsigned short)count; ++index)
+    {
+        RHFastFindSightVertex vertex = m_vertices.GetForTraversal(index);
+        point.m_x = vertex.x;
+        point.m_y = vertex.y - vertex.upper;
+        sector->FUN_0060ceb0(point);
+    }
+    sector->FUN_0060c2e0();
+    return sector;
 }

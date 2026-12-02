@@ -899,23 +899,7 @@ public:
 
 void FUN_0059fb20(RHUnk00613e90 *, const RHUnk00613e90 &);
 
-// SIZE 0x0c
-class RHShadowPointNodeList
-{
-public:
-    RHShadowAllocator m_alloc; // 0x00
-    RHShadowPointNode *m_head; // 0x04
-    int m_count; // 0x08
-
-    RHShadowPointNodeList(const RHShadowAllocator &alloc = RHShadowAllocator()) : m_alloc(alloc), m_head(FUN_004243e0(0, 0)), m_count(0) {}
-    ~RHShadowPointNodeList()
-    {
-#pragma inline_depth(0)
-        ((RHUnk004e52a0 *)this)->FUN_004e52a0();
-#pragma inline_depth(8)
-    }
-    RHShadowPointNode *FUN_004243e0(RHShadowPointNode *, RHShadowPointNode *);
-};
+#include "RHShadowPointNodeList.h"
 
 #include "RHArtificialIntelligenceTripleList.h"
 

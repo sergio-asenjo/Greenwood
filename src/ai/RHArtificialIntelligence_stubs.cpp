@@ -1,6 +1,11 @@
 #include "SBNullstr.h"
 #include "RHArtificialIntelligence.h"
 
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0RHElementObjectListRoot@@QAE@ABV?$allocator@PAVRHElementObject@@@std@@@Z
+RHElementObjectListRoot::RHElementObjectListRoot(const std::allocator<RHElementObject *> &source)
+    : std::list<RHElementObject *>(source) {}
+
 // FUNCTION: GAME 0x006091d0
 SBGeoBoundingBox2D &SBGeoBoundingBox2D::FUN_006091d0(float scale)
 {

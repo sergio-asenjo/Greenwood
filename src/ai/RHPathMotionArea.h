@@ -11,16 +11,19 @@ class RHUnk0057d490;
 class RHPathMotionOutline : public SBGeoSegmentVector
 {
 public:
-    RHPathMotionOutline()
-        : m_dirty(true), m_value(SBGeoPoint2D(0.0f, 0.0f), SBGeoPoint2D(0.0f, 0.0f)) {}
+    RHPathMotionOutline();
     ~RHPathMotionOutline()
     {
         SBGeoSegment2D *(*copy)(SBGeoSegment2D *, SBGeoSegment2D *, SBGeoSegment2D *) = Copy;
         SBGeoSegment2D *next = copy(end(), end(), begin());
         DestroyElements(next, end());
-        m_last = next;
+        _Last = next;
     }
-    void Append(const SBGeoSegment2D &segment);
+    void Append(const SBGeoSegment2D &segment)
+    {
+        insert(end(), 1, segment);
+        m_dirty = true;
+    }
     void RemoveAll()
     {
         typedef SBGeoSegment2D *(SBGeoSegmentVector::*Erase)(SBGeoSegment2D *, SBGeoSegment2D *);
@@ -28,8 +31,7 @@ public:
         (this->*erase)(begin(), end());
         m_dirty = true;
     }
-    unsigned Size() const { return m_first ? m_last - m_first : 0; }
-    SBGeoSegment2D &operator[](unsigned position) { return m_first[position]; }
+    unsigned Size() const { return _First ? _Last - _First : 0; }
     SBGeoSegment2D *m_current;
     bool m_dirty;
     int m_index;

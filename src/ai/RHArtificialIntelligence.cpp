@@ -7,6 +7,7 @@
 #include "RHElementActorSoldierCore.h"
 #include "RHArtificialMalignityCore.h"
 #include "RHSpriteListStorage.h"
+#include "RHShadowPointNodeList.h"
 #include "SBList.h"
 #include "SBListTraversal.h"
 #include "RHSectorBuilding.h"
@@ -28,6 +29,7 @@ extern RHTitbits *g_unk0x6c10e8;
 DECOMP_SIZE_ASSERT(RHArtificialIntelligenceActor, 0x54)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligenceActor, m_flags) == 4)
 DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligenceActor, m_data) == 0x50)
+DECOMP_STATIC_ASSERT(offsetof(RHArtificialIntelligence, m_npcActor) == 4)
 
 // TEMPLATE: GAME 0x004e6c10 FOLDED
 // ?clear@?$list@PAXV?$allocator@PAX@std@@@std@@QAEXXZ
@@ -599,8 +601,39 @@ bool EmitRHStimulusCompare(RHStimulus &first, RHStimulus &second)
     return first == second;
 }
 
+namespace std
+{
+    template <>
+    inline list<void *>::list(const std::allocator<void *> &source) : allocator(source)
+    {
+        _Head = reinterpret_cast<_Nodeptr>(reinterpret_cast<RHUnk0046eb30 *>(this)->Unk0059f720(0, 0));
+        _Size = 0;
+    }
+
+    template <>
+    inline list<int>::list(const std::allocator<int> &source) : allocator(source)
+    {
+        _Head = reinterpret_cast<_Nodeptr>(reinterpret_cast<RHUnk0046eb30 *>(this)->Unk0059f720(0, 0));
+        _Size = 0;
+    }
+
+    template <>
+    inline list<RHStimulus>::list(const std::allocator<RHStimulus> &source) : allocator(source)
+    {
+        _Head = reinterpret_cast<_Nodeptr>(reinterpret_cast<RHArtificialIntelligenceStimulusList *>(this)->Unk00424340(0, 0));
+        _Size = 0;
+    }
+
+    template <>
+    inline list<RHArtificialIntelligenceTriple>::list(const std::allocator<RHArtificialIntelligenceTriple> &source) : allocator(source)
+    {
+        _Head = reinterpret_cast<_Nodeptr>(reinterpret_cast<RHShadowPointNodeList *>(this)->FUN_004243e0(0, 0));
+        _Size = 0;
+    }
+}
+
 #pragma inline_depth(2)
-// STUB: GAME 0x0040f970
+// FUNCTION: GAME 0x0040f970
 RHArtificialIntelligence::RHArtificialIntelligence()
 {
     m_18 = 0;
@@ -631,12 +664,9 @@ RHArtificialIntelligence::RHArtificialIntelligence()
     m_c6 = 1;
     m_c8 = 1;
     m_8c = 0;
-    m_1cc = 1;
     m_171[0] = 0;
     m_171[1] = 0;
     m_174 = 0;
-    m_08 = 0xffff;
-    m_0a = 0xffff;
     m_1c4 = false;
     m_175 = false;
     m_94 = 0;
@@ -647,6 +677,7 @@ RHArtificialIntelligence::RHArtificialIntelligence()
     m_d8 = 0;
     m_e0.area = 0;
     m_7f = false;
+    m_1cc = 1;
     m_22c = 0;
     m_254 = 0;
     m_258 = 0x79;
@@ -659,6 +690,8 @@ RHArtificialIntelligence::RHArtificialIntelligence()
     m_2ac = false;
     m_348 = false;
     m_2ad = false;
+    m_08 = 0xffff;
+    m_0a = 0xffff;
     m_2b0 = 0;
     m_24 = 0;
     m_344 = false;
@@ -686,12 +719,6 @@ void RHArtificialIntelligence::NonScriptLockAI(unsigned char flags)
 
 void RHArtificialIntelligence::V40(unsigned short, unsigned short, unsigned short) {}
 
-class RHUnk00410000
-{
-public:
-    void FUN_00410000(int value);
-};
-
 // FUNCTION: GAME 0x0040fd10
 bool RHArtificialIntelligence::V24(RHMalignityStimulus *)
 {
@@ -699,14 +726,9 @@ bool RHArtificialIntelligence::V24(RHMalignityStimulus *)
 }
 
 // FUNCTION: GAME 0x00410000
-void RHUnk00410000::FUN_00410000(int value)
+void RHArtificialIntelligence::SetBrainOwner(RHElementActorNPC *actor)
 {
-    *(int *)((char *)this + 4) = value;
-}
-
-void EmitRHUnk00410000(RHUnk00410000 *b)
-{
-    b->FUN_00410000(0);
+    m_npcActor = actor;
 }
 
 // GLOBAL: GAME 0x006c07e8
@@ -990,7 +1012,7 @@ bool RHArtificialIntelligence::AcceptStimulus(RHMalignityStimulus stimulus)
     if (RHAIField<char>(actor, 0x100) && g_unk0x6c0691)
     {
         g_unk0x6c100c = actor;
-        int allowed = actor->m_108.FilterAIEvent(source, scriptEvent);
+        int allowed = actor->FilterAIEvent(source, scriptEvent);
         g_unk0x6c100c = previous;
         if (!allowed)
         {
@@ -2385,7 +2407,6 @@ short EmitRHAIConsiderations()
     return FUN_00416740();
 }
 
-extern double g_unk0x006774b8;
 
 // Parked: target keeps maximum in EBP and the consideration level in its own slot.
 // STUB: GAME 0x00416800
@@ -2406,7 +2427,7 @@ short FUN_00416800(int distribution, short minimum, short maximum)
     {
         int scale = range;
         short spread = (short)(scale * 0.333);
-        int offset = (int)(scale * g_unk0x006774b8);
+        int offset = (int)((double)scale * 0.5);
         short center = level * scale / 100 + minimum;
         short sum;
         if (spread > 0)

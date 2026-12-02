@@ -24,7 +24,7 @@ public:
     RHUnk005a3450();
     RHUnk005a3450(int type);
     ~RHUnk005a3450();
-    int Unk005a3810(SBFile &file, RHFastFindPointerArray &materials);
+    int Unk005a3810(SBFile &file, const RHFastFindPointerArray &materials);
     void FUN_005a5060(SBDrawManager *draw, unsigned long surface, const SBGeoBoundingBox2D &box,
                       float scale, unsigned short color);
     void *Unk005a5780();
