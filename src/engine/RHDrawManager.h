@@ -5,7 +5,6 @@
 #include "SBGeoVector2D.h"
 #include "SBGeoBoundingBox2DCore.h"
 
-extern double g_unk0x006774b8;
 extern float g_actorStepScale;
 extern double g_unk0x00677670;
 

@@ -11,6 +11,7 @@
 #include "SBDrawViewport.h"
 #include "SBInput.h"
 #include "RHSpriteListStorage.h"
+#include "RHPathCore.h"
 
 DECOMP_SIZE_ASSERT(SBThreadedInput, 0x64)
 
@@ -66,12 +67,13 @@ SBGeoPoint2D SBThreadedInput::mpointPosition;
 // GLOBAL: GAME 0x006c1298
 SBGeoVector2D SBThreadedInput::mvectorHotSpot;
 
-static inline void AdvanceInput(int distance)
+struct RHUnk005c9010Iterator;
+void FUN_005c9010(RHUnk005c9010Iterator &, int, std::bidirectional_iterator_tag);
+
+static inline void AdvanceInputFrom(std::list<SBThreadedInputElement>::iterator &current, int distance,
+    std::bidirectional_iterator_tag category)
 {
-    for (; distance > 0; --distance)
-        g_inputCurrent = g_inputCurrent->m_next;
-    for (; distance < 0; ++distance)
-        g_inputCurrent = g_inputCurrent->m_previous;
+    FUN_005c9010((RHUnk005c9010Iterator &)current, distance, category);
 }
 
 // GLOBAL: GAME 0x006c1220
@@ -122,6 +124,8 @@ bool g_inputAlternate;
 static bool g_inputRandomMotion;
 
 #include "SBInputMouseState.h"
+#include "SBInputKeyboardState.h"
+#include "SBList.h"
 
 DECOMP_SIZE_ASSERT(SBInputMouseState, 0x0a)
 DECOMP_SIZE_ASSERT(SBInputDeviceData, 0x10)
@@ -221,12 +225,17 @@ public:
     {
         return iterator((_Nodeptr)head);
     }
-    static __forceinline iterator Insert(iterator position, const SBThreadedInputElement &element)
+    static __forceinline _Nodeptr Link(iterator position)
     {
         _Nodeptr node = position._Mynode();
         _Acc::_Prev(node) = BuyNode(node, _Acc::_Prev(node));
         node = _Acc::_Prev(node);
         _Acc::_Next(_Acc::_Prev(node)) = node;
+        return node;
+    }
+    static __forceinline iterator Insert(iterator position, const SBThreadedInputElement &element)
+    {
+        _Nodeptr node = Link(position);
         std::_Construct(&_Acc::_Value(node), element);
         return iterator(node);
     }
@@ -318,66 +327,48 @@ unsigned long SBThreadedInput::GetNumberOfInputsUTS()
     return g_inputCount;
 }
 
-struct RHUnk005c9010Iterator;
-void FUN_005c9010(RHUnk005c9010Iterator &, int, std::bidirectional_iterator_tag);
-
-// Parked: cached-index lowering saves an extra register and schedules global loads differently.
-// STUB: GAME 0x005f0d20
-bool SBThreadedInput::FUN_005f0d20(int index, SBInputMouseState &mouse, unsigned char *keyboard)
+template<> inline void SBList<SBThreadedInputElement>::GoTo(int index)
 {
-    if (g_inputChanged)
+    long count = size();
+    std::bidirectional_iterator_tag category;
+    if (m_dirty)
     {
-        int distance;
-        if (index <= ((int)g_inputCount + 1) / 2)
-        {
-            g_inputCurrent = g_inputHead->m_next;
-            distance = index;
-        }
+        if (index <= (count + 1) / 2)
+            AdvanceInputFrom(SetCurrent(begin()), index, category);
         else
-        {
-            g_inputCurrent = g_inputHead;
-            distance = index - g_inputCount;
-        }
-        std::bidirectional_iterator_tag category;
-        FUN_005c9010((RHUnk005c9010Iterator &)g_inputCurrent, distance, category);
-        g_inputChanged = false;
-        g_inputIndex = index;
-    }
-    else if (index != g_inputIndex)
-    {
-        if (index < g_inputIndex)
-        {
-            int distance;
-            if (index < (g_inputIndex + 1) / 2)
-            {
-                g_inputCurrent = g_inputHead->m_next;
-                distance = index;
-            }
-            else
-                distance = index - g_inputIndex;
-            std::bidirectional_iterator_tag category;
-            FUN_005c9010((RHUnk005c9010Iterator &)g_inputCurrent, distance, category);
-        }
-        else if (index < (g_inputIndex + (int)g_inputCount) / 2)
-            AdvanceInput(index - g_inputIndex);
-        else
-        {
-            g_inputCurrent = g_inputHead;
-            AdvanceInput(index - g_inputCount);
-        }
-        g_inputIndex = index;
-    }
-    SBThreadedInputElement element = g_inputCurrent->m_value;
-    if (element.m_keyboard)
-        keyboard[element.m_offset] = element.m_data;
-    else if (g_inputAlternate)
-    {
-        if (element.m_offset == 0)
-            g_lastXMove += (short)element.m_data;
-        else if (element.m_offset == 4)
-            g_lastXMove -= (short)element.m_data;
+            AdvanceInputFrom(SetCurrent(end()), index - count, category);
+        m_dirty = false;
+        m_index = index;
     }
     else
+    {
+        if (index == m_index)
+            return;
+        if (index < m_index)
+        {
+            if (index < (m_index + 1) / 2)
+                AdvanceInputFrom(SetCurrent(begin()), index, category);
+            else
+                AdvanceInputFrom(m_current, index - m_index, category);
+        }
+        else if (index < (m_index + count) / 2)
+            std::_Advance(m_current, index - m_index, category);
+        else
+            std::_Advance(SetCurrent(end()), index - count, category);
+        m_index = index;
+    }
+}
+
+// FUNCTION: GAME 0x005f0d20
+bool SBThreadedInput::RetrieveInputUTS(unsigned long input, SBInputMouseState &mouse, SBInputKeyboardState &keyboard)
+{
+    const SBThreadedInputElement element = ((SBList<SBThreadedInputElement> &)mlistInput).At(input);
+    if (element.m_keyboard == true)
+    {
+        keyboard.m_keys[element.m_offset] = (unsigned char)element.m_data;
+        return true;
+    }
+    if (!g_inputAlternate)
     {
         switch (element.m_offset)
         {
@@ -387,6 +378,14 @@ bool SBThreadedInput::FUN_005f0d20(int index, SBInputMouseState &mouse, unsigned
         case 12: mouse.m_left = (element.m_data >> 7) & 1; break;
         case 13: mouse.m_right = (element.m_data >> 7) & 1; break;
         case 14: mouse.m_middle = (element.m_data >> 7) & 1; break;
+        }
+    }
+    else
+    {
+        switch (element.m_offset)
+        {
+        case 0: g_lastXMove += (short)element.m_data; break;
+        case 4: g_lastXMove -= (short)element.m_data; break;
         }
     }
     return true;
@@ -549,10 +548,10 @@ void SBThreadedInput::Run()
 }
 
 // FUNCTION: GAME 0x005f1490
-bool FUN_005f1490(const SBGeoPoint2D &first, const SBGeoPoint2D &second)
+bool SBThreadedInput::Create(const SBGeoPoint2D &position, const SBGeoVector2D &hotSpot)
 {
-    ((SBGeoPoint2D *)&g_inputPosition)->SBGeoPoint2D::operator=(first);
-    ((RHUnk005fc3b0 *)&g_hotSpot)->FUN_005fc430(second);
+    mpointPosition = position;
+    mvectorHotSpot = hotSpot;
     return true;
 }
 
@@ -640,23 +639,25 @@ void SBThreadedInput::PopMouseBackground(bool wait)
     }
 }
 
-// Parked: first insertion copy and argument/store scheduling differ after two shapes.
-// STUB: GAME 0x005f1a90
+// FUNCTION: GAME 0x005f1a90
 void SBThreadedInput::FUN_005f1a90()
 {
     EnterCriticalSection(g_inputCriticalSection);
     if (g_inputRandomMotion == true)
     {
+        SBThreadedInputElement element;
         int dx = rand() * 2 / RAND_MAX;
         if (rand() % 2 == 0)
             dx = -dx;
         if (dx)
         {
-            SBThreadedInputElement element;
             element.m_keyboard = false;
             element.m_offset = 0;
             element.m_data = dx;
-            InsertInput(element);
+            SBInputNode *node = (SBInputNode *)SBInputListStorage::Link(SBInputListStorage::Position(g_inputHead));
+            RHPathUnk0048f180((RHPathHistory *)&node->m_value, (const RHPathHistory *)&element);
+            ++g_inputCount;
+            g_inputChanged = true;
             ((SBGeoPoint2D *)&g_inputPosition)->FUN_005fc1e0(SBGeoVector2D((float)dx, 0.0f));
         }
         int dy = rand() * 2 / RAND_MAX;
@@ -664,7 +665,6 @@ void SBThreadedInput::FUN_005f1a90()
             dy = -dy;
         if (dy)
         {
-            SBThreadedInputElement element;
             element.m_keyboard = false;
             element.m_offset = 4;
             element.m_data = dy;
@@ -692,7 +692,6 @@ void SBThreadedInput::AccumulateColor15(unsigned short &red, unsigned short &gre
     blue += (color & 0x1f) * weight;
 }
 
-// Parked: frame, geometry temporary slots and channel-loop register allocation differ.
 // STUB: GAME 0x005f26c0
 bool SBThreadedInput::BlitBlur(unsigned long source, const SBGeoBoundingBox2D &sourceBox, unsigned long destination, const SBGeoBoundingBox2D &destinationBox, unsigned long flags, unsigned short *weights)
 {
@@ -714,19 +713,17 @@ bool SBThreadedInput::BlitBlur(unsigned long source, const SBGeoBoundingBox2D &s
     unsigned short *sourceRow = sourceView.m_pixels + (int)sourceInset.m_p0.m_x + (int)sourceInset.m_p0.m_y * sourcePitch;
     unsigned long destinationPitch = destinationView.m_pitch >> 1;
     unsigned short *destinationRow = destinationView.m_pixels + (int)destinationInset.m_p0.m_x + (int)destinationInset.m_p0.m_y * destinationPitch;
-    unsigned short width = (unsigned short)(destinationInset.m_p1.m_x - destinationInset.m_p0.m_x);
-    unsigned short height = (unsigned short)(destinationInset.m_p1.m_y - destinationInset.m_p0.m_y);
-    unsigned short weightSum = weights[0] + weights[1] + weights[2] + weights[3] + weights[4];
+    unsigned short width = (unsigned short)destinationInset.Width();
+    unsigned short height = (unsigned short)destinationInset.Height();
+    const unsigned short *remaining = weights + 1;
+    unsigned short weightSum = weights[0] + remaining[0] + remaining[1] + weights[3] + remaining[3];
     unsigned short red;
     unsigned short green;
     unsigned short blue;
-    unsigned short filteredRed;
-    unsigned short filteredGreen;
-    unsigned short filteredBlue;
-    if (height > 0) {
-        unsigned long rows = height;
-        do {
-            for (unsigned short column = 0; column < width; ++column) {
+    for (unsigned short row = 0; row < height; ++row) {
+        if (width > 0) {
+            unsigned short column = 0;
+            do {
                 red = 0;
                 green = 0;
                 blue = 0;
@@ -743,28 +740,27 @@ bool SBThreadedInput::BlitBlur(unsigned long source, const SBGeoBoundingBox2D &s
                     AccumulateColor15(red, green, blue, sourceRow[column + 1], weights[3]);
                     AccumulateColor15(red, green, blue, sourceRow[column + 2], weights[4]);
                 }
-                filteredRed = red / weightSum;
-                filteredGreen = green / weightSum;
-                filteredBlue = blue / weightSum;
+                unsigned short filteredRed = red / weightSum;
+                unsigned short filteredGreen = green / weightSum;
+                unsigned short filteredBlue = blue / weightSum;
                 if (filteredRed > 31) filteredRed = 31;
-                if (filteredBlue > 31) filteredBlue = 31;
+                unsigned short packedBlue = 31;
+                if (filteredBlue <= 31) packedBlue = filteredBlue;
                 if (sourceView.m_depth == 16) {
                     if (filteredGreen > 62) filteredGreen = 62;
-                    destinationRow[column] = (((filteredRed << 6) | filteredGreen) << 5) | filteredBlue;
+                    destinationRow[column] = (((filteredRed << 6) | filteredGreen) << 5) | packedBlue;
                 } else {
                     if (filteredGreen > 31) filteredGreen = 31;
-                    destinationRow[column] = (((filteredRed << 5) | filteredGreen) << 5) | filteredBlue;
+                    destinationRow[column] = (((filteredRed << 5) | filteredGreen) << 5) | packedBlue;
                 }
-            }
-            sourceRow += sourcePitch;
-            destinationRow += destinationPitch;
-        } while (--rows != 0);
+            } while (++column < width);
+        }
+        sourceRow += sourcePitch;
+        destinationRow += destinationPitch;
     }
     destinationRow = destinationView.m_pixels + (int)destinationInset.m_p0.m_x + (int)destinationInset.m_p0.m_y * destinationPitch;
-    long offsetMinusTwo = -2 * destinationPitch;
-    long offsetMinusOne = -destinationPitch;
-    long offsetPlusOne = destinationPitch;
-    long offsetPlusTwo = 2 * destinationPitch;
+    const long offsets[] = { -2 * destinationPitch, -destinationPitch, 0, destinationPitch, 2 * destinationPitch };
+    const long *center = offsets + 2;
     for (unsigned short column = 0; column < width; ++column) {
         unsigned short *destinationStart = destinationRow;
         for (unsigned short row = 1; row < height; ++row) {
@@ -772,29 +768,30 @@ bool SBThreadedInput::BlitBlur(unsigned long source, const SBGeoBoundingBox2D &s
             green = 0;
             blue = 0;
             if (destinationView.m_depth == 16) {
-                AccumulateColor16(red, green, blue, destinationRow[column + offsetMinusTwo], weights[0]);
-                AccumulateColor16(red, green, blue, destinationRow[column + offsetMinusOne], weights[1]);
-                AccumulateColor16(red, green, blue, destinationRow[column], weights[2]);
-                AccumulateColor16(red, green, blue, destinationRow[column + offsetPlusOne], weights[3]);
-                AccumulateColor16(red, green, blue, destinationRow[column + offsetPlusTwo], weights[4]);
+                AccumulateColor16(red, green, blue, destinationRow[column + center[-2]], weights[0]);
+                AccumulateColor16(red, green, blue, destinationRow[column + center[-1]], weights[1]);
+                AccumulateColor16(red, green, blue, destinationRow[column + center[0]], weights[2]);
+                AccumulateColor16(red, green, blue, destinationRow[column + center[1]], weights[3]);
+                AccumulateColor16(red, green, blue, destinationRow[column + center[2]], weights[4]);
             } else {
-                AccumulateColor15(red, green, blue, destinationRow[column + offsetMinusTwo], weights[0]);
-                AccumulateColor15(red, green, blue, destinationRow[column + offsetMinusOne], weights[1]);
-                AccumulateColor15(red, green, blue, destinationRow[column], weights[2]);
-                AccumulateColor15(red, green, blue, destinationRow[column + offsetPlusOne], weights[3]);
-                AccumulateColor15(red, green, blue, destinationRow[column + offsetPlusTwo], weights[4]);
+                AccumulateColor15(red, green, blue, destinationRow[column + center[-2]], weights[0]);
+                AccumulateColor15(red, green, blue, destinationRow[column + center[-1]], weights[1]);
+                AccumulateColor15(red, green, blue, destinationRow[column + center[0]], weights[2]);
+                AccumulateColor15(red, green, blue, destinationRow[column + center[1]], weights[3]);
+                AccumulateColor15(red, green, blue, destinationRow[column + center[2]], weights[4]);
             }
-            filteredRed = red / weightSum;
-            filteredGreen = green / weightSum;
-            filteredBlue = blue / weightSum;
+            unsigned short filteredRed = red / weightSum;
+            unsigned short filteredGreen = green / weightSum;
+            unsigned short filteredBlue = blue / weightSum;
             if (filteredRed > 31) filteredRed = 31;
-            if (filteredBlue > 31) filteredBlue = 31;
+            unsigned short packedBlue = 31;
+            if (filteredBlue <= 31) packedBlue = filteredBlue;
             if (sourceView.m_depth == 16) {
                 if (filteredGreen > 62) filteredGreen = 62;
-                destinationRow[column] = (((filteredRed << 6) | filteredGreen) << 5) | filteredBlue;
+                destinationRow[column] = (((filteredRed << 6) | filteredGreen) << 5) | packedBlue;
             } else {
                 if (filteredGreen > 31) filteredGreen = 31;
-                destinationRow[column] = (((filteredRed << 5) | filteredGreen) << 5) | filteredBlue;
+                destinationRow[column] = (((filteredRed << 5) | filteredGreen) << 5) | packedBlue;
             }
             destinationRow += destinationPitch;
         }
@@ -805,8 +802,7 @@ bool SBThreadedInput::BlitBlur(unsigned long source, const SBGeoBoundingBox2D &s
     return true;
 }
 
-// Parked: 15-bit pixel color allocation exchanges eax/ecx before channel multiplication.
-// STUB: GAME 0x005f3080
+// FUNCTION: GAME 0x005f3080
 bool SBThreadedInput::BlitBlind(unsigned long source, const SBGeoBoundingBox2D &sourceBox, unsigned long destination, const SBGeoBoundingBox2D &destinationBox, unsigned long flags)
 {
     SBDrawViewport sourceView;
@@ -878,9 +874,12 @@ bool SBThreadedInput::BlitBlind(unsigned long source, const SBGeoBoundingBox2D &
                         green = (sourceColor >> 5) & 0x1f;
                         blue = sourceColor & 0x1f;
                         if (red > 5 && green > 5 && blue > 5) {
-                            red = (((destinationColor >> 10) & 0x1f) * red) >> 2;
-                            green = (((destinationColor >> 5) & 0x1f) * green) >> 2;
-                            blue = ((destinationColor & 0x1f) * blue) >> 2;
+                            int redProduct = ((destinationColor >> 10) & 0x1f) * red;
+                            int greenProduct = ((destinationColor >> 5) & 0x1f) * green;
+                            int blueProduct = (destinationColor & 0x1f) * blue;
+                            red = redProduct >> 2;
+                            green = greenProduct >> 2;
+                            blue = blueProduct >> 2;
                             if (red > 31) red = 31;
                             if (green > 31) green = 31;
                             if (blue > 31) blue = 31;
@@ -902,8 +901,7 @@ bool SBThreadedInput::BlitBlind(unsigned long source, const SBGeoBoundingBox2D &
     return true;
 }
 
-// Parked: frame is 16 bytes short and the fourth geometry temporary pair shares earlier slots.
-// STUB: GAME 0x005f3450
+// FUNCTION: GAME 0x005f3450
 bool SBThreadedInput::BlitFilterX(unsigned long source, const SBGeoBoundingBox2D &sourceBox, unsigned long destination, const SBGeoBoundingBox2D &destinationBox, unsigned long flags, unsigned short *weights)
 {
     SBDrawViewport destinationView;
@@ -924,55 +922,48 @@ bool SBThreadedInput::BlitFilterX(unsigned long source, const SBGeoBoundingBox2D
     unsigned short *sourceRow = sourceView.m_pixels + (int)sourceInset.m_p0.m_x + (int)sourceInset.m_p0.m_y * sourcePitch;
     unsigned long destinationPitch = destinationView.m_pitch >> 1;
     unsigned short *destinationRow = destinationView.m_pixels + (int)destinationInset.m_p0.m_x + (int)destinationInset.m_p0.m_y * destinationPitch;
-    unsigned short width = (unsigned short)(destinationInset.m_p1.m_x - destinationInset.m_p0.m_x);
-    unsigned short height = (unsigned short)(destinationInset.m_p1.m_y - destinationInset.m_p0.m_y);
-    unsigned short weightSum = weights[0] + weights[1] + weights[2] + weights[3] + weights[4];
-    if (height > 0) {
-        unsigned long rows = height;
-        do {
-            if (width > 0) {
-                unsigned short *destinationPixel = destinationRow;
-                unsigned short *sourcePixel = sourceRow - 1;
-                unsigned long columns = width;
-                do {
-                    unsigned short red = 0;
-                    unsigned short green = 0;
-                    unsigned short blue = 0;
-                    if (destinationView.m_depth == 16) {
-                        AccumulateColor16(red, green, blue, sourcePixel[-1], weights[0]);
-                        AccumulateColor16(red, green, blue, sourcePixel[0], weights[1]);
-                        AccumulateColor16(red, green, blue, sourcePixel[1], weights[2]);
-                        AccumulateColor16(red, green, blue, sourcePixel[2], weights[3]);
-                        AccumulateColor16(red, green, blue, sourcePixel[3], weights[4]);
-                    } else {
-                        AccumulateColor15(red, green, blue, sourcePixel[-1], weights[0]);
-                        AccumulateColor15(red, green, blue, sourcePixel[0], weights[1]);
-                        AccumulateColor15(red, green, blue, sourcePixel[1], weights[2]);
-                        AccumulateColor15(red, green, blue, sourcePixel[2], weights[3]);
-                        AccumulateColor15(red, green, blue, sourcePixel[3], weights[4]);
-                    }
-                    int filteredRed = red / weightSum;
-                    int filteredGreen = green / weightSum;
-                    int filteredBlue = blue / weightSum;
-                    if (sourceView.m_depth == 16)
-                        *destinationPixel = (((filteredRed << 6) | filteredGreen) << 5) | filteredBlue;
-                    else
-                        *destinationPixel = (((filteredRed << 5) | filteredGreen) << 5) | filteredBlue;
-                    ++sourcePixel;
-                    ++destinationPixel;
-                } while (--columns != 0);
+    unsigned short width = (unsigned short)destinationInset.Width();
+    unsigned short height = (unsigned short)destinationInset.Height();
+    const unsigned short *remaining = weights + 1;
+    unsigned short weightSum = weights[0] + remaining[0] + remaining[1] + weights[3] + remaining[3];
+    unsigned short red;
+    unsigned short green;
+    unsigned short blue;
+    for (unsigned short row = 0; row < height; ++row) {
+        for (unsigned short column = 0; column < width; ++column) {
+            red = 0;
+            green = 0;
+            blue = 0;
+            if (destinationView.m_depth == 16) {
+                AccumulateColor16(red, green, blue, sourceRow[column - 2], weights[0]);
+                AccumulateColor16(red, green, blue, sourceRow[column - 1], weights[1]);
+                AccumulateColor16(red, green, blue, sourceRow[column], weights[2]);
+                AccumulateColor16(red, green, blue, sourceRow[column + 1], weights[3]);
+                AccumulateColor16(red, green, blue, sourceRow[column + 2], weights[4]);
+            } else {
+                AccumulateColor15(red, green, blue, sourceRow[column - 2], weights[0]);
+                AccumulateColor15(red, green, blue, sourceRow[column - 1], weights[1]);
+                AccumulateColor15(red, green, blue, sourceRow[column], weights[2]);
+                AccumulateColor15(red, green, blue, sourceRow[column + 1], weights[3]);
+                AccumulateColor15(red, green, blue, sourceRow[column + 2], weights[4]);
             }
-            sourceRow += sourcePitch;
-            destinationRow += destinationPitch;
-        } while (--rows != 0);
+            unsigned short filteredRed = red / weightSum;
+            unsigned short filteredGreen = green / weightSum;
+            unsigned short filteredBlue = blue / weightSum;
+            if (sourceView.m_depth == 16)
+                destinationRow[column] = (((filteredRed << 6) | filteredGreen) << 5) | filteredBlue;
+            else
+                destinationRow[column] = (((filteredRed << 5) | filteredGreen) << 5) | filteredBlue;
+        }
+        sourceRow += sourcePitch;
+        destinationRow += destinationPitch;
     }
     ((SBDrawManager *)g_inputDrawManager)->FUN_005e5ea0(sourceView);
     ((SBDrawManager *)g_inputDrawManager)->FUN_005e5ea0(destinationView);
     return true;
 }
 
-// Parked: frame and fourth geometry temporary placement differ despite the native column loop shape.
-// STUB: GAME 0x005f3ad0
+// FUNCTION: GAME 0x005f3ad0
 bool SBThreadedInput::BlitFilterY(unsigned long source, const SBGeoBoundingBox2D &sourceBox, unsigned long destination, const SBGeoBoundingBox2D &destinationBox, unsigned long flags, unsigned short *weights)
 {
     SBDrawViewport destinationView;
@@ -993,20 +984,24 @@ bool SBThreadedInput::BlitFilterY(unsigned long source, const SBGeoBoundingBox2D
     unsigned short *sourceRow = sourceView.m_pixels + (int)sourceInset.m_p0.m_x + (int)sourceInset.m_p0.m_y * sourcePitch;
     unsigned long destinationPitch = destinationView.m_pitch >> 1;
     unsigned short *destinationRow = destinationView.m_pixels + (int)destinationInset.m_p0.m_x + (int)destinationInset.m_p0.m_y * destinationPitch;
-    unsigned short width = (unsigned short)(destinationInset.m_p1.m_x - destinationInset.m_p0.m_x);
-    unsigned short height = (unsigned short)(destinationInset.m_p1.m_y - destinationInset.m_p0.m_y);
-    unsigned short weightSum = weights[0] + weights[1] + weights[2] + weights[3] + weights[4];
-    unsigned short *sourceStart = sourceRow;
-    unsigned short *destinationStart = destinationRow;
+    unsigned short width = (unsigned short)destinationInset.Width();
+    unsigned short height = (unsigned short)destinationInset.Height();
+    const unsigned short *remaining = weights + 1;
+    unsigned short weightSum = weights[0] + remaining[0] + remaining[1] + weights[3] + remaining[3];
     long offsetMinusTwo = -2 * sourcePitch;
     long offsetMinusOne = -sourcePitch;
     long offsetPlusOne = sourcePitch;
     long offsetPlusTwo = 2 * sourcePitch;
+    unsigned short *destinationStart = destinationRow;
+    unsigned short *sourceStart = sourceRow;
+    unsigned short red;
+    unsigned short green;
+    unsigned short blue;
     for (unsigned short column = 0; column < width; ++column) {
         for (unsigned short row = 0; row < height; ++row) {
-            unsigned short red = 0;
-            unsigned short green = 0;
-            unsigned short blue = 0;
+            red = 0;
+            green = 0;
+            blue = 0;
             if (destinationView.m_depth == 16) {
                 AccumulateColor16(red, green, blue, sourceRow[column + offsetMinusTwo], weights[0]);
                 AccumulateColor16(red, green, blue, sourceRow[column + offsetMinusOne], weights[1]);
@@ -1020,18 +1015,18 @@ bool SBThreadedInput::BlitFilterY(unsigned long source, const SBGeoBoundingBox2D
                 AccumulateColor15(red, green, blue, sourceRow[column + offsetPlusOne], weights[3]);
                 AccumulateColor15(red, green, blue, sourceRow[column + offsetPlusTwo], weights[4]);
             }
-            int filteredRed = red / weightSum;
-            int filteredGreen = green / weightSum;
-            int filteredBlue = blue / weightSum;
+            unsigned short filteredRed = red / weightSum;
+            unsigned short filteredGreen = green / weightSum;
+            unsigned short filteredBlue = blue / weightSum;
             if (sourceView.m_depth == 16)
                 destinationRow[column] = (((filteredRed << 6) | filteredGreen) << 5) | filteredBlue;
             else
                 destinationRow[column] = (((filteredRed << 5) | filteredGreen) << 5) | filteredBlue;
-            sourceRow += sourcePitch;
             destinationRow += destinationPitch;
+            sourceRow += sourcePitch;
         }
-        sourceRow = sourceStart;
         destinationRow = destinationStart;
+        sourceRow = sourceStart;
     }
     ((SBDrawManager *)g_inputDrawManager)->FUN_005e5ea0(sourceView);
     ((SBDrawManager *)g_inputDrawManager)->FUN_005e5ea0(destinationView);
@@ -1211,15 +1206,11 @@ bool SBThreadedInput::CalculatePosition()
     return true;
 }
 
-// Parked: direct import calls retain the carried delay and GetTickCount register swap.
-// STUB: GAME 0x005f4790
+// FUNCTION: GAME 0x005f4790
 bool SBThreadedInput::CalculateFrame()
 {
-    unsigned short duration = g_inputResources->FUN_00600390(g_currentCursor);
-    unsigned long (__stdcall *tick)() = GetTickCount;
-    unsigned long delay = duration * 25;
-    if (tick() - g_frameTime > delay) {
-        g_frameTime = tick();
+    if (GetTickCount() - g_frameTime > g_inputResources->FUN_00600390(g_currentCursor) * 25UL) {
+        g_frameTime = GetTickCount();
         ++g_currentFrame;
         if (g_currentFrame >= g_inputResources->FUN_00600550(g_currentCursor))
             g_currentFrame = 0;
@@ -1407,7 +1398,7 @@ void SBThreadedInput::Emit()
     unsigned short blue = 0;
     unsigned short weights[5] = {1, 1, 1, 1, 1};
     FUN_005f0ce0();
-    FUN_005f0d20(0, *(SBInputMouseState *)this, (unsigned char *)this);
+    RetrieveInputUTS(0, *(SBInputMouseState *)this, *(SBInputKeyboardState *)this);
     FUN_005f1a90();
     GetNumberOfInputsUTS();
     FUN_005f0c20(false, *(SBInputDeviceData *)this);
@@ -1507,19 +1498,65 @@ bool SBThreadedInput::Refresh(bool instant)
     ((RHMobileUnk00607da0 *)&restoreBox)->FUN_00607da0((const RHMobileUnk00607da0 &)
         (mboxSaved - mboxSaved.Min()).FUN_006090d0(mpointScreenPositionSaved));
     ((SBDrawManager *)g_inputDrawManager)->FUN_005e6000(destinationBox, cursorBox);
-    g_validSaveBuffer = true;
-    mpointScreenPositionSaved = destinationBox.m_p0;
-    ((RHMobileUnk00607da0 *)&mboxSaved)->FUN_00607da0((const RHMobileUnk00607da0 &)cursorBox);
-    ((SBDrawManager *)g_inputDrawManager)->FUN_005e6440(g_renderingSurface, &destinationBox, g_unk0x006c12a4, &cursorBox, 0);
+    bool overlap = false;
+    unsigned long readFlags;
+    unsigned long writeFlags;
+    if (instant == true)
+    {
+        readFlags = 16;
+        writeFlags = 8;
+        if (g_validSaveBuffer == true)
+        {
+            overlap = (unsigned char)destinationBox.FUN_00608f10(&restoreBox) == 1;
+            if (overlap)
+            {
+                scratchBox.SetBounds(min(destinationBox.Value0(), restoreBox.Value0()),
+                    min(destinationBox.Value4(), restoreBox.Value4()),
+                    max(destinationBox.Value8(), restoreBox.Value8()),
+                    max(destinationBox.ValueC(), restoreBox.ValueC()));
+                sourceBox.FUN_00607da0(scratchBox - scratchBox.Min());
+                g_inputDrawManager->FUN_005e6440(g_renderingSurface, &scratchBox, g_unk0x006c1310, &sourceBox, readFlags);
+                g_inputDrawManager->FUN_005e6440(g_unk0x006c12a4, &savedBox, g_unk0x006c1310, &(restoreBox - scratchBox.Min()), 0);
+                g_inputDrawManager->FUN_005e6440(g_unk0x006c1310, &(destinationBox - scratchBox.Min()), g_unk0x006c12a4, &cursorBox, 0);
+                g_validSaveBuffer = true;
+                mboxSaved.FUN_00607da0(cursorBox);
+                mpointScreenPositionSaved = destinationBox.Min();
+            }
+            else
+                g_inputDrawManager->FUN_005e6440(g_unk0x006c12a4, &savedBox, g_renderingSurface, &restoreBox, writeFlags);
+        }
+    }
+    else
+    {
+        readFlags = 0;
+        writeFlags = 0;
+    }
+    if (!overlap)
+    {
+        g_validSaveBuffer = true;
+        mpointScreenPositionSaved = destinationBox.m_p0;
+        mboxSaved.FUN_00607da0(cursorBox);
+        g_inputDrawManager->FUN_005e6440(g_renderingSurface, &destinationBox, g_unk0x006c12a4, &cursorBox, readFlags);
+    }
 
     unsigned long cursorType = g_inputResources->FUN_006002d0(g_currentCursor) & 0xf;
-    switch (cursorType - 1)
+    switch (cursorType)
     {
-    case 0:
-        ((SBDrawManager *)g_inputDrawManager)->FUN_005e6440(surface, &cursorBox, g_renderingSurface, &destinationBox, 0);
-        break;
     case 1:
-        ((SBDrawManager *)g_inputDrawManager)->FUN_005e6440(g_renderingSurface, &destinationBox, g_unk0x006c130c, &cursorBox, 0);
+        if (!overlap)
+            g_inputDrawManager->FUN_005e6440(surface, &cursorBox, g_renderingSurface, &destinationBox, writeFlags);
+        else
+        {
+            g_inputDrawManager->FUN_005e6440(surface, &cursorBox, g_unk0x006c1310, &(destinationBox - scratchBox.Min()), writeFlags);
+        }
+        break;
+    case 2:
+        if (!overlap)
+            g_inputDrawManager->FUN_005e6440(g_renderingSurface, &destinationBox, g_unk0x006c130c, &cursorBox, readFlags);
+        else
+        {
+            g_inputDrawManager->FUN_005e6440(g_unk0x006c1310, &(destinationBox - scratchBox.Min()), g_unk0x006c130c, &cursorBox, readFlags);
+        }
         if (g_unk0x006c12b6 == 0)
         {
             ((SBDrawManager *)g_inputDrawManager)->BlitColoredAlphaKeying(surface, &cursorBox, g_unk0x006c130c, &cursorBox,
@@ -1530,7 +1567,13 @@ bool SBThreadedInput::Refresh(bool instant)
             ((SBDrawManager *)g_inputDrawManager)->FUN_005e6440(surface, &cursorBox, g_unk0x006c130c, &cursorBox, 1);
             ChangeShadowIntoPulse(g_unk0x006c130c, cursorBox, g_unk0x006c121c);
         }
-        ((SBDrawManager *)g_inputDrawManager)->FUN_005e6440(g_unk0x006c130c, &cursorBox, g_renderingSurface, &destinationBox, 1);
+        if (!overlap)
+            g_inputDrawManager->FUN_005e6440(g_unk0x006c130c, &cursorBox, g_renderingSurface, &destinationBox, writeFlags | 1);
+        else
+        {
+            g_inputDrawManager->FUN_005e6440(g_unk0x006c130c, &cursorBox, g_unk0x006c1310, &(destinationBox - scratchBox.Min()), 1);
+            g_inputDrawManager->FUN_005e6440(g_unk0x006c1310, &sourceBox, g_renderingSurface, &scratchBox, writeFlags);
+        }
         if (!instant)
         {
             if (!g_unk0x006c12ad)
@@ -1547,19 +1590,32 @@ bool SBThreadedInput::Refresh(bool instant)
             }
         }
         break;
-    case 2:
+    case 3:
         if (g_unk0x006c12bc != 0)
         {
-            BlitBlur(g_unk0x006c12a4, cursorBox, g_unk0x006c130c, cursorBox, 0, g_unk0x006c12bc);
-            BlitBlur(g_unk0x006c130c, cursorBox, g_unk0x006c1318, cursorBox, 0, g_unk0x006c12bc);
-            BlitBlind(surface, cursorBox, g_unk0x006c1318, cursorBox, 0);
-            ((SBDrawManager *)g_inputDrawManager)->FUN_005e6440(g_unk0x006c1318, &cursorBox, g_renderingSurface, &destinationBox, 1);
+            if (overlap)
+            {
+                g_inputDrawManager->FUN_005e6440(g_unk0x006c1310, &(destinationBox - scratchBox.Min()), g_unk0x006c130c, &cursorBox, readFlags);
+                BlitBlur(g_unk0x006c130c, cursorBox, g_unk0x006c1318, cursorBox, 0, g_unk0x006c12bc);
+                BlitBlur(g_unk0x006c1318, cursorBox, g_unk0x006c130c, cursorBox, 0, g_unk0x006c12bc);
+                BlitBlind(surface, cursorBox, g_unk0x006c130c, cursorBox, writeFlags);
+                g_inputDrawManager->FUN_005e6440(g_unk0x006c130c, &cursorBox, g_unk0x006c1310, &(destinationBox - scratchBox.Min()), 1);
+                g_inputDrawManager->FUN_005e6440(g_unk0x006c1310, &sourceBox, g_renderingSurface, &scratchBox, writeFlags);
+            }
+            else
+            {
+                BlitBlur(g_unk0x006c12a4, cursorBox, g_unk0x006c130c, cursorBox, 0, g_unk0x006c12bc);
+                BlitBlur(g_unk0x006c130c, cursorBox, g_unk0x006c1318, cursorBox, 0, g_unk0x006c12bc);
+                BlitBlind(surface, cursorBox, g_unk0x006c1318, cursorBox, writeFlags);
+                g_inputDrawManager->FUN_005e6440(g_unk0x006c1318, &cursorBox, g_renderingSurface, &destinationBox, writeFlags | 1);
+            }
             ((SBDrawManager *)g_inputDrawManager)->FUN_005e61e0(g_unk0x006c130c, 0, 0, 0);
             ((SBDrawManager *)g_inputDrawManager)->FUN_005e61e0(g_unk0x006c1318, 0, 0, 0);
         }
         break;
-    case 3:
+    case 4:
     {
+        // GLOBAL: GAME 0x006c1250
         static SBGeoPoint2D ptMouseOld(0.0f, 0.0f);
         SBGeoVector2D movement;
         bool displaced = g_inputPosition.Unk005fc110(ptMouseOld).FUN_005fc700(1.0f) > 3.0f;
@@ -1591,16 +1647,11 @@ bool SBThreadedInput::Refresh(bool instant)
                     {
                         g_unk0x006c1212 = false;
                         g_unk0x006c12a0 = 10;
-                        g_unk0x006c133c = 2;
                     }
-                    else
-                        g_unk0x006c133c = 2;
                 }
                 else
-                {
                     --g_unk0x006c12a0;
-                    g_unk0x006c133c = 2;
-                }
+                g_unk0x006c133c = 2;
             }
             else
                 --g_unk0x006c133c;
@@ -1608,14 +1659,31 @@ bool SBThreadedInput::Refresh(bool instant)
         ptMouseOld = g_inputPosition;
         movement.Set((cursorBox.m_p1.m_x - cursorBox.m_p0.m_x) * g_actorStepScale,
             (cursorBox.m_p1.m_y - cursorBox.m_p0.m_y) * g_actorStepScale);
-        BlitDouble(g_unk0x006c12a4, cursorBox.FUN_006090d0(movement), g_unk0x006c130c, cursorBox, 0);
-        BlitFilterY(g_unk0x006c130c, cursorBox, g_unk0x006c1318, cursorBox, 0,
-            (unsigned short *)&g_cursorWeights[g_unk0x006c12a0 * 5]);
-        BlitFilterX(g_unk0x006c1318, cursorBox, g_unk0x006c130c, cursorBox, 0,
-            (unsigned short *)&g_cursorWeights[g_unk0x006c12a0 * 5]);
-        ((SBDrawManager *)g_inputDrawManager)->BlitAlphaKeying(surface, &cursorBox,
-            g_unk0x006c130c, &cursorBox, g_unk0x006c1314, 0, 0);
-        ((SBDrawManager *)g_inputDrawManager)->FUN_005e6440(g_unk0x006c130c, &cursorBox, g_renderingSurface, &destinationBox, 1);
+        if (!overlap)
+        {
+            BlitDouble(g_unk0x006c12a4, cursorBox.FUN_006090d0(movement), g_unk0x006c130c, cursorBox, 0);
+            BlitFilterY(g_unk0x006c130c, cursorBox, g_unk0x006c1318, cursorBox, 0,
+                (unsigned short *)&g_cursorWeights[g_unk0x006c12a0 * 5]);
+            BlitFilterX(g_unk0x006c1318, cursorBox, g_unk0x006c130c, cursorBox, 0,
+                (unsigned short *)&g_cursorWeights[g_unk0x006c12a0 * 5]);
+            g_inputDrawManager->BlitAlphaKeying(surface, &cursorBox,
+                g_unk0x006c130c, &cursorBox, g_unk0x006c1314, 0, 0);
+            writeFlags |= 1;
+            g_inputDrawManager->FUN_005e6440(g_unk0x006c130c, &cursorBox, g_renderingSurface, &destinationBox, writeFlags);
+        }
+        else
+        {
+            BlitDouble(g_unk0x006c1310, destinationBox.FUN_006090d0(movement) - scratchBox.Min(),
+                g_unk0x006c130c, cursorBox, readFlags);
+            BlitFilterY(g_unk0x006c130c, cursorBox, g_unk0x006c1318, cursorBox, 0,
+                (unsigned short *)&g_cursorWeights[g_unk0x006c12a0 * 5]);
+            BlitFilterX(g_unk0x006c1318, cursorBox, g_unk0x006c130c, cursorBox, 0,
+                (unsigned short *)&g_cursorWeights[g_unk0x006c12a0 * 5]);
+            g_inputDrawManager->BlitAlphaKeying(surface, &cursorBox,
+                g_unk0x006c130c, &cursorBox, g_unk0x006c1314, 0, 0);
+            g_inputDrawManager->FUN_005e6440(g_unk0x006c130c, &cursorBox, g_unk0x006c1310, &(destinationBox - scratchBox.Min()), 1);
+            g_inputDrawManager->FUN_005e6440(g_unk0x006c1310, &sourceBox, g_renderingSurface, &scratchBox, writeFlags);
+        }
         break;
     }
     default:
@@ -1634,9 +1702,9 @@ unsigned long __stdcall FUN_005f09e0(void *parameter)
     char keyboardName[] = "Keyboard Event";
     SBInputDeviceData event;
     SBInputMouseState mouse;
-    unsigned char keyboard[256];
+    SBInputKeyboardState keyboard;
     memset(&mouse, 0, sizeof(mouse));
-    memset(keyboard, 0, sizeof(mouse));
+    memset(&keyboard, 0, sizeof(mouse));
     g_mouseEvent = CreateEventA(0, false, false, mouseName);
     g_keyboardEvent = CreateEventA(0, false, false, keyboardName);
     do
@@ -1659,7 +1727,7 @@ unsigned long __stdcall FUN_005f09e0(void *parameter)
                 SBThreadedInput::FUN_005f0c20(false, event);
                 if (g_mouseEnabled == true)
                 {
-                    SBThreadedInput::FUN_005f0d20((int)SBThreadedInput::GetNumberOfInputsUTS() - 1, mouse, keyboard);
+                    SBThreadedInput::RetrieveInputUTS(SBThreadedInput::GetNumberOfInputsUTS() - 1, mouse, keyboard);
                     SBThreadedInput::InputLoop(mouse);
                 }
                 mouse.m_x = 0;

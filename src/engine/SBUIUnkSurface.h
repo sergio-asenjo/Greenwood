@@ -6,7 +6,7 @@
 
 class SBDrawManager;
 class SBGeoBoundingBox2D;
-class RHUnk006114c0;
+class SBPicture;
 
 struct SBUIUnkTreeNode
 {
@@ -280,7 +280,7 @@ public:
     virtual ~SBUIUnkSurfaceBase();
     virtual bool FUN_0061b200(unsigned long, const SBGeoBoundingBox2D &, const SBGeoBoundingBox2D &) = 0;
     virtual void *FUN_0061b350() = 0;
-    virtual unsigned long FUN_0061b380(RHUnk006114c0 *, RHUnk006114c0 *, bool) = 0;
+    virtual unsigned long FUN_0061b380(SBPicture &, SBPicture &, bool) = 0;
     virtual bool FUN_0061b640(void *) = 0;
     virtual void FUN_0061b660(unsigned long) = 0;
 };
@@ -295,7 +295,7 @@ public:
         const SBGeoBoundingBox2D &destinationBox);
     void *FUN_0061b350();
     bool FUN_0061b640(void *dc);
-    unsigned long FUN_0061b380(RHUnk006114c0 *image, RHUnk006114c0 *mask, bool keyed);
+    unsigned long FUN_0061b380(SBPicture &image, SBPicture &mask, bool keyed);
     void FUN_0061b4c0(SBUIUnkSurfacePair &surfaces);
     void FUN_0061b660(unsigned long key);
     void FUN_0061b710(unsigned long surface);

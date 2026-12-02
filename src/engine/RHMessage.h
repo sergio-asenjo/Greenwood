@@ -13,10 +13,11 @@ public:
     int m_value;
 };
 
+// VTABLE: GAME 0x00678b40
 class RHReceiverInterface
 {
 public:
-    virtual void v00(RHMessage &message) = 0;
+    virtual void ReceiveMessage(const RHMessage &message) = 0;
 };
 
 #endif

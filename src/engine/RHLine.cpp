@@ -41,7 +41,6 @@ DECOMP_STATIC_ASSERT(offsetof(RHSeekPointDirectionView, value) == 0x10)
 #include <math.h>
 
 SBGeoVector2D FUN_005fc580(const SBGeoVector2D &vector, float scale);
-extern double g_unk0x006774b8;
 extern double g_unk0x00677d90;
 
 DECOMP_SIZE_ASSERT(RHMobileUnk0051fd10, 0x44)
@@ -154,7 +153,7 @@ bool RHUnk00520ae0::ComputeDeviation(SBGeoVector2D &result, const SBGeoVector2D 
 
     displacement.FUN_005fc4d0((float)(g_unk0x00677d90 / distance));
     double forward = ((travelRadius * travelRadius - clearance * clearance) / distance + distance) *
-        g_unk0x006774b8;
+        0.5;
 
     if (travelRadius < fabs(forward))
         return false;
@@ -372,7 +371,7 @@ RHSeekPoint::~RHSeekPoint()
 {
 }
 
-// STUB: GAME 0x00521c10
+// FUNCTION: GAME 0x00521c10
 RHSeekPoint::RHSeekPoint(const RHSeekPointDirectionView *source)
 {
     *(RHMalignityPosition *)&m_4 = source->position;
@@ -380,7 +379,7 @@ RHSeekPoint::RHSeekPoint(const RHSeekPointDirectionView *source)
     if (indices.Find(source->value, true) == -1) {
         typedef std::vector<unsigned short> Values;
         void (Values::*insert)(unsigned short *, unsigned, const unsigned short &) = &Values::insert;
-        (indices.m_values.*insert)(indices.m_values.end(), 1, source->value);
+        (indices.m_values.*insert)(indices.m_values.begin(), 1, source->value);
         indices.m_dirty = true;
     }
     m_14 = 0;

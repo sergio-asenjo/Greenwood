@@ -286,7 +286,6 @@ public:
 
 class RHUnk0048a970;
 extern RHUnk0048a970 *g_unk0x6c0b3c;
-int FUN_0064324d(const char *, const char *, ...);
 RHElementActorPC *FUN_005e19e0(char *);
 
 class RHActorPCTemplateCalls
@@ -971,7 +970,7 @@ void RHConsole::FUN_0045cda0(unsigned, char **)
         } while (--count);
     }
     ((RHUnk00450b60 *)campaign)->Unk(3, amount);
-    ((RHGame *)g_unk0x6c0b3c)->FUN_0050ed40();
+    ((RHGame *)g_unk0x6c0b3c)->UpdateInformationBars();
     ((RHScriptBatchCalls *)m_engine)->Unk004e3220(1);
 }
 
@@ -1658,7 +1657,7 @@ void RHConsole::FUN_0045eaa0(unsigned count, char **arguments)
     // STRING: GAME 0x006ada38
     output(m_engine->m_draw, "Amulets [amount]");
     if (count >= 2)
-        FUN_0064324d(arguments[1], "%u", &amount);
+        sscanf(arguments[1], "%u", &amount);
     // STRING: GAME 0x006ada10
     sprintf(buffer, "%u amulets added to the campaign.", amount);
     output(m_engine->m_draw, buffer);
@@ -1776,7 +1775,7 @@ void RHConsole::FUN_0045f0c0(unsigned count, char **arguments)
         else if (strcmp(argument, "HUNDREDTHOUSAND") == 0)
             amount = 100000;
         else
-            FUN_0064324d(argument, "%u", &amount);
+            sscanf(argument, "%u", &amount);
     }
     else
     {
@@ -1804,12 +1803,12 @@ void RHConsole::FUN_0045f2a0(unsigned count, char **arguments)
     if (count >= 2)
     {
         // STRING: GAME 0x006ada34
-        FUN_0064324d(arguments[1], "%u", &amount);
+        sscanf(arguments[1], "%u", &amount);
     }
     else
         amount = 1;
     ((RHUnk00450b60 *)g_unk0x6c07fc)->Unk(3, amount);
-    ((RHGame *)g_unk0x6c0b3c)->FUN_0050ed40();
+    ((RHGame *)g_unk0x6c0b3c)->UpdateInformationBars();
 }
 
 // FUNCTION: GAME 0x0045f310

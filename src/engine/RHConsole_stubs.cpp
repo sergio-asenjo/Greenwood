@@ -281,8 +281,3 @@ RHConsole::RHConsole()
     FUN_0045b900("BINGO", &RHConsole::FUN_0045f050, "");
     m_5b6 = 1;
 }
-
-int FUN_0064324d(const char *, const char *, ...)
-{
-    return 0;
-}

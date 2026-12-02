@@ -217,7 +217,7 @@ void RHDrawManager::DrawEllipse(const SBDrawViewport &viewport, const SBGeoPoint
     float quarter = a2;
     float d = b2 - a2 * b + quarter * g_actorStepScale;
     DrawEllipsePoints(viewport, position, x, y, color);
-    while (a2 * (y - g_unk0x006774b8) > b2 * (x + 1))
+    while (a2 * (y - 0.5) > b2 * (x + 1))
     {
         if (d < 0.0f)
         {
@@ -232,7 +232,8 @@ void RHDrawManager::DrawEllipse(const SBDrawViewport &viewport, const SBGeoPoint
         }
         DrawEllipsePoints(viewport, position, x, y, color);
     }
-    d = b2 * pow(x + g_unk0x006774b8, g_unk0x00677670) + a2 * pow(y - 1, g_unk0x00677670) - b2 * a2;
+    double sum;
+    d = ((sum = b2 * pow(x + 0.5, g_unk0x00677670)) += a2 * pow(y - 1, g_unk0x00677670)) - b2 * a2;
     while (y > 0)
     {
         if (d < 0.0f)
@@ -293,7 +294,7 @@ void RHDrawManager::DrawCircle(const SBDrawViewport &viewport, const SBGeoPoint2
     float quarter = a2;
     float d = b2 - a2 * b + quarter * g_actorStepScale;
     DrawEllipsePoints(viewport, position, x, y, color);
-    while (a2 * (y - g_unk0x006774b8) > b2 * (x + 1))
+    while (a2 * (y - 0.5) > b2 * (x + 1))
     {
         if (d < 0.0f)
         {
@@ -308,7 +309,8 @@ void RHDrawManager::DrawCircle(const SBDrawViewport &viewport, const SBGeoPoint2
         }
         DrawEllipsePoints(viewport, position, x, y, color);
     }
-    d = b2 * pow(x + g_unk0x006774b8, g_unk0x00677670) + a2 * pow(y - 1, g_unk0x00677670) - b2 * a2;
+    double sum;
+    d = ((sum = b2 * pow(x + 0.5, g_unk0x00677670)) += a2 * pow(y - 1, g_unk0x00677670)) - b2 * a2;
     while (y > 0)
     {
         if (d < 0.0f)

@@ -375,20 +375,22 @@ inline void SBFrameWidgetFindList::Seek(int position)
     index = position;
 }
 
-// Parked: the cursor address is hoisted into a register across the search and seek.
+inline bool SBFrameWidgetFindList::RemoveAt(int position)
+{
+    if (position != -1) {
+        Seek(position);
+        ((RHUnk0046eb30 *)this)->erase(RHScriptIter((RHScriptNode *)cursor.node));
+        dirty = true;
+        return true;
+    }
+    return false;
+}
+
 // STUB: GAME 0x0061ab10
 bool RHPortraitRootLifetime::FUN_0061ab10(void *item)
 {
     SBFrameWidgetView *widget = static_cast<SBFrameWidgetView *>(item);
-    SBFrameWidgetFindList &excluded = m_excluded;
-    int position = excluded.Find(widget, excluded.count);
-    if (position != -1) {
-        excluded.Seek(position);
-        ((RHUnk0046eb30 *)&excluded)->erase(RHScriptIter((RHScriptNode *)excluded.cursor.node));
-        excluded.dirty = true;
-        return true;
-    }
-    return false;
+    return m_excluded.RemoveAt(m_excluded.Find(widget, m_excluded.count));
 }
 
 // FUNCTION: GAME 0x0061ac80

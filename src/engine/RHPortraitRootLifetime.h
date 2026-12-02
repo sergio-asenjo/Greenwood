@@ -77,6 +77,7 @@ struct SBFrameWidgetFindList
     SBFrameWidgetView *current;
 
     inline void Seek(int position);
+    inline bool RemoveAt(int position);
 
     int Find(SBFrameWidgetView *widget)
     {
@@ -156,6 +157,7 @@ public:
     SBFrameInputEvent m_input;
 
     int Size() const { return m_widgets.Size(); }
+    void SetVisible(bool visible) { m_visible = visible; }
     void SetTooltip(const std::wstring &text)
     {
         m_tooltipEnabled = true;

@@ -127,6 +127,7 @@ enum SBResourceWidgetID
 {
 };
 
+// VTABLE: GAME 0x00679e5c
 // SIZE 0x74
 class RHUIRendererBlinking : public RHGameRenderer0060da10
 {
@@ -142,7 +143,6 @@ public:
     ~RHUIRendererBlinking();
     void SetBlinking(SBResourceWidgetID, SBResourceWidgetID, SBResourceWidgetID, unsigned long);
     void RemoveBlinking(SBResourceWidgetID);
-    void *FUN_005c9250(unsigned flags);
     bool FUN_005c9320(unsigned id);
     BlinkingItem m_current;
     unsigned m_currentId;
@@ -205,16 +205,22 @@ public:
 };
 
 // VTABLE: GAME 0x00677624
-class RHGameLifetime00517590 : public RHGameWidgetLifetimeBase
+// class SBWidgetRendered<RHGameRenderer0060da10>
+// VTABLE: GAME 0x00679000
+// class SBWidgetRendered<RHUIRendererBlinking>
+template<class Renderer> class SBWidgetRendered : public RHGameWidgetLifetimeBase
 {
 public:
-    RHGameLifetime00517590() {}
-    ~RHGameLifetime00517590() {}
-    RHGameLifetime00517590 &operator=(const RHGameLifetime00517590 &other);
-    RHGameLifetime00517590 &Assign(const RHGameLifetime00517590 &other);
+    SBWidgetRendered();
+    ~SBWidgetRendered() {}
+    virtual void DrawWidget();
+    SBWidgetRendered &operator=(const SBWidgetRendered &other);
+    SBWidgetRendered &Assign(const SBWidgetRendered &other);
     void *FUN_005dee10(unsigned flags);
-    RHGameRenderer0060da10 m_renderer;
+    Renderer m_renderer;
 };
+
+typedef SBWidgetRendered<RHGameRenderer0060da10> RHGameLifetime00517590;
 
 // VTABLE: GAME 0x00678c10
 class RHGameLifetime00515f00 : public RHGameLifetime00517590
@@ -243,11 +249,12 @@ public:
 };
 
 // VTABLE: GAME 0x00678b60
-class RHGameLifetime00516430 : public RHGameLifetime00517590
+// class SBWidgetButton<RHGameRenderer0060da10>
+template<class Renderer> class SBWidgetButton : public SBWidgetRendered<Renderer>
 {
 public:
-    RHGameLifetime00516430() { m_state = 0; }
-    ~RHGameLifetime00516430() {}
+    SBWidgetButton() { m_state = 0; }
+    ~SBWidgetButton() {}
     virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
     virtual int WidgetState();
     virtual void SetWidgetResource(long id) { SetButtonResource(id); }
@@ -262,12 +269,15 @@ public:
     virtual bool SetWidgetEnabled(char enabled) { return ApplyButtonEnable(enabled); }
 };
 
+typedef SBWidgetButton<RHGameRenderer0060da10> RHGameLifetime00516430;
+
 // VTABLE: GAME 0x00678e50
-class RHGameLifetime00516750 : public RHGameLifetime00516430
+// class SBWidgetToggleButton<RHGameRenderer0060da10>
+template<class Renderer> class SBWidgetToggleButton : public SBWidgetButton<Renderer>
 {
 public:
-    RHGameLifetime00516750();
-    ~RHGameLifetime00516750() {}
+    SBWidgetToggleButton();
+    ~SBWidgetToggleButton() {}
     void *FUN_00517420(unsigned flags);
     virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
     virtual int WidgetState();
@@ -277,16 +287,8 @@ public:
     char m_selected;
 };
 
-// VTABLE: GAME 0x00679000
-class RHGameLifetime00516a60 : public RHGameWidgetLifetimeBase
-{
-public:
-    RHGameLifetime00516a60() {}
-    ~RHGameLifetime00516a60() {}
-    virtual void DrawWidget();
-    void *FUN_00517440(unsigned flags);
-    RHGameRenderer005c9270 m_renderer;
-};
+typedef SBWidgetToggleButton<RHGameRenderer0060da10> RHGameLifetime00516750;
+typedef SBWidgetRendered<RHUIRendererBlinking> RHGameLifetime00516a60;
 
 // VTABLE: GAME 0x00678bb8
 class RHGameLifetime00516c50 : public RHGameLifetime00516a60

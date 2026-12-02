@@ -185,10 +185,6 @@ RHMessenger *RHUnk00546050()
 #include "SBThreadedInput.h"
 #include "RHMouseMessage.h"
 #include "RHActorMessage.h"
-#include "RHUnk0053bf20.h"
-#include <list>
-
-typedef std::list<float> RHMessengerTrail;
 
 inline RHSectorActorList &RHMessengerSelection(RHEngine *engine)
 {
@@ -240,18 +236,18 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
         switch (command)
         {
         case 5:
-            RHMessengerField<bool>(this, 0x20) = true;
-            RHMessengerField<unsigned short>(this, 0x26) = (unsigned short)value;
-            RHMessengerField<unsigned short>(this, 0xa8) = RHMessengerField<unsigned short>(this, 0xa2);
+            m_flag20 = true;
+            m_value26 = (unsigned short)value;
+            m_valueA8 = m_action;
             break;
         case 6:
-            if (!RHMessengerField<bool>(this, 0x20))
+            if (!m_flag20)
                 return;
-            RHMessengerField<bool>(this, 0x20) = false;
+            m_flag20 = false;
             break;
         case 9:
-            RHMessengerField<bool>(this, 0x20) = true;
-            RHMessengerField<unsigned short>(this, 0x26) = (unsigned short)value;
+            m_flag20 = true;
+            m_value26 = (unsigned short)value;
             break;
         case 0x15:
         {
@@ -266,7 +262,7 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
                 return;
             if (RHMessengerField<RHWidgetPortrait *>(actor, 0x4ec)->FUN_005d9a20(message.m_value) != true)
                 return;
-            RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0x16, actor, action));
+            RHUnk005460c0(RHUnk00549250(0x16, actor, action));
             return;
         }
         case 0x16:
@@ -287,7 +283,7 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
                     if (!RHMessengerIsSelected(engine, (RHElementActor *)selected))
                         selected->FUN_0049d680(value);
                     else
-                        RHMessengerField<unsigned short>(this, 0xa2) = (unsigned short)value;
+                        m_action = (unsigned short)value;
                 }
             }
             else
@@ -301,36 +297,36 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
                 }
                 if (value && RHMessengerSelectionCount(engine) > 1)
                 {
-                    RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0x12, 0));
-                    RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0xd, actor));
+                    RHUnk005460c0(RHUnk00549250(0x12, 0));
+                    RHUnk005460c0(RHUnk00549250(0xd, actor));
                 }
-                RHMessengerField<unsigned short>(this, 0xa2) = (unsigned short)value;
-                if (RHMessengerField<unsigned short>(this, 0xa2))
-                    RHMessengerField<bool>(this, 0x16) = false;
+                m_action = (unsigned short)value;
+                if (m_action)
+                    m_flag16 = false;
             }
             break;
         }
         case 0x17:
-            if (!RHMessengerField<unsigned short>(this, 0xa2) || RHMessengerField<unsigned short>(this, 0xa2) != value)
+            if (!m_action || m_action != value)
                 return;
             if (!value)
-                message.m_value = RHMessengerField<unsigned short>(this, 0xa2);
-            RHMessengerField<unsigned short>(this, 0xa2) = 0;
+                message.m_value = m_action;
+            m_action = 0;
             break;
         case 0x1e:
-            if (RHMessengerField<unsigned short>(this, 0xa2))
-                RHMessengerField<bool>(this, 0x16) = true;
+            if (m_action)
+                m_flag16 = true;
             break;
         case 0x1f:
-            if (RHMessengerField<unsigned short>(this, 0xa2))
-                RHMessengerField<bool>(this, 0x16) = false;
+            if (m_action)
+                m_flag16 = false;
             break;
         case 0x1a:
         {
             RHElementActorPC *actor = (RHElementActorPC *)((RHUnk00549250 &)message).m_10;
-            if (RHMessengerField<unsigned short>(this, 0xa2) == actor->FUN_0049d5c0(value) &&
+            if (m_action == actor->FUN_0049d5c0(value) &&
                 RHMessengerIsSelected(g_pEngine, (RHElementActor *)actor) && RHMessengerActionLocked(actor, (unsigned short)value))
-                RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0x19, 0, 0));
+                RHUnk005460c0(RHUnk00549250(0x19, 0, 0));
             break;
         }
         case 0xd:
@@ -342,46 +338,54 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
             {
                 if (!engine->FUN_004c7f50(actor))
                     return;
-                RHMessengerField<bool>(this, 0x16) = false;
-                RHMessengerField<unsigned short>(this, 0xa4) = 0;
-                RHMessengerField<unsigned short>(this, 0xa6) = 0;
-                if (RHMessengerField<bool>(this, 0x14))
+                m_flag16 = false;
+                m_savedAction = 0;
+                m_valueA6 = 0;
+                if (m_flag14)
                 {
                     if (command == 0xd)
                     {
-                        RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0xf, actor));
+                        RHUnk005460c0(RHUnk00549250(0xf, actor));
                         return;
                     }
-                    RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0x10, actor));
+                    RHUnk005460c0(RHUnk00549250(0x10, actor));
                     return;
                 }
                 if (RHMessengerIsSelected(engine, (RHElementActor *)actor))
                 {
-                    RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0x13, actor));
+                    RHUnk005460c0(RHUnk00549250(0x13, actor));
                     RHMessengerField<bool>(actor, 0x604) = false;
                     RHMessengerField<bool>(actor, 0x48a) = true;
                 }
                 break;
             }
-            unsigned count = (unsigned char)engine->PCCount();
-            for (unsigned i = 0; i < count; ++i)
-                RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0xf, g_pEngine->m_pcs.First()[(unsigned char)i]));
+            unsigned char count = (unsigned char)engine->PCCount();
+            if (count)
+            {
+                unsigned index = 0;
+                do
+                {
+                    RHElementActorPC *pc = g_pEngine->m_pcs[(unsigned char)index];
+                    RHUnk005460c0(RHUnk00549250(0xf, pc));
+                    ++index;
+                } while (index < count);
+            }
             return;
         }
         case 0xf:
         case 0x10:
             if (!g_pEngine->FUN_004c7f50(((RHUnk00549250 &)message).m_10))
                 return;
-            RHMessengerField<bool>(this, 0x16) = false;
+            m_flag16 = false;
             break;
         case 0x12:
         {
             RHElementActorPC *actor = (RHElementActorPC *)((RHUnk00549250 &)message).m_10;
             if (!RHMessengerIsSelected(g_pEngine, (RHElementActor *)actor))
                 return;
-            RHMessengerField<bool>(this, 0x16) = false;
+            m_flag16 = false;
             if (!actor || RHMessengerSelectionCount(g_pEngine) == 1)
-                RHMessengerField<unsigned short>(this, 0xa2) = 0;
+                m_action = 0;
             break;
         }
         case 0xc:
@@ -390,7 +394,7 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
             RHEngine *engine = g_pEngine;
             if (RHMessengerSelectionCount(engine) == 1 &&
                 (actor ? RHMessengerSelection(engine).Find(actor) != -1 : RHMessengerSelectionCount(engine) != 0))
-                RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0x16, 0, 0));
+                RHUnk005460c0(RHUnk00549250(0x16, 0, 0));
             break;
         }
         }
@@ -404,12 +408,8 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
             case 0x40:
                 if (!RHMessengerField<bool>(this, 0x1f))
                 {
-                    RHMessengerField<SBGeoPolyLine2DList>(this, 0x5c).FUN_00610ac0();
-                    RHMessengerTrail &intensities = RHMessengerField<RHMessengerTrail>(this, 0x2c);
-                    RHMessengerTrail::iterator (RHMessengerTrail::*erase)(RHMessengerTrail::iterator, RHMessengerTrail::iterator) =
-                        &RHMessengerTrail::erase;
-                    (intensities.*erase)(intensities.begin(), intensities.end());
-                    RHMessengerField<bool>(this, 0x3c) = true;
+                    m_way.FUN_00610ac0();
+                    m_trail.RemoveAll();
                 }
                 RHMessengerField<bool>(this, 0x1f) = true;
                 break;
@@ -438,16 +438,19 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
                 break;
             }
             case 1:
-                RHMessengerField<bool>(this, 0x1f) = false;
-                if (RHMessengerField<bool>(this, 0xaa))
-                    RHMessengerField<bool>(this, 0xaa) = false;
+            {
+                const bool skipSnapshot = m_flagAA;
+                m_flag1f = false;
+                if (skipSnapshot)
+                    m_flagAA = false;
                 else
                 {
-                    RHMessengerField<unsigned short>(this, 0xa4) = RHMessengerField<unsigned short>(this, 0xa2);
-                    RHMessengerField<bool>(this, 0x21) = RHMessengerField<bool>(this, 0x20);
-                    RHMessengerField<SBGeoPoint2D>(this, 0x94) = RHMessengerField<SBGeoPoint2D>(this, 0x84);
+                    m_savedAction = m_action;
+                    m_flag21 = m_flag20;
+                    m_savedPosition = m_position;
                 }
                 break;
+            }
             }
             switch (value & 0x92)
             {
@@ -473,19 +476,13 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
             if (RHMessengerField<bool>(this, 0x1f) && !RHMessengerField<bool>(this, 0x15) &&
                 !RHMessengerField<unsigned short>(this, 0xa2) && g_pEngine->FUN_004e1890())
             {
-                SBGeoPolyLine2DList &trail = RHMessengerField<SBGeoPolyLine2DList>(this, 0x5c);
-                trail.FUN_00610a60(RHMessengerField<SBGeoPoint2D>(this, 0x84));
-                RHMessengerTrail &intensities = RHMessengerField<RHMessengerTrail>(this, 0x2c);
-                RHMessengerTrail::iterator (RHMessengerTrail::*insert)(RHMessengerTrail::iterator, const float &) =
-                    &RHMessengerTrail::insert;
-                (intensities.*insert)(intensities.end(), 112.5f);
-                RHMessengerField<bool>(this, 0x3c) = true;
-                if ((unsigned)((RHUnk0053bf20 *)&trail)->FUN_0053bf20() > 350)
+                SBGeoPolyLine2DList &trail = m_way;
+                trail.FUN_00610a60(m_position);
+                m_trail.InsertLast(112.5f);
+                if (trail.GetPathPointCount() > 350)
                 {
                     trail.FUN_00610b10();
-                    RHMessengerTrail::iterator (RHMessengerTrail::*erase)(RHMessengerTrail::iterator) = &RHMessengerTrail::erase;
-                    (intensities.*erase)(intensities.begin());
-                    RHMessengerField<bool>(this, 0x3c) = true;
+                    m_trail.RemoveFirst();
                 }
             }
             RHMessengerField<SBGeoPoint2D>(this, 0x8c) = RHMessengerField<SBGeoPoint2D>(this, 0x84);
@@ -494,83 +491,82 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
         }
         break;
     case 0:
-        command = static_cast<RHUnk5490f0 &>(message).m_unk0c;
+        command = static_cast<const RHUnk5490f0 &>(message).m_unk0c;
         switch (command)
         {
         case 0xf:
-            RHMessengerField<bool>(this, 0x16) = true;
-            RHMessengerField<unsigned short>(this, 0xa6) = RHMessengerField<unsigned short>(this, 0xa2);
+            m_flag16 = true;
+            m_valueA6 = m_action;
             break;
         case 0x12:
-            if (!RHMessengerField<bool>(this, 0x16))
+            if (!m_flag16)
                 return;
-            RHMessengerField<bool>(this, 0x16) = false;
+            m_flag16 = false;
             break;
         case 0xd:
-            RHMessengerField<bool>(this, 0x14) = true;
+            m_flag14 = true;
             break;
         case 0x10:
-            RHMessengerField<bool>(this, 0x14) = false;
+            m_flag14 = false;
             break;
         case 0x1a:
-            RHMessengerField<bool>(this, 0x19) = true;
+            m_flag19 = true;
             break;
         case 0xe:
-            RHMessengerField<bool>(this, 0x15) = true;
+            m_flag15 = true;
             break;
         case 0x1b:
-            RHMessengerField<bool>(this, 0x19) = false;
+            m_flag19 = false;
             break;
         case 0x11:
-            RHMessengerField<bool>(this, 0x15) = false;
+            m_flag15 = false;
             break;
         case 0x15:
-            RHMessengerField<bool>(this, 0x18) = !RHMessengerField<bool>(this, 0x18);
+            m_flag18 = !m_flag18;
             break;
         case 0x27:
-            RHMessengerField<bool>(this, 0x17) = !RHMessengerField<bool>(this, 0x17);
-            message.m_value = RHMessengerField<bool>(this, 0x17);
+            m_flag17 = !m_flag17;
+            message.m_value = m_flag17;
             break;
         case 0x2e:
             Reset();
             break;
         case 0x1c:
-            m_unk23 = true;
+            m_flag23 = true;
             break;
         case 0x1d:
-            m_unk23 = false;
+            m_flag23 = false;
             break;
         case 0x1e:
-            RHMessengerField<bool>(this, 0x28) = true;
-            RHMessengerField<unsigned short>(this, 0x2a) = 0;
+            m_flag28 = true;
+            m_value2a = 0;
             g_inputAlternate = true;
             break;
         case 0x1f:
-            RHMessengerField<bool>(this, 0x28) = false;
+            m_flag28 = false;
             g_inputAlternate = false;
             break;
         case 0x18:
-            RHMessengerField<bool>(this, 0x24) = true;
+            m_flag24 = true;
             break;
         case 9:
-            RHMessengerField<unsigned short>(this, 0x26) = (unsigned short)value;
+            m_value26 = (unsigned short)value;
             break;
         case 0xc:
-            RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(6, 0, 1));
+            RHUnk005460c0(RHUnk00549250(6, 0, 1));
             break;
         case 0x13:
-            RHMessengerField<bool>(this, 0x1c) = !RHMessengerField<bool>(this, 0x1c);
+            m_flag1c = !m_flag1c;
             break;
         case 0x17:
-            RHMessengerField<bool>(this, 0x22) = !RHMessengerField<bool>(this, 0x22);
+            m_flag22 = !m_flag22;
             break;
         }
         break;
     }
 
-    std::vector<RHReceiverInterface *> &receivers = RHMessengerField<std::vector<RHReceiverInterface *> >(this, 4);
-    for (std::vector<RHReceiverInterface *>::iterator it = receivers.begin(); it != receivers.end(); ++it)
-        (*it)->v00(message);
+    for (std::vector<RHReceiverInterface *>::iterator it = m_receivers.begin(); it != m_receivers.end(); ++it)
+        (*it)->ReceiveMessage(message);
 
     switch (type)
     {
@@ -581,34 +577,34 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
         case 0xd:
         case 0xe:
             RHUnk005460c0(RHUnk5490f0(0x21));
-            RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(7, 0));
-            RHMessengerField<unsigned short>(this, 0xa8) = 0;
+            RHUnk005460c0(RHUnk00549250(7, 0));
+            m_valueA8 = 0;
             break;
         case 0xf:
         case 0x10:
             RHUnk005460c0(RHUnk5490f0(0x21));
-            RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(7, 0));
-            RHMessengerField<unsigned short>(this, 0xa8) = 0;
+            RHUnk005460c0(RHUnk00549250(7, 0));
+            m_valueA8 = 0;
             break;
         case 0x12:
             RHUnk005460c0(RHUnk5490f0(0x21));
-            RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(7, 0));
-            RHMessengerField<unsigned short>(this, 0xa8) = 0;
+            RHUnk005460c0(RHUnk00549250(7, 0));
+            m_valueA8 = 0;
             break;
         case 6:
-            RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0x16, 0, RHMessengerField<unsigned short>(this, 0xa8)));
+            RHUnk005460c0(RHUnk00549250(0x16, 0, m_valueA8));
             break;
         }
         break;
     case 0:
-        command = static_cast<RHUnk5490f0 &>(message).m_unk0c;
+        command = static_cast<const RHUnk5490f0 &>(message).m_unk0c;
         switch (command)
         {
         case 0xf:
-            RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0x16, 0, 0));
+            RHUnk005460c0(RHUnk00549250(0x16, 0, 0));
             break;
         case 0x12:
-            RHUnk005460c0((RHUnk5490f0 &)RHUnk00549250(0x16, 0, RHMessengerField<unsigned short>(this, 0xa6)));
+            RHUnk005460c0(RHUnk00549250(0x16, 0, m_valueA6));
             break;
         case 0x22:
             RHUnk005460c0(RHUnk5490f0(0x21));

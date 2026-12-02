@@ -58,6 +58,24 @@ private:
         clear();
     }
 public:
+    void RemoveAll()
+    {
+        iterator (std::list<float>::*eraseRange)(iterator, iterator) = &std::list<float>::erase;
+        (this->*eraseRange)(begin(), end());
+        m_dirty = true;
+    }
+    void InsertLast(const float &value)
+    {
+        iterator (std::list<float>::*insertValue)(iterator, const float &) = &std::list<float>::insert;
+        (this->*insertValue)(end(), value);
+        m_dirty = true;
+    }
+    void RemoveFirst()
+    {
+        iterator (std::list<float>::*eraseFirst)(iterator) = &std::list<float>::erase;
+        (this->*eraseFirst)(begin());
+        m_dirty = true;
+    }
     const float &Value(int wanted)
     {
         ((RHProfileListCursor *)this)->GoTo(wanted);
@@ -179,6 +197,7 @@ public:
     void DrawMouseTrailPattern(const SBGeoPoint2D &point, unsigned short strength, SBDrawViewport &viewport);
     int EvaluateMouseWay(const SBGeoPoint2D &point, const SBGeoVector2D &direction);
     void DisplayMouseWay(unsigned short value);
+    unsigned short GetCurrentAction() const { return m_action; }
 
 private:
     friend class RHEngine;

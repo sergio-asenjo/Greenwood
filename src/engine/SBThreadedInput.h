@@ -12,6 +12,7 @@ class SBGeoVector2D;
 class SBGeoPoint2D;
 struct SBInputDeviceData;
 struct SBInputMouseState;
+class SBInputKeyboardState;
 
 class RHUnk00564020;
 
@@ -48,7 +49,7 @@ public:
     static bool BlitDouble(unsigned long source, const SBGeoBoundingBox2D &sourceBox, unsigned long destination, const SBGeoBoundingBox2D &destinationBox, unsigned long flags);
     static void ChangeShadowIntoPulse(unsigned long surface, const SBGeoBoundingBox2D &box, unsigned short level);
     static unsigned long GetNumberOfInputsUTS();
-    static bool FUN_005f0d20(int index, SBInputMouseState &mouse, unsigned char *keyboard);
+    static bool RetrieveInputUTS(unsigned long input, SBInputMouseState &mouse, SBInputKeyboardState &keyboard);
     static void FUN_005f1a90();
     static bool Refresh(bool instant);
     bool CleanUpInputs();
@@ -58,6 +59,7 @@ public:
     static void ReleaseButton(SBButton button);
     static bool CalculatePosition();
     static bool CalculateFrame();
+    static bool Create(const SBGeoPoint2D &position, const SBGeoVector2D &hotSpot);
     void Run();
     void SetMouseEnabled(bool enabled);
     static void SetTheClippingBox(SBGeoBoundingBox2D box);
