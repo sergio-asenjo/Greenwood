@@ -41,12 +41,7 @@ unsigned short SBDrawViewport::GetPixel(unsigned short x, unsigned short y) cons
 
 // LIBRARY: GAME 0x0064fc52
 // DirectInputCreateEx
-int __stdcall DirectInputCreateEx(void *, unsigned long, const void *, void **, void *);
-
-int __stdcall DirectInputCreateEx(void *, unsigned long, const void *, void **, void *)
-{
-    return 0;
-}
+extern "C" long __stdcall DirectInputCreateEx(void *, unsigned long, const void *, void **, void *);
 
 // GLOBAL: GAME 0x0067a778
 const SBInputDeviceGuid g_directInput7Guid = {{0x9a4cb684, 0x11d3236d, 0xc0009d8e, 0xae44684f}};
@@ -561,9 +556,18 @@ const SBInputDataFormat g_inputBufferedMouseFormat = {24, 16, 2, 20, 11, g_input
 // GLOBAL: GAME 0x0067c5c0
 const SBInputDataFormat g_inputKeyboardFormat = {24, 16, 2, 256, 256, g_inputKeyboardObjects};
 
-// STUB: GAME 0x005fa240
+static inline void InitDeviceProperty(SBInputPropertyValue &property)
+{
+    property.header.size = sizeof(property);
+    property.header.headerSize = sizeof(property.header);
+    property.header.object = 0;
+    property.header.how = 0;
+}
+
+// FUNCTION: GAME 0x005fa240
 bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
 {
+    long result;
     m_00 = window;
     if (flags & 1)
     {
@@ -572,13 +576,11 @@ bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
             m_2aa = 4;
             return false;
         }
-        long result = m_04->m_table->m_24(m_04, &g_inputKeyboardGuid, &g_inputDeviceInterfaceGuid, &m_08, 0);
+        result = m_04->m_table->m_24(m_04, &g_inputKeyboardGuid, &g_inputDeviceInterfaceGuid, &m_08, 0);
         if (result != 0)
         {
             m_2aa = 5;
-            typedef std::string &(std::string::*Assign)(const std::string &, unsigned, unsigned);
-            Assign assign = &std::string::assign;
-            (m_2ac.*assign)(FUN_005f81d0(result), 0, std::string::npos);
+            m_2ac = FUN_005f81d0(result);
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBInput.cpp", 0x108,
                 // STRING: GAME 0x006bb2e4
                 "Creation of a Direct Input object has failed");
@@ -591,9 +593,7 @@ bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
         if (result != 0)
         {
             m_2aa = 7;
-            typedef std::string &(std::string::*Assign)(const std::string &, unsigned, unsigned);
-            Assign assign = &std::string::assign;
-            (m_2ac.*assign)(FUN_005f81d0(result), 0, std::string::npos);
+            m_2ac = FUN_005f81d0(result);
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBInput.cpp", 0x119,
                 // STRING: GAME 0x006bb2b4
                 "Setting the data format of the keyboard failed");
@@ -603,21 +603,17 @@ bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
         if (result != 0)
         {
             m_2aa = 8;
-            typedef std::string &(std::string::*Assign)(const std::string &, unsigned, unsigned);
-            Assign assign = &std::string::assign;
-            (m_2ac.*assign)(FUN_005f81d0(result), 0, std::string::npos);
+            m_2ac = FUN_005f81d0(result);
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBInput.cpp", 0x128,
                 // STRING: GAME 0x006bb278
                 "Setting the cooperation level of the keyboard failed (%s)", m_2ac.c_str());
             return false;
         }
         SBInputPropertyValue property;
-        property.header.size = sizeof(property);
-        property.header.headerSize = sizeof(property.header);
-        property.header.object = 0;
-        property.header.how = 0;
+        SBInputUnkDevice *keyboard = m_08;
+        InitDeviceProperty(property);
         property.value = 16;
-        result = m_08->m_table->m_18(m_08, (const void *)1, &property.header);
+        result = keyboard->m_table->m_18(keyboard, (const void *)1, &property.header);
         if (result != 0)
         {
             m_2aa = 0x15;
@@ -637,13 +633,11 @@ bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
             m_2aa = 4;
             return false;
         }
-        long result = m_04->m_table->m_24(m_04, &g_inputKeyboardGuid, &g_inputDeviceInterfaceGuid, &m_08, 0);
+        result = m_04->m_table->m_24(m_04, &g_inputKeyboardGuid, &g_inputDeviceInterfaceGuid, &m_08, 0);
         if (result != 0)
         {
             m_2aa = 5;
-            typedef std::string &(std::string::*Assign)(const std::string &, unsigned, unsigned);
-            Assign assign = &std::string::assign;
-            (m_2ac.*assign)(FUN_005f81d0(result), 0, std::string::npos);
+            m_2ac = FUN_005f81d0(result);
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBInput.cpp", 0x14f,
                 "Creation of a Direct Input object has failed");
             return false;
@@ -655,9 +649,7 @@ bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
         if (result != 0)
         {
             m_2aa = 7;
-            typedef std::string &(std::string::*Assign)(const std::string &, unsigned, unsigned);
-            Assign assign = &std::string::assign;
-            (m_2ac.*assign)(FUN_005f81d0(result), 0, std::string::npos);
+            m_2ac = FUN_005f81d0(result);
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBInput.cpp", 0x160,
                 "Setting the data format of the keyboard failed");
             return false;
@@ -666,9 +658,7 @@ bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
         if (result != 0)
         {
             m_2aa = 8;
-            typedef std::string &(std::string::*Assign)(const std::string &, unsigned, unsigned);
-            Assign assign = &std::string::assign;
-            (m_2ac.*assign)(FUN_005f81d0(result), 0, std::string::npos);
+            m_2ac = FUN_005f81d0(result);
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBInput.cpp", 0x16f,
                 "Setting the cooperation level of the keyboard failed (%s)", m_2ac.c_str());
             return false;
@@ -681,13 +671,11 @@ bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
             m_2aa = 4;
             return false;
         }
-        long result = m_04->m_table->m_24(m_04, &g_inputMouseGuid, &g_inputDeviceInterfaceGuid, &m_0c, 0);
+        result = m_04->m_table->m_24(m_04, &g_inputMouseGuid, &g_inputDeviceInterfaceGuid, &m_0c, 0);
         if (result != 0)
         {
             m_2aa = 6;
-            typedef std::string &(std::string::*Assign)(const std::string &, unsigned, unsigned);
-            Assign assign = &std::string::assign;
-            (m_2ac.*assign)(FUN_005f81d0(result), 0, std::string::npos);
+            m_2ac = FUN_005f81d0(result);
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBInput.cpp", 0x188,
                 "Creation of a Direct Input object has failed");
             return false;
@@ -699,9 +687,7 @@ bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
         if (result != 0)
         {
             m_2aa = 9;
-            typedef std::string &(std::string::*Assign)(const std::string &, unsigned, unsigned);
-            Assign assign = &std::string::assign;
-            (m_2ac.*assign)(FUN_005f81d0(result), 0, std::string::npos);
+            m_2ac = FUN_005f81d0(result);
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBInput.cpp", 0x199,
                 // STRING: GAME 0x006bb22c
                 "Setting the data format of the mouse failed");
@@ -714,19 +700,14 @@ bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
         if (result != 0)
         {
             m_2aa = 0x0a;
-            typedef std::string &(std::string::*Assign)(const std::string &, unsigned, unsigned);
-            Assign assign = &std::string::assign;
-            (m_2ac.*assign)(FUN_005f81d0(result), 0, std::string::npos);
+            m_2ac = FUN_005f81d0(result);
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBInput.cpp", 0x1ac,
                 // STRING: GAME 0x006bb1f8
                 "Setting the cooperation level of the mouse failed");
             return false;
         }
         SBInputPropertyValue property;
-        property.header.size = sizeof(property);
-        property.header.headerSize = sizeof(property.header);
-        property.header.object = 0;
-        property.header.how = 0;
+        InitDeviceProperty(property);
         property.value = 16;
         result = m_0c->m_table->m_18(m_0c, (const void *)1, &property.header);
         if (result != 0)
@@ -745,7 +726,7 @@ bool SBInputUnk005fb730::FUN_005fa240(unsigned short flags, void *window)
             m_2aa = 4;
             return false;
         }
-        long result = m_04->m_table->m_24(m_04, &g_inputMouseGuid, &g_inputDeviceInterfaceGuid, &m_0c, 0);
+        result = m_04->m_table->m_24(m_04, &g_inputMouseGuid, &g_inputDeviceInterfaceGuid, &m_0c, 0);
         if (result != 0)
         {
             m_2aa = 6;

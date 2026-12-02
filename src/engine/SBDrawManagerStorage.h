@@ -101,6 +101,8 @@ struct SBDrawSurfaceEntry;
 class SBDrawUnk005efc10
 {
 public:
+    SBDrawUnk005efc10(const std::allocator<SBDrawDecNode> &allocator = std::allocator<SBDrawDecNode>(),
+        const std::less<unsigned long> &compare = std::less<unsigned long>());
     char m_00[4];
     SBDrawUnk005f0090Node *m_head;
     unsigned m_08;
@@ -140,6 +142,7 @@ struct SBDrawUnk005e5ec0Surface
 class SBDrawDriverList
 {
 public:
+    SBDrawDriverList() : m_dirty(true) {}
     // STUB: GAME 0x005f01f0
     ~SBDrawDriverList()
     {

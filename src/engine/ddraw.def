@@ -1,0 +1,4 @@
+LIBRARY DDRAW.dll
+EXPORTS
+    _DirectDrawCreate@12 == DirectDrawCreate
+    _DirectDrawEnumerateExA@12 == DirectDrawEnumerateExA

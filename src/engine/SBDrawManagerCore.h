@@ -73,8 +73,7 @@ public:
     unsigned long m_70;
     unsigned long m_74;
     unsigned long m_consoleSurface;
-    unsigned char m_7c;
-    char m_pad7d[0x03];
+    unsigned long m_7c;
     unsigned char m_fullscreen;
     unsigned char m_81;
     char m_pad82[0x02];

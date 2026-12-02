@@ -1,7 +1,5 @@
-#pragma comment(lib, "ddraw.lib")
-
 #include "SBDrawManagerOwner.h"
-#include "SBResourceManager.h"
+#include "SBResourceUnkKeyTree.h"
 #include <string>
 #include <list>
 #include <stdarg.h>
@@ -27,7 +25,8 @@ extern "C" __declspec(dllimport) int __stdcall GetClientRect(void *, long *);
 extern "C" __declspec(dllimport) int __stdcall ClientToScreen(void *, long *);
 extern "C" __declspec(dllimport) int __stdcall UnregisterClassA(const char *, void *);
 extern "C" __declspec(dllimport) int __stdcall SetWindowPos(void *, void *, int, int, int, int, unsigned);
-extern "C" __declspec(dllimport) long __stdcall DirectDrawCreate(void *, void **, void *);
+extern "C" long __stdcall DirectDrawCreate(void *, void **, void *);
+extern "C" long __stdcall DirectDrawEnumerateExA(int (__stdcall *)(void *, char *, char *, void *, void *), void *, unsigned long);
 extern "C" __declspec(dllimport) unsigned short __stdcall RegisterClassExA(const void *);
 extern "C" __declspec(dllimport) void *__stdcall CreateWindowExA(unsigned long, const char *, const char *, unsigned long, int, int, int, int, void *, void *, void *, void *);
 extern "C" __declspec(dllimport) void *__stdcall LoadCursorA(void *, const char *);
@@ -39,6 +38,8 @@ void SBAssert(int, const char *, int, const char *, ...);
 std::string FUN_005f81d0(long);
 void SBSimpleUnk005f9510(void *, const char *, ...);
 extern char g_unk0x006c13c0[16];
+struct _GUID;
+extern _GUID g_unk0x0067a788;
 
 #include "SBGeoPoint2D.h"
 
@@ -128,14 +129,12 @@ bool SBDrawManager::FUN_005e3f40(const std::string &title)
     return SetWindowTextA(*(void **)((char *)this + 0x100), SBDrawStringData(title)) != 0;
 }
 
-// Parked: iterator materialization and COM-call register scheduling differ.
-// STUB: GAME 0x005e3f70
+// FUNCTION: GAME 0x005e3f70
 bool SBDrawManager::FUN_005e3f70()
 {
     SBDrawUnk005efc10 &tree = *(SBDrawUnk005efc10 *)((char *)this + 0x54);
     for (;;) {
-        SBDrawUnk005efc10Iterator found(tree.FUN_005efc10(0).m_node);
-        found = tree.End();
+        SBDrawFindSurface(tree, 0);
         SBDrawUnk005e5ec0Surface *object = *(SBDrawUnk005e5ec0Surface **)((char *)this + 0x88);
         if (!object) return false;
         unsigned long result = ((long (__stdcall *)(SBDrawUnk005e5ec0Surface *))object->m_vtable[25])(object);
@@ -238,7 +237,7 @@ bool SBDrawManager::FUN_005e4810(unsigned short width, unsigned short height, un
             description[26] = 0x218;
             description[5] = 1;
             effect[0] = 0x64;
-            effect[22] = 0;
+            effect[20] = 0;
             ((Create)m_88->m_vtable[6])(m_88, description, &first.m_object, 0);
             primary = (SBDrawUnk005e5ec0Surface *)first.m_object;
             ((Blit)primary->m_vtable[5])(primary, 0, 0, 0, 0x1000400, effect);
@@ -354,93 +353,110 @@ bool SBDrawManager::FUN_005e5160(unsigned long surface)
     return result;
 }
 
+struct SBDrawPresentSurface
+{
+    struct Table
+    {
+        void *m_slots0To4[5];
+        long (__stdcall *Blt)(SBDrawPresentSurface *, long *, SBDrawPresentSurface *, long *, unsigned long, void *);
+        void *m_slots6To10[5];
+        long (__stdcall *Flip)(SBDrawPresentSurface *, SBDrawPresentSurface *, unsigned long);
+        void *m_slots12To26[15];
+        long (__stdcall *Restore)(SBDrawPresentSurface *);
+    } *m_vtable;
+};
+
+static __forceinline SBDrawPresentSurface *SBDrawSurfaceObject(SBDrawUnk005f0090Node *node)
+{
+    return (SBDrawPresentSurface *)node->m_object;
+}
+
+static __forceinline void SBDrawRestorePrimary(SBDrawUnk005f0090Node *primary)
+{
+    SBDrawPresentSurface *surface = SBDrawSurfaceObject(primary);
+    surface->m_vtable->Restore(surface);
+}
+
+static __forceinline long SBDrawPresentBlit(SBDrawUnk005f0090Node *to, long *rectangle, SBDrawUnk005f0090Node *from)
+{
+    SBDrawPresentSurface *destination = SBDrawSurfaceObject(to);
+    return destination->m_vtable->Blt(destination, rectangle, SBDrawSurfaceObject(from), 0, 0x1000000, 0);
+}
+
+static __forceinline long SBDrawFlipPrimary(SBDrawUnk005f0090Node *primary)
+{
+    SBDrawPresentSurface *surface = SBDrawSurfaceObject(primary);
+    return surface->m_vtable->Flip(surface, 0, 1);
+}
+
 // STUB: GAME 0x005e5260
 bool SBDrawManager::FUN_005e5260()
 {
-    typedef long (__stdcall *Blit)(SBDrawUnk005e5ec0Surface *, long *, SBDrawUnk005e5ec0Surface *, long *, unsigned long, void *);
-    typedef long (__stdcall *Flip)(SBDrawUnk005e5ec0Surface *, void *, unsigned long);
-    typedef long (__stdcall *Restore)(SBDrawUnk005e5ec0Surface *);
-    typedef SBDrawUnk005efc10Iterator (SBDrawUnk005efc10::*Find)(const unsigned long &);
-    if (m_fullscreen == true) {
+    long result;
+    if (m_fullscreen == 1) {
+        typedef SBDrawUnk005efc10Iterator (SBDrawUnk005efc10::*Find)(const unsigned long &);
         SBDrawUnk005efc10 &surfaces = m_surfaces;
-        SBDrawUnk005efc10Iterator primary = (surfaces.*static_cast<Find>(&SBDrawUnk005efc10::FUN_005efbc0))(0);
-        SBDrawUnk005efc10Iterator back = (surfaces.*static_cast<Find>(&SBDrawUnk005efc10::FUN_005efbc0))(1);
+        Find find = &SBDrawUnk005efc10::FUN_005efbc0;
+        SBDrawUnk005efc10Iterator primary = (surfaces.*find)(0);
+        SBDrawUnk005efc10Iterator back = (surfaces.*find)(1);
         if (primary.m_node == m_surfaces.m_head)
             SBAssert(1, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x425,
                 // STRING: GAME 0x006b94fc
                 "Unable to use the frame buffer");
-        if (*((unsigned char *)this + 0x113) == 1) {
-            SBDrawUnk005efc10Iterator console = (surfaces.*static_cast<Find>(&SBDrawUnk005efc10::FUN_005efbc0))(m_consoleSurface);
+        if (m_113 == 1) {
+            SBDrawUnk005efc10Iterator console = (surfaces.*find)(m_consoleSurface);
             if (m_7c & 1) {
-                SBDrawUnk005e5ec0Surface *destination = *(SBDrawUnk005e5ec0Surface **)((char *)back.m_node + 0x10);
-                SBDrawUnk005e5ec0Surface *source = *(SBDrawUnk005e5ec0Surface **)((char *)console.m_node + 0x10);
-                long result = ((Blit)destination->m_vtable[5])(destination, 0, source, 0, 0x1000000, 0);
+                result = SBDrawPresentBlit(back.m_node, 0, console.m_node);
                 if (result != 0) {
                     SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x432,
                         // STRING: GAME 0x006b94dc
                         "Flip Error (console screen): %s", SBDrawStringData(FUN_005f81d0(result)));
-                    destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-                    ((Restore)destination->m_vtable[27])(destination);
+                    SBDrawRestorePrimary(primary.m_node);
                 }
-                destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-                result = ((Flip)destination->m_vtable[11])(destination, 0, 1);
+                result = SBDrawFlipPrimary(primary.m_node);
                 if (result != 0) {
                     SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x439,
                         // STRING: GAME 0x006b94cc
                         "Flip Error : %s", SBDrawStringData(FUN_005f81d0(result)));
-                    destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-                    ((Restore)destination->m_vtable[27])(destination);
+                    SBDrawRestorePrimary(primary.m_node);
                 }
             } else {
-                SBDrawUnk005e5ec0Surface *destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-                SBDrawUnk005e5ec0Surface *source = *(SBDrawUnk005e5ec0Surface **)((char *)console.m_node + 0x10);
-                long result = ((Blit)destination->m_vtable[5])(destination, 0, source, 0, 0x1000000, 0);
+                result = SBDrawPresentBlit(primary.m_node, 0, console.m_node);
                 if (result != 0) {
                     SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x442,
                         "Flip Error (console screen): %s", SBDrawStringData(FUN_005f81d0(result)));
-                    destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-                    ((Restore)destination->m_vtable[27])(destination);
+                    SBDrawRestorePrimary(primary.m_node);
                 }
             }
         } else if (m_7c & 1) {
-            SBDrawUnk005e5ec0Surface *destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-            long result = ((Flip)destination->m_vtable[11])(destination, 0, 1);
+            result = SBDrawFlipPrimary(primary.m_node);
             if (result != 0) {
                 SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x44f,
                     "Flip Error : %s", SBDrawStringData(FUN_005f81d0(result)));
-                destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-                ((Restore)destination->m_vtable[27])(destination);
+                SBDrawRestorePrimary(primary.m_node);
             }
         } else {
-            SBDrawUnk005e5ec0Surface *destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-            SBDrawUnk005e5ec0Surface *source = *(SBDrawUnk005e5ec0Surface **)((char *)back.m_node + 0x10);
-            ((Blit)destination->m_vtable[5])(destination, 0, source, 0, 0x1000000, 0);
+            SBDrawPresentBlit(primary.m_node, 0, back.m_node);
         }
     } else {
-        SBDrawUnk005f0090 &surfaces = *(SBDrawUnk005f0090 *)((char *)this + 0x54);
+        SBDrawUnk005f0090 &surfaces = (SBDrawUnk005f0090 &)m_surfaces;
         SBDrawUnk005e56c0Iterator primary = SBDrawFind(surfaces, 0);
         long rectangle[4];
         GetClientRect(m_window, rectangle);
         ClientToScreen(m_window, rectangle);
         ClientToScreen(m_window, rectangle + 2);
-        long result;
-        if (*((unsigned char *)this + 0x113) == 1) {
+        if (m_113 == 1) {
             SBDrawUnk005e56c0Iterator console = SBDrawFind(surfaces, m_consoleSurface);
-            SBDrawUnk005e5ec0Surface *destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-            SBDrawUnk005e5ec0Surface *source = *(SBDrawUnk005e5ec0Surface **)((char *)console.m_node + 0x10);
-            result = ((Blit)destination->m_vtable[5])(destination, rectangle, source, 0, 0x1000000, 0);
+            result = SBDrawPresentBlit(primary.m_node, rectangle, console.m_node);
         } else {
             SBDrawUnk005e56c0Iterator back = SBDrawFind(surfaces, 1);
-            SBDrawUnk005e5ec0Surface *destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-            SBDrawUnk005e5ec0Surface *source = *(SBDrawUnk005e5ec0Surface **)((char *)back.m_node + 0x10);
-            result = ((Blit)destination->m_vtable[5])(destination, rectangle, source, 0, 0x1000000, 0);
+            result = SBDrawPresentBlit(primary.m_node, rectangle, back.m_node);
         }
         if (result != 0) {
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x46e,
                 // STRING: GAME 0x006b94b0
                 "Simulated Flip Error : %s", SBDrawStringData(FUN_005f81d0(result)));
-            SBDrawUnk005e5ec0Surface *destination = *(SBDrawUnk005e5ec0Surface **)((char *)primary.m_node + 0x10);
-            ((Restore)destination->m_vtable[27])(destination);
+            SBDrawRestorePrimary(primary.m_node);
         }
     }
     return true;
@@ -2914,7 +2930,7 @@ inline const char *RHTextChunkList::TextAt(int wanted)
 // STUB: GAME 0x005ede40
 bool FUN_005ede40(SBDrawManager *draw, const char *format, ...)
 {
-    if (!*(bool *)((char *)draw + 0x114))
+    if (!draw->m_114)
         return false;
     char buffer[512];
     va_list arguments;
@@ -2922,9 +2938,8 @@ bool FUN_005ede40(SBDrawManager *draw, const char *format, ...)
     vsprintf(buffer, format, arguments);
     typedef SBDrawUnk005efc10Iterator (SBDrawUnk005efc10::*Find)(const unsigned long &);
     SBDrawUnk005efc10Iterator found;
-    found = ((*(SBDrawUnk005efc10 *)((char *)draw + 0x54)).*static_cast<Find>(&SBDrawUnk005efc10::FUN_005efbc0))(
-        *(unsigned long *)((char *)draw + 0x78));
-    if (found.m_node == *(SBDrawUnk005f0090Node **)((char *)draw + 0x58))
+    found = (draw->m_surfaces.*static_cast<Find>(&SBDrawUnk005efc10::FUN_005efbc0))(draw->m_consoleSurface);
+    if (found.m_node == draw->m_surfaces.m_head)
     {
         SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x2e7e,
             "Trying to output text without any surfaces");
@@ -2939,7 +2954,7 @@ bool FUN_005ede40(SBDrawManager *draw, const char *format, ...)
     if (SelectObject(context, *(void **)((char *)draw + 0x104)))
     {
         RHUnk00624a60 parser;
-        unsigned short x = (unsigned short)*(float *)((char *)draw + 0x118);
+        unsigned short x = (unsigned short)draw->m_bounds.Min().GetX();
         unsigned short height = 0;
         unsigned short count = parser.FUN_006250d0(buffer);
         struct TextExtent { long width; long height; } size;
@@ -2965,16 +2980,13 @@ bool FUN_005ede40(SBDrawManager *draw, const char *format, ...)
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x2eaf,
                 "Unable to retrieve a drawing context from a surface DxERR=%s", SBDrawStringData(FUN_005f81d0(result)));
         struct Rectangle { long left; long top; long right; long bottom; } destination, source;
-        destination.left = (long)*(float *)((char *)draw + 0x118);
-        destination.right = (long)*(float *)((char *)draw + 0x120);
-        long top = (long)*(float *)((char *)draw + 0x11c);
-        source.bottom = (long)*(float *)((char *)draw + 0x124);
-        source.top = top;
-        destination.top = top + height;
-        destination.bottom = source.bottom + height * -2;
-        source.left = destination.left;
-        source.right = destination.right;
-        source.bottom += height * -3;
+        destination.left = source.left = (long)draw->m_bounds.Min().GetX();
+        destination.right = source.right = (long)draw->m_bounds.Max().GetX();
+        source.top = (long)draw->m_bounds.Min().GetY();
+        source.bottom = (long)draw->m_bounds.Max().GetY();
+        destination.top = source.top + height;
+        destination.bottom = source.bottom - 2 * height;
+        source.bottom -= 3 * height;
         surface = *(SBDrawUnk005e5ec0Surface **)((char *)found.m_node + 0x10);
         result = ((long (__stdcall *)(SBDrawUnk005e5ec0Surface *, Rectangle *, SBDrawUnk005e5ec0Surface *, Rectangle *, unsigned long, void *))surface->m_vtable[5])(
             surface, &source, surface, &destination, 0x1000000, 0);
@@ -4362,12 +4374,153 @@ void FUN_00622db4(void *source, void *destination, void *alpha, int width, int h
     SBDRAW_ALPHA_BODY(16, 0, 1)
 }
 
-// Parked: handwritten pusha/MMX/emms differs from scalar VC6 C++.
-// STUB: GAME 0x00622eb4
-void FUN_00622eb4(void *source, void *destination, void *alpha, int width, int height,
+// FUNCTION: GAME 0x00622eb4
+__declspec(naked) void FUN_00622eb4(void *source, void *destination, void *alpha, int width, int height,
     int sourceStride, int destinationStride, int alphaStride)
 {
-    SBDRAW_ALPHA_BODY(16, 1, 2)
+#define BLIT565_BYTES2(op, modrm) __asm _emit op __asm _emit modrm
+#define BLIT565_SMALL_IMM32(value) __asm _emit value __asm _emit 0 __asm _emit 0 __asm _emit 0
+#define BLIT565_MOV_EBP_ESP BLIT565_BYTES2(0x89, 0xe5)
+#define BLIT565_OR_ECX_ECX BLIT565_BYTES2(0x09, 0xc9)
+#define BLIT565_OR_EDX_EDX BLIT565_BYTES2(0x09, 0xd2)
+#define BLIT565_XOR_EAX_EAX BLIT565_BYTES2(0x31, 0xc0)
+#define BLIT565_MOV_EBX_EAX BLIT565_BYTES2(0x89, 0xc3)
+#define BLIT565_OR_EAX_EBX BLIT565_BYTES2(0x09, 0xd8)
+#define BLIT565_ADD_EAX_EAX BLIT565_BYTES2(0x01, 0xc0)
+#define BLIT565_MOV_AH_AL BLIT565_BYTES2(0x88, 0xc4)
+#define BLIT565_MOV_BH_BL BLIT565_BYTES2(0x88, 0xdf)
+#define BLIT565_MOV_AL_AH BLIT565_BYTES2(0x88, 0xe0)
+#define BLIT565_MOV_BL_BH BLIT565_BYTES2(0x88, 0xfb)
+#define BLIT565_MOV_AL_BH BLIT565_BYTES2(0x88, 0xf8)
+#define BLIT565_SUB_ESP(value) BLIT565_BYTES2(0x81, 0xec) BLIT565_SMALL_IMM32(value)
+#define BLIT565_AND_EAX(value) __asm _emit 0x25 BLIT565_SMALL_IMM32(value)
+#define BLIT565_XOR_EBX(value) BLIT565_BYTES2(0x81, 0xf3) BLIT565_SMALL_IMM32(value)
+#define BLIT565_ADD_ESI(value) BLIT565_BYTES2(0x81, 0xc6) BLIT565_SMALL_IMM32(value)
+#define BLIT565_ADD_EDI(value) BLIT565_BYTES2(0x81, 0xc7) BLIT565_SMALL_IMM32(value)
+#define BLIT565_ADD_EBP(value) BLIT565_BYTES2(0x81, 0xc5) BLIT565_SMALL_IMM32(value)
+#define BLIT565_ADD_ESP(value) BLIT565_BYTES2(0x81, 0xc4) BLIT565_SMALL_IMM32(value)
+    __asm {
+        push ebp
+        BLIT565_MOV_EBP_ESP
+        pushad
+        mov edx, height
+        mov ecx, width
+        BLIT565_OR_ECX_ECX
+        jz finished
+        BLIT565_OR_EDX_EDX
+        jz finished
+        BLIT565_SUB_ESP(4)
+        mov [esp], ecx
+        mov esi, source
+        mov edi, destination
+        mov ebp, alpha
+
+    drawRow:
+        mov ecx, [esp]
+        nop
+    drawPixel:
+        BLIT565_XOR_EAX_EAX
+        mov ax, [esi]
+        cmp eax, 07c0h
+        je advancePixel
+        BLIT565_MOV_EBX_EAX
+        and eax, 07ffh
+        and ebx, 0f800h
+        shl eax, 3
+        shl ebx, 7
+        shl ah, 1
+        pxor mm0, mm0
+        shr al, 1
+        BLIT565_OR_EAX_EBX
+        movd mm7, eax
+        BLIT565_XOR_EAX_EAX
+        mov ax, [ebp]
+        punpcklbw mm0, mm7
+        BLIT565_AND_EAX(0x1f)
+        pxor mm1, mm1
+        BLIT565_ADD_EAX_EAX
+        BLIT565_MOV_EBX_EAX
+        BLIT565_MOV_AH_AL
+        BLIT565_XOR_EBX(0x3f)
+        pxor mm3, mm3
+        inc ebx
+        shl eax, 8
+        BLIT565_MOV_BH_BL
+        BLIT565_MOV_AL_AH
+        shl ebx, 8
+        movd mm7, eax
+        BLIT565_MOV_BL_BH
+        punpcklbw mm1, mm7
+        pmulhw mm0, mm1
+
+        BLIT565_XOR_EAX_EAX
+        mov ax, [edi]
+        movd mm6, ebx
+        BLIT565_MOV_EBX_EAX
+        and eax, 07ffh
+        and ebx, 0f800h
+        punpcklbw mm3, mm6
+        shl eax, 3
+        shl ebx, 7
+        shl ah, 1
+        pxor mm2, mm2
+        shr al, 1
+        BLIT565_OR_EAX_EBX
+        movd mm7, eax
+        punpcklbw mm2, mm7
+        pmulhw mm2, mm3
+
+        BLIT565_XOR_EAX_EAX
+        paddusw mm0, mm2
+        pand mm0, g_unk0x006c11c8
+        movd ebx, mm0
+        BLIT565_MOV_AL_BH
+        shr ebx, 18
+        psrlq mm0, 29
+        BLIT565_OR_EAX_EBX
+        movd ebx, mm0
+        BLIT565_OR_EAX_EBX
+        mov [edi], ax
+
+    advancePixel:
+        BLIT565_ADD_ESI(2)
+        BLIT565_ADD_EDI(2)
+        BLIT565_ADD_EBP(2)
+        dec ecx
+        jnz drawPixel
+        add esi, [esp+40h]
+        add edi, [esp+44h]
+        add ebp, [esp+48h]
+        dec edx
+        jnz drawRow
+        emms
+        BLIT565_ADD_ESP(4)
+    finished:
+        popad
+        pop ebp
+        ret
+    }
+#undef BLIT565_MOV_EBP_ESP
+#undef BLIT565_OR_ECX_ECX
+#undef BLIT565_OR_EDX_EDX
+#undef BLIT565_XOR_EAX_EAX
+#undef BLIT565_MOV_EBX_EAX
+#undef BLIT565_OR_EAX_EBX
+#undef BLIT565_ADD_EAX_EAX
+#undef BLIT565_MOV_AH_AL
+#undef BLIT565_MOV_BH_BL
+#undef BLIT565_MOV_AL_AH
+#undef BLIT565_MOV_BL_BH
+#undef BLIT565_MOV_AL_BH
+#undef BLIT565_SUB_ESP
+#undef BLIT565_AND_EAX
+#undef BLIT565_XOR_EBX
+#undef BLIT565_ADD_ESI
+#undef BLIT565_ADD_EDI
+#undef BLIT565_ADD_EBP
+#undef BLIT565_ADD_ESP
+#undef BLIT565_SMALL_IMM32
+#undef BLIT565_BYTES2
 }
 
 // Parked: handwritten pusha/MMX/emms differs from scalar VC6 C++.
@@ -4665,39 +4818,41 @@ struct SBDrawWindowClass
     void *hIconSm;
 };
 
-// Residual: DirectDrawEnumerateExA is omitted (no VC6 import-library entry);
-// the driver and surface prefixes are initialized in the body rather than as
-// member constructors.
-// STUB: GAME 0x005e3c20
-SBDrawManager::SBDrawManager(void *instance, void *icon, int show, bool fullscreen, void *proc, void *param)
+inline SBDrawUnk005efc10::SBDrawUnk005efc10(const std::allocator<SBDrawDecNode> &allocator,
+    const std::less<unsigned long> &compare)
 {
-    m_driverList.m_dirty = true;
-    m_surfaces.m_00[0] = (char)fullscreen;
-    m_surfaces.m_00[1] = (char)fullscreen;
+    m_00[0] = *(const char *)&allocator;
+    m_00[1] = *(const char *)&compare;
+    *(unsigned char *)&m_08 = 0;
     {
         std::_Lockit lock;
         if (g_unk0x006c11dc == 0)
         {
-            void *root = operator new(0x2c);
+            Node *root = (Node *)operator new(sizeof(Node));
+            Parent(root) = 0;
+            Color(root) = 1;
             g_unk0x006c11dc = (SBDrawTreeNode *)root;
-            *(void **)((char *)root + 0x00) = 0;
-            *(void **)((char *)root + 0x04) = 0;
-            *(void **)((char *)root + 0x08) = 0;
-            *(unsigned long *)((char *)root + 0x28) = 1;
+            Left((Node *)g_unk0x006c11dc) = 0;
+            Right((Node *)g_unk0x006c11dc) = 0;
         }
         ++g_unk0x006c11d8;
-        m_surfaces.m_head = (SBDrawUnk005f0090Node *)operator new(0x2c);
-        *(void **)((char *)m_surfaces.m_head + 0x04) = g_unk0x006c11dc;
-        *(unsigned long *)((char *)m_surfaces.m_head + 0x28) = 0;
-        m_surfaces.m_size = 0;
-        *(void **)m_surfaces.m_head = m_surfaces.m_head;
-        *(void **)((char *)m_surfaces.m_head + 0x08) = m_surfaces.m_head;
-        m_surfaces.m_08 = 0;
+        Node *parent = (Node *)g_unk0x006c11dc;
+        Node *head = (Node *)operator new(sizeof(Node));
+        Parent(head) = parent;
+        Color(head) = 0;
+        m_head = (SBDrawUnk005f0090Node *)head;
+        m_size = 0;
+        Leftmost() = m_head;
+        Rightmost() = m_head;
     }
+}
 
-    m_84 = 0;
-    m_88 = 0;
+// FUNCTION: GAME 0x005e3c20
+SBDrawManager::SBDrawManager(void *instance, void *icon, int show, bool fullscreen, void *proc, void *param)
+{
     m_8c = 0;
+    m_88 = 0;
+    m_84 = 0;
     m_fullscreen = (unsigned char)fullscreen;
     m_112 = 0;
     m_115 = 0;
@@ -4720,21 +4875,20 @@ SBDrawManager::SBDrawManager(void *instance, void *icon, int show, bool fullscre
         SBAssert(1, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x9c,
             "Unable to register window class");
 
-    void *window;
     if (!fullscreen)
-        window = CreateWindowExA(0, "SBDRAW", "SBDrawManager Window", 0xcf0000,
+        m_window = (HWND__ *)CreateWindowExA(0, "SBDRAW", "SBDrawManager Window", 0xcf0000,
             (int)0x80000000, (int)0x80000000, 0x288, 0x1fb, 0, 0, instance, param);
     else
-        window = CreateWindowExA(8, "SBDRAW", "SBDrawManager Window", 0x80000000,
+        m_window = (HWND__ *)CreateWindowExA(8, "SBDRAW", "SBDrawManager Window", 0x80000000,
             0, 0, GetSystemMetrics(0), GetSystemMetrics(1), 0, 0, instance, 0);
-    m_window = (HWND__ *)window;
     m_81 = 1;
-    ShowWindow(window, show);
-    UpdateWindow(window);
+    ShowWindow(m_window, show);
+    UpdateWindow(m_window);
 
     m_113 = 0;
     m_114 = 0;
     g_unk0x6c11d0 = this;
+    DirectDrawEnumerateExA(FUN_005e3b10, &m_driverList, 1);
     m_48 = 0;
     m_4c = 0;
     m_134 = 0;
@@ -4742,14 +4896,12 @@ SBDrawManager::SBDrawManager(void *instance, void *icon, int show, bool fullscre
     InitializeCriticalSection(this);
 }
 
-// STUB: GAME 0x005e41d0
+// FUNCTION: GAME 0x005e41d0
 bool SBDrawManager::FUN_005e41d0(unsigned short width, unsigned short height, unsigned long flags)
 {
     m_width = width;
     m_height = height;
-    m_74 = flags;
-    m_7c = (unsigned char)flags;
-    m_depth = 0xffff;
+    m_7c = flags;
 
     SBDrawUnk005e4f70Surface first;
     first.m_width = width;
@@ -4766,15 +4918,17 @@ bool SBDrawManager::FUN_005e41d0(unsigned short width, unsigned short height, un
     InitializeCriticalSection(second.m_section);
 
     DirectDrawCreate(0, (void **)&m_84, 0);
+    m_depth = 0xffff;
+    m_74 = flags;
 
+    unsigned long description[31];
     if (!m_fullscreen)
     {
         ((long (__stdcall *)(SBDrawUnk005e5ec0Surface *, void *, unsigned long))m_84->m_vtable[20])(
             m_84, m_window, 8);
         ((long (__stdcall *)(SBDrawUnk005e5ec0Surface *, const void *, void **))m_84->m_vtable[0])(
-            m_84, (const void *)0x0067a788, (void **)&m_88);
+            m_84, &g_unk0x0067a788, (void **)&m_88);
 
-        unsigned long description[31];
         memset(description, 0, sizeof(description));
         description[0] = 0x7c;
         description[1] = 1;
@@ -4791,7 +4945,10 @@ bool SBDrawManager::FUN_005e41d0(unsigned short width, unsigned short height, un
         ((long (__stdcall *)(SBDrawUnk005e5ec0Surface *, void *))surface->m_vtable[28])(surface, m_8c);
         m_surfaces.FUN_005ef440(SBDrawUnk005e4f70Pair(0, first));
         m_50 = 1;
-        Unk005e4ed0(width, height, (flags & 1) ? 2 : 1, false);
+        if (flags & 1)
+            Unk005e4ed0(width, height, 2, false);
+        else
+            Unk005e4ed0(width, height, 1, false);
     }
     else
     {
@@ -4801,7 +4958,7 @@ bool SBDrawManager::FUN_005e41d0(unsigned short width, unsigned short height, un
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x180,
                 "Unable to set cooperative level: %s\n", SBDrawStringData(FUN_005f81d0(result)));
         result = ((long (__stdcall *)(SBDrawUnk005e5ec0Surface *, const void *, void **))m_84->m_vtable[0])(
-            m_84, (const void *)0x0067a788, (void **)&m_88);
+            m_84, &g_unk0x0067a788, (void **)&m_88);
         if (result != 0)
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x186,
                 "Unable to query an IDirectDraw7 interface: %s\n", SBDrawStringData(FUN_005f81d0(result)));
@@ -4812,17 +4969,19 @@ bool SBDrawManager::FUN_005e41d0(unsigned short width, unsigned short height, un
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x18c,
                 "Unable to set the display mode: %s\n", SBDrawStringData(FUN_005f81d0(result)));
 
-        unsigned long description[31];
         memset(description, 0, sizeof(description));
-        description[0] = 0x7c;
         if (flags & 1)
         {
+            memset(description, 0, sizeof(description));
+            description[0] = 0x7c;
             description[1] = 0x21;
             description[26] = 0x218;
             description[5] = 1;
         }
         else
         {
+            memset(description, 0, sizeof(description));
+            description[0] = 0x7c;
             description[1] = 1;
             description[26] = 0x200;
         }
@@ -4844,7 +5003,7 @@ bool SBDrawManager::FUN_005e41d0(unsigned short width, unsigned short height, un
         else
         {
             m_50 = 1;
-            Unk005e4ed0(width, height, 1, false);
+            Unk005e4ed0(m_width, m_height, 1, false);
         }
     }
 
@@ -4857,14 +5016,13 @@ bool SBDrawManager::FUN_005e41d0(unsigned short width, unsigned short height, un
     if (result != 0)
         SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBDrawManager.cpp", 0x1c9,
             "Unable to get the pixel format: %s\n", SBDrawStringData(FUN_005f81d0(result)));
-    if (format[5] == 0x3e0)
-    {
+    switch (format[5]) {
+    case 0x3e0:
         m_depth = 0xf;
         m_70 = 0x10000;
         g_unk0x006c11b8 = 0x1f001f001f001f00;
-    }
-    else if (format[5] == 0x7e0)
-    {
+        break;
+    case 0x7e0:
         m_depth = 0x10;
         m_70 = 0x20000;
         g_unk0x006c11c8 = 0x1f001f001f801f00;

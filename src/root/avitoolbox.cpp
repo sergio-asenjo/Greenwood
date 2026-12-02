@@ -4,26 +4,16 @@
 #include "RHSoundCore.h"
 #include "SBDrawManagerCore.h"
 
-// GLOBAL: GAME 0x006772d0
-void (__stdcall *g_unk0x006772d0)(RHUnkBink *);
-// GLOBAL: GAME 0x006772d4
-void (__stdcall *g_unk0x006772d4)(RHUnkBink *, void *, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long);
-// GLOBAL: GAME 0x006772d8
-void (__stdcall *g_unk0x006772d8)(RHUnkBink *);
-// GLOBAL: GAME 0x006772dc
-int (__stdcall *g_unk0x006772dc)(RHUnkBink *);
-// GLOBAL: GAME 0x006772e0
-void (__stdcall *g_unk0x006772e0)(RHUnkBink *, void *);
-// GLOBAL: GAME 0x006772e4
-RHUnkBink *(__stdcall *g_unk0x006772e4)(const char *, unsigned long);
-// GLOBAL: GAME 0x006772e8
-const char *(__stdcall *g_unk0x006772e8)();
-// GLOBAL: GAME 0x006772ec
-void (__stdcall *g_unk0x006772ec)(void *, void *);
-// GLOBAL: GAME 0x006772f0
-void *g_unk0x006772f0;
-// GLOBAL: GAME 0x006772f4
-void (__stdcall *g_unk0x006772f4)(RHUnkBink *);
+extern "C" __declspec(dllimport) void __stdcall BinkNextFrame(RHUnkBink *);
+extern "C" __declspec(dllimport) void __stdcall BinkCopyToBuffer(RHUnkBink *, void *, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long);
+extern "C" __declspec(dllimport) void __stdcall BinkClose(RHUnkBink *);
+extern "C" __declspec(dllimport) int __stdcall BinkWait(RHUnkBink *);
+extern "C" __declspec(dllimport) void __stdcall BinkGetSummary(RHUnkBink *, void *);
+extern "C" __declspec(dllimport) RHUnkBink *__stdcall BinkOpen(const char *, unsigned long);
+extern "C" __declspec(dllimport) const char *__stdcall BinkGetError();
+extern "C" __declspec(dllimport) void *__stdcall BinkOpenDirectSound(unsigned long);
+extern "C" __declspec(dllimport) void __stdcall BinkSetSoundSystem(void *(__stdcall *)(unsigned long), void *);
+extern "C" __declspec(dllimport) void __stdcall BinkDoFrame(RHUnkBink *);
 
 // FUNCTION: GAME 0x00401130
 bool FUN_00401130(const char *name)
@@ -38,12 +28,12 @@ bool FUN_00401130(const char *name)
     memset(keys, 0, sizeof(keys));
     char summary[124];
     SBDrawManager *draw = g_unk0x6c11d0;
-    g_unk0x006772ec(g_unk0x006772f0, ((RHSound *)g_unk0x006c1070)->FUN_005a6f90());
-    const char *(__stdcall *getError)() = g_unk0x006772e8;
+    BinkSetSoundSystem(BinkOpenDirectSound, ((RHSound *)g_unk0x006c1070)->FUN_005a6f90());
+    const char *(__stdcall *getError)() = BinkGetError;
     getError();
-    RHUnkBink *movie = g_unk0x006772e4(name, 0);
+    RHUnkBink *movie = BinkOpen(name, 0);
     getError();
-    g_unk0x006772e0(movie, summary);
+    BinkGetSummary(movie, summary);
     unsigned long y = (480 - *(unsigned long *)(summary + 4)) / 2;
     unsigned short depth = draw->m_depth;
     unsigned long format = 9 + (depth == 16);
@@ -52,7 +42,7 @@ bool FUN_00401130(const char *name)
     ((SBDrawManager *)draw)->FUN_005e61e0(0, 0, 0, 0);
     if (movie)
     {
-        int (__stdcall *wait)(RHUnkBink *) = g_unk0x006772dc;
+        int (__stdcall *wait)(RHUnkBink *) = BinkWait;
         cancelled = false;
         for (;;)
         {
@@ -65,19 +55,19 @@ bool FUN_00401130(const char *name)
             FUN_005e17a0(keys);
             if (g_unk0x006a6d27 == 1)
             {
-                g_unk0x006772f4(movie);
+                BinkDoFrame(movie);
                 if (redraw == true)
                     ((SBDrawManager *)draw)->FUN_005e61e0(0, 0, 0, 0);
                 if (((SBDrawManager *)draw)->FUN_005e5a00(0, viewport, 0))
                 {
-                    g_unk0x006772d4(movie, viewport.m_pixels, viewport.m_pitch, viewport.m_height, 0, y, format | 0x80000000);
+                    BinkCopyToBuffer(movie, viewport.m_pixels, viewport.m_pitch, viewport.m_height, 0, y, format | 0x80000000);
                     ((SBDrawManager *)draw)->FUN_005e5ea0(viewport);
                     ((SBDrawManager *)draw)->FUN_005e5260();
                     FUN_005e1380();
                     while (wait(movie)) {}
                     if (movie->m_0c == movie->m_08 - 1)
                         break;
-                    g_unk0x006772d0(movie);
+                    BinkNextFrame(movie);
                 }
             }
             else
@@ -88,7 +78,7 @@ bool FUN_00401130(const char *name)
             if (cancelled)
                 break;
         }
-        g_unk0x006772d8(movie);
+        BinkClose(movie);
         return true;
     }
     SBAssert(0,
