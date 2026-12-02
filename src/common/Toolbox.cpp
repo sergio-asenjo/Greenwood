@@ -32,7 +32,10 @@ DECOMP_SIZE_ASSERT(RHProfileText, 0x10)
 DECOMP_SIZE_ASSERT(RHUnk00423b10, 0x10)
 DECOMP_SIZE_ASSERT(SBGeoPoint2D, 0x08)
 DECOMP_SIZE_ASSERT(SBDrawManager, 0x150)
-DECOMP_SIZE_ASSERT(RHUnk006114c0, 0x38)
+DECOMP_SIZE_ASSERT(SBPictureSixteen, 0x38)
+DECOMP_SIZE_ASSERT(SBPictureSixteenHeader, 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(SBPictureSixteen, m_compression) == 0x30)
+DECOMP_STATIC_ASSERT(offsetof(SBPictureSixteen, m_storedSize) == 0x34)
 DECOMP_SIZE_ASSERT(SBDrawViewport, 0x18)
 DECOMP_SIZE_ASSERT(RHUnk005f4fc0, 0x58)
 DECOMP_SIZE_ASSERT(MD5, 0x6c)
@@ -513,17 +516,16 @@ std::wstring FUN_005e23d0(unsigned long id)
     return text;
 }
 
-// Parked: crop receiver and draw-argument reload scheduling differ.
-// STUB: GAME 0x005e24f0
+// FUNCTION: GAME 0x005e24f0
 void Toolbox::DisplayPicture(const char *name, bool wait)
 {
-    RHUnk006114c0 picture;
+    SBPictureSixteen picture;
     SBDrawManager *draw = g_unk0x6c11d0;
     RHUnk005f4fc0 file;
     unsigned long width = draw->FUN_005e56c0(0);
     unsigned long height = draw->FUN_005e5750(0);
     file.FUN_005f5090((const std::string &)RHProfileText(name), 1);
-    if (!picture.Unk00611710(file))
+    if (!picture.LoadFromStream(file))
     {
         SBAssert(0, g_toolboxFile, 0x4f5, "Unable to load picture from pak file");
         return;
@@ -541,18 +543,17 @@ void Toolbox::DisplayPicture(const char *name, bool wait)
         SBAssert(0, g_toolboxFile, 0x507, "Unsupported bit depth for loading screen !");
         return;
     }
-    unsigned long pictureWidth = picture.UnkField20();
-    unsigned long pictureHeight = picture.UnkField22();
+    unsigned long pictureWidth = picture.GetWidth();
+    unsigned long pictureHeight = picture.GetHeight();
     if (pictureWidth <= width && pictureHeight <= height)
-        ((SBPicture *)&picture)->SBPicture::Unk00613530(draw, surface);
+        picture.Unk00613530(draw, surface);
     else
     {
         unsigned int x = (pictureWidth - width + 1) / 2;
         unsigned int y = (pictureHeight - height + 1) / 2;
-        SBPicture *cropped = ((SBPicture *)&picture)->Unk00612ad0(SBGeoPoint2D((float)x, (float)y), SBGeoVector2D((float)width, (float)height));
-        cropped->Unk00613530(*(SBDrawManager *volatile *)&draw, surface);
-        if (cropped)
-            cropped->FUN_00611be0(1);
+        SBPicture *cropped = picture.Unk00612ad0(SBGeoPoint2D((float)x, (float)y), SBGeoVector2D((float)width, (float)height));
+        cropped->Unk00613530(draw, surface);
+        delete cropped;
     }
     ((SBDrawManager *)g_unk0x6c11d0)->FUN_005e6440(surface, 0, 0, 0, 8);
     file.FUN_005f5290();
@@ -566,7 +567,7 @@ void Toolbox::DisplayPicture(const char *name, bool wait)
 void Toolbox::PlaySlide(const std::string &name, unsigned short duration)
 {
     RHUnk005f4fc0 file;
-    RHUnk006114c0 picture;
+    SBPictureSixteen picture;
     bool cancelled;
     bool redraw;
     SBInputMouseState mouse;
@@ -590,9 +591,9 @@ void Toolbox::PlaySlide(const std::string &name, unsigned short duration)
     while (file.Position() < file.Size() && !cancelled)
     {
         bool advance = false;
-        picture.Unk00611710(file);
-        unsigned long surface = draw->Unk005e4ed0(picture.UnkField20(), picture.UnkField22(), 0, false);
-        ((SBPicture *)&picture)->SBPicture::Unk00613530(draw, surface);
+        picture.LoadFromStream(file);
+        unsigned long surface = draw->Unk005e4ed0(picture.GetWidth(), picture.GetHeight(), 0, false);
+        picture.Unk00613530(draw, surface);
         ((SBDrawManager *)draw)->FUN_005e6440(surface, 0, 0, 0, 0);
         ((SBDrawManager *)draw)->FUN_005e5260();
         ((SBDrawManager *)draw)->FUN_005e6440(surface, 0, 0, 0, 0);
@@ -694,54 +695,52 @@ void Toolbox::HSV_To_RGB(float h, float s, float v, float &r, float &g, float &b
     }
 }
 
-// Parked: the height zero-extension is scheduled after the constant depth store, not before it.
-// STUB: GAME 0x00611570
-const SBPictureInfo &RHUnk006114c0::GetInfoFromFile(const std::string &name)
+// FUNCTION: GAME 0x00611570
+const SBPictureInfo &SBPictureSixteen::GetInfoFromFile(const std::string &name)
 {
     RHUnk005f4fc0 file;
     if (file.FUN_005f5090(name, 1)) {
-        memset(&Info(), 0, sizeof(SBPictureInfo));
-        return Info();
+        memset(&m_info, 0, sizeof(m_info));
+        return m_info;
     }
-    RHUnk006114c0Header header;
-    FUN_00611aa0(file, &header);
+    SBPictureSixteenHeader header;
+    SerializeHeader(file, header);
     file.FUN_005f5290();
-    Info().m_height = header.m_height;
-    Info().m_depth = 16;
-    Info().m_width = header.m_width;
-    Info().m_size = (int)(header.m_width * header.m_height * 16) / 8;
-    return Info();
+    m_info.m_height = header.m_height;
+    m_info.m_depth = 16;
+    m_info.m_width = header.m_width;
+    m_info.m_size = (int)(header.m_width * header.m_height * 16) / 8;
+    return m_info;
 }
 
 // FUNCTION: GAME 0x00611710
-bool RHUnk006114c0::Unk00611710(SBFile &file)
+bool SBPictureSixteen::LoadFromStream(SBFile &file)
 {
-    RHUnk006114c0Header header;
+    SBPictureSixteenHeader header;
     memset(&header, 0xcc, sizeof(header));
-    FUN_00611aa0(file, &header);
-    SBPicture *picture = (SBPicture *)this;
-    picture->m_20 = header.m_width;
-    picture->m_22 = header.m_height;
-    picture->m_04 = 3;
-    if (picture->m_1c) {
-        operator delete(picture->m_14);
-        picture->m_14 = 0;
+    SerializeHeader(file, header);
+    m_20 = header.m_width;
+    m_22 = header.m_height;
+    m_04 = 3;
+    if (m_1c) {
+        operator delete(m_14);
+        m_14 = 0;
     }
     if (header.m_compression <= 2) {
-        picture->m_14 = (unsigned char *)operator new(picture->m_22 * picture->m_20 * 2);
+        m_14 = (unsigned char *)operator new(m_22 * m_20 * 2);
         switch (header.m_compression) {
         case 0:
-            file.Access(picture->m_14, header.m_size);
-            picture->m_1c = header.m_size;
-            *(unsigned long *)(m_24 + 0x10) = header.m_size;
+            file.Access(m_14, header.m_size);
+            m_1c = header.m_size;
+            m_storedSize = header.m_size;
             break;
         case 1:
             {
                 void *compressed = operator new(header.m_size);
                 file.Access(compressed, header.m_size);
-                *(unsigned long *)(m_24 + 0x10) = header.m_size;
-                picture->m_1c = picture->m_22 * picture->m_20 * 2;
-                uncompress(picture->m_14, (uLongf *)&picture->m_1c, (const Bytef *)compressed, header.m_size);
+                m_storedSize = header.m_size;
+                m_1c = m_22 * m_20 * 2;
+                uncompress(m_14, (uLongf *)&m_1c, (const Bytef *)compressed, header.m_size);
                 operator delete(compressed);
             }
             break;
@@ -749,64 +748,63 @@ bool RHUnk006114c0::Unk00611710(SBFile &file)
             {
                 void *compressed = operator new(header.m_size);
                 file.Access(compressed, header.m_size);
-                *(unsigned long *)(m_24 + 0x10) = header.m_size;
-                picture->m_1c = picture->m_22 * picture->m_20 * 2;
-                BZ2_bzBuffToBuffDecompress((char *)picture->m_14, &picture->m_1c, (char *)compressed, header.m_size, 0, 0);
+                m_storedSize = header.m_size;
+                m_1c = m_22 * m_20 * 2;
+                BZ2_bzBuffToBuffDecompress((char *)m_14, &m_1c, (char *)compressed, header.m_size, 0, 0);
                 operator delete(compressed);
             }
             break;
         }
-        picture->m_24 = picture->m_20 * 2;
+        m_24 = m_20 * 2;
         return true;
     }
     return false;
 }
 
 // FUNCTION: GAME 0x006118b0
-bool RHUnk006114c0::FUN_006118b0(const std::string &name)
+bool SBPictureSixteen::SaveToFile(const std::string &name)
 {
     RHUnk005f4fc0 file;
     if (file.FUN_005f5090(name, 2))
         return false;
-    bool saved = Unk1c(file);
+    bool saved = SaveToStream(file);
     file.FUN_005f5290();
     return saved;
 }
 
 // FUNCTION: GAME 0x00611960
-bool RHUnk006114c0::FUN_00611960(SBFile &file)
+bool SBPictureSixteen::SaveToStream(SBFile &file)
 {
-    SBPicture *picture = (SBPicture *)this;
-    if (picture->m_04 != 3)
+    if (m_04 != 3)
         Unk00611e10(3, 0);
-    RHUnk006114c0Header header;
-    header.m_width = picture->m_20;
-    header.m_height = picture->m_22;
-    header.m_compression = *(unsigned long *)(m_24 + 0x0c);
+    SBPictureSixteenHeader header;
+    header.m_width = m_20;
+    header.m_height = m_22;
+    header.m_compression = m_compression;
     switch (header.m_compression) {
     case 0:
-        header.m_size = picture->m_1c;
-        FUN_00611aa0(file, &header);
-        file.Access(picture->m_14, picture->m_1c);
+        header.m_size = m_1c;
+        SerializeHeader(file, header);
+        file.Access(m_14, m_1c);
         break;
     case 1:
         {
-            void *compressed = operator new(picture->m_1c * 2);
-            header.m_size = picture->m_1c;
-            compress((Bytef *)compressed, &header.m_size, picture->m_14, header.m_size);
-            *(unsigned long *)(m_24 + 0x10) = header.m_size;
-            FUN_00611aa0(file, &header);
+            void *compressed = operator new(m_1c * 2);
+            header.m_size = m_1c;
+            compress((Bytef *)compressed, &header.m_size, m_14, header.m_size);
+            m_storedSize = header.m_size;
+            SerializeHeader(file, header);
             file.Access(compressed, header.m_size);
             operator delete(compressed);
         }
         return true;
     case 2:
         {
-            void *compressed = operator new(picture->m_1c * 2);
-            header.m_size = picture->m_1c;
-            BZ2_bzBuffToBuffCompress((char *)compressed, (unsigned int *)&header.m_size, (char *)picture->m_14, header.m_size, 9, 0, 0);
-            *(unsigned long *)(m_24 + 0x10) = header.m_size;
-            FUN_00611aa0(file, &header);
+            void *compressed = operator new(m_1c * 2);
+            header.m_size = m_1c;
+            BZ2_bzBuffToBuffCompress((char *)compressed, (unsigned int *)&header.m_size, (char *)m_14, header.m_size, 9, 0, 0);
+            m_storedSize = header.m_size;
+            SerializeHeader(file, header);
             file.Access(compressed, header.m_size);
             operator delete(compressed);
         }
@@ -826,10 +824,10 @@ bool SBPicture::Unk00613530(SBDrawManager *draw, unsigned long surface)
         {
             unsigned int format = picture->m_04;
             if (format != 3)
-                ((RHUnk006114c0 *)this)->Unk00611e10(3, 0);
+                Unk00611e10(3, 0);
         }
         if (draw->UnkField10c() == 15 && picture->m_04 != 2)
-            ((RHUnk006114c0 *)this)->Unk00611e10(2, 0);
+            Unk00611e10(2, 0);
         if (((SBDrawManager *)draw)->FUN_005e5a00(surface, pixels, 0)) {
             unsigned int gap = (pixels.m_pitch >> 1) - picture->m_20;
             unsigned short *destination = pixels.m_pixels;
@@ -1109,8 +1107,7 @@ void RHUnk00624a60::FUN_00624c40(const char *text, unsigned int &position, RHTex
         chunk->m_size = atoi(tag + 9);
 }
 
-// Parked: target caches byte zero in bl across both inlined cursor walks.
-// STUB: GAME 0x00624ed0
+// FUNCTION: GAME 0x00624ed0
 const char *RHUnk00624a60::FUN_00624ed0(unsigned short index)
 {
     if (m_list.At(index).m_font[0] == '\0')

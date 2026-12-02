@@ -13,12 +13,15 @@ DECOMP_STATIC_ASSERT(offsetof(SBResourceArrayLifecycle84, m_changed) == 0x14)
 DECOMP_STATIC_ASSERT(offsetof(SBResourceArrayLifecycle74, m_changed) == 0x14)
 DECOMP_STATIC_ASSERT(offsetof(SBResourceArrayLifecycle84, m_text) == 0x1c)
 DECOMP_STATIC_ASSERT(offsetof(SBResourceArrayLifecycle74, m_text) == 0x1c)
-DECOMP_SIZE_ASSERT(SBResourceUnk005fe790, 0x30)
-DECOMP_SIZE_ASSERT(SBResourceUnk005fe880, 0x30)
-DECOMP_SIZE_ASSERT(SBResourceUnk005fed80, 0x30)
-DECOMP_SIZE_ASSERT(SBResourceUnk005fee70, 0x30)
-DECOMP_STATIC_ASSERT(offsetof(SBResourceUnk005fe790, m_value) == 4)
-DECOMP_STATIC_ASSERT(offsetof(SBResourceUnk005fe880, m_value) == 4)
+DECOMP_SIZE_ASSERT(SBResourceTextEntry, 0x30)
+DECOMP_SIZE_ASSERT(SBResourceTextValue, 0x30)
+DECOMP_SIZE_ASSERT(SBResourceWaveEntry, 0x30)
+DECOMP_SIZE_ASSERT(SBResourceWaveValue, 0x30)
+DECOMP_STATIC_ASSERT(offsetof(SBResourceWaveEntry, second) == 4)
+DECOMP_STATIC_ASSERT(offsetof(SBResourceWaveValue, second) == 4)
+DECOMP_STATIC_ASSERT(offsetof(SBResourceTextEntry, m_value) == 4)
+DECOMP_STATIC_ASSERT(offsetof(SBResourceTextValue, m_value) == 4)
+DECOMP_SIZE_ASSERT(std::wstring, 0x10)
 
 template class SBResourceTreeStorage<0x34, 0x30, 0x44>;
 template class SBResourceTreeStorage<0x20, 0x1c, 0x54>;
@@ -39,13 +42,39 @@ void SBResourceArrayLifecycle44::FUN_0051d120()
 #include "SBResourceTextArrayLifetime.h"
 
 // FUNCTION: GAME 0x005fe790
-SBResourceUnk005fe790::~SBResourceUnk005fe790()
-{
-}
+SBResourceTextEntry::~SBResourceTextEntry() {}
 
 // FUNCTION: GAME 0x005fe880
-SBResourceUnk005fe880::~SBResourceUnk005fe880()
+SBResourceTextValue::~SBResourceTextValue() {}
+
+template<class C> SBResourceTextArray<C>::SBResourceTextArray(const SBResourceTextArray &other)
 {
+    Copy(other);
+}
+
+// TEMPLATE: GAME 0x006065c0
+// ??0?$SBResourceTextArray@G@@QAE@ABV0@@Z
+template class SBResourceTextArray<wchar_t>;
+
+// FUNCTION: GAME 0x00605e60
+void SBResourceConstructArray74(SBResourceTextValue *output, const SBResourceTextValue &value)
+{
+    new (output) SBResourceTextValue(value);
+}
+
+template<> inline SBResourceTextArray<char>::SBResourceTextArray() : m_changed(true) {}
+
+// FUNCTION: GAME 0x006066a0
+template<> inline SBResourceTextArray<char>::SBResourceTextArray(const SBResourceTextArray &other)
+{
+    Copy(other);
+}
+template class SBResourceTextArray<char>;
+
+// FUNCTION: GAME 0x00605f50
+void SBResourceConstructArray84(SBResourceWaveValue *output, const SBResourceWaveValue &value)
+{
+    new (output) SBResourceWaveValue(value);
 }
 
 void EmitResourceWideArrayDestruction(SBResourceArrayLifecycle74 *values)
@@ -53,20 +82,16 @@ void EmitResourceWideArrayDestruction(SBResourceArrayLifecycle74 *values)
     delete[] values;
 }
 
-// FUNCTION: GAME 0x005fed80
-SBResourceUnk005fed80::~SBResourceUnk005fed80()
-{
-}
-
-// FUNCTION: GAME 0x005fee70
-SBResourceUnk005fee70::~SBResourceUnk005fee70()
-{
-}
-
 void EmitResourceNarrowArrayDestruction(SBResourceArrayLifecycle84 *values)
 {
     delete[] values;
 }
+
+// FUNCTION: GAME 0x005fed80
+SBResourceWaveEntry::~SBResourceWaveEntry() {}
+
+// FUNCTION: GAME 0x005fee70
+SBResourceWaveValue::~SBResourceWaveValue() {}
 
 
 

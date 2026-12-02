@@ -24,7 +24,7 @@ DECOMP_STATIC_ASSERT(offsetof(SBPictureInfo, m_depth) == 4)
 DECOMP_STATIC_ASSERT(offsetof(SBPictureInfo, m_size) == 8)
 DECOMP_STATIC_ASSERT(offsetof(SBPictureAlignment, value) == 4)
 DECOMP_STATIC_ASSERT(offsetof(SBPicture, m_04) == 4)
-DECOMP_STATIC_ASSERT(offsetof(SBPicture, m_pad08) == 8)
+DECOMP_STATIC_ASSERT(offsetof(SBPicture, m_info) == 8)
 DECOMP_STATIC_ASSERT(offsetof(SBPicture, m_14) == 0x14)
 DECOMP_STATIC_ASSERT(offsetof(SBPicture, m_1c) == 0x1c)
 DECOMP_STATIC_ASSERT(offsetof(SBPicture, m_20) == 0x20)
@@ -48,17 +48,11 @@ public:
 // FUNCTION: GAME 0x00611bd0
 const SBPictureInfo &SBPicture::GetInfoFromFile(const std::string &)
 {
-    return *(const SBPictureInfo *)m_pad08;
+    return m_info;
 }
 
-// FUNCTION: GAME 0x00611be0
-void *SBPicture::FUN_00611be0(unsigned flags)
-{
-    this->~SBPicture();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x00611be0
+// SBPicture::`scalar deleting destructor'
 
 // FUNCTION: GAME 0x00611c00
 SBPicture::~SBPicture()
@@ -113,26 +107,25 @@ bool SBPicture::FUN_00611c80(SBPictureUnkDrawManager *draw, unsigned long surfac
 }
 
 // FUNCTION: GAME 0x00611e10
-bool RHUnk006114c0::Unk00611e10(unsigned long format, unsigned long mode)
+bool SBPicture::Unk00611e10(unsigned long format, unsigned long mode)
 {
-    SBPicture *picture = (SBPicture *)this;
-    switch (picture->m_04) {
+    switch (m_04) {
     case 2:
         switch (format) {
-        case 3: return picture->FUN_00612260(mode);
-        case 4: return picture->FUN_00612150(mode);
+        case 3: return FUN_00612260(mode);
+        case 4: return FUN_00612150(mode);
         }
         break;
     case 3:
         switch (format) {
-        case 2: return picture->FUN_006122b0(mode);
-        case 4: return picture->FUN_00612040(mode);
+        case 2: return FUN_006122b0(mode);
+        case 4: return FUN_00612040(mode);
         }
         break;
     case 4:
         switch (format) {
-        case 2: return picture->FUN_00611f70(mode);
-        case 3: return picture->FUN_00611ea0(mode);
+        case 2: return FUN_00611f70(mode);
+        case 3: return FUN_00611ea0(mode);
         }
         break;
     }
@@ -473,7 +466,7 @@ SBPicture *SBPicture::Unk00612ad0(const SBGeoPoint2D &origin, const SBGeoVector2
     }
     SBPicture *result = new SBPicture;
     result->m_04 = picture->m_04;
-    *(SBPictureInfo *)result->m_pad08 = *(SBPictureInfo *)picture->m_pad08;
+    result->m_info = picture->m_info;
     result->m_14 = pixels;
     result->m_20 = (int)size.m_x;
     unsigned short rows = (int)size.m_y;
@@ -582,7 +575,7 @@ void EmitSBPicture(SBPicture *picture, const SBGeoVector2D &size)
     picture->GetInfoFromFile(std::string());
     picture->FUN_00611c50();
     picture->FUN_00611c80(0, 0);
-    ((RHUnk006114c0 *)picture)->Unk00611e10(0, 0);
+    picture->Unk00611e10(0, 0);
     picture->FUN_00611ea0(0);
     picture->FUN_00611f70(0);
     picture->FUN_00612040(0);

@@ -137,23 +137,10 @@ public:
     unsigned m_count;
 };
 
-class SBNativeFontPictureCalls
-{
-public:
-    virtual void V00();
-    virtual void V04();
-    virtual void V08();
-    virtual void V0c();
-    virtual bool V10(SBFile &);
-    virtual void V14();
-    virtual void V18();
-    virtual bool V1c(SBFile &);
-};
-
 class SBGeoPoint2D;
 class SBGeoBoundingBox2D;
 
-#include "RHUnk006114c0.h"
+#include "SBPictureSixteen.h"
 
 #include "SBNativeFontBase.h"
 
@@ -178,7 +165,7 @@ public:
     unsigned m_nativeHeader[3];
     unsigned m_spacing;
     SBNativeFontCharacterTree m_characters;
-    RHUnk006114c0 m_pictures[2];
+    SBPictureSixteen m_pictures[2];
     unsigned long m_surface;
 };
 

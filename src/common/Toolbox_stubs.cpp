@@ -1,22 +1,19 @@
 #include "SBNullstr.h"
 #include "Toolbox.h"
-#include "SBPicture.h"
 
 // FUNCTION: GAME 0x00611aa0
-void RHUnk006114c0::FUN_00611aa0(SBFile &file, void *header)
+void SBPictureSixteen::SerializeHeader(SBFile &file, SBPictureSixteenHeader &header)
 {
-    file.Access(header, 2);
-    file.Access((char *)header + 2, 2);
-    file.Access((char *)header + 4, 4);
-    file.Access((char *)header + 8, 4);
+    file.Access(&header.m_width, 2);
+    file.Access(&header.m_height, 2);
+    file.Access(&header.m_compression, 4);
+    file.Access(&header.m_size, 4);
 }
 
 // FUNCTION: GAME 0x006114c0
-RHUnk006114c0::RHUnk006114c0()
+SBPictureSixteen::SBPictureSixteen()
 {
-    ((SBPicture *)this)->SBPicture::SBPicture();
-    *(unsigned *)this = 0x67a880;
-    *(undefined4 *)(m_24 + 0x0c) = 2;
+    m_compression = 2;
 }
 
 // FUNCTION: GAME 0x006114e0
@@ -31,18 +28,6 @@ unsigned int SBPicture::FUN_006114f0()
     return m_1c;
 }
 
-// FUNCTION: GAME 0x00611500
-unsigned short SBPicture::FUN_00611500()
-{
-    return m_20;
-}
-
-// FUNCTION: GAME 0x00611510
-unsigned short SBPicture::FUN_00611510()
-{
-    return m_22;
-}
-
 // FUNCTION: GAME 0x00611520
 unsigned short SBPicture::FUN_00611520()
 {
@@ -55,39 +40,12 @@ int SBPicture::FUN_00611530()
     return m_1c != 0;
 }
 
-// FUNCTION: GAME 0x00611540
-void *RHUnk006114c0::FUN_00611540(unsigned flags)
-{
-    this->RHUnk006114c0::~RHUnk006114c0();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
-
-#pragma inline_depth(0)
-void EmitPictureAccessors(SBPicture *picture)
-{
-    picture->SBPicture::FUN_006114e0();
-    picture->SBPicture::FUN_006114f0();
-    picture->SBPicture::FUN_00611500();
-    picture->SBPicture::FUN_00611510();
-    picture->SBPicture::FUN_00611520();
-    picture->SBPicture::FUN_00611530();
-}
-#pragma inline_depth(8)
+// SYNTHETIC: GAME 0x00611540
+// SBPictureSixteen::`scalar deleting destructor'
 
 // FUNCTION: GAME 0x00611560
-RHUnk006114c0::~RHUnk006114c0()
+SBPictureSixteen::~SBPictureSixteen()
 {
-    *(unsigned *)this = 0x67a880;
-    ((SBPicture *)this)->SBPicture::~SBPicture();
-}
-
-void RHUnk006114c0::Unk10() {}
-bool RHUnk006114c0::Unk1c(SBFile &) { return false; }
-bool RHUnk006114c0::Unk20(SBDrawManager *draw, unsigned long surface)
-{
-    return ((SBPicture *)this)->SBPicture::Unk00613530(draw, surface);
 }
 
 int RHUnk005f4fc0::FUN_005f5090(const RHProfileText &, int) { return 0; }

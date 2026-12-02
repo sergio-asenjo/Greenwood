@@ -14,7 +14,9 @@ DECOMP_STATIC_ASSERT(offsetof(SBNativeFontCharacterPair, m_inserted) == 4)
 DECOMP_SIZE_ASSERT(SBNativeFontDecNode, 0x24)
 DECOMP_SIZE_ASSERT(SBNativeFontCharacterTree, 0x10)
 DECOMP_SIZE_ASSERT(SBFontUnk0061e840, 0x44)
-DECOMP_SIZE_ASSERT(RHUnk006114c0, 0x38)
+DECOMP_SIZE_ASSERT(SBPictureSixteen, 0x38)
+DECOMP_STATIC_ASSERT(offsetof(SBNativeFont, m_pictures) == 0x64)
+DECOMP_STATIC_ASSERT(offsetof(SBNativeFont, m_surface) == 0xd4)
 
 // GLOBAL: GAME 0x006c18c4
 unsigned g_unk0x006c18c4 = 0;
@@ -58,7 +60,7 @@ SBNativeFont::SBNativeFont(const std::string &name) : m_surface(0)
 void SBNativeFont::AttachToRenderContext(SBUIUnkSurfaceBase *context, unsigned long flags)
 {
     SBFontUnk0061e840::AttachToRenderContext(context, flags);
-    m_surface = context->FUN_0061b380(&m_pictures[0], &m_pictures[1], (flags & 1) != 0);
+    m_surface = context->FUN_0061b380(m_pictures[0], m_pictures[1], (flags & 1) != 0);
 }
 
 // FUNCTION: GAME 0x00616f20
@@ -155,9 +157,9 @@ bool SBNativeFont::LoadFromStream(SBFile &file)
             return false;
         m_characters[character] = info;
     }
-    if (!((SBNativeFontPictureCalls *)&m_pictures[0])->V10(file))
+    if (!m_pictures[0].LoadFromStream(file))
         return false;
-    return ((SBNativeFontPictureCalls *)&m_pictures[1])->V10(file) ? true : false;
+    return m_pictures[1].LoadFromStream(file) ? true : false;
 failed:
     return false;
 }
@@ -220,9 +222,9 @@ bool SBNativeFont::SaveToStream(SBFile &file)
         if (file.Access(&info, sizeof(info)))
             return false;
     }
-    if (!((SBNativeFontPictureCalls *)&m_pictures[0])->V1c(file))
+    if (!m_pictures[0].SaveToStream(file))
         return false;
-    return ((SBNativeFontPictureCalls *)&m_pictures[1])->V1c(file) ? true : false;
+    return m_pictures[1].SaveToStream(file) ? true : false;
 failed:
     return false;
 }

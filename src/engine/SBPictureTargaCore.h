@@ -14,14 +14,13 @@ class SBPictureTarga : public SBPicture
 public:
     SBPictureTarga();
     ~SBPictureTarga();
-    virtual void *FUN_00611be0(unsigned flags);
     const SBPictureInfo &GetInfoFromFile(const std::string &name);
     bool LoadFromFile(const std::string &name);
     bool LoadFromStream(SBFile &file);
     bool SaveToFile(const std::string &name);
     bool SaveToStream(SBFile &file);
     void SerializeHeader(SBFile &file, SBPictureTGAHeader &header);
-    SBPictureInfo &Info() { return *(SBPictureInfo *)m_pad08; }
+    SBPictureInfo &Info() { return m_info; }
 };
 
 #endif

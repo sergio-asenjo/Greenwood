@@ -34,14 +34,29 @@ template<class T> struct SBResourceTreeFindIterator
     SBResourceTreeFindIterator(T *node) : m_node(node) {}
 };
 
+struct SBResourceCopyStorage {};
+
 class SBResourceScalarVector : public std::vector<unsigned long>
 {
 public:
     SBResourceScalarVector() {}
-    SBResourceScalarVector(const std::allocator<unsigned long> &allocator);
+    __forceinline SBResourceScalarVector(SBResourceCopyStorage) {}
+    SBResourceScalarVector(const std::allocator<unsigned long> &allocator) throw();
+    __forceinline void EraseAll()
+    {
+        unsigned long *(std::vector<unsigned long>::*eraseRange)(unsigned long *, unsigned long *) =
+            &std::vector<unsigned long>::erase;
+        (this->*eraseRange)(begin(), end());
+    }
+    __forceinline void DestroyRange()
+    {
+        void (SBResourceScalarVector::*destroy)(unsigned long *, unsigned long *) =
+            &SBResourceScalarVector::_Destroy;
+        (this->*destroy)(begin(), end());
+    }
 };
 
-class SBResourceSurfaceArray
+class SBResourceScalarArray
 {
 public:
     SBResourceScalarVector m_values;
@@ -50,17 +65,39 @@ public:
     bool m_searching;
     int m_index;
     unsigned long m_value;
-    SBResourceSurfaceArray() : m_changed(true) {}
-    SBResourceSurfaceArray(const std::allocator<unsigned long> &allocator)
+    SBResourceScalarArray() : m_changed(true) {}
+    SBResourceScalarArray(SBResourceCopyStorage storage)
+        : m_values(storage), m_changed(true) {}
+    __forceinline SBResourceScalarArray(const std::allocator<unsigned long> &allocator)
         : m_values(allocator), m_changed(true) {}
-    SBResourceSurfaceArray(const SBResourceSurfaceArray &other)
+    SBResourceScalarArray(const SBResourceScalarArray &other)
     {
         FUN_006069e0(other);
     }
+    SBResourceScalarArray(const SBResourceScalarArray &other, SBResourceCopyStorage storage)
+        : m_values(storage)
+    {
+        FUN_006069e0(other);
+    }
+    SBResourceScalarArray(const SBResourceScalarArray &other, const std::allocator<unsigned long> &allocator)
+        : m_values(allocator)
+    {
+        FUN_006069e0(other);
+    }
+    void FUN_006069e0(const SBResourceScalarArray &);
+};
+
+class SBResourceSurfaceArray : public SBResourceScalarArray
+{
+public:
+    SBResourceSurfaceArray() : SBResourceScalarArray(SBResourceCopyStorage()) {}
+    SBResourceSurfaceArray(const std::allocator<unsigned long> &allocator)
+        : SBResourceScalarArray(allocator) {}
+    SBResourceSurfaceArray(const SBResourceSurfaceArray &other)
+        : SBResourceScalarArray(other) {}
     ~SBResourceSurfaceArray() { m_values.erase(m_values.begin(), m_values.end()); }
     int Size() const { return m_values.begin() == 0 ? 0 : m_values.end() - m_values.begin(); }
     void Assign(const SBResourceSurfaceArray &, unsigned);
-    void FUN_006069e0(const SBResourceSurfaceArray &);
 };
 
 #include "SBResourceUnkKeyTree.h"
@@ -115,16 +152,16 @@ public:
     Text &operator[](unsigned int index) { return m_values[index]; }
     const Text &operator[](unsigned int index) const { return m_values[index]; }
     Values m_values;
-    char m_10[4];
+    Text *m_search;
     bool m_changed;
-    char m_15[7];
+    bool m_searching;
+    int m_index;
     Text m_text;
-    SBResourceTextArray() : m_changed(true) {}
+    SBResourceTextArray();
+    explicit SBResourceTextArray(const std::allocator<Text> &allocator)
+        : m_values(allocator), m_changed(true), m_text(std::allocator<C>()) {}
     ~SBResourceTextArray();
-    SBResourceTextArray(const SBResourceTextArray &other)
-    {
-        Copy(other);
-    }
+    SBResourceTextArray(const SBResourceTextArray &other);
     void Copy(const SBResourceTextArray &other)
     {
         const Text *last = other.m_values.end();
@@ -140,8 +177,8 @@ public:
     void Destroy() { m_values.clear(); }
 };
 
+template<> inline SBResourceTextArray<wchar_t>::SBResourceTextArray() : m_changed(true) {}
 template<> SBResourceTextArray<char>::SBResourceTextArray(const SBResourceTextArray &);
-template<> SBResourceTextArray<wchar_t>::SBResourceTextArray(const SBResourceTextArray &);
 
 class SBResourceArrayLifecycle44
 {
@@ -151,38 +188,42 @@ public:
 
 typedef SBResourceTextArray<wchar_t> SBResourceArrayLifecycle74;
 
-class SBResourceUnk005fe790
+class SBResourceTextEntry
 {
 public:
     unsigned long m_key;
     SBResourceArrayLifecycle74 m_value;
-    ~SBResourceUnk005fe790();
+    SBResourceTextEntry();
+    ~SBResourceTextEntry();
 };
 
-class SBResourceUnk005fe880
+class SBResourceTextValue
 {
 public:
-    unsigned long m_key;
+    const unsigned long m_key;
     SBResourceArrayLifecycle74 m_value;
-    ~SBResourceUnk005fe880();
+    SBResourceTextValue(const SBResourceTextEntry &);
+    ~SBResourceTextValue();
 };
 
 typedef SBResourceTextArray<char> SBResourceArrayLifecycle84;
 
-class SBResourceUnk005fed80
+class SBResourceWaveEntry
 {
 public:
-    unsigned long m_key;
-    SBResourceArrayLifecycle84 m_value;
-    ~SBResourceUnk005fed80();
+    unsigned long first;
+    SBResourceArrayLifecycle84 second;
+    SBResourceWaveEntry() : first(0) {}
+    ~SBResourceWaveEntry();
 };
 
-class SBResourceUnk005fee70
+class SBResourceWaveValue
 {
 public:
-    unsigned long m_key;
-    SBResourceArrayLifecycle84 m_value;
-    ~SBResourceUnk005fee70();
+    const unsigned long first;
+    SBResourceArrayLifecycle84 second;
+    SBResourceWaveValue(const SBResourceWaveEntry &);
+    ~SBResourceWaveValue();
 };
 
 struct SBResourceTreeIterator
@@ -311,10 +352,10 @@ public:
     int FUN_00600f10(unsigned long);
     void FUN_006001d0(Tree44::Iterator &);
     bool FUN_005fd8e0(SBFile *, unsigned long);
-    bool FUN_005fdcc0(SBFile *, unsigned long);
+    bool LoadPictureResource(SBFile *, long);
     bool FUN_005fe000(SBFile *, unsigned long);
-    bool FUN_005fe380(SBFile *, unsigned long);
-    bool FUN_005fe970(SBFile *, unsigned long);
+    bool LoadStringTableResource(SBFile *, long);
+    bool LoadWaveTableResource(SBFile *, long);
     bool FUN_005fef60(SBFile *, unsigned long);
     bool FUN_005ff3a0(SBFile *, unsigned long);
     bool FUN_005ff730(SBFile *, unsigned long);

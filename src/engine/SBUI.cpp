@@ -552,7 +552,7 @@ SBUIUnkTreeNode *g_unk0x006c18dc = 0;
 
 #include "SBDrawManager.h"
 #include "RHMobileUnk00607da0.h"
-#include "RHUnk006114c0.h"
+#include "SBPicture.h"
 
 DECOMP_SIZE_ASSERT(SBUIUnkSurface, 0x20)
 DECOMP_SIZE_ASSERT(SBUIUnkTree, 0x10)
@@ -616,13 +616,13 @@ void *SBUIUnkSurface::FUN_0061b350()
 }
 
 // FUNCTION: GAME 0x0061b380
-unsigned long SBUIUnkSurface::FUN_0061b380(RHUnk006114c0 *image, RHUnk006114c0 *mask, bool keyed)
+unsigned long SBUIUnkSurface::FUN_0061b380(SBPicture &image, SBPicture &mask, bool keyed)
 {
     SBUIUnkSurfacePair surfaces;
-    surfaces.first = m_draw->Unk005e4ed0(image->FUN_00611500(), image->FUN_00611510(), 0, 0);
-    image->Unk20(m_draw, surfaces.first);
-    surfaces.second = m_draw->Unk005e4ed0(mask->FUN_00611500(), mask->FUN_00611510(), 0, 0);
-    mask->Unk20(m_draw, surfaces.second);
+    surfaces.first = m_draw->Unk005e4ed0(image.GetWidth(), image.GetHeight(), 0, 0);
+    image.Unk00613530(m_draw, surfaces.first);
+    surfaces.second = m_draw->Unk005e4ed0(mask.GetWidth(), mask.GetHeight(), 0, 0);
+    mask.Unk00613530(m_draw, surfaces.second);
     if (keyed == true) {
         FUN_0061b4c0(surfaces);
         ((SBDrawManager *)m_draw)->FUN_005e5160(surfaces.second);
@@ -1067,7 +1067,7 @@ static inline SBUIUnkTreeNode *SBUITreeMin(SBUIUnkTreeNode *node)
 }
 
 void EmitSBUI(SBUI *ui, SBUIWindowView *window, SBFontUnk0061e840 *font,
-    SBUIUnkSurface *context, RHUnk006114c0 *image)
+    SBUIUnkSurface *context, SBPicture &image)
 {
     ui->FUN_006186d0(0);
     ((SBUIUnkSurface *)ui)->FUN_0061b200(0, *(SBGeoBoundingBox2D *)window, *(SBGeoBoundingBox2D *)window);

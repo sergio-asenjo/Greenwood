@@ -8,6 +8,7 @@ extern template class basic_string<char>;
 #include <list>
 #include "SBUIRenderer.h"
 #include "RHScriptListCore.h"
+#include "RHScriptPositionList.h"
 #include "SBGeoPoint2D.h"
 #include "RHCampaignArrayOps.h"
 #include "RHUnk00641782.h"
@@ -50,16 +51,9 @@ DECOMP_SIZE_ASSERT(SBResourceMousePair, 0x10)
 DECOMP_STATIC_ASSERT(offsetof(SBResourceMouseValue, m_flags) == 8)
 DECOMP_STATIC_ASSERT(offsetof(SBResourceMouseValue, m_frameLength) == 0x0a)
 
-struct RHUnk00571160Position;
-class RHScriptPositionList
-{
-public:
-    static void Unk00588190(RHUnk00571160Position *, const RHUnk00571160Position *);
-};
-
 void SBResourceConstructArray44(unsigned long *, const unsigned long &);
-void SBResourceConstructArray74(unsigned long *, const unsigned long &);
-void SBResourceConstructArray84(unsigned long *, const unsigned long &);
+void SBResourceConstructArray74(SBResourceTextValue *, const SBResourceTextValue &);
+void SBResourceConstructArray84(SBResourceWaveValue *, const SBResourceWaveValue &);
 
 class SBResourceUnk005fdc70
 {
@@ -241,8 +235,7 @@ bool RHUnk005fd5c0::FUN_005fd5c0(const std::string &name)
     return true;
 }
 
-// Parked: pair-temporary stores and assert argument register scheduling differ.
-// STUB: GAME 0x005fd710
+// FUNCTION: GAME 0x005fd710
 bool SBResourceManager::FUN_005fd710(SBFile &file)
 {
     unsigned long count;
@@ -251,21 +244,19 @@ bool SBResourceManager::FUN_005fd710(SBFile &file)
     unsigned long zero = 0;
     for (unsigned long index = 0; index < count; ++index) {
         file.Access(&type, 4);
-        unsigned long &id = m_nextId;
-        file.Access(&id, 4);
-        RHFrameHolderRowMap::Value value(id, zero);
-        ((RHFrameHolderRowMap *)&m_34)->InsertTree(value);
+        file.Access(&m_nextId, 4);
+        ((RHFrameHolderRowMap *)&m_34)->InsertTree(std::make_pair(m_nextId, zero));
         switch (type) {
-        case 0x20434950: if (!FUN_005fdcc0(&file, zero)) return false; break;
+        case 0x20434950: if (!LoadPictureResource(&file, zero)) return false; break;
         case 0x204f4452: if (!FUN_005ffac0(&file, zero)) return false; break;
         case 0x20525543: if (!FUN_005fef60(&file, zero)) return false; break;
         case 0x43434950: if (!FUN_005fe000(&file, zero)) return false; break;
         case 0x44494c53: if (!FUN_005ff3a0(&file, zero)) return false; break;
-        case 0x45564157: if (!FUN_005fe970(&file, zero)) return false; break;
+        case 0x45564157: if (!LoadWaveTableResource(&file, zero)) return false; break;
         case 0x4654504e: if (!FUN_005fd8e0(&file, zero)) return false; break;
         case 0x4c474f54: if (!FUN_005ffe50(&file, zero)) return false; break;
         case 0x4e545442: if (!FUN_005ff730(&file, zero)) return false; break;
-        case 0x54584554: if (!FUN_005fe380(&file, zero)) return false; break;
+        case 0x54584554: if (!LoadStringTableResource(&file, zero)) return false; break;
         default:
             char name[6];
             *(unsigned long *)name = type;
@@ -280,8 +271,7 @@ bool SBResourceManager::FUN_005fd710(SBFile &file)
 }
 
 #include "RHEngineWidenedCalls.h"
-#include "RHUnk006114c0.h"
-#include "SBPicture.h"
+#include "SBPictureSixteen.h"
 #include "SBFilePosition.h"
 #include "RHProfileFileCore.h"
 #include "RHUnk004ff7b0.h"
@@ -348,30 +338,41 @@ public:
 };
 
 // SIZE 0x20
-class SBResourceLoaderCopy
+class SBResourcePictureHandles : public std::vector<unsigned long>
 {
 public:
-    SBResourceLoaderCopy(const RHUnk0059fae0 &other)
+    inline SBResourcePictureHandles();
+    void Resize(unsigned count, unsigned long value = 0)
+    {
+        ((RHUnk004ff7b0 *)this)->FUN_004ff7b0(count, reinterpret_cast<const float &>(value));
+        m_changed = true;
+    }
+    SBResourcePictureHandles(const RHUnk0059fae0 &other)
     {
         ((SBResourceSurfaceArray *)this)->FUN_006069e0(*(const SBResourceSurfaceArray *)&other);
     }
-    inline ~SBResourceLoaderCopy();
-    std::vector<unsigned short> m_values;
-    char m_10[0x10];
+    inline ~SBResourcePictureHandles();
+    unsigned long *m_search;
+    bool m_changed;
+    bool m_searching;
+    int m_index;
+    unsigned long m_value;
 };
 
 #pragma inline_depth(0)
-inline SBResourceLoaderCopy::~SBResourceLoaderCopy()
+inline SBResourcePictureHandles::SBResourcePictureHandles()
+    : std::vector<unsigned long>(std::allocator<unsigned long>()), m_changed(true) {}
+
+inline SBResourcePictureHandles::~SBResourcePictureHandles()
 {
-    typedef std::vector<int> Values;
-    int *(Values::*erase)(int *, int *) = &Values::erase;
-    int **range = (int **)&m_values;
-    (((Values *)&m_values)->*erase)(range[1], range[2]);
+    typedef std::vector<unsigned long> Values;
+    unsigned long *(Values::*erase)(unsigned long *, unsigned long *) = &Values::erase;
+    (this->*erase)(_First, _Last);
 }
 #pragma inline_depth(8)
 
 typedef std::pair<unsigned long, RHUnk0059fae0> SBResourcePictureEntry;
-typedef std::pair<const unsigned long, SBResourceLoaderCopy> SBResourcePictureValue;
+typedef std::pair<const unsigned long, SBResourcePictureHandles> SBResourcePictureValue;
 
 struct SBResourcePictureMap
 {
@@ -389,7 +390,7 @@ bool SBResourceManager::FUN_005fd8e0(SBFile *file, unsigned long id)
 {
     SBResourcePictureEntry entry;
     SBResourceLoaderArray surfaces;
-    RHUnk006114c0 picture;
+    SBPictureSixteen picture;
     Tree44::Iterator storage;
     Tree44::Iterator found = m_44.FUN_006013a0(storage, id);
     if (found.m_node != m_44.m_head) {
@@ -421,12 +422,12 @@ bool SBResourceManager::FUN_005fd8e0(SBFile *file, unsigned long id)
     for (int i = 0; i < 6; ++i) {
         if ((1 << i) & mask) {
             unsigned long format = (flags & 2) ? 2 : 1;
-            picture.Unk00611710(*file);
+            picture.LoadFromStream(*file);
             if (!(flags & 1) || id != 0) {
-                surfaces[i] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_width, picture.m_height, format, false);
-                ((SBPicture *)&picture)->SBPicture::Unk00613530(*(SBDrawManager **)m_04, surfaces[i]);
+                surfaces[i] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_20, picture.m_22, format, false);
+                picture.Unk00613530(*(SBDrawManager **)m_04, surfaces[i]);
             }
-            ((SBPicture *)&picture)->SBPicture::FUN_00611c50();
+            picture.FUN_00611c50();
         } else
             surfaces[i] = 0;
     }
@@ -453,18 +454,18 @@ void SBResourceUnk005fdc70::FUN_005fdc70()
 }
 
 // STUB: GAME 0x005fdcc0
-bool SBResourceManager::FUN_005fdcc0(SBFile *file, unsigned long id)
+bool SBResourceManager::LoadPictureResource(SBFile *file, long resourceId)
 {
-    SBResourcePictureEntry entry;
-    SBResourceSurfaceArray surfaces((std::allocator<unsigned long>()));
-    RHUnk006114c0 picture;
-    Tree44 &tree = m_44;
+    const unsigned long &id = reinterpret_cast<const unsigned long &>(resourceId);
+    std::pair<long, RHUnk0059fae0> entry;
+    SBResourcePictureHandles surfaces;
+    SBPictureSixteen picture;
     {
         Tree44::Iterator storage;
-        Tree44::Iterator found = tree.FUN_006013a0(storage, id);
+        Tree44::Iterator found = m_44.FUN_006013a0(storage, id);
         if (found.m_node != m_44.m_head) {
             FUN_006001d0(found);
-            tree.FUN_00601350(id);
+            m_44.FUN_00601350(id);
         }
     }
     unsigned long &nextId = m_nextId;
@@ -473,43 +474,54 @@ bool SBResourceManager::FUN_005fdcc0(SBFile *file, unsigned long id)
         unsigned long position = ((ToolboxPositionFile *)file)->FUN_005f5440();
         // STRING: GAME 0x006bb468
         SBResourceFileRecord record(nextId++, file, position, *(const unsigned long *)"PIC ");
-        ((SBResourceTreeStorage<0x20, 0x1c, 0x54> *)&m_54)->Insert(record.m_id);
+        typedef SBResourceTreeStorage<0x20, 0x1c, 0x54> Files;
+        ((Files *)&m_54)->Insert(record.m_id);
     } else {
         ResourceNode *node = m_54.FUN_00601650(id).m_node;
         file = node->m_file;
         ((RHProfileFile *)file)->FUN_005f5370(node->m_position, 0);
         entry.first = id;
     }
-    unsigned long zero = 0;
-    ((RHUnk004ff7b0 *)&surfaces)->FUN_004ff7b0(1, *(const float *)&zero);
-    surfaces.m_changed = true;
+    surfaces.Resize(1);
     unsigned long flags;
     file->Access(&flags, 4);
-    picture.Unk00611710(*file);
+    picture.LoadFromStream(*file);
     if (!(flags & 1) || id != 0) {
-        surfaces.m_values[0] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_width, picture.m_height, 0, false);
-        ((SBPicture *)&picture)->SBPicture::Unk00613530(*(SBDrawManager **)m_04, surfaces.m_values[0]);
+        surfaces[0] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_20, picture.m_22, 0, false);
+        picture.Unk00613530(*(SBDrawManager **)m_04, surfaces[0]);
     }
-    ((SBPicture *)&picture)->SBPicture::FUN_00611c50();
+    picture.FUN_00611c50();
     if (!(flags & 1) || id != 0) {
         SBResourceSurfaceArray &destination = *(SBResourceSurfaceArray *)&entry.second;
         typedef std::vector<unsigned long> Values;
         unsigned long *(Values::*erase)(unsigned long *, unsigned long *) = &Values::erase;
         (destination.m_values.*erase)(destination.m_values.begin(), destination.m_values.end());
-        destination.Assign(surfaces, 0);
-        typedef std::pair<const unsigned long, SBResourceSurfaceArray> Value;
-        Value value(entry.first, destination);
-        ((SBResourceTreeStorage<0x34, 0x30, 0x44> *)&tree)->Insert(value.first);
+        destination.Assign(*(const SBResourceSurfaceArray *)&surfaces, 0);
+        ((SBResourcePictureMap *)&m_44)->insert(entry);
     }
     return true;
 }
+
+struct SBResourceCollectionHandles : public SBResourceScalarVector
+{
+    SBResourceCollectionHandles(const RHUnk0059fae0 &other)
+    {
+        ((SBResourceSurfaceArray *)this)->FUN_006069e0(*(const SBResourceSurfaceArray *)&other);
+    }
+    ~SBResourceCollectionHandles() throw() { erase(begin(), end()); }
+    unsigned long *m_search;
+    bool m_changed;
+    bool m_searching;
+    int m_index;
+    unsigned long m_value;
+};
 
 // STUB: GAME 0x005fe000
 bool SBResourceManager::FUN_005fe000(SBFile *file, unsigned long id)
 {
     SBResourcePictureEntry entry;
     SBResourceSurfaceArray surfaces;
-    RHUnk006114c0 picture;
+    SBPictureSixteen picture;
     Tree44 &tree = m_44;
     {
         Tree44::Iterator storage;
@@ -542,12 +554,12 @@ bool SBResourceManager::FUN_005fe000(SBFile *file, unsigned long id)
     }
     surfaces.m_changed = true;
     for (unsigned long index = 0; index < count; ++index) {
-        picture.Unk00611710(*file);
+        picture.LoadFromStream(*file);
         if (!(flags & 1) || id != 0) {
-            surfaces.m_values[index] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_width, picture.m_height, 0, false);
-            ((SBPicture *)&picture)->SBPicture::Unk00613530(*(SBDrawManager **)m_04, surfaces.m_values[index]);
+            surfaces.m_values[index] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_20, picture.m_22, 0, false);
+            picture.Unk00613530(*(SBDrawManager **)m_04, surfaces.m_values[index]);
         }
-        ((SBPicture *)&picture)->SBPicture::FUN_00611c50();
+        picture.FUN_00611c50();
     }
     if (!(flags & 1) || id != 0) {
         SBResourceSurfaceArray &destination = *(SBResourceSurfaceArray *)&entry.second;
@@ -555,25 +567,39 @@ bool SBResourceManager::FUN_005fe000(SBFile *file, unsigned long id)
         unsigned long *(Values::*erase)(unsigned long *, unsigned long *) = &Values::erase;
         (destination.m_values.*erase)(destination.m_values.begin(), destination.m_values.end());
         destination.Assign(surfaces, 0);
-        typedef std::pair<const unsigned long, SBResourceSurfaceArray> Value;
-        Value value(entry.first, destination);
+        std::pair<const unsigned long, SBResourceCollectionHandles> value(entry);
         ((SBResourceTreeStorage<0x34, 0x30, 0x44> *)&tree)->Insert(value.first);
     }
     return true;
 }
 
-// STUB: GAME 0x005fe380
-bool SBResourceManager::FUN_005fe380(SBFile *file, unsigned long id)
+inline SBResourceTextEntry::SBResourceTextEntry() : m_key(0) {}
+
+inline SBResourceTextValue::SBResourceTextValue(const SBResourceTextEntry &entry)
+    : m_key(entry.m_key), m_value(entry.m_value) {}
+
+class SBResourceTextTree : public SBResourceTreeStorage<0x40, 0x3c, 0x74>
 {
-    typedef SBResourceTextArray<wchar_t> Array;
-    std::pair<unsigned long, Array> entry;
+public:
+    InsertResult Insert(const SBResourceTextValue &value);
+};
+
+// STUB: GAME 0x005fe380
+bool SBResourceManager::LoadStringTableResource(SBFile *file, long resourceId)
+{
+    const unsigned long &id = reinterpret_cast<const unsigned long &>(resourceId);
+    typedef SBResourceArrayLifecycle74 Array;
+    SBResourceTextEntry entry;
     Array strings;
     Tree74 &tree = m_74;
-    if (tree.FUN_00601bd0(id).m_node != m_74.m_head)
-        tree.FUN_00601b80(id);
+    {
+        SBResourceUnkKeyIterator found = tree.FUN_00601bd0(id);
+        if (found.m_node != m_74.m_head)
+            tree.FUN_00601b80(id);
+    }
     unsigned long &nextId = m_nextId;
     if (id == 0) {
-        entry.first = nextId;
+        entry.m_key = nextId;
         unsigned long position = ((ToolboxPositionFile *)file)->FUN_005f5440();
         // STRING: GAME 0x006bb4a4
         SBResourceFileRecord record(nextId++, file, position, *(const unsigned long *)"TEXT");
@@ -581,7 +607,7 @@ bool SBResourceManager::FUN_005fe380(SBFile *file, unsigned long id)
     } else {
         ResourceNode *node = m_54.FUN_00601650(id).m_node;
         file = node->m_file;
-        entry.first = id;
+        entry.m_key = id;
     }
     unsigned long flags;
     unsigned short count;
@@ -608,20 +634,31 @@ bool SBResourceManager::FUN_005fe380(SBFile *file, unsigned long id)
         strings[index] = std::wstring(buffer);
     }
     std::wstring *(Values::*erase)(std::wstring *, std::wstring *) = &Values::erase;
-    (entry.second.m_values.*erase)(entry.second.m_values.begin(), entry.second.m_values.end());
-    entry.second.Assign(strings, 0);
-    typedef std::pair<const unsigned long, Array> Value;
-    Value value(entry.first, entry.second);
-    ((SBResourceTreeStorage<0x40, 0x3c, 0x74> *)&tree)->Insert(value.first);
+    (entry.m_value.m_values.*erase)(entry.m_value.m_values.begin(), entry.m_value.m_values.end());
+    entry.m_value.Assign(strings, 0);
+    const SBResourceTextValue value(entry);
+    ((SBResourceTextTree *)&tree)->Insert(value);
     return true;
 }
 
-// STUB: GAME 0x005fe970
-bool SBResourceManager::FUN_005fe970(SBFile *file, unsigned long id)
+#include "RHCivilianProfile.h"
+
+inline SBResourceWaveValue::SBResourceWaveValue(const SBResourceWaveEntry &entry)
+    : first(entry.first), second(entry.second) {}
+
+class SBResourceWaveTree : public SBResourceTreeStorage<0x40, 0x3c, 0x84>
 {
+public:
+    InsertResult Insert(const SBResourceWaveValue &);
+};
+
+// STUB: GAME 0x005fe970
+bool SBResourceManager::LoadWaveTableResource(SBFile *file, long resourceId)
+{
+    const unsigned long &id = reinterpret_cast<const unsigned long &>(resourceId);
     typedef SBResourceTextArray<char> Array;
-    std::pair<unsigned long, Array> entry;
-    Array strings;
+    SBResourceWaveEntry entry;
+    Array strings((std::allocator<std::string>()));
     Tree84 &tree = m_84;
     if (tree.FUN_00601ee0(id).m_node != m_84.m_head)
         tree.FUN_00601e90(id);
@@ -643,11 +680,12 @@ bool SBResourceManager::FUN_005fe970(SBFile *file, unsigned long id)
     file->Access(&count, 2);
     typedef Array::Values Values;
     void (Values::*resize)(unsigned int, const std::string &) = &Values::resize;
-    (strings.m_values.*resize)(count, std::string());
+    unsigned int pathCount = count;
+    (strings.m_values.*resize)(pathCount, std::string());
     strings.m_changed = true;
     char buffer[4097];
+    unsigned short length;
     for (unsigned int index = 0; index < count; ++index) {
-        unsigned short length;
         file->Access(&length, 2);
         if (length > 4096) {
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBResourceManager.cpp", 0x2ea,
@@ -659,14 +697,14 @@ bool SBResourceManager::FUN_005fe970(SBFile *file, unsigned long id)
         } else
             file->Access(buffer, length);
         buffer[length] = 0;
-        strings[index] = std::string(buffer);
+        const RHProfileText name(buffer, strlen(buffer));
+        strings[index] = reinterpret_cast<const std::string &>(name);
     }
     std::string *(Values::*erase)(std::string *, std::string *) = &Values::erase;
     (entry.second.m_values.*erase)(entry.second.m_values.begin(), entry.second.m_values.end());
     entry.second.Assign(strings, 0);
-    typedef std::pair<const unsigned long, Array> Value;
-    Value value(entry.first, entry.second);
-    ((SBResourceTreeStorage<0x40, 0x3c, 0x84> *)&tree)->Insert(value.first);
+    const SBResourceWaveValue value(entry);
+    ((SBResourceWaveTree *)&tree)->Insert(value);
     return true;
 }
 
@@ -676,7 +714,7 @@ bool SBResourceManager::FUN_005fef60(SBFile *file, unsigned long id)
     SBResourcePictureEntry entry;
     std::pair<unsigned long, SBResourceMouseValue> mouse;
     SBResourceSurfaceArray surfaces((std::allocator<unsigned long>()));
-    RHUnk006114c0 picture;
+    SBPictureSixteen picture;
     SBGeoPoint2D point;
     Tree44 &tree = m_44;
     {
@@ -718,9 +756,9 @@ bool SBResourceManager::FUN_005fef60(SBFile *file, unsigned long id)
     }
     surfaces.m_changed = true;
     for (unsigned long index = 0; index < count; ++index) {
-        picture.Unk00611710(*file);
-        surfaces.m_values[index] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_width, picture.m_height, 0, false);
-        ((SBPicture *)&picture)->SBPicture::Unk00613530(*(SBDrawManager **)m_04, surfaces.m_values[index]);
+        picture.LoadFromStream(*file);
+        surfaces.m_values[index] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_20, picture.m_22, 0, false);
+        picture.Unk00613530(*(SBDrawManager **)m_04, surfaces.m_values[index]);
     }
     SBResourceSurfaceArray &destination = *(SBResourceSurfaceArray *)&entry.second;
     ((RHCampaignArrayOps *)&destination.m_values)->FUN_0044ea70();
@@ -749,7 +787,7 @@ bool SBResourceManager::FUN_005ff3a0(SBFile *file, unsigned long id)
 {
     SBResourcePictureEntry entry;
     SBResourceLoaderArray surfaces;
-    RHUnk006114c0 picture;
+    SBPictureSixteen picture;
     Tree44::Iterator storage;
     Tree44::Iterator found = m_44.FUN_006013a0(storage, id);
     if (found.m_node != m_44.m_head) {
@@ -781,12 +819,12 @@ bool SBResourceManager::FUN_005ff3a0(SBFile *file, unsigned long id)
     for (int i = 0; i < 6; ++i) {
         if ((1 << i) & mask) {
             unsigned long format = (flags & 2) ? 2 : 1;
-            picture.Unk00611710(*file);
+            picture.LoadFromStream(*file);
             if (!(flags & 1) || id != 0) {
-                surfaces[i] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_width, picture.m_height, format, false);
-                ((SBPicture *)&picture)->SBPicture::Unk00613530(*(SBDrawManager **)m_04, surfaces[i]);
+                surfaces[i] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_20, picture.m_22, format, false);
+                picture.Unk00613530(*(SBDrawManager **)m_04, surfaces[i]);
             }
-            ((SBPicture *)&picture)->SBPicture::FUN_00611c50();
+            picture.FUN_00611c50();
         } else
             surfaces[i] = 0;
     }
@@ -808,7 +846,7 @@ bool SBResourceManager::FUN_005ff730(SBFile *file, unsigned long id)
 {
     SBResourcePictureEntry entry;
     SBResourceLoaderArray surfaces;
-    RHUnk006114c0 picture;
+    SBPictureSixteen picture;
     Tree44::Iterator storage;
     Tree44::Iterator found = m_44.FUN_006013a0(storage, id);
     if (found.m_node != m_44.m_head) {
@@ -840,12 +878,12 @@ bool SBResourceManager::FUN_005ff730(SBFile *file, unsigned long id)
     for (int i = 0; i < 4; ++i) {
         if ((1 << i) & mask) {
             unsigned long format = (flags & 2) ? 2 : 1;
-            picture.Unk00611710(*file);
+            picture.LoadFromStream(*file);
             if (!(flags & 1) || id != 0) {
-                surfaces[i] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_width, picture.m_height, format, false);
-                ((SBPicture *)&picture)->SBPicture::Unk00613530(*(SBDrawManager **)m_04, surfaces[i]);
+                surfaces[i] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_20, picture.m_22, format, false);
+                picture.Unk00613530(*(SBDrawManager **)m_04, surfaces[i]);
             }
-            ((SBPicture *)&picture)->SBPicture::FUN_00611c50();
+            picture.FUN_00611c50();
         } else
             surfaces[i] = 0;
     }
@@ -867,7 +905,7 @@ bool SBResourceManager::FUN_005ffac0(SBFile *file, unsigned long id)
 {
     SBResourcePictureEntry entry;
     SBResourceLoaderArray surfaces;
-    RHUnk006114c0 picture;
+    SBPictureSixteen picture;
     Tree44::Iterator storage;
     Tree44::Iterator found = m_44.FUN_006013a0(storage, id);
     if (found.m_node != m_44.m_head) {
@@ -899,12 +937,12 @@ bool SBResourceManager::FUN_005ffac0(SBFile *file, unsigned long id)
     for (int i = 0; i < 7; ++i) {
         if ((1 << i) & mask) {
             unsigned long format = (flags & 2) ? 2 : 1;
-            picture.Unk00611710(*file);
+            picture.LoadFromStream(*file);
             if (!(flags & 1) || id != 0) {
-                surfaces[i] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_width, picture.m_height, format, false);
-                ((SBPicture *)&picture)->SBPicture::Unk00613530(*(SBDrawManager **)m_04, surfaces[i]);
+                surfaces[i] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_20, picture.m_22, format, false);
+                picture.Unk00613530(*(SBDrawManager **)m_04, surfaces[i]);
             }
-            ((SBPicture *)&picture)->SBPicture::FUN_00611c50();
+            picture.FUN_00611c50();
         } else
             surfaces[i] = 0;
     }
@@ -926,7 +964,7 @@ bool SBResourceManager::FUN_005ffe50(SBFile *file, unsigned long id)
 {
     SBResourcePictureEntry entry;
     SBResourceLoaderArray surfaces;
-    RHUnk006114c0 picture;
+    SBPictureSixteen picture;
     Tree44::Iterator storage;
     Tree44::Iterator found = m_44.FUN_006013a0(storage, id);
     if (found.m_node != m_44.m_head) {
@@ -957,12 +995,12 @@ bool SBResourceManager::FUN_005ffe50(SBFile *file, unsigned long id)
     surfaces.m_changed = true;
     for (int i = 0; i < 5; ++i) {
         if ((1 << i) & mask) {
-            picture.Unk00611710(*file);
+            picture.LoadFromStream(*file);
             if (!(flags & 1) || id != 0) {
-                surfaces[i] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_width, picture.m_height, 0, false);
-                ((SBPicture *)&picture)->SBPicture::Unk00613530(*(SBDrawManager **)m_04, surfaces[i]);
+                surfaces[i] = (*(SBDrawManager **)m_04)->Unk005e4ed0(picture.m_20, picture.m_22, 0, false);
+                picture.Unk00613530(*(SBDrawManager **)m_04, surfaces[i]);
             }
-            ((SBPicture *)&picture)->SBPicture::FUN_00611c50();
+            picture.FUN_00611c50();
         } else
             surfaces[i] = 0;
     }
@@ -1127,34 +1165,41 @@ unsigned int SBResourceManager::FUN_00600620(unsigned long id)
     return found->m_last - found->m_first;
 }
 
-// Parked: receiver/index register allocation differs despite matching frame and x87 comparisons.
+unsigned int RHMapResources::FUN_00600620(unsigned long id)
+{
+    return ((SBResourceManager *)this)->FUN_00600620(id);
+}
+
 // STUB: GAME 0x006006f0
 bool RHMapResources::FUN_006006f0(long resource, RHUnk005fc3b0 &output)
 {
     bool valid = false;
-    unsigned long &id = *(unsigned long *)&resource;
+    const unsigned long &id = reinterpret_cast<const unsigned long &>(resource);
     SBResourceManager &view = *(SBResourceManager *)this;
     SBResourceManager::Tree44 &tree = view.m_44;
     SBResourceManager::Tree44::Iterator storage;
-    SBResourceManager::Node<unsigned long> *found = tree.FUN_006013a0(storage, id).m_node;
-    if (found == view.m_44.m_head) {
+    SBResourceManager::Tree44::Iterator found = tree.FUN_006013a0(storage, id);
+    if (found.m_node == view.m_44.m_head) {
         if (!view.FUN_00600db0(id)) {
             SBAssert(0, "P:\\Robin Hood\\SBLibNG\\SBResourceManager.cpp", 0x5eb,
                 "Unable to recover a resource");
             return false;
         }
         SBResourceManager::Tree44::Iterator recoveryStorage;
-        found = tree.FUN_006013a0(recoveryStorage, id).m_node;
+        found = tree.FUN_006013a0(recoveryStorage, id);
     }
-    unsigned int count = found->m_first == 0 ? 0 : found->m_last - found->m_first;
+    const SBResourceSurfaceArray &surfaces =
+        reinterpret_cast<const std::pair<const unsigned long, SBResourceSurfaceArray> *>(
+            &found.m_node->m_key)->second;
+    const unsigned int count = surfaces.Size();
+    SBDrawManager *const &draw = *(SBDrawManager **)view.m_04;
     SBGeoPoint2D &size = *(SBGeoPoint2D *)&output;
-    size.m_x = 0;
-    size.m_y = 0;
+    size.m_x = 0.0f;
+    size.m_y = 0.0f;
     for (unsigned int index = 0; index < count; ++index) {
-        unsigned long surface = found->m_first[index];
-        if (surface) {
-            unsigned short width = (*(SBDrawManager **)((char *)this + 4))->FUN_005e56c0(surface);
-            unsigned short height = (*(SBDrawManager **)((char *)this + 4))->FUN_005e5750(found->m_first[index]);
+        if (surfaces.m_values[index]) {
+            unsigned short width = draw->FUN_005e56c0(surfaces.m_values[index]);
+            unsigned short height = draw->FUN_005e5750(surfaces.m_values[index]);
             if (width > *(volatile float *)&size.m_x)
                 size.m_x = width;
             if (height > *(volatile float *)&size.m_y)
@@ -1238,11 +1283,11 @@ bool RHMapResources::FUN_006009e0(unsigned resource, unsigned index, std::wstrin
         found = (candidate.m_node != tree.m_head && id >= candidate.m_node->m_key
             ? candidate : SBResourceUnkKeyIterator(tree.m_head)).m_node;
     }
-    SBResourceManager::Node<std::wstring> *node = (SBResourceManager::Node<std::wstring> *)found;
-    std::wstring *first = *(std::wstring *volatile *)&node->m_first;
-    if (first == 0 || index >= (unsigned int)(node->m_last - first))
+    const SBResourceTextValue &value = *(const SBResourceTextValue *)((const char *)found + 0xc);
+    const std::wstring *first = *(std::wstring *volatile *)&((SBResourceManager::Node<std::wstring> *)found)->m_first;
+    if (first == 0 || index >= (unsigned int)(value.m_value.m_values.end() - first))
         return false;
-    output.assign(node->m_first[index]);
+    output.assign(value.m_value[index]);
     return true;
 }
 
@@ -1296,7 +1341,7 @@ bool SBResourceManager::FUN_00600db0(unsigned long id)
         return false;
     }
     switch (found->m_type) {
-    case 0x20434950: return FUN_005fdcc0(0, id);
+    case 0x20434950: return LoadPictureResource(0, id);
     case 0x204f4452: return FUN_005ffac0(0, id);
     case 0x20525543: return FUN_005fef60(0, id);
     case 0x43434950: return FUN_005fe000(0, id);
@@ -1304,7 +1349,7 @@ bool SBResourceManager::FUN_00600db0(unsigned long id)
     case 0x4654504e: return FUN_005fd8e0(0, id);
     case 0x4c474f54: return FUN_005ffe50(0, id);
     case 0x4e545442: return FUN_005ff730(0, id);
-    case 0x54584554: return FUN_005fe380(0, id);
+    case 0x54584554: return LoadStringTableResource(0, id);
     }
     return false;
 }
@@ -1781,8 +1826,9 @@ template<> SBResourceTreeIterator SBResourceTreeStorage<0x20, 0x1c, 0x64>::Erase
 }
 
 // FUNCTION: GAME 0x00601910
-template<> SBResourceTreeStorage<0x40, 0x3c, 0x74>::InsertResult SBResourceTreeStorage<0x40, 0x3c, 0x74>::Insert(const unsigned long &value)
+SBResourceTextTree::InsertResult SBResourceTextTree::Insert(const SBResourceTextValue &entry)
 {
+    const unsigned long &value = entry.m_key;
     SBResourceTreeLinks *parent = m_head;
     SBResourceTreeLinks *node = parent->m_parent;
     bool before = true;
@@ -1873,8 +1919,9 @@ SBResourceUnkKeyIterator SBResourceManager::Tree74::FUN_00601bd0(const unsigned 
 }
 
 // FUNCTION: GAME 0x00601c20
-template<> SBResourceTreeStorage<0x40, 0x3c, 0x84>::InsertResult SBResourceTreeStorage<0x40, 0x3c, 0x84>::Insert(const unsigned long &value)
+SBResourceWaveTree::InsertResult SBResourceWaveTree::Insert(const SBResourceWaveValue &entry)
 {
+    const unsigned long &value = entry.first;
     SBResourceTreeLinks *parent = m_head;
     SBResourceTreeLinks *node = parent->m_parent;
     bool before = true;
@@ -2316,7 +2363,9 @@ template<> struct SBResourceTreeTraits<0x64>
 template<> struct SBResourceTreeTraits<0x74>
 {
     static SBResourceTreeLinks *Nil() { return g_unk0x006c186c; }
-    static void Construct(unsigned long *output, const unsigned long &value) { SBResourceConstructArray74(output, value); }
+    static void Construct(unsigned long *output, const unsigned long &value) {
+        SBResourceConstructArray74((SBResourceTextValue *)output, (const SBResourceTextValue &)value);
+    }
     static void Advance(SBResourceTreeLinks *&node) { ((SBResourceTreeIterator74 *)&node)->FUN_00605a20(); }
     static void DestroyValue(SBResourceTreeLinks *node) { ((SBResourceArrayLifecycle74 *)((char *)node + 0x10))->~SBResourceArrayLifecycle74(); }
 };
@@ -2324,7 +2373,7 @@ template<> struct SBResourceTreeTraits<0x74>
 template<> struct SBResourceTreeTraits<0x84>
 {
     static SBResourceTreeLinks *Nil() { return g_unk0x006c1874; }
-    static void Construct(unsigned long *output, const unsigned long &value) { SBResourceConstructArray84(output, value); }
+    static void Construct(unsigned long *output, const unsigned long &value) { SBResourceConstructArray84((SBResourceWaveValue *)output, (const SBResourceWaveValue &)value); }
     static void Advance(SBResourceTreeLinks *&node) { ((SBResourceTreeIterator84 *)&node)->FUN_00605b20(); }
     static void DestroyValue(SBResourceTreeLinks *node) { ((SBResourceArrayLifecycle84 *)((char *)node + 0x10))->~SBResourceArrayLifecycle84(); }
 };
@@ -2894,32 +2943,6 @@ void SBResourceConstructMouse(SBResourceMousePair *output, const SBResourceMouse
     new (output) SBResourceMousePair(value);
 }
 
-// FUNCTION: GAME 0x006065c0
-template<> SBResourceTextArray<wchar_t>::SBResourceTextArray(const SBResourceTextArray &other)
-{
-    Copy(other);
-}
-
-// FUNCTION: GAME 0x006066a0
-template<> SBResourceTextArray<char>::SBResourceTextArray(const SBResourceTextArray &other)
-{
-    Copy(other);
-}
-
-// FUNCTION: GAME 0x00605e60
-void SBResourceConstructArray74(unsigned long *output, const unsigned long &value)
-{
-    typedef std::pair<const unsigned long, SBResourceTextArray<wchar_t> > Value;
-    new (output) Value((const Value &)value);
-}
-
-// FUNCTION: GAME 0x00605f50
-void SBResourceConstructArray84(unsigned long *output, const unsigned long &value)
-{
-    typedef std::pair<const unsigned long, SBResourceTextArray<char> > Value;
-    new (output) Value((const Value &)value);
-}
-
 // FUNCTION: GAME 0x00606ea0
 template<> void SBResourceTextArray<wchar_t>::Resize(unsigned int count)
 {
@@ -2940,22 +2963,11 @@ void SBResourceDestroyWideString(std::wstring *value)
     value->~basic_string();
 }
 
-class SBResourceWideValues
-{
-public:
-    std::vector<std::wstring> m_values;
-    void FUN_00606960();
-};
-
-// FUNCTION: GAME 0x00606960
-void SBResourceWideValues::FUN_00606960()
-{
-    m_values.erase(m_values.begin(), m_values.end());
-}
-
+// TEMPLATE: GAME 0x00606960
+// ?clear@?$vector@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@V?$allocator@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@@2@@std@@QAEXXZ
 
 // FUNCTION: GAME 0x006069e0
-void SBResourceSurfaceArray::FUN_006069e0(const SBResourceSurfaceArray &other)
+void SBResourceScalarArray::FUN_006069e0(const SBResourceScalarArray &other)
 {
     const unsigned long *sourceLast = other.m_values.end();
     const unsigned long *sourceFirst = other.m_values.begin();
@@ -3054,8 +3066,6 @@ void EmitSBResourceManager(SBResourceManager *resource)
     new (resource) SBResourceManager();
     ((SBResourceTextArray<wchar_t> *)resource)->Resize(0);
     ((SBResourceTextArray<char> *)resource)->Resize(0);
-    ((SBResourceUnk005fe790 *)resource)->~SBResourceUnk005fe790();
-    ((SBResourceUnk005fe880 *)resource)->~SBResourceUnk005fe880();
     SBResourceManager::Tree44::Iterator position;
     resource->FUN_006001d0(position);
     ((RHUnk005fd5c0 *)resource)->FUN_005fd5c0(std::string());
@@ -3091,15 +3101,15 @@ void EmitSBResourceManager(SBResourceManager *resource)
     ((SBResourceTreeStorage<0x20, 0x1c, 0x64> *)resource)->Destroy(*(SBResourceTreeLinks **)&position);
     SBResourceConstructMouse((SBResourceMousePair *)resource, *(SBResourceMousePair *)resource);
     SBResourceDestroyWideString((std::wstring *)resource);
-    ((SBResourceWideValues *)resource)->FUN_00606960();
+    typedef std::vector<std::wstring> WideStrings;
+    void (WideStrings::*clear)() = &WideStrings::clear;
+    (((WideStrings *)resource)->*clear)();
     resource->m_44.FUN_00601350(value);
     resource->m_74.FUN_00601b80(value);
     resource->m_84.FUN_00601e90(value);
     ((SBResourceTreeStorage<0x34, 0x30, 0x44> *)resource)->Insert(value);
     ((SBResourceTreeStorage<0x20, 0x1c, 0x54> *)resource)->Insert(value);
     ((SBResourceTreeStorage<0x20, 0x1c, 0x64> *)resource)->Insert(value);
-    ((SBResourceTreeStorage<0x40, 0x3c, 0x74> *)resource)->Insert(value);
-    ((SBResourceTreeStorage<0x40, 0x3c, 0x84> *)resource)->Insert(value);
     ((SBResourceTreeStorage<0x20, 0x1c, 0x54> *)resource)->EraseRange(0, 0);
     ((SBResourceTreeStorage<0x20, 0x1c, 0x64> *)resource)->EraseRange(0, 0);
     ((SBResourceTreeStorage<0x40, 0x3c, 0x84> *)resource)->Dispose();

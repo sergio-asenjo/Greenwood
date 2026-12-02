@@ -13,6 +13,7 @@
 #include "Decomp.h"
 #include "RHMenuWindow.h"
 #include "SBList.h"
+#include "RHScriptListCore.h"
 #include "RHPortraitAnimated.h"
 #include "RHPortraitUnk005d3880.h"
 #include "RHPortraitTextWidget.h"
@@ -57,12 +58,11 @@ public:
     RHMenuEvent *FUN_00532040(unsigned value);
     int FUN_00533cd0(const SBGeoPoint2D &point);
     bool FUN_00533d80(const SBGeoPoint2D &point);
-    RHMenuEvent *FUN_00533800(const SBGeoPoint2D &input);
-    RHMenuEvent *FUN_00533f70(const SBGeoPoint2D &input);
     RHPortraitInputRenderer m_renderer;
 };
 
 // VTABLE: GAME 0x00679640
+// class SBWidgetListBox<RHPortraitInputRenderer, unsigned long>
 // SIZE 0x1c8
 template<class Renderer, class Item> class SBWidgetListBox : public RHMenuLoadSaveText
 {
@@ -79,8 +79,11 @@ public:
     RHMenuEvent *FUN_00533020(const SBGeoPoint2D &input);
     RHMenuEvent *FUN_00533b0(const SBGeoPoint2D &input);
     RHMenuEvent *FUN_00533590(const SBGeoPoint2D &input);
+    RHMenuEvent *ProcessInputItemsSelected(const RHPortraitWidgetInput &input);
+    RHMenuEvent *ProcessMouseWheel(const RHPortraitWidgetInput &input);
+    RHMenuEvent *ScrollItems(const RHPortraitWidgetInput &input);
     unsigned short FUN_00534050(const SBGeoPoint2D &input);
-    SBList<unsigned long> m_104;
+    RHUnk0044e2e0 m_104;
     SBList<std::wstring> m_128;
     SBList<unsigned long> m_158;
     unsigned short m_17c;
@@ -97,6 +100,7 @@ public:
 };
 
 typedef SBWidgetListBox<RHPortraitInputRenderer, unsigned long> RHMenuLoadSaveSlots;
+template<> RHMenuLoadSaveSlots::SBWidgetListBox();
 
 // VTABLE: GAME 0x006795d0 SBWidgetListBox<RHPortraitInputRenderer, unsigned long>
 // VTABLE: GAME 0x006795c8 RHUnk005cca80
@@ -106,15 +110,26 @@ class RHMenuLoadSaveList : public RHMenuLoadSaveSlots, public RHPortraitAnimated
 public:
     RHMenuLoadSaveList() : RHPortraitAnimated(20), m_1ec(false), m_1ed(true)
     {
-        m_map.FUN_00514ff0(RHUnk00514e10::Value(14, 0)).first.node->value.second = 1;
-        m_map.FUN_00514ff0(RHUnk00514e10::Value(15, 0)).first.node->value.second = 1;
-        m_map.FUN_00514ff0(RHUnk00514e10::Value(2, 0)).first.node->value.second = 0;
+        const int key = 14;
+        const int state = 0;
+        RHUnk00514e10::Iterator position = m_map.FUN_00531d80(RHMenuLoadSaveEntry(key, state)).first;
+        position.node->value.second = 1;
+        position = m_map.FUN_00531d80(RHUnk00514e10::Value(15, 0)).first;
+        position.node->value.second = 1;
+        position = m_map.FUN_00531d80(RHUnk00514e10::Value(2, 0)).first;
+        position.node->value.second = 0;
     }
     // STUB: GAME 0x00532710
     ~RHMenuLoadSaveList() {}
     virtual void *V00();
     virtual RHPortraitWidgetEvent *V04(bool enabled);
     RHPortraitWidgetEvent *ProcessInput(const RHPortraitWidgetInput &input);
+    RHMenuEvent *ProcessSelectedInput(const RHPortraitWidgetInput &input);
+    RHMenuEvent *ProcessChainedInput(const RHPortraitWidgetInput &input);
+    void MoveSelectionDown();
+    RHPortraitWidgetEvent *KeyEvent(int type, int value);
+    void MoveSelectionUp();
+    bool IsKeyPressed(const RHPortraitWidgetInput &input, unsigned long key) const;
     void *FUN_00532d10(unsigned flags);
     void RemoveAll();
     void AddItem(const std::wstring &text, unsigned long value, unsigned long flags);
@@ -130,24 +145,24 @@ class RHMenuLoadSave : public RHMenuWindowFocus
 {
 public:
     ~RHMenuLoadSave();
-    virtual void FUN_00530180(RHMenuEvent *event);
+    virtual void RouteEvent(RHMenuEvent *event);
     bool FUN_005301a0(RHMenuEvent *event);
     void *FUN_005304f0(unsigned flags);
-    RHMenuLoadSave(RHMenuScreenView *screen, bool save);
-    bool FUN_005307d0();
-    static RHMenuLoadSaveResult FUN_00531110(RHMenuWindowUI *ui, bool save);
+    RHMenuLoadSave(RHMenuScreenView *screen, bool load);
+    bool Create();
+    static RHMenuLoadSaveResult FUN_00531110(RHMenuWindowUI *ui, bool load);
     int FUN_00531220();
-    int FUN_00531230();
-    void FUN_00531240();
+    RHSaveGame *FUN_00531230() const;
+    void LoadSave();
     void PopulateSaveGameList();
-    void FUN_00531a80();
+    void UpdateButtonStatus();
     void FUN_00531bd0();
     bool FUN_00463d80(int msg, void *widget, void *data);
-    bool FUN_005314d0(int msg, void *widget, void *data);
+    bool OnDelete(int msg, void *widget, void *data);
     bool FUN_005316a0(int msg, void *widget, void *data);
     bool FUN_00531710(int msg, void *widget, void *data);
     bool FUN_00531720(int msg, void *widget, void *data);
-    bool FUN_00531740(int msg, void *widget, void *data);
+    bool OnTextChange(int msg, void *widget, void *data);
 
     RHPortraitButton m_accept; // 0x140
     RHPortraitButton m_remove; // 0x240

@@ -14,14 +14,8 @@ SBPictureTarga::SBPictureTarga()
 {
 }
 
-// FUNCTION: GAME 0x006150f0
-void *SBPictureTarga::FUN_00611be0(unsigned flags)
-{
-    this->~SBPictureTarga();
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
+// SYNTHETIC: GAME 0x006150f0
+// SBPictureTarga::`scalar deleting destructor'
 
 // FUNCTION: GAME 0x00615110
 SBPictureTarga::~SBPictureTarga()
@@ -192,7 +186,6 @@ void SBPictureTarga::SerializeHeader(SBFile &file, SBPictureTGAHeader &header)
 void EmitSBPictureTarga(SBPictureTarga *picture)
 {
     SBPictureTarga local;
-    picture->FUN_00611be0(0);
     picture->GetInfoFromFile(std::string());
     picture->LoadFromFile(std::string());
     picture->SaveToFile(std::string());

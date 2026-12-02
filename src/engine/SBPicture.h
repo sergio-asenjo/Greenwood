@@ -2,6 +2,9 @@
 #define SBPICTURE_H
 
 #include <string>
+#ifndef SBGEO_VECTOR2D_VIEW
+#include "SBGeoVector2D.h"
+#endif
 
 class SBFile;
 struct SBPictureInfo
@@ -21,8 +24,7 @@ class SBPicture
 {
 public:
     SBPicture();
-    ~SBPicture();
-    virtual void *FUN_00611be0(unsigned flags);
+    virtual ~SBPicture();
     virtual void FUN_00611c50();
     virtual const SBPictureInfo &GetInfoFromFile(const std::string &name);
     virtual bool LoadFromFile(const std::string &name);
@@ -33,12 +35,14 @@ public:
     virtual bool Unk00613530(SBDrawManager *, unsigned long);
     virtual void *FUN_006114e0();
     virtual unsigned int FUN_006114f0();
-    virtual unsigned short FUN_00611500();
-    virtual unsigned short FUN_00611510();
+    // FUNCTION: GAME 0x00611500
+    virtual unsigned short GetWidth() const { return m_20; }
+    // FUNCTION: GAME 0x00611510
+    virtual unsigned short GetHeight() const { return m_22; }
     virtual unsigned short FUN_00611520();
     virtual int FUN_00611530();
     int m_04;
-    char m_pad08[0x0c];
+    SBPictureInfo m_info;
     unsigned char *m_14;
     void *m_18;
     unsigned int m_1c;
@@ -46,12 +50,10 @@ public:
     unsigned short m_22;
     unsigned short m_24;
     char m_26[2];
-#ifdef SBGEO_VECTOR2D_VIEW
     SBGeoVector2D m_28;
-#else
-    float m_28[2];
-#endif
 
+    bool Unk00611e10(unsigned long format, unsigned long mode);
+    bool Clone(const SBPicture &source);
     bool FUN_00611ea0(int);
     bool FUN_00611f70(int);
     bool FUN_00612040(int);

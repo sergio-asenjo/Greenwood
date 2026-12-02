@@ -1,13 +1,61 @@
 // RHMenuLoadSave.cpp — menu TU (code 0x00530180..). See RHMenuLoadSave.h for the binding evidence.
 
 #include "SBNullstr.h"
+namespace std {
+template<> inline wstring &wstring::assign(const unsigned short *source)
+{
+    size_type size = wcslen(source);
+    bool (wstring::*grow)(size_type, bool) = &wstring::_Grow;
+    if ((this->*grow)(size, true))
+    {
+        unsigned short *(*copy)(unsigned short *, const unsigned short *, size_t) = &wmemcpy;
+        copy(_Ptr, source, size);
+        _Eos(size);
+    }
+    return *this;
+}
+template<> __forceinline wstring &wstring::operator=(const unsigned short *source)
+{
+    size_type size = wcslen(source);
+    bool (wstring::*grow)(size_type, bool) = &wstring::_Grow;
+    if ((this->*grow)(size, true))
+    {
+        unsigned short *(*copy)(unsigned short *, const unsigned short *, size_t) = &wmemcpy;
+        copy(_Ptr, source, size);
+        void (wstring::*finish)(size_type) = &wstring::_Eos;
+        (this->*finish)(size);
+    }
+    return *this;
+}
+}
+#include "RHMapWideText.h"
+namespace std {
+template<> inline basic_string<unsigned short, char_traits<unsigned short>, allocator<unsigned short> >::basic_string(const allocator_type &value)
+    : allocator(value)
+{
+    reinterpret_cast<RHMapWideText *>(this)->Tidy(false);
+}
+template<> inline wstring::basic_string(const unsigned short *source, const allocator_type &value)
+    : allocator(value)
+{
+    _Tidy();
+    size_type size = wcslen(source);
+    bool (wstring::*grow)(size_type, bool) = &wstring::_Grow;
+    if ((this->*grow)(size, true))
+    {
+        unsigned short *(*copy)(unsigned short *, const unsigned short *, size_t) = &wmemcpy;
+        copy(_Ptr, source, size);
+        void (wstring::*finish)(size_type) = &wstring::_Eos;
+        (this->*finish)(size);
+    }
+}
+}
 #include "SBGeoVector2D.h"
 #include "RHMenuCancelCalls.h"
 #include "RHMenuLoadSave.h"
 #include <list>
 #include "RHGameSaveCalls.h"
-#include "RHUnk006114c0.h"
-#include "RHEngineBackgroundCalls.h"
+#include "SBPictureSixteen.h"
 #include "RHEngineWidenedCalls.h"
 #include "RHPortraitUnk005d5950.h"
 #include "ToolboxWideString.h"
@@ -31,7 +79,7 @@ extern SBDrawManager *g_unk0x6c11d0;
 // ?insert@?$list@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@V?$allocator@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@@2@@std@@QAE?AViterator@12@V312@ABV?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@2@@Z
 
 // FUNCTION: GAME 0x00530180
-void RHMenuLoadSave::FUN_00530180(RHMenuEvent *event)
+void RHMenuLoadSave::RouteEvent(RHMenuEvent *event)
 {
     if (FUN_005301a0(event))
         ((RHUnk0048a970 *)this)->Unk((int)event);
@@ -44,7 +92,7 @@ bool RHMenuLoadSave::FUN_005301a0(RHMenuEvent *event)
     if (event->m_type == 2 && event->m_widget == (char *)this + 0x340)
         handled = ((RHMenuCancelCalls *)this)->OnCancel(2, event->m_widget, event->m_data);
     if (event->m_type == 2 && event->m_widget == (char *)this + 0x240)
-        handled = FUN_005314d0(2, event->m_widget, event->m_data);
+        handled = OnDelete(2, event->m_widget, event->m_data);
     if (event->m_type == 2 && event->m_widget == (char *)this + 0x140)
         handled = FUN_00531710(2, event->m_widget, event->m_data);
     if (event->m_type == 0 && event->m_widget == (char *)this + 0x340)
@@ -60,16 +108,16 @@ bool RHMenuLoadSave::FUN_005301a0(RHMenuEvent *event)
     if (event->m_type == 15 && event->m_widget == (char *)this + 0x5e4)
         handled = FUN_00531720(15, event->m_widget, event->m_data);
     if (event->m_type == 10 && event->m_widget == (char *)this + 0x440)
-        handled = FUN_00531740(10, event->m_widget, event->m_data);
+        handled = OnTextChange(10, event->m_widget, event->m_data);
     if (event->m_type == 9 && event->m_widget == (char *)this + 0x440)
-        handled = FUN_00531740(9, event->m_widget, event->m_data);
+        handled = OnTextChange(9, event->m_widget, event->m_data);
     return handled;
 }
 
-// STUB: GAME 0x00530320
-RHMenuLoadSave::RHMenuLoadSave(RHMenuScreenView *screen, bool save)
+// FUNCTION: GAME 0x00530320
+RHMenuLoadSave::RHMenuLoadSave(RHMenuScreenView *screen, bool load)
     : RHMenuWindowFocus(0, screen, 0, false),
-      m_manager(reinterpret_cast<RHPlayerProfile *>(RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0())), m_load(save),
+      m_manager(reinterpret_cast<RHPlayerProfile *>(RHPlayerProfileManagerStorage::mInstance.FUN_0055dbb0())), m_load(load),
       m_result(2), m_save(0), m_surface(-1)
 {
 }
@@ -83,7 +131,24 @@ void *RHMenuLoadSave::FUN_005304f0(unsigned flags)
     return this;
 }
 
-// STUB: GAME 0x00530510
+template<class T> inline void RHLoadSaveClearList(std::list<T> &list)
+{
+    list.clear();
+}
+
+template<> std::list<std::wstring>::~list();
+
+template<> inline SBList<unsigned long>::~SBList()
+{
+    RHLoadSaveClearList<unsigned long>(*this);
+}
+
+template<> inline SBList<std::wstring>::~SBList()
+{
+    RHLoadSaveClearList<std::wstring>(*this);
+}
+
+// FUNCTION: GAME 0x00530510
 RHMenuLoadSave::~RHMenuLoadSave()
 {
     RHPortraitRootList::FUN_005df300(&m_accept);
@@ -115,8 +180,10 @@ DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_save) == 0x8c0)
 DECOMP_STATIC_ASSERT(offsetof(RHMenuLoadSave, m_surface) == 0x8c4)
 DECOMP_SIZE_ASSERT(RHMenuLoadSave, 0x8c8)
 
-// STUB: GAME 0x005307d0
-bool RHMenuLoadSave::FUN_005307d0()
+#include "RHMenuWidgetCaption.h"
+
+// FUNCTION: GAME 0x005307d0
+bool RHMenuLoadSave::Create()
 {
     if (RHMenuWindow::FUN_0061a1e0(g_unk0x006c0b50, RHMapBox(0.0f, 0.0f, 640.0f, 480.0f), 0))
     {
@@ -150,12 +217,11 @@ bool RHMenuLoadSave::FUN_005307d0()
         RHLoadSaveInsertWidget(widgets, &m_cancel);
         ((RHMenuWindow *)this)->FUN_00544380(widgets, 2);
         widgets.Clear();
-        m_accept.m_04 = false;
-        m_remove.m_04 = false;
+        m_accept.SetEnabled(false);
+        m_remove.SetEnabled(false);
         {
-            std::wstring text(g_unk0x006c0b50);
-            RHGameWidgetLifetimeBase &picture = m_picture;
-            picture.Create(text, RHMapBox(460.0f, 0.0f, 460.0f, 0.0f), 0, 0xa4);
+            RHMenuWidgetCaption title(g_unk0x006c0b50);
+            m_picture.Create(title.Text(), RHMapBox(460.0f, 0.0f, 460.0f, 0.0f), 0, 0xa4);
         }
         frame.FUN_0061a800(&m_picture);
         RHLoadSaveInsertWidget(widgets, &m_picture);
@@ -164,19 +230,22 @@ bool RHMenuLoadSave::FUN_005307d0()
         if (m_load)
         {
             {
-                std::wstring text(g_unk0x006c0b50);
-                ((RHMapWidget *)&m_slots)->V30(text, RHMapBox(30.0f, 10.0f, 450.0f, 460.0f), 0, 0xc9);
+                RHMenuWidgetCaption title(g_unk0x006c0b50);
+                m_slots.Create(title.Text(), RHMapBox(30.0f, 10.0f, 450.0f, 460.0f), 0, 0xc9);
             }
             m_slots.m_renderer.FUN_0061d980(normal, focused, selected, false);
             frame.FUN_0061a800(&m_slots);
-            focus.FUN_004ffc20(&m_slots ? (RHFocusFocusableView *)((char *)this + 0x7ac) : 0);
+            focus.FUN_004ffc20((RHFocusFocusableView *)(RHUnk005cca80 *)&m_slots);
         }
         else
         {
-            ((RHMapWidget *)&m_slots)->V30(g_unk0x006c0b50, RHMapBox(30.0f, 10.0f, 450.0f, 430.0f), 0, 0xc9);
+            {
+                RHMapWideText title(std::allocator<unsigned short>(), g_unk0x006c0b50);
+                m_slots.Create(reinterpret_cast<const std::wstring &>(title), RHMapBox(30.0f, 10.0f, 450.0f, 430.0f), 0, 0xc9);
+            }
             m_slots.m_renderer.FUN_0061d980(normal, focused, selected, false);
             frame.FUN_0061a800(&m_slots);
-            focus.FUN_004ffc20(&m_slots ? (RHFocusFocusableView *)((char *)this + 0x7ac) : 0);
+            focus.FUN_004ffc20((RHFocusFocusableView *)(RHUnk005cca80 *)&m_slots);
             m_text.FUN_005d2810(SBGeoPoint2D(30.0f, 440.0f), (RHMenuScreenView *)m_screen);
             m_text.SetMaximum(45);
             frame.FUN_0061a800(&m_text);
@@ -191,12 +260,12 @@ bool RHMenuLoadSave::FUN_005307d0()
 
 
 // FUNCTION: GAME 0x00531110
-RHMenuLoadSaveResult RHMenuLoadSave::FUN_00531110(RHMenuWindowUI *ui, bool save)
+RHMenuLoadSaveResult RHMenuLoadSave::FUN_00531110(RHMenuWindowUI *ui, bool load)
 {
     RHMenuLoadSaveResult result;
     RHMenuScreenView screen(0, 0xbd, 0, ui);
-    RHMenuLoadSave menu(&screen, save);
-    menu.FUN_005307d0();
+    RHMenuLoadSave menu(&screen, load);
+    menu.Create();
     menu.FUN_00544b80(true, true);
     switch (menu.FUN_00531220())
     {
@@ -207,7 +276,7 @@ RHMenuLoadSaveResult RHMenuLoadSave::FUN_00531110(RHMenuWindowUI *ui, bool save)
         result.m_choice = 8;
         break;
     }
-    result.m_slot = menu.FUN_00531230();
+    result.m_save = menu.FUN_00531230();
     return result;
 }
 
@@ -218,9 +287,9 @@ int RHMenuLoadSave::FUN_00531220()
 }
 
 // FUNCTION: GAME 0x00531230
-int RHMenuLoadSave::FUN_00531230()
+RHSaveGame *RHMenuLoadSave::FUN_00531230() const
 {
-    return *(int *)((char *)this + 0x8c0);
+    return m_save;
 }
 
 static __forceinline unsigned long &RHMenuLoadSaveIndexAt(RHSectorActorList *list, int index)
@@ -229,54 +298,50 @@ static __forceinline unsigned long &RHMenuLoadSaveIndexAt(RHSectorActorList *lis
     return **(std::list<unsigned long>::iterator *)&list->m_cur;
 }
 
-// Parked: the trimmed temporary inlines its tidy call and the zero register is not hoisted.
 // STUB: GAME 0x00531240
-void RHMenuLoadSave::FUN_00531240()
+void RHMenuLoadSave::LoadSave()
 {
     bool done = false;
-    bool load = *(bool *)((char *)this + 0x8b8);
-    if (!load || *(unsigned short *)((char *)this + 0x6f0) != 0)
+    bool load = m_load;
+    if (!load || (unsigned short)m_slots.m_104.size() != 0)
     {
-        if (load)
+        if (static_cast<unsigned char>(m_load) != 0)
         {
-            *(RHSaveGame **)((char *)this + 0x8c0) = (*(RHSaveGameManager **)((char *)this + 0x8b4))->GetSaveGame(
-                RHMenuLoadSaveIndexAt((RHSectorActorList *)((char *)this + 0x6e8), *(unsigned short *)((char *)this + 0x760)));
-            *(int *)((char *)this + 0x8bc) = 0;
+            m_save = m_manager->GetSaveGame(
+                RHMenuLoadSaveIndexAt((RHSectorActorList *)&m_slots.m_104, m_slots.m_17c));
+            m_result = 0;
             done = true;
         }
         else
         {
-            std::wstring &name = *(std::wstring *)((char *)this + 0x450);
-            name = ((SBUIInputFieldUnk00621440 *)&m_text.m_text)->FUN_0061df60();
-            std::wstring text(name);
+            std::wstring text(m_text.GetText());
             text = Toolbox::TrimWideString(text);
             if (text.size())
             {
-                if (*(unsigned short *)((char *)this + 0x760) != 0xffff)
+                if (m_slots.m_17c != 0xffff)
                 {
                     bool confirmed = RHMenuYesNo::AskForConfirmation(m_screen, FUN_005e23d0(0x21));
                     ((RHMapWindow *)m_screen)->FUN_0053c7e0();
                     if (confirmed)
                     {
-                        RHSaveGame *save = (*(RHSaveGameManager **)((char *)this + 0x8b4))->GetSaveGame(
-                            RHMenuLoadSaveIndexAt((RHSectorActorList *)((char *)this + 0x6e8), *(unsigned short *)((char *)this + 0x760)));
+                        RHSaveGame *save = m_manager->GetSaveGame(
+                            RHMenuLoadSaveIndexAt((RHSectorActorList *)&m_slots.m_104, m_slots.m_17c));
                         save->SetText(text);
-                        *(RHSaveGame **)((char *)this + 0x8c0) = save;
+                        m_save = save;
                         done = true;
-                        *(int *)((char *)this + 0x8bc) = 1;
+                        m_result = 1;
                     }
                     else
                     {
-                        *(RHSaveGame **)((char *)this + 0x8c0) = 0;
-                        *(int *)((char *)this + 0x8bc) = 2;
+                        m_save = 0;
+                        m_result = 2;
                     }
                 }
                 else
                 {
-                    RHSaveGameManager *manager = *(RHSaveGameManager **)((char *)this + 0x8b4);
-                    *(RHSaveGame **)((char *)this + 0x8c0) = manager->GetSaveGame(manager->CreateSaveGame(text));
+                    m_save = m_manager->GetSaveGame(m_manager->CreateSaveGame(text));
                     done = true;
-                    *(int *)((char *)this + 0x8bc) = 1;
+                    m_result = 1;
                     ((RHPlayerProfileManager *)g_unk0x006c0e48)->Save();
                 }
             }
@@ -286,74 +351,81 @@ void RHMenuLoadSave::FUN_00531240()
     }
 }
 
-template<class T> inline T &SBList<T>::Get(int wanted)
+inline unsigned long &RHUnk0044e2e0::Get(int wanted)
 {
-    RHUnk0046eb30 &list = *(RHUnk0046eb30 *)this;
-    int size = list.count;
-    if (list.valid)
+    typedef std::list<unsigned long> List;
+    typedef List::iterator Iterator;
+    Iterator (List::*first)() = &List::begin;
+    void (*advance)(Iterator &, int, std::bidirectional_iterator_tag) = &std::_Advance<Iterator, int>;
+    int size = _Size;
+    if (dirty)
     {
         if (wanted <= (size + 1) / 2)
         {
-            list.cursor = list.FUN_0046eb80().node;
+            current = (this->*first)();
             std::bidirectional_iterator_tag category;
-            FUN_005c9010((RHUnk005c9010Iterator &)list.cursor, wanted, category);
+            advance(current, wanted, category);
         }
         else
         {
-            list.cursor = list.head;
             std::bidirectional_iterator_tag category;
-            FUN_005c9010((RHUnk005c9010Iterator &)list.cursor, wanted - size, category);
+            current = end();
+            advance(current, wanted - size, category);
         }
-        list.valid = false;
-        list.index = wanted;
+        dirty = false;
+        index = wanted;
     }
     else
     {
-        int previous = list.index;
+        int previous = index;
         if (wanted != previous)
         {
             if (wanted < previous)
             {
                 if (wanted < (previous + 1) / 2)
                 {
-                    list.cursor = list.FUN_0046eb80().node;
+                    current = (this->*first)();
                     std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)list.cursor, wanted, category);
+                    advance(current, wanted, category);
                 }
                 else
                 {
                     std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)list.cursor, wanted - previous, category);
+                    advance(current, wanted - previous, category);
                 }
             }
             else if (wanted < (previous + size) / 2)
             {
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)list.cursor, wanted - previous, category);
+                advance(current, wanted - previous, category);
             }
             else
             {
-                list.cursor = list.head;
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)list.cursor, wanted - size, category);
+                current = end();
+                advance(current, wanted - size, category);
             }
-            list.index = wanted;
+            index = wanted;
         }
     }
-    return *m_current;
+    return *current;
 }
 
 // STUB: GAME 0x005314d0
-bool RHMenuLoadSave::FUN_005314d0(int, void *, void *)
+bool RHMenuLoadSave::OnDelete(int, void *, void *)
 {
-    bool confirmed = RHMenuYesNo::AskForConfirmation(m_screen, FUN_005e23d0(0x20));
+    bool confirmed;
+    {
+        const std::wstring &prompt = FUN_005e23d0(0x20);
+        confirmed = RHMenuYesNo::AskForConfirmation(m_screen, prompt);
+    }
     if (confirmed)
     {
-        unsigned long index = ((SBList<unsigned long> *)((char *)this + 0x6e8))->Get(*(unsigned short *)((char *)this + 0x760));
-        (*(RHSaveGameManager **)((char *)this + 0x8b4))->RemoveSaveGame(index);
-        ((RHPlayerProfileManager *)g_unk0x006c0e48)->Save();
+        const unsigned long index = m_slots.m_104.Get(m_slots.m_17c);
+        m_manager->RemoveSaveGame(index);
+        RHPlayerProfileManagerStorage::mInstance.Save();
         PopulateSaveGameList();
-        FUN_00531a80();
+        UpdateButtonStatus();
     }
     ((RHMapWindow *)m_screen)->FUN_0053c7e0();
     return false;
@@ -378,41 +450,30 @@ bool RHMenuLoadSave::FUN_005316a0(int, void *, void *)
 // FUNCTION: GAME 0x00531710
 bool RHMenuLoadSave::FUN_00531710(int, void *, void *)
 {
-    FUN_00531240();
+    LoadSave();
     return false;
 }
 
 // FUNCTION: GAME 0x00531720
 bool RHMenuLoadSave::FUN_00531720(int, void *, void *)
 {
-    FUN_00531a80();
+    UpdateButtonStatus();
     FUN_00531bd0();
     return false;
 }
 
-// Parked: the input-text return view inlines cleanup and adds a temporary frame slot.
-// STUB: GAME 0x00531740
-bool RHMenuLoadSave::FUN_00531740(int, void *, void *)
+// FUNCTION: GAME 0x00531740
+bool RHMenuLoadSave::OnTextChange(int, void *, void *)
 {
-    if (!*(bool *)((char *)this + 0x8b8))
+    if (!m_load)
     {
-        std::wstring &name = *(std::wstring *)((char *)this + 0x450);
-        {
-            std::wstring text = ((SBUIInputFieldUnk00621440 *)&m_text.m_text)->FUN_0061df60();
-            typedef std::wstring &(std::wstring::*Assign)(const std::wstring &, unsigned, unsigned);
-            Assign assign = &std::wstring::assign;
-            (name.*assign)((const std::wstring &)text, 0, std::wstring::npos);
-        }
-        std::wstring text(name, 0, std::wstring::npos);
-        unsigned spaces = 0;
-        if (text.size())
-        {
-            std::wstring::iterator last = text.end();
-            for (std::wstring::iterator current = text.begin(); current != last; ++current)
-                if (*current == L' ')
-                    ++spaces;
-        }
-        *(bool *)((char *)this + 0x144) = text.size() && spaces != text.size();
+        std::wstring text(m_text.GetText());
+        bool enabled;
+        if (!text.empty() && std::count(text.begin(), text.end(), L' ') != text.size())
+            enabled = true;
+        else
+            enabled = false;
+        m_accept.SetEnabled(enabled);
     }
     return false;
 }
@@ -482,9 +543,8 @@ void RHMenuLoadSave::PopulateSaveGameList()
     }
 }
 
-// Parked: the empty-name wide-string construction inlines its copy and terminator calls.
-// STUB: GAME 0x00531a80
-void RHMenuLoadSave::FUN_00531a80()
+// FUNCTION: GAME 0x00531a80
+void RHMenuLoadSave::UpdateButtonStatus()
 {
     if (*(volatile unsigned short *)((char *)this + 0x760) != 0xffff)
     {
@@ -524,13 +584,13 @@ void RHMenuLoadSave::FUN_00531bd0()
             RHSaveGameManager *manager = (RHSaveGameManager *)((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0();
             RHSaveGame *save = manager->GetSaveGame(
                 RHMenuLoadSaveIndexAt((RHSectorActorList *)((char *)this + 0x6e8), *(unsigned short *)((char *)this + 0x760)));
-            RHUnk006114c0 picture;
-            bool loaded = ((RHEngineBackgroundCalls *)&picture)->FUN_00611660(((RHGameSaveCalls *)save)->FUN_0056e6b0());
+            SBPictureSixteen picture;
+            bool loaded = picture.LoadFromFile(save->GetThumbFileName());
             if (loaded)
             {
                 *(int *)((char *)this + 0x8c4) = ((SBDrawManager *)draw)->Unk005e4ed0(
-                    picture.m_width, picture.m_height, 0, false);
-                ((SBPicture *)&picture)->SBPicture::Unk00613530((SBDrawManager *)draw, *(int *)((char *)this + 0x8c4));
+                    picture.m_20, picture.m_22, 0, false);
+                picture.Unk00613530((SBDrawManager *)draw, *(int *)((char *)this + 0x8c4));
                 ((RHPortraitUnk005d5950 *)((char *)this + 0x7e4))->FUN_005d5950(*(int *)((char *)this + 0x8c4));
                 *(bool *)((char *)this + 0x7e8) = true;
             }
@@ -548,16 +608,16 @@ void RHMenuLoadSaveListBase::FUN_00531d60()
 }
 
 // FUNCTION: GAME 0x00531d80
-RHUnk00514e10::Pair RHMenuLoadSaveMap::FUN_00531d80(const RHUnk00514e10::Value &value)
+RHUnk00514e10::Pair RHUnk00514e10::FUN_00531d80(const Value &value)
 {
     RHUnk00514e10::Pair answer;
-    answer = m_tree.FUN_00514ff0(value);
+    answer = FUN_00514ff0(value);
     RHUnk00514e10::Pair result(answer.first, answer.second);
     return result;
 }
 
 // FUNCTION: GAME 0x00531db0
-RHMenuLoadSaveEntry::RHMenuLoadSaveEntry(const int &key, const int &value) : m_key(key), m_value(value)
+RHMenuLoadSaveEntry::RHMenuLoadSaveEntry(const int &key, const int &value) : std::pair<const int, int>(key, value)
 {
 }
 
@@ -668,7 +728,7 @@ void *SBWidgetListBox<Renderer, Item>::FUN_00532140(const RHPortraitWidgetInput 
             m_state = 0;
         } else {
             if (input.wheel != 0)
-                return FUN_00533f70(input.point);
+                return ProcessMouseWheel(input);
             unsigned short flags = input.flags;
             if (flags & 8) {
                 event = &m_event;
@@ -723,7 +783,7 @@ void *SBWidgetListBox<Renderer, Item>::FUN_00532140(const RHPortraitWidgetInput 
     {
         RHMenuEvent *event = 0;
         if (m_30.FUN_00608400(input.point)) {
-            event = FUN_00533f70(input.point);
+            event = ProcessMouseWheel(input);
             if ((unsigned char)FUN_00533cd0(input.point)) {
                 m_state = 2;
                 return event;
@@ -813,159 +873,144 @@ DECOMP_STATIC_ASSERT(offsetof(RHPortraitWidgetEvent, next) == 0xc)
 DECOMP_STATIC_ASSERT(offsetof(RHPortraitWidgetInput, shortcuts) == 0xc)
 DECOMP_STATIC_ASSERT(offsetof(SBUIUnk0060e1b0, repeat) == 0xa0c)
 
-// STUB: GAME 0x005328c0
+inline RHPortraitWidgetEvent *RHMenuLoadSaveList::KeyEvent(int type, int value)
+{
+    m_keyEvent.widget = this;
+    m_keyEvent.type = type;
+    m_keyEvent.value = value;
+    m_keyEvent.next = 0;
+    return &m_keyEvent;
+}
+
+inline bool RHMenuLoadSaveList::IsKeyPressed(const RHPortraitWidgetInput &input, unsigned long key) const
+{
+    int pressed = input.shortcuts->FUN_0060e240(key);
+    int repeat = input.shortcuts->repeat[key];
+    return pressed == 1 && (repeat == 2 || repeat == 0);
+}
+
+inline void RHMenuLoadSaveList::MoveSelectionDown()
+{
+    if (m_17c == 0xffff)
+        m_17c = m_17e != 0xffff ? m_17e : m_180;
+    else if (m_17c < (int)m_104.size() - 1)
+    {
+        ++m_17c;
+        if (m_17c >= m_renderer.FUN_0061d5e0() + m_180)
+            ++m_180;
+    }
+    m_17e = 0xffff;
+}
+
+inline void RHMenuLoadSaveList::MoveSelectionUp()
+{
+    if (m_17c == 0xffff)
+        m_17c = m_17e != 0xffff ? m_17e : m_180;
+    else if (m_17c > 0)
+    {
+        unsigned short top = m_180;
+        --m_17c;
+        if (m_17c < top)
+            m_180 = top - 1;
+    }
+    m_17e = 0xffff;
+}
+
+// FUNCTION: GAME 0x005328c0
 RHPortraitWidgetEvent *RHMenuLoadSaveList::ProcessInput(const RHPortraitWidgetInput &input)
 {
-    RHPortraitWidgetEvent *keyEvent = 0;
+    RHPortraitWidgetEvent *result = 0;
     bool handled = false;
     if ((unsigned short)m_104.size() > 0 && m_1ec && m_1ed)
     {
-        int pressed = input.shortcuts->FUN_0060e240(0xd0);
-        int repeat = input.shortcuts->repeat[0xd0];
-        if (pressed == 1 && (repeat == 2 || repeat == 0))
+        if (IsKeyPressed(input, 0xd0))
         {
-            if (m_17c == 0xffff)
-                m_17c = m_17e != 0xffff ? m_17e : m_180;
-            else if (m_17c < (int)m_104.size() - 1)
-            {
-                unsigned short top = m_180;
-                ++m_17c;
-                if (m_17c >= m_renderer.FUN_0061d5e0() + top)
-                    m_180 = top + 1;
-            }
-            m_17e = 0xffff;
-            keyEvent = &m_keyEvent;
-            m_keyEvent.widget = this;
-            keyEvent->type = 15;
-            m_keyEvent.value = m_17c;
+            MoveSelectionDown();
+            result = KeyEvent(15, m_17c);
+            handled = true;
         }
-        else
+        else if (IsKeyPressed(input, 0xc8))
         {
-            pressed = input.shortcuts->FUN_0060e240(0xc8);
-            repeat = input.shortcuts->repeat[0xc8];
-            if (pressed == 1 && (repeat == 2 || repeat == 0))
-            {
-                if (m_17c == 0xffff)
-                    m_17c = m_17e != 0xffff ? m_17e : m_180;
-                else if (m_17c > 0)
-                {
-                    unsigned short top = m_180;
-                    --m_17c;
-                    if (m_17c < top)
-                        m_180 = top - 1;
-                }
-                m_17e = 0xffff;
-                keyEvent = &m_keyEvent;
-                m_keyEvent.widget = this;
-                keyEvent->type = 15;
-                m_keyEvent.value = m_17c;
-            }
-            else
-            {
-                pressed = input.shortcuts->FUN_0060e240(0x1c);
-                repeat = input.shortcuts->repeat[0x1c];
-                if (pressed == 1 && (repeat == 2 || repeat == 0))
-                {
-                    keyEvent = &m_keyEvent;
-                    m_keyEvent.widget = this;
-                    m_keyEvent.value = 0;
-                    keyEvent->type = 2;
-                }
-            }
+            MoveSelectionUp();
+            result = KeyEvent(15, m_17c);
+            handled = true;
         }
-        if (keyEvent)
+        else if (IsKeyPressed(input, 0x1c))
         {
-            m_keyEvent.next = 0;
+            result = KeyEvent(2, 0);
             handled = true;
         }
     }
-    RHMenuEvent *(RHMenuLoadSaveSlots::*defaultInput)(const SBGeoPoint2D &) =
-        &RHMenuLoadSaveSlots::FUN_00532d30;
-    RHMenuEvent *(RHMenuLoadSaveSlots::*focusedInput)(const SBGeoPoint2D &) =
-        &RHMenuLoadSaveSlots::FUN_00532db0;
-    RHPortraitWidgetEvent *result;
-    if (keyEvent)
+    if (result)
     {
-        result = keyEvent;
-        switch (RHMenuLoadSaveSlots::m_state)
-        {
-        case 0:
-            result->next = reinterpret_cast<RHPortraitWidgetEvent *>((this->*defaultInput)(input.point));
-            break;
-        case 1:
-            result->next = reinterpret_cast<RHPortraitWidgetEvent *>((this->*focusedInput)(input.point));
-            break;
-        case 2:
-            result->next = reinterpret_cast<RHPortraitWidgetEvent *>(FUN_00533b0(input.point));
-            break;
-        case 3:
-        {
-            RHPortraitWidgetEvent *scroll = 0;
-            if (m_30.FUN_00608400(input.point))
-            {
-                scroll = reinterpret_cast<RHPortraitWidgetEvent *>(FUN_00533f70(input.point));
-                if ((unsigned char)FUN_00533cd0(input.point))
-                {
-                    RHMenuLoadSaveSlots::m_state = 2;
-                    result->next = scroll;
-                    break;
-                }
-                if (input.flags & 1)
-                {
-                    RHMenuLoadSaveSlots::m_state = 4;
-                    input.ui->Clear();
-                }
-            }
-            else if (input.flags & 1)
-            {
-                RHMenuLoadSaveSlots::m_state = 0;
-                input.ui->Clear();
-            }
-            result->next = scroll;
-            break;
-        }
-        case 4:
-            result->next = reinterpret_cast<RHPortraitWidgetEvent *>(FUN_00533020(input.point));
-            break;
-        case 5:
-            result->next = reinterpret_cast<RHPortraitWidgetEvent *>(FUN_00533590(input.point));
-            break;
-        default:
-            result->next = 0;
-            break;
-        }
+        result->next = reinterpret_cast<RHPortraitWidgetEvent *>(ProcessChainedInput(input));
     }
     else
     {
+        RHMenuEvent *(RHMenuLoadSaveSlots::*defaultInput)(const SBGeoPoint2D &) =
+            &RHMenuLoadSaveSlots::FUN_00532d30;
+        RHMenuEvent *(RHMenuLoadSaveSlots::*focusedInput)(const SBGeoPoint2D &) =
+            &RHMenuLoadSaveSlots::FUN_00532db0;
+        RHMenuEvent *mouse;
         switch (RHMenuLoadSaveSlots::m_state)
         {
-        case 0:
-            result = reinterpret_cast<RHPortraitWidgetEvent *>((this->*defaultInput)(input.point));
-            break;
-        case 1:
-            result = reinterpret_cast<RHPortraitWidgetEvent *>((this->*focusedInput)(input.point));
-            break;
-        case 2:
-            result = reinterpret_cast<RHPortraitWidgetEvent *>(FUN_00533b0(input.point));
-            break;
-        case 3:
-            result = reinterpret_cast<RHPortraitWidgetEvent *>(FUN_00533800(input.point));
-            break;
-        case 4:
-            result = reinterpret_cast<RHPortraitWidgetEvent *>(FUN_00533020(input.point));
-            break;
-        case 5:
-            result = reinterpret_cast<RHPortraitWidgetEvent *>(FUN_00533590(input.point));
-            break;
-        default:
-            result = 0;
-            break;
+        case 0: mouse = (this->*defaultInput)(input.point); break;
+        case 1: mouse = (this->*focusedInput)(input.point); break;
+        case 2: mouse = FUN_00533b0(input.point); break;
+        case 3: mouse = ProcessInputItemsSelected(input); break;
+        case 4: mouse = FUN_00533020(input.point); break;
+        case 5: mouse = FUN_00533590(input.point); break;
+        default: mouse = 0; break;
         }
-        if (result)
+        result = reinterpret_cast<RHPortraitWidgetEvent *>(mouse);
+        if (mouse)
             handled = true;
     }
     FUN_005d5790(result, RHMenuLoadSaveSlots::m_state, handled);
     return result;
+}
+
+inline RHMenuEvent *RHMenuLoadSaveList::ProcessChainedInput(const RHPortraitWidgetInput &input)
+{
+    RHMenuEvent *(RHMenuLoadSaveSlots::*defaultInput)(const SBGeoPoint2D &) =
+        &RHMenuLoadSaveSlots::FUN_00532d30;
+    RHMenuEvent *(RHMenuLoadSaveSlots::*focusedInput)(const SBGeoPoint2D &) =
+        &RHMenuLoadSaveSlots::FUN_00532db0;
+    switch (RHMenuLoadSaveSlots::m_state)
+    {
+    case 0: return (this->*defaultInput)(input.point);
+    case 1: return (this->*focusedInput)(input.point);
+    case 2: return FUN_00533b0(input.point);
+    case 3: return ProcessSelectedInput(input);
+    case 4: return FUN_00533020(input.point);
+    case 5: return FUN_00533590(input.point);
+    default: return 0;
+    }
+}
+
+inline RHMenuEvent *RHMenuLoadSaveList::ProcessSelectedInput(const RHPortraitWidgetInput &input)
+{
+    RHMenuEvent *scroll = 0;
+    if (m_30.FUN_00608400(input.point))
+    {
+        scroll = ProcessMouseWheel(input);
+        if ((unsigned char)FUN_00533cd0(input.point))
+        {
+            RHMenuLoadSaveSlots::m_state = 2;
+            return scroll;
+        }
+        if (input.flags & 1)
+        {
+            RHMenuLoadSaveSlots::m_state = 4;
+            input.ui->Clear();
+        }
+    }
+    else if (input.flags & 1)
+    {
+        RHMenuLoadSaveSlots::m_state = 0;
+        input.ui->Clear();
+    }
+    return scroll;
 }
 
 // FUNCTION: GAME 0x00532c50
@@ -1428,73 +1473,97 @@ RHMenuEvent *SBWidgetListBox<Renderer, Item>::FUN_00533590(const SBGeoPoint2D &i
     return result;
 }
 
-// Parked: the zero and scroll registers are exchanged against the inlined wheel handler.
-// STUB: GAME 0x00533800
-RHMenuEvent *RHMenuLoadSaveText::FUN_00533800(const SBGeoPoint2D &input)
+inline RHMenuEvent *RHMenuLoadSaveSlots::ScrollItems(const RHPortraitWidgetInput &input)
 {
-    RHMenuEvent *scroll = 0;
-    if (((SBGeoBoundingBox2D *)((char *)this + 0x30))->FUN_00608400(input))
+    RHPortraitWidgetEvent *scroll = 0;
+    if (input.wheel > 0)
     {
-        short wheel = *(const short *)((const char *)&input + 8);
-        unsigned short &line = *(unsigned short *)((char *)this + 0x180);
-        if (wheel > 0)
+        if (m_180 > 0)
         {
-            if (line > 0)
-            {
-                --line;
-                m_renderer.FUN_0061d570(line, *(int *)((char *)this + 0x130));
-                scroll = (RHMenuEvent *)((char *)this + 0x4c);
-                *(void **)((char *)this + 0x58) = 0;
-                *(void **)((char *)this + 0x50) = this;
-                *(void **)((char *)this + 0x54) = 0;
-                scroll->m_type = 13;
-            }
+            --m_180;
+            m_renderer.FUN_0061d570(m_180, m_128.size());
+            m_event.next = 0;
+            m_event.widget = this;
+            scroll = &m_event;
+            m_event.value = 0;
+            scroll->type = 13;
         }
-        else if (wheel < 0)
-        {
-            unsigned limit = *(unsigned *)((char *)this + 0x130);
-            RHPortraitInputRenderer &renderer = m_renderer;
-            unsigned short current = line;
-            if (renderer.FUN_0061d5e0() + current + 1 <= limit)
-            {
-                line = current + 1;
-                renderer.FUN_0061d570(line, *(int *)((char *)this + 0x130));
-                scroll = (RHMenuEvent *)((char *)this + 0x4c);
-                *(void **)((char *)this + 0x58) = 0;
-                *(void **)((char *)this + 0x50) = this;
-                *(void **)((char *)this + 0x54) = 0;
-                scroll->m_type = 12;
-            }
-        }
-        if ((unsigned char)FUN_00533cd0(input))
-            m_state = 2;
-        else if (*(const unsigned short *)((const char *)&input + 0xa) & 1)
-        {
-            m_state = 4;
-            RHMenuWindowUI *ui = *(RHMenuWindowUI *const *)((const char *)&input + 0x10);
-            ui->m_17f0 = 0;
-            ui->m_17f4 = 0;
-        }
-        return scroll;
     }
-    if (*(const unsigned short *)((const char *)&input + 0xa) & 1)
+    else if (input.wheel < 0)
     {
-        m_state = 0;
-        RHMenuWindowUI *ui = *(RHMenuWindowUI *const *)((const char *)&input + 0x10);
-        ui->m_17f0 = 0;
-        ui->m_17f4 = 0;
+        unsigned limit = m_128.size();
+        RHPortraitInputRenderer &renderer = m_renderer;
+        unsigned short current = m_180;
+        if (renderer.FUN_0061d5e0() + current + 1 <= limit)
+        {
+            m_180 = current + 1;
+            renderer.FUN_0061d570(m_180, m_128.size());
+            m_event.next = 0;
+            m_event.widget = this;
+            RHPortraitWidgetEvent *event = &m_event;
+            m_event.value = 0;
+            event->type = 12;
+            scroll = event;
+        }
     }
-    return 0;
+    return reinterpret_cast<RHMenuEvent *>(scroll);
 }
 
-// STUB: GAME 0x00533950
-template<class Renderer, class Item> SBWidgetListBox<Renderer, Item>::SBWidgetListBox()
+// STUB: GAME 0x00533800
+RHMenuEvent *RHMenuLoadSaveSlots::ProcessInputItemsSelected(const RHPortraitWidgetInput &input)
+{
+    RHMenuEvent *result = 0;
+    if (m_30.FUN_00608400(input.point))
+    {
+        RHMenuEvent *scroll = ScrollItems(input);
+        if ((unsigned char)FUN_00533cd0(input.point))
+        {
+            m_state = 2;
+            return scroll;
+        }
+        if (input.flags & 1)
+        {
+            m_state = 4;
+            input.ui->Clear();
+        }
+        result = scroll;
+    }
+    else if (input.flags & 1)
+    {
+        m_state = 0;
+        input.ui->Clear();
+    }
+    return result;
+}
+
+template<> inline SBList<std::wstring>::SBList() : m_dirty(true) {}
+
+template<> std::list<std::wstring>::~list()
+{
+    _Nodeptr head = _Head;
+    _Nodeptr node = head->_Next;
+    while (node != head)
+    {
+        _Nodeptr current = node;
+        node = node->_Next;
+        current->_Prev->_Next = current->_Next;
+        current->_Next->_Prev = current->_Prev;
+        reinterpret_cast<RHMapWideText *>(&current->_Value)->Tidy(true);
+        _Freenode(current);
+        --_Size;
+    }
+    _Freenode(_Head);
+    _Head = 0;
+    _Size = 0;
+}
+
+// FUNCTION: GAME 0x00533950
+template<> RHMenuLoadSaveSlots::SBWidgetListBox()
 {
     m_17c = 0xffff;
     m_17e = 0xffff;
     m_180 = 0;
-    m_198.m_x = -1.0f;
-    m_198.m_y = -1.0f;
+    m_198.Set(-1.0f, -1.0f);
     m_182[0] = 0xffff;
     m_182[1] = 0xffff;
     m_186[0] = 0xffff;
@@ -1547,41 +1616,9 @@ void EmitRHMenuLoadSaveHelpers(RHMenuLoadSaveListBase *list, RHMenuLoadSaveMap *
 #pragma inline_depth()
 
 // FUNCTION: GAME 0x00533f70
-RHMenuEvent *RHMenuLoadSaveText::FUN_00533f70(const SBGeoPoint2D &input)
+RHMenuEvent *RHMenuLoadSaveSlots::ProcessMouseWheel(const RHPortraitWidgetInput &input)
 {
-    RHMenuEvent *scroll = 0;
-    short wheel = *(const short *)((const char *)&input + 8);
-    unsigned short &line = *(unsigned short *)((char *)this + 0x180);
-    if (wheel > 0)
-    {
-        if (line > 0)
-        {
-            --line;
-            m_renderer.FUN_0061d570(line, *(int *)((char *)this + 0x130));
-            *(void **)((char *)this + 0x58) = 0;
-            *(void **)((char *)this + 0x50) = this;
-            scroll = (RHMenuEvent *)((char *)this + 0x4c);
-            *(void **)((char *)this + 0x54) = 0;
-            scroll->m_type = 13;
-        }
-    }
-    else if (wheel < 0)
-    {
-        unsigned limit = *(unsigned *)((char *)this + 0x130);
-        RHPortraitInputRenderer &renderer = m_renderer;
-        unsigned short current = line;
-        if (renderer.FUN_0061d5e0() + current + 1 <= limit)
-        {
-            line = current + 1;
-            renderer.FUN_0061d570(line, *(int *)((char *)this + 0x130));
-            *(void **)((char *)this + 0x58) = 0;
-            *(void **)((char *)this + 0x50) = this;
-            scroll = (RHMenuEvent *)((char *)this + 0x4c);
-            *(void **)((char *)this + 0x54) = 0;
-            scroll->m_type = 12;
-        }
-    }
-    return scroll;
+    return ScrollItems(input);
 }
 
 // Parked: this/list-count coloring and EH frame size residual.

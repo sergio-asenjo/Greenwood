@@ -120,7 +120,7 @@ public:
 #include "SBDrawManagerCore.h"
 #include "SBDrawViewport.h"
 
-#include "RHUnk006114c0.h"
+#include "SBPictureSixteen.h"
 
 #include "RHUnk005f4fc0.h"
 
