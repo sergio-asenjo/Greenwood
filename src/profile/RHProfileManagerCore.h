@@ -42,12 +42,17 @@ public:
     bool SerializeShootWeapon(SBFile &file);
     void AddWarning(char *format, ...);
     void FUN_00564bf0(const char *name);
-    void FUN_00565100(const char *name);
+    void ImportCivilians(char *name);
     void FUN_0056a310(const char *name);
     void FUN_00565c10(const char *name);
-    void FUN_005672d0(const char *name);
-    void FUN_00569570(const char *name);
-    void FUN_0056aee0(const char *name);
+    void ImportMissions(char *name);
+    unsigned long ConvertToMissionID(const std::string &value, unsigned long line, unsigned long column);
+    RHCharacterProfile *ConvertToCharacterProfile(const std::string &value);
+    bool ConvertToYesNo(const std::string &value, unsigned long line, unsigned long column);
+    unsigned ConvertToMissionType(const std::string &value, unsigned long line, unsigned long column);
+    unsigned ConvertToMissionLocation(const std::string &value, unsigned long line, unsigned long column);
+    void ImportHandToHandWeapon(char *name);
+    void ImportSoldiers(char *name);
     bool SerializeHandToHandWeapon(SBFile &file);
     bool SerializeCivilians(SBFile &file);
     bool SerializeCharacters(SBFile &file);
@@ -75,7 +80,7 @@ public:
     RHProfileArray<RHHtHWeaponProfile *> m_handToHand;
     RHProfileArray<RHBow::Profile *> m_shoot;
     RHProfileArray<RHMissionProfile *> m_missions;
-    RHProfileArray<RHCivilianProfile *> m_civilians;
+    std::vector<RHCivilianProfile *> m_civilians;
 };
 
 extern RHProfileManager *g_unk0x6c0e84;

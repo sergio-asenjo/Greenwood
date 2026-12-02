@@ -6,7 +6,6 @@ unsigned long RHSaveGame::GetMissionID() const
     return m_04;
 }
 #include <string.h>
-#include "RHGameSaveCalls.h"
 #include "RHSaveGameManager.h"
 
 void RHSerializeName(SBFile &, const char *);
@@ -35,9 +34,8 @@ extern "C" __declspec(dllimport) int __stdcall CopyFileA(const char *, const cha
 // FUNCTION: GAME 0x0056e440
 void RHSaveGame::CopyFiles(const RHSaveGame *source)
 {
-    CopyFileA(source->FUN_0056e5d0().c_str(), FUN_0056e5d0().c_str(), 0);
-    CopyFileA(((RHGameSaveCalls *)source)->FUN_0056e6b0().c_str(),
-        ((RHGameSaveCalls *)this)->FUN_0056e6b0().c_str(), 0);
+    CopyFileA(source->GetFileName().c_str(), GetFileName().c_str(), 0);
+    CopyFileA(source->GetThumbFileName().c_str(), GetThumbFileName().c_str(), 0);
     SynchronizeWithFile();
 }
 
@@ -182,7 +180,7 @@ void RHSaveGame::SetText(const std::wstring &text)
 // FUNCTION: GAME 0x0056ecc0
 void RHSaveGame::SynchronizeWithFile()
 {
-    std::string name = FUN_0056e5d0();
+    std::string name = GetFileName();
     if (FUN_005f6400(name))
     {
         RHUnk005f4fc0 file;

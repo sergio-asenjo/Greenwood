@@ -50,9 +50,6 @@ template class RHProfileArrayStorage<RHBow::Profile *>;
 // TEMPLATE: GAME 0x004582d0 FOLDED
 // ?Insert@?$RHProfileArrayStorage@PAVRHMissionProfile@@@@QAEXPAPAVRHMissionProfile@@IABQAV2@@Z
 template class RHProfileArrayStorage<RHMissionProfile *>;
-// TEMPLATE: GAME 0x004582d0 FOLDED
-// ?Insert@?$RHProfileArrayStorage@PAURHCivilianProfile@@@@QAEXPAPAURHCivilianProfile@@IABQAU2@@Z
-template class RHProfileArrayStorage<RHCivilianProfile *>;
 
 // TEMPLATE: GAME 0x0059fba0 FOLDED
 // ??0?$RHMissionArray@PAVRHCharacterProfile@@@@QAE@ABV?$allocator@PAVRHCharacterProfile@@@std@@@Z
@@ -91,8 +88,12 @@ void RHProfileText::FUN_00401ee0(bool release)
 // TEMPLATE: GAME 0x0059fba0 FOLDED
 // ??0RHProfileString@@QAE@ABV?$allocator@D@std@@@Z
 RHProfileString::RHProfileString(const std::allocator<char> &allocator) : std::basic_string<char>(allocator) {}
-void RHProfileText::FUN_00401ce0(const std::string &, unsigned int, unsigned int) {}
 
+RHCharacterProfileName::RHCharacterProfileName(const std::allocator<char> &allocator)
+    : RHProfileText(allocator) {}
 
-
-
+void RHProfileText::FUN_00401ce0(const std::string &value, unsigned int first, unsigned int count)
+{
+    std::string &(std::string::*assign)(const std::string &, unsigned int, unsigned int) = &std::string::assign;
+    (((std::string *)this)->*assign)(value, first, count);
+}

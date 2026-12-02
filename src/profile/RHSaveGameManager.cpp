@@ -22,7 +22,6 @@
 
 extern "C" __declspec(dllimport) int __stdcall DeleteFileA(const char *);
 
-#include "RHGameSaveCalls.h"
 
 // SIZE 0x48
 struct RHSaveGameStrings
@@ -110,7 +109,7 @@ RHSaveGame *RHSaveGameManager::FUN_0056fb70(const std::string &fileName)
     RHSaveGame **it;
     for (it = m_saveGames.begin(); it != m_saveGames.end(); ++it)
     {
-        if ((*it)->FUN_0056e5d0() == path)
+        if ((*it)->GetFileName() == path)
         {
             saveGame = *it;
             break;
@@ -138,8 +137,8 @@ void RHSaveGameManager::RemoveSaveGame(unsigned long index)
 // FUNCTION: GAME 0x0056fe30
 void RHSaveGameManager::RemoveSaveGameFile(const RHSaveGame *saveGame)
 {
-    std::string name = saveGame->FUN_0056e5d0();
-    std::string settingsName = ((RHGameSaveCalls *)saveGame)->FUN_0056e6b0();
+    std::string name = saveGame->GetFileName();
+    std::string settingsName = saveGame->GetThumbFileName();
     DeleteFileA(name.c_str());
     DeleteFileA(settingsName.c_str());
 }

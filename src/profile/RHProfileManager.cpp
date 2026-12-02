@@ -14,9 +14,18 @@
 #include "RHSoundCacheCore.h"
 #include <stddef.h>
 
-DECOMP_SIZE_ASSERT(RHCivilianProfileText, 0x10)
+DECOMP_SIZE_ASSERT(std::string, 0x10)
 DECOMP_SIZE_ASSERT(RHCivilianProfile, 0x3c)
+DECOMP_SIZE_ASSERT(RHCharacterProfile, 0x9c)
+DECOMP_STATIC_ASSERT(offsetof(RHCharacterProfile, m_14) == 0x14)
+DECOMP_STATIC_ASSERT(offsetof(RHCharacterProfile, m_35) == 0x35)
 DECOMP_SIZE_ASSERT(RHMissionProfile, 0xf4)
+DECOMP_STATIC_ASSERT(offsetof(RHMissionProfile, m_location) == 0x3c)
+DECOMP_STATIC_ASSERT(offsetof(RHMissionProfile, m_55) == 0x55)
+DECOMP_STATIC_ASSERT(offsetof(RHMissionProfile, m_obligation) == 0x5f)
+DECOMP_STATIC_ASSERT(offsetof(RHMissionProfile, m_60) == 0x60)
+DECOMP_STATIC_ASSERT(offsetof(RHMissionProfile, m_64) == 0x64)
+DECOMP_STATIC_ASSERT(offsetof(RHMissionProfile, m_72) == 0x72)
 DECOMP_SIZE_ASSERT(RHMissionArray<unsigned long>, 0x10)
 DECOMP_SIZE_ASSERT(RHMissionArray<RHCharacterProfile *>, 0x10)
 DECOMP_STATIC_ASSERT(offsetof(RHMissionArray<unsigned long>, m_allocator) == 0x00)
@@ -30,10 +39,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHMissionArray<RHCharacterProfile *>, m_end) == 0x
 DECOMP_SIZE_ASSERT(std::string, 0x10)
 DECOMP_SIZE_ASSERT(RHProfileManager, 0x70)
 DECOMP_SIZE_ASSERT(RHUnk00401490, 0x14)
-DECOMP_SIZE_ASSERT(RHProfileArray<RHCivilianProfile *>, 0x10)
-DECOMP_STATIC_ASSERT(offsetof(RHProfileArray<RHCivilianProfile *>, m_first) == 0x04)
-DECOMP_STATIC_ASSERT(offsetof(RHProfileArray<RHCivilianProfile *>, m_last) == 0x08)
-DECOMP_STATIC_ASSERT(offsetof(RHProfileArray<RHCivilianProfile *>, m_end) == 0x0c)
+DECOMP_SIZE_ASSERT(std::vector<RHCivilianProfile *>, 0x10)
 DECOMP_SIZE_ASSERT(RHProfileArray<RHCharacterProfile *>, 0x10)
 DECOMP_SIZE_ASSERT(RHUnk005f4fc0, 0x58)
 DECOMP_STATIC_ASSERT(offsetof(RHProfileManager, m_warnings) == 0x04)
@@ -280,7 +286,6 @@ class RHProfileManagerParseCalls
 {
 public:
     int FUN_0056c100(void *, unsigned, unsigned);
-    bool FUN_0056c200(const std::string &, unsigned, unsigned);
     unsigned FUN_0056c250(const char *);
     unsigned FUN_0056c290(void *, unsigned, unsigned);
     unsigned FUN_0056c360(void *, unsigned, unsigned);
@@ -289,10 +294,6 @@ public:
     unsigned FUN_0056c5b0(void *, unsigned, unsigned);
     unsigned FUN_0056c700(void *, unsigned, unsigned);
     unsigned FUN_0056cab0(void *, unsigned, unsigned);
-    unsigned FUN_0056cb00(const std::string &, unsigned, unsigned);
-    unsigned FUN_0056cc40(const std::string &, unsigned, unsigned);
-    unsigned FUN_0056cdb0(const std::string &, unsigned, unsigned);
-    int FUN_0056ce70(void *);
 };
 
 static inline const char *RHProfileToken(void *token)
@@ -433,12 +434,12 @@ public:
     }
     // FUNCTION: GAME 0x0056d7b0
     virtual ~RHProfileStringVectors() {}
+    const std::vector<std::string> &GetTokens() const { return first; }
     void FUN_0056d890(const std::string &text, const std::string &delimiters);
     std::vector<std::string> first;
     std::vector<std::string> second;
 };
 
-// Parked at 0.9089: ICF-folded profile-text constructor name and case-3 register spills.
 // STUB: GAME 0x00565c10
 void RHProfileManager::FUN_00565c10(const char *name)
 {
@@ -448,8 +449,7 @@ void RHProfileManager::FUN_00565c10(const char *name)
     RHUnk00401490 &table = parser;
     for (unsigned row = 1; row < (unsigned)table.FUN_00401a30(); ++row)
     {
-        RHCharacterProfile *profile;
-        profile = new RHCharacterProfile;
+        RHCharacterProfile *profile = new RHCharacterProfile(std::allocator<char>());
         profile->m_00 = row - 1;
         profile->m_8c = 10 - (short)profile->m_00;
         for (unsigned column = 0; column < (unsigned)table.FUN_00401a50(row); ++column)
@@ -460,15 +460,16 @@ void RHProfileManager::FUN_00565c10(const char *name)
             case 1: RHProfileImportAssign(*(std::string *)&profile->m_14, *(const std::string *)table.FUN_00401a80(row, 1)); break;
             case 2:
             {
+                const std::string &cell = *table.FUN_00401a80(row, 2);
                 RHProfileString &name = profile->m_24;
-                RHProfileImportAssign(name, *(const std::string *)table.FUN_00401a80(row, 2));
-                profile->m_34 = strlen(RHProfileToken(&name)) != 0;
+                RHProfileImportAssign(name, cell);
+                profile->m_34 = strlen(name.c_str()) != 0;
                 break;
             }
             case 3:
             {
-                RHProfileText value(RHProfileToken((void *)table.FUN_00401a80(row, 3)));
-                profile->m_35 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((const std::string &)value, row, 3);
+                profile->m_35 = ConvertToYesNo(
+                    (const std::string &)RHProfileText(table.FUN_00401a80(row, 3)->c_str()), row, 3);
                 break;
             }
             case 4: profile->m_36 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 4))); break;
@@ -511,95 +512,95 @@ void RHProfileManager::FUN_00565c10(const char *name)
 
 // The length spills, temporary slots and late string-constructor inline boundaries differ.
 // STUB: GAME 0x005672d0
-void RHProfileManager::FUN_005672d0(const char *name)
+void RHProfileManager::ImportMissions(char *name)
 {
     RHUnk00401490 parser;
     parser.FUN_00401550(name);
     parser.FUN_00401b10();
     RHUnk00401490 &table = parser;
-    for (unsigned row = 2; row < (unsigned)table.FUN_00401a30(); ++row)
+    for (unsigned long row = 2; row < (unsigned long)table.FUN_00401a30(); ++row)
     {
         RHMissionProfile *profile = new RHMissionProfile;
-        for (unsigned column = 0; column < (unsigned)table.FUN_00401a50(row); ++column)
+        for (unsigned long column = 0; column < (unsigned long)table.FUN_00401a50(row); ++column)
         {
             switch (column)
             {
-            case 0: profile->m_00 = ((RHProfileManagerParseCalls *)this)->FUN_0056cdb0(table.FUN_00401a80(row, 0)->c_str(), row, 0); break;
-            case 1: RHProfileImportAssign(profile->m_04, *table.FUN_00401a80(row, 1)); break;
-            case 2: RHProfileImportAssign(profile->m_14, *table.FUN_00401a80(row, 2)); break;
-            case 3: RHProfileImportAssign(profile->m_24, *table.FUN_00401a80(row, 3)); break;
-            case 4: profile->m_34 = ((RHProfileManagerParseCalls *)this)->FUN_0056cb00(table.FUN_00401a80(row, 4)->c_str(), row, 4); break;
-            case 5: *(unsigned *)(profile->m_38 + 4) = ((RHProfileManagerParseCalls *)this)->FUN_0056cc40(table.FUN_00401a80(row, 5)->c_str(), row, 5); break;
-            case 6: profile->m_38[0] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 6)->c_str(), row, 6); break;
-            case 7: *(short *)(profile->m_38 + 0x14) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 7))); break;
-            case 8: profile->m_38[0x27] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 8)->c_str(), row, 8); break;
-            case 9: *(short *)(profile->m_38 + 0x1a) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 9))); break;
+            case 0: profile->m_00 = ConvertToMissionID(table.FUN_00401a80(row, 0)->c_str(), row, 0); break;
+            case 1:
+            {
+                const std::string &name = *table.FUN_00401a80(row, 1);
+                profile->m_04.Text() = name;
+                break;
+            }
+            case 2: profile->m_14 = *table.FUN_00401a80(row, 2); break;
+            case 3: profile->m_24 = *table.FUN_00401a80(row, 3); break;
+            case 4: profile->m_34 = ConvertToMissionType(table.FUN_00401a80(row, 4)->c_str(), row, 4); break;
+            case 5: profile->m_location = ConvertToMissionLocation(table.FUN_00401a80(row, 5)->c_str(), row, 5); break;
+            case 6: profile->m_38 = ConvertToYesNo(table.FUN_00401a80(row, 6)->c_str(), row, 6); break;
+            case 7: profile->m_4c = atoi(table.FUN_00401a80(row, 7)->c_str()); break;
+            case 8: profile->m_obligation = ConvertToYesNo(table.FUN_00401a80(row, 8)->c_str(), row, 8); break;
+            case 9: profile->m_52 = atoi(table.FUN_00401a80(row, 9)->c_str()); break;
             case 10: break;
-            case 11: *(int *)(profile->m_38 + 8) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 11))); break;
-            case 12: *(int *)(profile->m_38 + 12) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 12))); break;
+            case 11: profile->m_40 = atoi(table.FUN_00401a80(row, 11)->c_str()); break;
+            case 12: profile->m_44 = atoi(table.FUN_00401a80(row, 12)->c_str()); break;
             case 13:
             {
                 RHProfileStringVectors values(table.FUN_00401a80(row, 13)->c_str(),
                     // STRING: GAME 0x006b1a68
                     ",;-");
-                if (values.first.size() > 0 && values.first.front().size() > 0)
-                    for (std::string *entry = values.first.begin(); entry != values.first.end(); ++entry)
-                    {
-                        unsigned long value = ((RHProfileManagerParseCalls *)this)->FUN_0056cdb0(*entry, unsigned(-1), unsigned(-1));
-                        profile->m_94.FUN_004e5820(profile->m_94.end(), value);
-                    }
+                const std::vector<std::string> &tokens = values.GetTokens();
+                if (tokens.size() && tokens[0].length())
+                    for (const std::string *entry = tokens.begin(); entry != tokens.end(); ++entry)
+                        ((std::vector<unsigned long> *)&profile->m_94)->push_back(ConvertToMissionID(*entry, -1, -1));
                 break;
             }
             case 14:
             {
                 RHProfileStringVectors values(table.FUN_00401a80(row, 14)->c_str(), ",;-");
-                if (values.first.size() > 0 && values.first.front().size() > 0)
-                    for (std::string *entry = values.first.begin(); entry != values.first.end(); ++entry)
-                    {
-                        unsigned long value = ((RHProfileManagerParseCalls *)this)->FUN_0056cdb0(*entry, unsigned(-1), unsigned(-1));
-                        profile->m_a4.FUN_004e5820(profile->m_a4.end(), value);
-                    }
+                const std::vector<std::string> &tokens = values.GetTokens();
+                if (tokens.size() && tokens[0].length() > 0)
+                    for (const std::string *entry = tokens.begin(); entry != tokens.end(); ++entry)
+                        ((std::vector<unsigned long> *)&profile->m_a4)->push_back(ConvertToMissionID(*entry, -1, -1));
                 break;
             }
-            case 15: *(short *)(profile->m_38 + 0x10) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 15))); break;
-            case 16: *(short *)(profile->m_38 + 0x12) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 16))); break;
-            case 17: *(short *)(profile->m_38 + 0x16) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 17))); break;
-            case 18: *(short *)(profile->m_38 + 0x18) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 18))); break;
+            case 15: profile->m_48 = atoi(table.FUN_00401a80(row, 15)->c_str()); break;
+            case 16: profile->m_4a = atoi(table.FUN_00401a80(row, 16)->c_str()); break;
+            case 17: profile->m_4e = atoi(table.FUN_00401a80(row, 17)->c_str()); break;
+            case 18: profile->m_50 = atoi(table.FUN_00401a80(row, 18)->c_str()); break;
             case 19:
             {
                 RHProfileStringVectors values(table.FUN_00401a80(row, 19)->c_str(), ",;-");
                 if (values.first.size() > 0 && values.first.front().size() > 0)
                     for (std::string *entry = values.first.begin(); entry != values.first.end(); ++entry)
                     {
-                        RHCharacterProfile *value = (RHCharacterProfile *)((RHProfileManagerParseCalls *)this)->FUN_0056ce70(entry);
-                        profile->m_74.InsertLast(value);
+                        profile->m_74.InsertLast(ConvertToCharacterProfile(*entry));
                     }
                 break;
             }
-            case 20: profile->m_38[0x1c] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 20)->c_str(), row, 20); break;
-            case 21: profile->m_38[0x1d] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 21)->c_str(), row, 21); break;
-            case 22: profile->m_38[0x1e] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 22)->c_str(), row, 22); break;
-            case 23: profile->m_38[0x1f] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 23)->c_str(), row, 23); break;
-            case 24: profile->m_38[0x20] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 24)->c_str(), row, 24); break;
-            case 25: profile->m_38[0x21] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 25)->c_str(), row, 25); break;
-            case 26: profile->m_38[0x22] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 26)->c_str(), row, 26); break;
-            case 27: profile->m_38[0x23] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 27)->c_str(), row, 27); break;
-            case 28: profile->m_38[0x24] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 28)->c_str(), row, 28); break;
-            case 29: profile->m_38[0x25] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 29)->c_str(), row, 29); break;
-            case 30: profile->m_38[0x26] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(table.FUN_00401a80(row, 30)->c_str(), row, 30); break;
-            case 31: profile->m_38[0x28] = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 31))); break;
-            case 32: profile->m_38[0x29] = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 32))); break;
-            case 33: profile->m_38[0x2a] = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 33))); break;
-            case 34: *(short *)(profile->m_38 + 0x2c) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 34))); break;
-            case 35: *(short *)(profile->m_38 + 0x2e) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 35))); break;
-            case 36: *(short *)(profile->m_38 + 0x30) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 36))); break;
-            case 37: *(short *)(profile->m_38 + 0x32) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 37))); break;
-            case 38: *(short *)(profile->m_38 + 0x34) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 38))); break;
-            case 39: *(short *)(profile->m_38 + 0x36) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 39))); break;
-            case 40: *(short *)(profile->m_38 + 0x38) = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 40))); break;
-            case 41: profile->m_c4 = *table.FUN_00401a80(row, 41); break;
-            case 42: profile->m_d4 = *table.FUN_00401a80(row, 42); break;
-            case 43: profile->m_e4 = *table.FUN_00401a80(row, 43); break;
+            case 20: profile->m_54 = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 21: profile->m_55[0] = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 22: profile->m_55[1] = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 23: profile->m_55[2] = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 24: profile->m_55[3] = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 25: profile->m_55[4] = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 26: profile->m_55[5] = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 27: profile->m_55[6] = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 28: profile->m_55[7] = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 29: profile->m_55[8] = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 30: profile->m_55[9] = ConvertToYesNo(table.FUN_00401a80(row, column)->c_str(), row, column); break;
+            case 31: profile->m_60 = atoi(table.FUN_00401a80(row, column)->c_str()); break;
+            case 32: profile->m_61 = atoi(table.FUN_00401a80(row, column)->c_str()); break;
+            case 33: profile->m_62 = atoi(table.FUN_00401a80(row, column)->c_str()); break;
+            case 34: profile->m_64 = atoi(table.FUN_00401a80(row, column)->c_str()); break;
+            case 35: profile->m_66 = atoi(table.FUN_00401a80(row, column)->c_str()); break;
+            case 36: profile->m_68 = atoi(table.FUN_00401a80(row, column)->c_str()); break;
+            case 37: profile->m_6a = atoi(table.FUN_00401a80(row, column)->c_str()); break;
+            case 38: profile->m_6c = atoi(table.FUN_00401a80(row, column)->c_str()); break;
+            case 39: profile->m_6e = atoi(table.FUN_00401a80(row, column)->c_str()); break;
+            case 40: profile->m_70 = atoi(table.FUN_00401a80(row, column)->c_str()); break;
+            case 41: profile->m_c4 = *table.FUN_00401a80(row, column); break;
+            case 42: profile->m_d4 = *table.FUN_00401a80(row, column); break;
+            case 43: profile->m_e4 = *table.FUN_00401a80(row, column); break;
             default:
                 AddWarning(
                     // STRING: GAME 0x006b1a34
@@ -612,9 +613,54 @@ void RHProfileManager::FUN_005672d0(const char *name)
         ImportBeamMes(*profile);
 }
 
-// Parked at 0.6427: frame/register allocation and inline insertion boundaries.
-// STUB: GAME 0x00569570
-void RHProfileManager::FUN_00569570(const char *name)
+static inline void FillWeaponProfiles(RHHtHWeaponProfile **destination, unsigned count,
+                                      RHHtHWeaponProfile *const &profile)
+{
+    for (; count > 0; --count, ++destination)
+        FUN_0059fb00((RHUnk00597a70 **)destination, (RHUnk00597a70 *const &)profile);
+}
+
+static inline void AppendWeaponProfile(RHProfileArray<RHHtHWeaponProfile *> &profiles,
+                                       RHHtHWeaponProfile *const &profile)
+{
+    RHHtHWeaponProfile **position = profiles.m_last;
+    if ((unsigned)(profiles.m_end - profiles.m_last) < 1)
+    {
+        unsigned capacity = profiles.GetSize() + (1 < profiles.GetSize() ? profiles.GetSize() : 1);
+        RHHtHWeaponProfile **storage = profiles.m_allocator.allocate(capacity, (void *)0);
+        RHHtHWeaponProfile **destination = RHProfileConstructCopy(profiles.m_first, position, storage);
+        RHProfileConstructFill(destination, 1, profile);
+        RHProfileConstructCopy(position, profiles.m_last, destination + 1);
+        RHProfileDestroy(profiles.m_first, profiles.m_last);
+        profiles.m_allocator.deallocate(profiles.m_first, profiles.m_end - profiles.m_first);
+        profiles.m_end = storage + capacity;
+        profiles.m_last = storage + profiles.GetSize() + 1;
+        profiles.m_first = storage;
+    }
+    else
+    {
+        if ((unsigned)(profiles.m_last - position) < 1)
+        {
+            RHHtHWeaponProfile **destination = position + 1;
+            RHHtHWeaponProfile **last = profiles.m_last;
+            for (RHHtHWeaponProfile **first = position; first != last; ++first, ++destination)
+                FUN_0059fb00((RHUnk00597a70 **)destination, (RHUnk00597a70 *const &)*first);
+            FillWeaponProfiles(profiles.m_last, 1 - (profiles.m_last - position), profile);
+            std::fill(position, profiles.m_last, profile);
+            ++profiles.m_last;
+        }
+        else
+        {
+            RHProfileConstructCopy(profiles.m_last - 1, profiles.m_last, profiles.m_last);
+            std::copy_backward(position, profiles.m_last - 1, profiles.m_last);
+            std::fill(position, position + 1, profile);
+            ++profiles.m_last;
+        }
+    }
+}
+
+// FUNCTION: GAME 0x00569570
+void RHProfileManager::ImportHandToHandWeapon(char *name)
 {
     RHUnk00401490 parser;
     parser.FUN_00401550(name);
@@ -622,8 +668,7 @@ void RHProfileManager::FUN_00569570(const char *name)
     RHUnk00401490 &table = parser;
     for (unsigned row = 3; row < (unsigned)table.FUN_00401a30(); ++row)
     {
-        RHHtHWeaponProfile *volatile &profile = (RHHtHWeaponProfile *volatile &)name;
-        profile = new RHHtHWeaponProfile;
+        RHHtHWeaponProfile *profile = new RHHtHWeaponProfile;
         for (unsigned column = 0; column < (unsigned)table.FUN_00401a50(row); ++column)
         {
             switch (column)
@@ -641,14 +686,12 @@ void RHProfileManager::FUN_00569570(const char *name)
             case 10: profile->m_14 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 10))); break;
             case 11:
             {
-                std::string value(RHProfileToken((void *)table.FUN_00401a80(row, 11)));
-                profile->m_16 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((const std::string &)value, row, 11);
+                profile->m_16 = ConvertToYesNo(table.FUN_00401a80(row, 11)->c_str(), row, 11);
                 break;
             }
             case 12:
             {
-                std::string value(RHProfileToken((void *)table.FUN_00401a80(row, 12)));
-                profile->m_17 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200((const std::string &)value, row, 12);
+                profile->m_17 = ConvertToYesNo(table.FUN_00401a80(row, 12)->c_str(), row, 12);
                 break;
             }
             case 13: profile->m_18 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 13))); break;
@@ -656,9 +699,14 @@ void RHProfileManager::FUN_00569570(const char *name)
             default:
             {
                 unsigned short index = (column - 15) / 13;
-                if (index < 10)
+                unsigned short field = (column - 15) % 13;
+                if (index > 9)
+                    AddWarning(
+                        // STRING: GAME 0x006b1abc
+                        "In Weapon Profile: column out of bound at line %d\n", row);
+                else
                 {
-                    switch ((column - 15) % 13)
+                    switch (field)
                     {
                     case 0: profile->m_1c[index].m_00 = ((RHProfileManagerParseCalls *)this)->FUN_0056c100((void *)table.FUN_00401a80(row, column), row, column); break;
                     case 1: profile->m_1c[index].m_0c = atoi(RHProfileToken((void *)table.FUN_00401a80(row, column))); break;
@@ -675,14 +723,10 @@ void RHProfileManager::FUN_00569570(const char *name)
                     case 12: profile->m_1c[index].m_1e = atoi(RHProfileToken((void *)table.FUN_00401a80(row, column))); break;
                     }
                 }
-                else
-                    AddWarning(
-                        // STRING: GAME 0x006b1abc
-                        "In Weapon Profile: column out of bound at line %d\n", row);
             }
             }
         }
-        ((RHProfileImportArray<RHHtHWeaponProfile> *)&m_handToHand)->InsertLast((RHHtHWeaponProfile *const &)profile);
+        AppendWeaponProfile(m_handToHand, profile);
     }
 }
 
@@ -716,7 +760,7 @@ void RHProfileManager::FUN_0056a310(const char *name)
                 profile->m_02 = abs(atoi(RHProfileToken((void *)table.FUN_00401a80(row, 19))));
                 break;
             case 20:
-                profile->m_78 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 20), row, 20);
+                profile->m_78 = ConvertToYesNo(*table.FUN_00401a80(row, 20), row, 20);
                 break;
             case 21:
                 profile->m_28 = abs(atoi(RHProfileToken((void *)table.FUN_00401a80(row, 21))));
@@ -739,12 +783,12 @@ void RHProfileManager::FUN_0056a310(const char *name)
     }
 }
 
-void EmitRHProfileImporters(RHProfileManager *manager, const char *name)
+void EmitRHProfileImporters(RHProfileManager *manager, char *name)
 {
     manager->FUN_00565c10(name);
-    manager->FUN_005672d0(name);
-    manager->FUN_00569570(name);
-    manager->FUN_0056aee0(name);
+    manager->ImportMissions(name);
+    manager->ImportHandToHandWeapon(name);
+    manager->ImportSoldiers(name);
 }
 
 struct RHProfileSoldierFlags
@@ -757,9 +801,8 @@ struct RHProfileSoldierFlags
     unsigned char m_5 : 1;
 };
 
-// Parked at 0.8413: frame/register layout and inlined insertion boundaries.
-// STUB: GAME 0x0056aee0
-void RHProfileManager::FUN_0056aee0(const char *name)
+// FUNCTION: GAME 0x0056aee0
+void RHProfileManager::ImportSoldiers(char *name)
 {
     RHUnk00401490 parser;
     parser.FUN_00401550(name);
@@ -767,7 +810,7 @@ void RHProfileManager::FUN_0056aee0(const char *name)
     RHUnk00401490 &table = parser;
     for (unsigned row = 1; row < (unsigned)table.FUN_00401a30(); ++row)
     {
-        RHSoldierProfile *profile = new RHSoldierProfile;
+        RHSoldierProfile *profile = new RHSoldierProfile(std::allocator<char>());
         for (unsigned column = 0; column < (unsigned)table.FUN_00401a50(row); ++column)
         {
             switch (column)
@@ -780,7 +823,7 @@ void RHProfileManager::FUN_0056aee0(const char *name)
             case 5: profile->m_34 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 5))); break;
             case 6: profile->m_36 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 6))); break;
             case 7: profile->m_38 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 7))); break;
-            case 8: profile->m_3a[0] = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 8), row, 8); break;
+            case 8: profile->m_3a[0] = ConvertToYesNo(*table.FUN_00401a80(row, 8), row, 8); break;
             case 9: profile->m_3c = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 9))); break;
             case 10: profile->m_3e = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 10))); break;
             case 11: profile->m_40 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 11))); break;
@@ -798,16 +841,16 @@ void RHProfileManager::FUN_0056aee0(const char *name)
                 break;
             case 13: profile->m_44 = ((RHProfileManagerParseCalls *)this)->FUN_0056c250(RHProfileToken((void *)table.FUN_00401a80(row, 13))); break;
             case 14: profile->m_42 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 14))); break;
-            case 15: ((RHProfileSoldierFlags *)profile->m_5c)->m_0 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 15), row, 15); break;
-            case 16: ((RHProfileSoldierFlags *)profile->m_5c)->m_1 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 16), row, 16); break;
-            case 17: ((RHProfileSoldierFlags *)profile->m_5c)->m_2 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 17), row, 17); break;
-            case 18: ((RHProfileSoldierFlags *)profile->m_5c)->m_3 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 18), row, 18); break;
-            case 19: ((RHProfileSoldierFlags *)profile->m_5c)->m_4 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 19), row, 19); break;
+            case 15: ((RHProfileSoldierFlags *)profile->m_5c)->m_0 = ConvertToYesNo(*table.FUN_00401a80(row, 15), row, 15); break;
+            case 16: ((RHProfileSoldierFlags *)profile->m_5c)->m_1 = ConvertToYesNo(*table.FUN_00401a80(row, 16), row, 16); break;
+            case 17: ((RHProfileSoldierFlags *)profile->m_5c)->m_2 = ConvertToYesNo(*table.FUN_00401a80(row, 17), row, 17); break;
+            case 18: ((RHProfileSoldierFlags *)profile->m_5c)->m_3 = ConvertToYesNo(*table.FUN_00401a80(row, 18), row, 18); break;
+            case 19: ((RHProfileSoldierFlags *)profile->m_5c)->m_4 = ConvertToYesNo(*table.FUN_00401a80(row, 19), row, 19); break;
             case 20: profile->m_54 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 20))); break;
             case 21: profile->m_52 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 21))); break;
             case 22: profile->m_50 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 22))); break;
             case 23: profile->m_56 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 23))); break;
-            case 24: ((RHProfileSoldierFlags *)profile->m_5c)->m_5 = ((RHProfileManagerParseCalls *)this)->FUN_0056c200(*table.FUN_00401a80(row, 24), row, 24); break;
+            case 24: ((RHProfileSoldierFlags *)profile->m_5c)->m_5 = ConvertToYesNo(*table.FUN_00401a80(row, 24), row, 24); break;
             case 25: profile->m_48 = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 25))); break;
             case 26: profile->m_4c = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 26))); break;
             case 27: profile->m_5c[1] = atoi(RHProfileToken((void *)table.FUN_00401a80(row, 27))); break;
@@ -856,7 +899,7 @@ int RHProfileManagerParseCalls::FUN_0056c100(void *profile, unsigned line, unsig
 }
 
 // FUNCTION: GAME 0x0056c200
-bool RHProfileManagerParseCalls::FUN_0056c200(const std::string &token, unsigned, unsigned)
+bool RHProfileManager::ConvertToYesNo(const std::string &token, unsigned long, unsigned long)
 {
     // STRING: GAME 0x006b1bf8
     if (RHProfileTokenEquals(token.c_str(), "yes") ||
@@ -1099,7 +1142,7 @@ unsigned RHProfileManagerParseCalls::FUN_0056cab0(void *value, unsigned, unsigne
 }
 
 // FUNCTION: GAME 0x0056cb00
-unsigned RHProfileManagerParseCalls::FUN_0056cb00(const std::string &profile, unsigned line, unsigned column)
+unsigned RHProfileManager::ConvertToMissionType(const std::string &profile, unsigned long line, unsigned long column)
 {
     unsigned short index = 0;
     struct Entry { const char *name; unsigned value; };
@@ -1134,7 +1177,7 @@ unsigned RHProfileManagerParseCalls::FUN_0056cb00(const std::string &profile, un
 }
 
 // FUNCTION: GAME 0x0056cc40
-unsigned RHProfileManagerParseCalls::FUN_0056cc40(const std::string &profile, unsigned line, unsigned column)
+unsigned RHProfileManager::ConvertToMissionLocation(const std::string &profile, unsigned long line, unsigned long column)
 {
     unsigned short index = 0;
     struct Entry { const char *name; unsigned value; };
@@ -1172,29 +1215,27 @@ unsigned RHProfileManagerParseCalls::FUN_0056cc40(const std::string &profile, un
 }
 
 // FUNCTION: GAME 0x0056cdb0
-unsigned RHProfileManagerParseCalls::FUN_0056cdb0(const std::string &value, unsigned line, unsigned column)
+unsigned long RHProfileManager::ConvertToMissionID(const std::string &value, unsigned long line, unsigned long column)
 {
     if (value.size() != 2)
-        ((RHProfileManager *)this)->AddWarning(
+        AddWarning(
             // STRING: GAME 0x006b219c
             "In mission profile at (%d,%d) : illegal mission ID\n", line, column, value.c_str());
     if ((value[0] < 'A' && value[0] > 'z') || (value[1] < '0' && value[1] > '9'))
-        ((RHProfileManager *)this)->AddWarning(
+        AddWarning(
             "In mission profile at (%d,%d) : illegal mission ID\n", line, column, value.c_str());
     return (value[1] << 8) | value[0];
 }
 
 // FUNCTION: GAME 0x0056ce70
-int RHProfileManagerParseCalls::FUN_0056ce70(void *profile)
+RHCharacterProfile *RHProfileManager::ConvertToCharacterProfile(const std::string &value)
 {
-    const std::string &value = *(const std::string *)profile;
-    for (RHCharacterProfile **it = ((RHProfileManager *)this)->m_characters.begin();
-         it != ((RHProfileManager *)this)->m_characters.end(); ++it)
+    for (RHCharacterProfile **it = m_characters.begin(); it != m_characters.end(); ++it)
     {
         if (RHProfileTokenEquals((*it)->m_14.c_str(), value.c_str()))
-            return (int)*it;
+            return *it;
     }
-    ((RHProfileManager *)this)->AddWarning(
+    AddWarning(
         "In mission profile : character not recognized (%s) defaulting to none\n", value.c_str());
     return 0;
 }
@@ -1264,6 +1305,12 @@ int RHProfileText::FUN_00460900(unsigned int first, unsigned int count, const ch
 // ?DestroyRange@?$RHProfileArrayStorage@PAVRHHtHWeaponProfile@@@@QAEXPAPAVRHHtHWeaponProfile@@0@Z
 
 // TEMPLATE: GAME 0x005008e0 FOLDED
+// ?DestroyRange@?$RHProfileArrayStorage@PAVRHSoldierProfile@@@@QAEXPAPAVRHSoldierProfile@@0@Z
+
+// LIBRARY: GAME 0x00570330 FOLDED
+// ??1?$RHProfileArray@PAVRHCharacterProfile@@@@QAE@XZ
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
 // ?DestroyRange@?$RHProfileArrayStorage@PAUProfile@RHBow@@@@QAEXPAPAUProfile@RHBow@@0@Z
 
 // TEMPLATE: GAME 0x005008e0 FOLDED
@@ -1325,12 +1372,17 @@ void RHProfileManager::Emit(SBFile &file)
         return false; \
     }
 
+static inline void ReportCivilianProfileError(SBFile &file, int line)
+{
+    SBString *err = file.GetError();
+    const char *reason = err->m_chars ? err->m_chars : "";
+    SBAssert(0, "P:\\Robin Hood\\RHProfileManager.cpp", line, "Serialize failed reason is %s", reason);
+}
+
 #define RH_PROFILE_CIVILIAN_ACCESS(value, bytes, line) \
     if (file.Access(value, bytes) < 0) \
     { \
-        SBString *err = file.GetError(); \
-        const char *reason = err->m_chars ? err->m_chars : ""; \
-        SBAssert(0, "P:\\Robin Hood\\RHProfileManager.cpp", line, "Serialize failed reason is %s", reason); \
+        ReportCivilianProfileError(file, line); \
         goto failed; \
     }
 
@@ -1361,12 +1413,12 @@ void RHProfileManager::FUN_00564bf0(const char *name)
     strcat(shoot, "\\Shoot Weapon.csv");
     // STRING: GAME 0x006b1978
     strcat(missions, "\\Missions.csv");
-    FUN_00569570(handToHand);
+    ImportHandToHandWeapon(handToHand);
     FUN_0056a310(shoot);
     FUN_00565c10(characters);
-    FUN_0056aee0(soldiers);
-    FUN_005672d0(missions);
-    FUN_00565100(civilians);
+    ImportSoldiers(soldiers);
+    ImportMissions(missions);
+    ImportCivilians(civilians);
 }
 
 // FUNCTION: GAME 0x00564e60
@@ -1380,6 +1432,40 @@ void RHProfileManager::FUN_00564e60(SBFile &file)
     SerializeCivilians(file);
 }
 
+class RHCivilianProfileVectorAccess : public std::vector<RHCivilianProfile *>
+{
+    typedef std::vector<RHCivilianProfile *> Vector;
+public:
+    static iterator Erase(Vector &profiles, iterator first, iterator last)
+    {
+        typedef char FirstOffsetCheck[offsetof(RHCivilianProfileVectorAccess, _First) == 4 ? 1 : -1];
+        typedef char LastOffsetCheck[offsetof(RHCivilianProfileVectorAccess, _Last) == 8 ? 1 : -1];
+        typedef char EndOffsetCheck[offsetof(RHCivilianProfileVectorAccess, _End) == 12 ? 1 : -1];
+        iterator next = (iterator)FUN_004598e0(
+            (void **)last, (void **)profiles.end(), (void **)first);
+        void (Vector::*destroy)(iterator, iterator) = &RHCivilianProfileVectorAccess::_Destroy;
+        (profiles.*destroy)(next, profiles.end());
+        iterator Vector::*lastMember = &RHCivilianProfileVectorAccess::_Last;
+        profiles.*lastMember = next;
+        return first;
+    }
+};
+
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAURHCivilianProfile@@V?$allocator@PAURHCivilianProfile@@@std@@@std@@QAEXPAPAURHCivilianProfile@@IABQAU3@@Z
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@PAURHCivilianProfile@@V?$allocator@PAURHCivilianProfile@@@std@@@std@@IAEXPAPAURHCivilianProfile@@0@Z
+
+// TEMPLATE: GAME 0x004fe420 FOLDED
+// ?_Ucopy@?$vector@PAURHCivilianProfile@@V?$allocator@PAURHCivilianProfile@@@std@@@std@@IAEPAPAURHCivilianProfile@@PBQAU3@0PAPAU3@@Z
+
+// TEMPLATE: GAME 0x004fe450 FOLDED
+// ?_Ufill@?$vector@PAURHCivilianProfile@@V?$allocator@PAURHCivilianProfile@@@std@@@std@@IAEXPAPAURHCivilianProfile@@IABQAU3@@Z
+
+// LIBRARY: GAME 0x0059fbc0 FOLDED
+// ?size@?$vector@PAURHCivilianProfile@@V?$allocator@PAURHCivilianProfile@@@std@@@std@@QBEIXZ
+
 // FUNCTION: GAME 0x00564ea0
 bool RHProfileManager::SerializeCivilians(SBFile &file)
 {
@@ -1388,26 +1474,23 @@ bool RHProfileManager::SerializeCivilians(SBFile &file)
     RHCivilianProfile **it;
     if (!file.m_bLoading)
     {
-        count = m_civilians.GetSize();
+        count = m_civilians.size();
         RH_PROFILE_CIVILIAN_ACCESS(&count, 4, 0xce);
     }
     else
     {
-        RHProfileArray<RHCivilianProfile *> &profiles = m_civilians;
-        RHCivilianProfile **last = (RHCivilianProfile **)FUN_004598e0(
-            (void **)profiles.end(), (void **)profiles.end(), (void **)profiles.begin());
-        ((RHScriptFXArray *)&profiles)->Unk005008e0((void **)last, (void **)profiles.end());
-        profiles.Last() = last;
+        std::vector<RHCivilianProfile *> &profiles = m_civilians;
+        RHCivilianProfileVectorAccess::Erase(profiles, profiles.begin(), profiles.end());
         RH_PROFILE_CIVILIAN_ACCESS(&count, 4, 0xd4);
         for (unsigned int i = 0; i < count; ++i)
-            profiles.InsertLast(new RHCivilianProfile);
+            profiles.push_back(new RHCivilianProfile);
     }
 
     for (it = m_civilians.begin(); it != m_civilians.end(); ++it)
     {
         RHCivilianProfile *profile = *it;
-        FUN_005e0c90(file, *(std::string *)&profile->m_00);
-        FUN_005e0c90(file, *(std::string *)&profile->m_10);
+        FUN_005e0c90(file, profile->m_00);
+        FUN_005e0c90(file, profile->m_10);
         FUN_005e0c90(file, profile->m_20);
         RH_PROFILE_CIVILIAN_ACCESS(&profile->m_30, 4, 0xe4);
         RH_PROFILE_CIVILIAN_ACCESS(&profile->m_34, 4, 0xe5);
@@ -1421,8 +1504,8 @@ finished:
     return result;
 }
 
-// STUB: GAME 0x00565100
-void RHProfileManager::FUN_00565100(const char *name)
+// FUNCTION: GAME 0x00565100
+void RHProfileManager::ImportCivilians(char *name)
 {
     RHUnk00401490 parser;
     parser.FUN_00401550(name);
@@ -1443,7 +1526,7 @@ void RHProfileManager::FUN_00565100(const char *name)
             default: AddWarning("In Character Profile: column out of bound at line %d\n", row);
             }
         }
-        m_civilians.InsertLast(profile);
+        m_civilians.push_back(profile);
     }
 }
 
@@ -1532,8 +1615,7 @@ static inline bool SerializeMissionArray(SBFile &file, RHMissionArray<unsigned l
     return true;
 }
 
-// Parked: 62.60%; frame 0x34 reproduced, allocator temporaries and EH epilogues differ.
-// STUB: GAME 0x00566570
+// FUNCTION: GAME 0x00566570
 bool RHProfileManager::SerializeMissions(SBFile &file)
 {
     unsigned int count;
@@ -1557,23 +1639,23 @@ bool RHProfileManager::SerializeMissions(SBFile &file)
     {
         RHMissionProfile *profile = *it;
         RH_PROFILE_ACCESS(&profile->m_00, 4, 0x1bf);
-        FUN_005e0c90(file, *(std::string *)&profile->m_04);
+        FUN_005e0c90(file, profile->m_04.Text());
         FUN_005e0c90(file, profile->m_14);
         FUN_005e0c90(file, profile->m_24);
         RH_PROFILE_ACCESS(&profile->m_34, 4, 0x1c5);
-        RH_PROFILE_ACCESS(profile->m_38 + 4, 4, 0x1c6);
-        RH_PROFILE_ACCESS(profile->m_38, 1, 0x1c7);
-        RH_PROFILE_ACCESS(profile->m_38 + 20, 2, 0x1c8);
-        RH_PROFILE_ACCESS(profile->m_38 + 39, 1, 0x1c9);
-        RH_PROFILE_ACCESS(profile->m_38 + 26, 2, 0x1ca);
-        RH_PROFILE_ACCESS(profile->m_38 + 8, 4, 0x1cb);
-        RH_PROFILE_ACCESS(profile->m_38 + 12, 4, 0x1cc);
+        RH_PROFILE_ACCESS(&profile->m_location, 4, 0x1c6);
+        RH_PROFILE_ACCESS(&profile->m_38, 1, 0x1c7);
+        RH_PROFILE_ACCESS(&profile->m_4c, 2, 0x1c8);
+        RH_PROFILE_ACCESS(&profile->m_obligation, 1, 0x1c9);
+        RH_PROFILE_ACCESS(&profile->m_52, 2, 0x1ca);
+        RH_PROFILE_ACCESS(&profile->m_40, 4, 0x1cb);
+        RH_PROFILE_ACCESS(&profile->m_44, 4, 0x1cc);
         SerializeMissionArray(file, profile->m_94);
         SerializeMissionArray(file, profile->m_a4);
-        RH_PROFILE_ACCESS(profile->m_38 + 16, 2, 0x1d1);
-        RH_PROFILE_ACCESS(profile->m_38 + 18, 2, 0x1d2);
-        RH_PROFILE_ACCESS(profile->m_38 + 22, 2, 0x1d3);
-        RH_PROFILE_ACCESS(profile->m_38 + 24, 2, 0x1d4);
+        RH_PROFILE_ACCESS(&profile->m_48, 2, 0x1d1);
+        RH_PROFILE_ACCESS(&profile->m_4a, 2, 0x1d2);
+        RH_PROFILE_ACCESS(&profile->m_4e, 2, 0x1d3);
+        RH_PROFILE_ACCESS(&profile->m_50, 2, 0x1d4);
         if (!file.m_bLoading)
         {
             unsigned int characters = profile->m_74.GetSize();
@@ -1587,29 +1669,29 @@ bool RHProfileManager::SerializeMissions(SBFile &file)
         else
         {
             unsigned int characters;
-            RH_PROFILE_ACCESS(&characters, 4, 0x1e5);
+            RH_PROFILE_ACCESS(&characters, 4, 0x1e8);
             for (unsigned int i = 0; i < characters; ++i)
             {
                 int index;
-                RH_PROFILE_ACCESS(&index, 4, 0x1e8);
+                RH_PROFILE_ACCESS(&index, 4, 0x1ed);
                 profile->m_74.InsertLast(m_characters[index]);
             }
         }
-        RH_PROFILE_ACCESS(profile->m_38 + 28, 1, 0x1f2);
+        RH_PROFILE_ACCESS(&profile->m_54, 1, 0x1f2);
         for (int i = 0; i < 9; ++i)
         {
-            RH_PROFILE_ACCESS(profile->m_38 + 29 + i, 1, 0x1f6);
+            RH_PROFILE_ACCESS(&profile->m_55[i], 1, 0x1f6);
         }
-        RH_PROFILE_ACCESS(profile->m_38 + 40, 1, 0x1f9);
-        RH_PROFILE_ACCESS(profile->m_38 + 41, 1, 0x1fa);
-        RH_PROFILE_ACCESS(profile->m_38 + 42, 1, 0x1fb);
-        RH_PROFILE_ACCESS(profile->m_38 + 44, 2, 0x1fd);
-        RH_PROFILE_ACCESS(profile->m_38 + 46, 2, 0x1fe);
-        RH_PROFILE_ACCESS(profile->m_38 + 48, 2, 0x200);
-        RH_PROFILE_ACCESS(profile->m_38 + 50, 2, 0x201);
-        RH_PROFILE_ACCESS(profile->m_38 + 52, 2, 0x202);
-        RH_PROFILE_ACCESS(profile->m_38 + 54, 2, 0x203);
-        RH_PROFILE_ACCESS(profile->m_38 + 56, 2, 0x204);
+        RH_PROFILE_ACCESS(&profile->m_60, 1, 0x1f9);
+        RH_PROFILE_ACCESS(&profile->m_61, 1, 0x1fa);
+        RH_PROFILE_ACCESS(&profile->m_62, 1, 0x1fb);
+        RH_PROFILE_ACCESS(&profile->m_64, 2, 0x1fd);
+        RH_PROFILE_ACCESS(&profile->m_66, 2, 0x1fe);
+        RH_PROFILE_ACCESS(&profile->m_68, 2, 0x200);
+        RH_PROFILE_ACCESS(&profile->m_6a, 2, 0x201);
+        RH_PROFILE_ACCESS(&profile->m_6c, 2, 0x202);
+        RH_PROFILE_ACCESS(&profile->m_6e, 2, 0x203);
+        RH_PROFILE_ACCESS(&profile->m_70, 2, 0x204);
         FUN_005e0c90(file, profile->m_c4);
         FUN_005e0c90(file, profile->m_d4);
         FUN_005e0c90(file, profile->m_e4);
@@ -1619,15 +1701,14 @@ bool RHProfileManager::SerializeMissions(SBFile &file)
         for (RHMissionProfile **it = m_missions.begin(); it != m_missions.end(); ++it)
         {
             // STRING: GAME 0x006b1a20
-            if ((*it)->m_34 != 5 && (*it)->m_14 != "Impossible_mission")
+            if ((*it)->m_34 != 5 && (*it)->m_14.compare("Impossible_mission") != 0)
                 ImportBeamMes(*it);
         }
     }
     return true;
 }
 
-// Parked: 84.30%; array constructor call boundaries and zero-run register scheduling.
-// STUB: GAME 0x00568ba0
+// FUNCTION: GAME 0x00568ba0
 RHMissionProfile *RHProfileManager::AddForcedMission(const std::string &first, const std::string &second, const std::string &third)
 {
     SBAssert(0,
@@ -1636,15 +1717,14 @@ RHMissionProfile *RHProfileManager::AddForcedMission(const std::string &first, c
         // STRING: GAME 0x006b1a90
         "ACHTUNG : Adding a forced mission profile !");
     RHMissionProfile *profile = new RHMissionProfile;
-    ((RHProfileText *)&profile->m_14)->FUN_00401ce0(second, 0, std::string::npos);
-    ((RHProfileText *)&profile->m_04)->FUN_00401ce0(first, 0, std::string::npos);
-    ((RHProfileText *)&profile->m_24)->FUN_00401ce0(third, 0, std::string::npos);
+    RHProfileImportAssign(profile->m_14, second);
+    RHProfileImportAssign(profile->m_04.Text(), first);
+    RHProfileImportAssign(profile->m_24, third);
     // STRING: GAME 0x006a7098
-    const char *outro = "SherwoodOutro";
-    if (((const RHProfileText *)&second)->FUN_00460900(0, second.size(), outro, strlen(outro)) == 0)
+    if (second == "SherwoodOutro")
     {
-        profile->m_38[40] = 11;
-        profile->m_38[41] = 11;
+        profile->m_60 = 11;
+        profile->m_61 = 11;
     }
     m_missions.InsertLast(profile);
     return m_missions.back();
@@ -1803,10 +1883,9 @@ bool RHProfileManager::SerializeSoldiers(SBFile &file)
     return true;
 }
 
-extern std::string g_unk0x006c05f0;
+#include "RHUnk00408f50.h"
 
-// Parked: 64.03%; frame 0xe0 versus 0xfc, string temporaries and register allocation differ.
-// STUB: GAME 0x0056b8d0
+// FUNCTION: GAME 0x0056b8d0
 void RHProfileManager::ImportBeamMes(RHMissionProfile *profile)
 {
     RHUnk005f4fc0 file;
@@ -1814,7 +1893,7 @@ void RHProfileManager::ImportBeamMes(RHMissionProfile *profile)
     const char *extension = ".rhm";
     typedef std::string (*Concatenate)(const std::string &, const std::string &);
     Concatenate concatenate = std::operator+;
-    RHProfileText path(concatenate(concatenate(concatenate(g_unk0x006c05f0,
+    std::string path(concatenate(concatenate(concatenate(g_unk0x006c0580.m_70,
         (const std::string &)RHProfileText("\\")), profile->m_14), (const std::string &)RHProfileText(extension)).c_str());
     if (file.FUN_005f5090((const std::string &)RHProfileText(path.c_str()), 1) != 0)
     {
@@ -1843,7 +1922,7 @@ void RHProfileManager::ImportBeamMes(RHMissionProfile *profile)
                 }
                 else
                 {
-                    std::string name;
+                    RHMissionProtoName name;
                     if (FUN_005e2020(file, 0x53434f54, 4))
                     {
                         FUN_005e1d50(file, 0x53434f54, 4);
@@ -1854,29 +1933,31 @@ void RHProfileManager::ImportBeamMes(RHMissionProfile *profile)
                         {
                             ((RHProfileFile &)file).FUN_005f5370(0x16, 1);
                             char enabled;
+                            unsigned long action21, action22, action28, action1, action25;
+                            unsigned long action27, action2, action9, action13, action23;
                             file.Access(&enabled, 1);
-                            if (enabled) profile->m_84.InsertLast(21);
+                            if (enabled) profile->m_84.InsertLast(action21 = 21);
                             file.Access(&enabled, 1);
-                            if (enabled) profile->m_84.InsertLast(22);
+                            if (enabled) profile->m_84.InsertLast(action22 = 22);
                             file.Access(&enabled, 1);
-                            if (enabled) profile->m_84.InsertLast(28);
+                            if (enabled) profile->m_84.InsertLast(action28 = 28);
                             file.Access(&enabled, 1);
-                            if (enabled) profile->m_84.InsertLast(1);
+                            if (enabled) profile->m_84.InsertLast(action1 = 1);
                             file.Access(&enabled, 1);
-                            if (enabled) profile->m_84.InsertLast(25);
+                            if (enabled) profile->m_84.InsertLast(action25 = 25);
                             file.Access(&enabled, 1);
-                            if (enabled) profile->m_84.InsertLast(27);
+                            if (enabled) profile->m_84.InsertLast(action27 = 27);
                             file.Access(&enabled, 1);
-                            if (enabled) profile->m_84.InsertLast(2);
+                            if (enabled) profile->m_84.InsertLast(action2 = 2);
                             file.Access(&enabled, 1);
-                            if (enabled) profile->m_84.InsertLast(9);
+                            if (enabled) profile->m_84.InsertLast(action9 = 9);
                             file.Access(&enabled, 1);
-                            if (enabled) profile->m_84.InsertLast(13);
+                            if (enabled) profile->m_84.InsertLast(action13 = 13);
                             file.Access(&enabled, 1);
-                            if (enabled) profile->m_84.InsertLast(23);
+                            if (enabled) profile->m_84.InsertLast(action23 = 23);
                             char hasName;
                             file.Access(&hasName, 1);
-                            if (hasName) FUN_005e0c90(file, name);
+                            if (hasName) FUN_005e0c90(file, name.Text());
                             char trailing;
                             file.Access(&trailing, 1);
                         }

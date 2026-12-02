@@ -15,6 +15,7 @@ public:
     struct Header
     {
         Header();
+        explicit Header(unsigned long missionID);
         unsigned long m_00; // [0x00]: magic 0x52485347
         unsigned long m_04; // [0x04]: version
         unsigned long m_08; // [0x08]
@@ -25,7 +26,8 @@ public:
     ~RHSaveGame();
     bool Serialize(SBFile &file);
     unsigned long GetMissionID() const;
-    std::string FUN_0056e5d0() const;
+    std::string GetFileName() const;
+    std::string GetThumbFileName() const;
     static bool SerializeHeader(SBFile &file, Header &header);
     void SynchronizeWithFile();
     const _SYSTEMTIME &GetTime() const;
