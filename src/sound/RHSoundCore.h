@@ -6,12 +6,21 @@
 #include "RHSoundInstance.h"
 
 class SBGeoPoint2D;
+class SBFile;
 class RHElementActor;
 class RHSoundSource;
 class RHSoundSourceManager;
 struct RHSoundPendingNode;
 struct RHSoundPendingData;
 struct RHSoundSettings;
+
+enum RHsoundMode
+{
+    RHsoundPause,
+    RHsoundResume,
+    RHsoundMenu,
+    RHsoundGame
+};
 
 struct RHSoundChannelSettings
 {
@@ -101,7 +110,7 @@ public:
     void ApplySoundSettings();
     unsigned short GetStreamRelativePosition();
     void FUN_005a8420(int channel);
-    void FUN_005a8470(void *first, void *second);
+    void InitializeSoundSourcesFromProtoStream(SBFile &file, unsigned long mask);
     void FUN_005a8650(const SBGeoPoint2D &position, float zoom);
     void FUN_005a8700(void *position, void *zoom);
     void FUN_005ad400(void *data);
@@ -123,7 +132,7 @@ public:
     bool FUN_005a9260(unsigned short, bool, unsigned long &, std::string &);
     void FUN_005ad570(void *);
     void FUN_005a79f0(bool);
-    void FUN_005a7b40(int);
+    void SetMode(RHsoundMode mode);
     void FUN_005a74e0(unsigned long);
     bool FUN_005a71f0(RHSoundSource *);
     void FUN_005a7220(void *);
@@ -155,7 +164,7 @@ public:
     short m_208;
     char m_20a;
     char m_20b;
-    int m_20c;
+    RHsoundMode m_20c;
     bool m_210;
     char m_211;
     char m_212;

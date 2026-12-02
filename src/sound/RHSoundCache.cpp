@@ -2,6 +2,7 @@
 #define SB_NARROW_STRING_OUTLINE_TIDY
 #include "SBNarrowStringAssignment.h"
 #undef SB_NARROW_STRING_OUTLINE_TIDY
+#include "RHUnk00408f50.h"
 #include "RHSoundCache.h"
 #include "RHSoundCacheSpeechList.h"
 #include "RHMissionProfile.h"
@@ -325,7 +326,7 @@ const char *g_soundCombatMaterials[12] = {
 void RHSoundCache::InitializeFXCache()
 {
     RHUnk005f4fc0 file;
-    if (file.FUN_005f5090(g_unk0x006c0600 +
+    if (file.FUN_005f5090(g_unk0x006c0580.m_80 +
         // STRING: GAME 0x006b8210
         "\\robin hood.fxg", 1) != 0)
         SBAssert(1, "P:\\Robin Hood\\RHsoundcache.cpp", 520,
@@ -472,7 +473,7 @@ void RHSoundCache::FUN_005aca40(SBFile &file, RHsoundGroup *group, unsigned long
 void RHSoundCache::InitializeExclamationsForProfile(const std::string &profile, unsigned long id)
 {
     RHUnk005f4fc0 file;
-    std::string path = g_unk0x006c0600 + std::string(
+    std::string path = g_unk0x006c0580.m_80 + std::string(
         // STRING: GAME 0x006b82c8
         "\\Exclamations\\") + profile;
     if (file.FUN_005f5090(path, 1))
@@ -605,7 +606,7 @@ void RHSoundCache::InitializeMenuCache()
     std::string path;
     RHUnk005f4fc0 file;
     std::string name;
-    path = g_unk0x006c0600 + std::string(
+    path = g_unk0x006c0580.m_80 + std::string(
         // STRING: GAME 0x006b83e4
         "\\menu\\menu.fxg");
     if (file.FUN_005f5090(path, 1))

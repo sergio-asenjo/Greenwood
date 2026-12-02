@@ -81,9 +81,8 @@ void FUN_005e1d50(SBFile &file, unsigned long tag, int level);
 void FUN_005e20c0(SBFile &file);
 
 // FUNCTION: GAME 0x005b4b50
-void RHSoundSourceManager::FUN_005b4b50(void *input, void *mask, void *output)
+void RHSoundSourceManager::InitializeSoundSourcesFromProtoStream(SBFile &file, unsigned long mask, RHSoundSourceIDTree &ids)
 {
-    SBFile &file = *(SBFile *)input;
     FUN_005e1d50(file, 0x4c4f5544, 2);
     unsigned short count;
     file.Access(&count, 2);
@@ -91,9 +90,9 @@ void RHSoundSourceManager::FUN_005b4b50(void *input, void *mask, void *output)
         RHSoundSourceArray &sources = m_sources;
         RHSoundSource *source = new RHSoundSource;
         source->FUN_005b3f30(file);
-        if (source->m_04 & (unsigned long)mask) {
+        if (source->m_04 & mask) {
             unsigned long id = source->m_0c;
-            ((RHSoundSourceIDTree *)output)->FUN_005b52f0(id);
+            ids.FUN_005b52f0(id);
         }
         else {
             delete source;

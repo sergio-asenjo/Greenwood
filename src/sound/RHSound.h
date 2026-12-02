@@ -217,7 +217,6 @@ extern RHSoundQueue g_unk0x006c1078;
 unsigned long FUN_005a93c0(unsigned long, unsigned long);
 
 extern char g_unk0x006c0685;
-extern std::string g_unk0x006c0610;
 extern "C" signed char __stdcall FSOUND_SetPaused(int, signed char);
 extern "C" void *__stdcall FSOUND_GetOutputHandle();
 extern "C" signed char __stdcall FSOUND_GetCurrentLevels(int, float *, float *);

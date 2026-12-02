@@ -33,7 +33,6 @@ RHSoundCacheListIterator RHSoundCacheList::FUN_00424410(RHSoundCacheListIterator
     return RHSoundCacheListIterator(node);
 }
 
-unsigned int RHMapResources::FUN_00600620(unsigned long) { return 0; }
 
 
 

@@ -1,4 +1,6 @@
 #include "SBNullstr.h"
+#include "SBNarrowStringLiteral.h"
+#include "RHUnk00408f50.h"
 #include "RHSound.h"
 #include "RHElementActor.h"
 #include "RHTreeDec.h"
@@ -54,7 +56,6 @@ double g_unk0x00677670 = 2.0;
 
 
 
-extern double g_unk0x006774b8;
 
 
 class RHProfileManager;
@@ -145,7 +146,7 @@ static inline RHSoundPendingNode *RHSoundAllocatePendingHead()
 // FUNCTION: GAME 0x005a5f90
 RHSound::RHSound(void *owner)
     : m_200(new RHSoundSourceManager(&m_000)), m_204(owner), m_208(-1),
-      m_20a(0), m_20b(0), m_20c(0), m_210(false), m_211(0), m_212(0),
+      m_20a(0), m_20b(0), m_20c(RHsoundPause), m_210(false), m_211(0), m_212(0),
       m_213(false), m_214(0), m_218(0), m_248(std::allocator<RHSoundPendingData>()),
       m_24c(RHSoundAllocatePendingHead()), m_250(0), m_254(0), m_258(0), m_25c(0),
       m_260(0), m_264(-1), m_268(0), m_26c(-1), m_270(0), m_274(-1),
@@ -353,7 +354,61 @@ void RHSound::FUN_005a67b0(unsigned long &driver)
     closeKey(key);
 }
 
-// STUB: GAME 0x005a6a50
+static inline void AssignSoundString(std::string &destination, const char *source)
+{
+    destination.assign(source, strlen(source));
+}
+
+namespace std {
+template<> inline string &string::assign(const char *source)
+{
+    size_type length = traits_type::length(source);
+    if (length > max_size())
+        _Xlen();
+    void (string::*tidy)(bool) = &string::_Tidy;
+    if (_Ptr && _Refcnt(_Ptr) != 0 && _Refcnt(_Ptr) != _FROZEN)
+    {
+        if (length == 0)
+        {
+            --_Refcnt(_Ptr);
+            (this->*tidy)(false);
+            return *this;
+        }
+        _Copy(length);
+    }
+    else
+    {
+        if (length == 0)
+        {
+            (this->*tidy)(true);
+            return *this;
+        }
+        if (_Res > _MIN_SIZE || _Res < length)
+        {
+            (this->*tidy)(true);
+            _Copy(length);
+        }
+    }
+    traits_type::copy(_Ptr, source, length);
+    _Eos(length);
+    return *this;
+}
+
+template<> inline string::basic_string(const char *source, const allocator_type &alloc)
+    : allocator(alloc)
+{
+    _Tidy();
+    AssignSoundString(*this, source);
+}
+}
+
+static __forceinline bool SoundInitializationFailed(std::string &error, const char *message)
+{
+    error = message;
+    return false;
+}
+
+// FUNCTION: GAME 0x005a6a50
 bool RHSound::InitializeSound(unsigned short driver, bool spatial, std::string &error)
 {
     if (!g_unk0x006c0685)
@@ -364,66 +419,58 @@ bool RHSound::InitializeSound(unsigned short driver, bool spatial, std::string &
     }
     if (!FSOUND_SetHWND(m_204))
     {
-        error =
+        return SoundInitializationFailed(error,
             // STRING: GAME 0x006b7d4c
-            "Unable to set window handle !";
-        return false;
+            "Unable to set window handle !");
     }
     if (!FSOUND_SetDriver(driver))
     {
-        error =
+        return SoundInitializationFailed(error,
             // STRING: GAME 0x006b7d30
-            "Unable to select driver !";
-        return false;
+            "Unable to select driver !");
     }
     if (!FSOUND_SetMixer(m_214 ? 4 : 0))
     {
-        error =
+        return SoundInitializationFailed(error,
             // STRING: GAME 0x006b7d18
-            "Unable to set mixer !";
-        return false;
+            "Unable to set mixer !");
     }
     m_210 = m_211 && spatial;
     if (m_210)
     {
         if (!FSOUND_SetMinHardwareChannels(8))
         {
-            error =
+            return SoundInitializationFailed(error,
                 // STRING: GAME 0x006b7ce0
-                "Unable to set minimal number of 3D hardware channels !";
-            return false;
+                "Unable to set minimal number of 3D hardware channels !");
         }
         if (!FSOUND_SetMaxHardwareChannels(32))
         {
-            error =
+            return SoundInitializationFailed(error,
                 // STRING: GAME 0x006b7ca8
-                "Unable to set maximal number of 3D hardware channels !";
-            return false;
+                "Unable to set maximal number of 3D hardware channels !");
         }
     }
     if (!FSOUND_SetOutput(2))
     {
-        error =
+        return SoundInitializationFailed(error,
             // STRING: GAME 0x006b7c84
-            "Unable to set DirectSound output !";
-        return false;
+            "Unable to set DirectSound output !");
     }
     m_000.m_134 = m_210;
     m_208 = driver;
     if (!FSOUND_SetBufferSize(100))
     {
-        error =
+        return SoundInitializationFailed(error,
             // STRING: GAME 0x006b7c60
-            "Unable to set mixing buffer size !";
-        return false;
+            "Unable to set mixing buffer size !");
     }
     m_20a = FSOUND_Init(44100, m_214 ? 32 : 16, 8) != 0;
     if (!m_20a)
     {
-        error =
+        return SoundInitializationFailed(error,
             // STRING: GAME 0x006b7c44
-            "Unable to initialize FMod !";
-        return false;
+            "Unable to initialize FMod !");
     }
     if (m_210)
     {
@@ -435,7 +482,7 @@ bool RHSound::InitializeSound(unsigned short driver, bool spatial, std::string &
     if (!m_210 || hardware < 8)
         m_218 -= hardware;
     RHSoundChannels &channels = m_21c;
-    if (channels.Size() < m_218)
+    if ((!channels.m_04 ? 0U : (unsigned int)(channels.m_08 - channels.m_04)) < m_218)
     {
         RHSoundChannel value;
         channels.FUN_005aaa50(m_218, value);
@@ -443,18 +490,18 @@ bool RHSound::InitializeSound(unsigned short driver, bool spatial, std::string &
     }
     for (unsigned int index = 0; index < m_218; ++index)
     {
-        m_21c.m_04[index].m_00 = 0;
-        m_21c.m_04[index].m_08 = 0;
-        m_21c.m_04[index].m_0c = 0;
-        m_21c.m_04[index].m_0c = 0;
-        m_21c.m_04[index].m_04 = 0;
+        (index + m_21c.Begin())->m_00 = 0;
+        (index + m_21c.Begin())->m_08 = 0;
+        (index + m_21c.Begin())->m_0c = 0;
+        (index + m_21c.Begin())->m_0c = 0;
+        (index + m_21c.Begin())->m_04 = 0;
     }
     if (spatial && !m_211)
     {
-        SBAssert(0, "P:\\Robin Hood\\RHsound.cpp", 457,
-            // STRING: GAME 0x006b7c08
-            "Want to use 3D sound on a device that doesn't support it !");
-        error = "Want to use 3D sound on a device that doesn't support it !";
+        // STRING: GAME 0x006b7c08
+        const char *message = "Want to use 3D sound on a device that doesn't support it !";
+        SBAssert(0, "P:\\Robin Hood\\RHsound.cpp", 457, message);
+        error.assign(message);
     }
     else
         m_20b = 0;
@@ -874,8 +921,8 @@ void RHSound::FUN_005a79f0(bool clear)
     m_20b = 0;
 }
 
-// STUB: GAME 0x005a7b40
-void RHSound::FUN_005a7b40(int mode)
+// FUNCTION: GAME 0x005a7b40
+void RHSound::SetMode(RHsoundMode mode)
 {
     if (!m_20a)
         return;
@@ -883,26 +930,26 @@ void RHSound::FUN_005a7b40(int mode)
         return;
     switch (mode)
     {
-    case 0:
+    case RHsoundPause:
         FSOUND_SetPaused(-1000, true);
         break;
-    case 1:
+    case RHsoundResume:
         FSOUND_SetPaused(-1000, false);
         break;
-    case 2:
+    case RHsoundMenu:
         {
             FUN_005a90d0(m_260, m_264);
             OpenStream(std::string("menu"), m_260, true, 0);
             for (unsigned int index = 0; index < m_218; ++index)
             {
-                if (index != (unsigned int)m_264 && m_21c.m_04[index].m_00 != 4)
+                if (index != (unsigned int)m_264 && m_21c[index].m_00 != 4)
                     FSOUND_SetPaused(index, true);
             }
             m_264 = FUN_005a9040(m_260, 0, -1);
             FSOUND_SetVolume(m_264, m_138.FUN_005b3490(false));
         }
         break;
-    case 3:
+    case RHsoundGame:
         FUN_005a90d0(m_260, m_264);
         FSOUND_SetPaused(-3, false);
         FUN_005a9420();
@@ -1085,10 +1132,10 @@ inline RHSoundSourceIDTree::RHSoundSourceIDTree()
 }
 
 // FUNCTION: GAME 0x005a8470
-void RHSound::FUN_005a8470(void *first, void *second)
+void RHSound::InitializeSoundSourcesFromProtoStream(SBFile &file, unsigned long mask)
 {
     RHSoundSourceIDTree ids;
-    m_200->FUN_005b4b50(first, second, &ids);
+    m_200->InitializeSoundSourcesFromProtoStream(file, mask, ids);
     if (m_20a)
     {
         FUN_005ad400(&ids);
@@ -1201,7 +1248,7 @@ void RHSound::PlayJingle(int jingle)
             SBAssert(1, "P:\\Robin Hood\\RHsound.cpp", 1890,
                 // STRING: GAME 0x006b7f20
                 "FATAL: MISSING FILE \"%s\". Unable to open jingle stream !", SoundStringData(path));
-        if (!FSOUND_Stream_SetEndCallback(m_268, (void *)0x005a77d0, 0))
+        if (!FSOUND_Stream_SetEndCallback(m_268, reinterpret_cast<void *>(FUN_005a77d0), 0))
             SBAssert(1, "P:\\Robin Hood\\RHsound.cpp", 1895,
                 // STRING: GAME 0x006b7f00
                 "Unable to set jingle callback !");
@@ -1307,7 +1354,7 @@ bool RHSound::StopExclamation(RHElementActor *actor)
 unsigned long RHSound::OpenStream(const std::string &name, void *&stream, bool loop, unsigned long position)
 {
     std::string path;
-    path = g_unk0x006c0610 + std::string("\\") + name + std::string(
+    path = g_unk0x006c0580.m_90 + std::string("\\") + name + std::string(
         // STRING: GAME 0x006b7fa4
         ".wav");
     unsigned long mode = (loop ? 2 : 1) | 0x1002050;
@@ -1682,7 +1729,7 @@ bool RHSound::PlayDialog(std::string &name)
             SBAssert(1, "P:\\Robin Hood\\RHsound.cpp", 2854,
                 // STRING: GAME 0x006b809c
                 "FATAL: MISSING FILE \"%s\". Unable to open dialog stream !", SoundStringData(name));
-        if (!FSOUND_Stream_SetEndCallback(m_270, (void *)0x005a77e0, 0))
+        if (!FSOUND_Stream_SetEndCallback(m_270, reinterpret_cast<void *>(FUN_005a77e0), 0))
             SBAssert(1, "P:\\Robin Hood\\RHsound.cpp", 2859,
                 // STRING: GAME 0x006b8078
                 "Unable to set dialogue callback !");
@@ -2871,7 +2918,7 @@ unsigned short RHSoundGeometryView::FUN_005b3490(bool spatial)
     if (spatial)
     {
         float value = *(float *)((char *)this + 8);
-        return (unsigned short)((255.0 - (value - g_unk0x006774b8) * 90.0)
+        return (unsigned short)((255.0 - (value - 0.5) * 90.0)
             * *(float *)((char *)this + 0x14)) >> 1;
     }
     float value = *(float *)((char *)this + 0x14);

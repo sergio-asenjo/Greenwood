@@ -10,6 +10,7 @@
 class RHSoundSource;
 class RHSoundCache;
 class SBFile;
+class RHSoundSourceIDTree;
 
 // SIZE 0x20
 class RHSoundSourceArray : public SBArray<RHSoundSource *>
@@ -44,7 +45,7 @@ public:
     bool AddSoundSource(RHSoundSource *source);
     bool Serialize(SBFile &file);
     void RHUnk005b4ae0();
-    void FUN_005b4b50(void *, void *, void *);
+    void InitializeSoundSourcesFromProtoStream(SBFile &file, unsigned long mask, RHSoundSourceIDTree &ids);
     void FUN_005b4db0();
     bool FUN_005b4f00(RHSoundSource *source);
     void Emit(SBFile &file, RHSoundSource *source, unsigned short id);

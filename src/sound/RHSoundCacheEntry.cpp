@@ -1,3 +1,4 @@
+#include "RHUnk00408f50.h"
 #include "RHSoundCacheEntry.h"
 #include "SB.h"
 
@@ -30,7 +31,7 @@ bool RHSoundCacheEntry::UpdateSampleSize()
 bool RHSoundCacheEntry::LoadSample(bool spatial, unsigned short stamp)
 {
     std::string path;
-    path = g_unk0x006c0600 + std::string(
+    path = g_unk0x006c0580.m_80 + std::string(
         // STRING: GAME 0x006af384
         "\\") + m_name;
     FUN_005f5a80(path, true);

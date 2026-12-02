@@ -40,8 +40,6 @@ DECOMP_SIZE_ASSERT(RHSoundGeometry, 0xc8)
 //
 //
 //
-// GLOBAL: GAME 0x006774b8
-double g_unk0x006774b8 = 0.5;
 //
 //
 // GLOBAL: GAME 0x00677d90
@@ -263,7 +261,7 @@ float RHSoundGeometry::GetVolumeForAltitude(float altitude, RHsoundSourceAltitud
     case RH_ALTITUDE_0:
     {
         float height = m_8;
-        return height * altitude * g_unk0x006774b8;
+        return (double)(height * altitude) * 0.5;
     }
     case RH_ALTITUDE_3:
         return altitude;
@@ -273,9 +271,9 @@ float RHSoundGeometry::GetVolumeForAltitude(float altitude, RHsoundSourceAltitud
             switch (type)
             {
             case RH_ALTITUDE_1:
-                return (g_unk0x00677d90 - (double)(m_8 - 1.0f) * g_unk0x006774b8) * altitude;
+                return (g_unk0x00677d90 - (double)(m_8 - 1.0f) * 0.5) * altitude;
             case RH_ALTITUDE_2:
-                return (g_unk0x006774b8 - (double)(m_8 - 1.0f) * 0.25) * altitude;
+                return (0.5 - (double)(m_8 - 1.0f) * 0.25) * altitude;
             default:
                 SBAssert(1,
                          "P:\\Robin Hood\\RHsoundgeometry.cpp",
@@ -290,7 +288,7 @@ float RHSoundGeometry::GetVolumeForAltitude(float altitude, RHsoundSourceAltitud
         case RH_ALTITUDE_1:
             return m_8 * altitude;
         case RH_ALTITUDE_2:
-            return (float)(g_unk0x006774b8 / m_8) * altitude;
+            return (float)(0.5 / m_8) * altitude;
         default:
             return 0.0f;
         }

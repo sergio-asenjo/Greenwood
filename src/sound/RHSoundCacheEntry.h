@@ -26,6 +26,5 @@ extern "C" void __stdcall FSOUND_Sample_Free(void *);
 extern "C" signed char __stdcall FSOUND_Sample_SetMinMaxDistance(void *, float, float);
 extern "C" void *__stdcall FSOUND_Sample_Load(int, const char *, unsigned int, int);
 int FUN_005f5a80(std::string &, bool);
-extern std::string g_unk0x006c0600;
 
 #endif
