@@ -5,6 +5,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BUILD_LOCK_DIR="$ROOT/build"
+source "$ROOT/tools/build_lock.sh"
 if [ "${GREENWOOD_RAW_OUTPUT:-0}" != "1" ]; then
   "$ROOT/.venv/bin/python" "$ROOT/tools/compact_output.py" report "$@"
   exit "$?"

@@ -37,7 +37,7 @@ def excerpt(path, limit, tail=False):
         )
 
 
-def run(command, directory, name, args):
+def run(command, directory, name, args, env=None):
     output = directory / f"{name}.log"
     errors = directory / f"{name}.stderr.log"
     with output.open("x") as stdout, errors.open("x") as stderr:
@@ -47,7 +47,7 @@ def run(command, directory, name, args):
             stdout=stdout,
             stderr=stderr,
             check=False,
-            env={**os.environ, "GREENWOOD_RAW_OUTPUT": "1"},
+            env={**os.environ, "GREENWOOD_RAW_OUTPUT": "1", **(env or {})},
         )
     if args.full:
         print(output.read_text(encoding="utf-8", errors="replace"), end="")
@@ -82,6 +82,11 @@ def main():
     )
     parser.add_argument("address", type=address)
     parser.add_argument(
+        "--target-only",
+        action="store_true",
+        help="Build the comparison image and diff one target; skip runnable link and full report",
+    )
+    parser.add_argument(
         "--full",
         action="store_true",
         help="Print complete build, diff and report output",
@@ -107,14 +112,30 @@ def main():
         tempfile.mkdtemp(prefix=f"verbose-{args.address:08x}-{timestamp}-", dir=parent)
     )
     print(f"Complete evidence: {directory}", flush=True)
+    if args.target_only:
+        print("TARGET ONLY: no full audit; runnable artifacts are not refreshed.")
     if args.no_build:
         print(
             "NO BUILD: inspecting existing artifacts; source/PDB freshness is not established."
         )
     else:
-        status = run([str(ROOT / "tools/check.sh"), "build"], directory, "build", args)
+        status = run(
+            [str(ROOT / "tools/check.sh"), "build"],
+            directory,
+            "build",
+            args,
+            {"GREENWOOD_COMPARISON_ONLY": "1"} if args.target_only else None,
+        )
         if status:
             return status
+    if not args.target_only:
+        status = full_report(directory, args)
+        if status:
+            return status
+    return target_diff(directory, args)
+
+
+def full_report(directory, args):
     report = directory / "report.json"
     status = run(
         [str(ROOT / "tools/check.sh"), "report", "--json", str(report), "--no-color"],
@@ -144,6 +165,10 @@ def main():
         print(
             "STUB: target is not counted as implemented; its diff is diagnostic evidence only."
         )
+    return 0
+
+
+def target_diff(directory, args):
     status = run(
         [
             str(ROOT / ".venv/bin/reccmp-reccmp"),

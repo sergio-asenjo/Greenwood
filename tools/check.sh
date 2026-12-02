@@ -22,6 +22,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD="$ROOT/build"
+case "${1:-default}" in
+  clean|build|report|verbose|default|--full|--max-lines)
+    BUILD_LOCK_DIR="$BUILD"
+    source "$ROOT/tools/build_lock.sh"
+    ;;
+esac
 
 export WINEDEBUG=-all   # silence wine debug noise from cl/link and reccmp's cvdump
 
@@ -32,7 +38,12 @@ clean_build() {
     *) echo "refusing to clean unexpected path: $BUILD" >&2; exit 1 ;;
   esac
   [ -d "$BUILD" ] || return 0
-  rm -f "$BUILD"/*.obj "$BUILD"/*.ilk "$BUILD"/*.exe "$BUILD"/*.pdb "$BUILD/fmod.lib"
+  if [[ "${GREENWOOD_COMPARISON_ONLY:-0}" == 1 ]]; then
+    rm -f "$BUILD/Game.exe" "$BUILD/Game.pdb" "$BUILD/Game.ilk" "$BUILD/vc60.pdb"
+  else
+    rm -f "$BUILD"/*.ilk "$BUILD"/*.exe "$BUILD"/*.pdb
+  fi
+  rm -f "$BUILD"/*.obj "$BUILD"/workers/[0-9]*/vc60.{pdb,idb} "$BUILD/fmod.lib" "$BUILD/dinput.lib" "$BUILD/ddraw.lib" "$BUILD/binkw32.lib"
 }
 
 do_build() {
@@ -77,6 +88,8 @@ do_help() {
   echo "  tools/check.sh duplicates              (check_duplicate_markers.py; live folded-template proof)"
   echo "  verbose <address>: concise by default; full evidence saved under build/diagnostics/"
   echo "  verbose options: --max-lines <n> (default 80), --full, --no-build (existing artifacts only)"
+  echo "  verbose --target-only: skip runnable link and whole-game report; not an acceptance audit"
+  echo "  GREENWOOD_BUILD_JOBS=1..16: full-build compiler workers (1 selects original serial build)"
   echo "  Default/build/report are concise too: --full opts into complete output; --max-lines <n> bounds excerpts."
   echo "  tools/check.sh default --diff <baseline.json> shows a bounded address-keyed change audit."
   echo "  Diagnostics: 0=checked, 1=difference/error, 2=review/incomplete. No automatic acceptance."
