@@ -4,6 +4,42 @@
   "original_sha256": "b0963242470d96cdd8021e2cb81ccbc5e26b4fb2cb122febdec50ad30774f08e",
   "groups": [
     {
+      "original": "0x0057c950",
+      "canonical_symbol": "?Unk0057c950@RHUnk0046eb30@@QAE?AURHScriptIter@@U2@ABURHUnk00571160Position@@@Z",
+      "members": [
+        {
+          "path": "src/script/RHScript_stubs.cpp",
+          "symbol": "?Unk0057c950@RHUnk0046eb30@@QAE?AURHScriptIter@@U2@ABURHUnk00571160Position@@@Z"
+        },
+        {
+          "path": "src/ai/RHSightObstacle.cpp",
+          "symbol": "?insert@?$list@URHFastFindSightVertex@@V?$allocator@URHFastFindSightVertex@@@std@@@std@@QAE?AViterator@12@V312@ABURHFastFindSightVertex@@@Z"
+        }
+      ]
+    },
+    {
+      "original": "0x0048a970",
+      "canonical_symbol": "?Unk@RHUnk0048a970@@QAEXH@Z",
+      "members": [
+        {
+          "path": "src/script/RHScript.cpp",
+          "symbol": "?Unk@RHUnk0048a970@@QAEXH@Z"
+        },
+        {
+          "path": "src/script/RHScript.cpp",
+          "symbol": "?Process_MSG_SELECT_ACTION@RHGame@@QAEXPAVRHMessage@@@Z"
+        },
+        {
+          "path": "src/script/RHScript.cpp",
+          "symbol": "?Process_MSG_FOCUS_ACTION@RHGame@@QAEXPAVRHMessage@@@Z"
+        },
+        {
+          "path": "src/script/RHScript.cpp",
+          "symbol": "?Process_MSG_SWITCH_MASKED_DISPLAY@RHGame@@QAEXPAVRHMessage@@@Z"
+        }
+      ]
+    },
+    {
       "original": "0x0045a440",
       "canonical_symbol": "?push_back@?$list@PAVRHMission@@V?$allocator@PAVRHMission@@@std@@@std@@QAEXABQAVRHMission@@@Z",
       "members": [
@@ -124,6 +160,10 @@
         {
           "path": "src/element/RHElementActor.cpp",
           "symbol": "?MouseFocus@RHElementActor@@UAEPAVRHUnk0045aaf0@@PAVRHElementActorPC@@@Z"
+        },
+        {
+          "path": "src/element/RHElementActor.cpp",
+          "symbol": "?ConvertQuickActionWidgetToUICode@RHGame@@QAEHPAVSBWidget@@@Z"
         }
       ]
     },
@@ -131,6 +171,10 @@
       "original": "0x00486170",
       "canonical_symbol": "?deallocate@?$allocator@VRHUnk0063c8b0@@@std@@QAEXPAXI@Z",
       "members": [
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?deallocate@?$allocator@D@std@@QAEXPAXI@Z"
+        },
         {
           "path": "src/engine/RHEngine.cpp",
           "symbol": "?FUN_00486170@RHUnk00486170@@QAEXPAXI@Z"
@@ -224,6 +268,14 @@
       "canonical_symbol": "?_Buynode@?$list@KV?$allocator@K@std@@@std@@IAEPAU_Node@12@PAU312@0@Z",
       "members": [
         {
+          "path": "src/engine/RHSector_stubs.cpp",
+          "symbol": "?AllocateNode@RHPathSectorStateStorage@@IAEPAUNode@1@PAU21@0@Z"
+        },
+        {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?_Buynode@?$list@PAVRHUnk005594f0@@V?$allocator@PAVRHUnk005594f0@@@std@@@std@@IAEPAU_Node@12@PAU312@0@Z"
+        },
+        {
           "path": "src/ai/RHArtificialIntelligence.cpp",
           "symbol": "?_Buynode@?$list@PAVRHElementObject@@V?$allocator@PAVRHElementObject@@@std@@@std@@IAEPAU_Node@12@PAU312@0@Z"
         },
@@ -262,6 +314,18 @@
       "canonical_symbol": "??0RHSpriteListRoot@@QAE@ABD@Z",
       "members": [
         {
+          "path": "src/ai/RHArtificialIntelligence_stubs.cpp",
+          "symbol": "??0RHElementObjectListRoot@@QAE@ABV?$allocator@PAVRHElementObject@@@std@@@Z"
+        },
+        {
+          "path": "src/ai/RHArtificialMalignity.cpp",
+          "symbol": "??0?$SBListAutoDeleteStorage@PAURHMalignityPosition@@@@IAE@ABV?$allocator@PAURHMalignityPosition@@@std@@@Z"
+        },
+        {
+          "path": "src/ai/RHFastFindGrid_stubs.cpp",
+          "symbol": "??0RHJumpSectorListRoot@@QAE@ABV?$allocator@PAVRHUnk0051e5e0@@@std@@@Z"
+        },
+        {
           "path": "src/engine/RHEngine_stubs.cpp",
           "symbol": "??0?$list@PAVRHSector@@V?$allocator@PAVRHSector@@@std@@@std@@QAE@ABV?$allocator@PAVRHSector@@@1@@Z"
         },
@@ -288,6 +352,14 @@
       "canonical_symbol": "??0RHProfileString@@QAE@ABV?$allocator@D@std@@@Z",
       "members": [
         {
+          "path": "src/engine/RHGame_stubs.cpp",
+          "symbol": "??0?$RHPortraitVector@PAVRHUnk005d92c0Sub@@@@QAE@ABV?$allocator@PAVRHUnk005d92c0Sub@@@std@@@Z"
+        },
+        {
+          "path": "src/engine/RHGame_stubs.cpp",
+          "symbol": "??0?$RHPortraitVector@URHPortraitQuickEntry@@@@QAE@ABV?$allocator@URHPortraitQuickEntry@@@std@@@Z"
+        },
+        {
           "path": "src/common/SCSerialize_stubs.cpp",
           "symbol": "??0SCSerializeStringVector@@QAE@ABV?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@@Z"
         },
@@ -298,6 +370,14 @@
         {
           "path": "src/engine/RHEngine_stubs.cpp",
           "symbol": "??0SBResourceScalarVector@@QAE@ABV?$allocator@K@std@@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "??0RHPatchGateVector@@QAE@ABV?$allocator@PAVRHUnk0051aa00@@@std@@@Z"
+        },
+        {
+          "path": "src/ai/RHFastFindGrid.cpp",
+          "symbol": "??0RHFastFindLayerPathVector@@QAE@ABV?$allocator@PAVRHPatch@@@std@@@Z"
         },
         {
           "path": "src/common/SCSerialize_stubs.cpp",
@@ -582,6 +662,22 @@
       "canonical_symbol": "?insert@?$list@KV?$allocator@K@std@@@std@@QAE?AViterator@12@V312@ABK@Z",
       "members": [
         {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?insert@?$list@PAVRHUnk005594f0@@V?$allocator@PAVRHUnk005594f0@@@std@@@std@@QAE?AViterator@12@V312@ABQAVRHUnk005594f0@@@Z"
+        },
+        {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?insert@?$list@TRHPathLinkReference@@V?$allocator@TRHPathLinkReference@@@std@@@std@@QAE?AViterator@12@V312@ABTRHPathLinkReference@@@Z"
+        },
+        {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?insert@?$list@TRHPathConfigurationReference@@V?$allocator@TRHPathConfigurationReference@@@std@@@std@@QAE?AViterator@12@V312@ABTRHPathConfigurationReference@@@Z"
+        },
+        {
+          "path": "src/ai/RHFastFindGrid.cpp",
+          "symbol": "?insert@?$list@PAVRHUnk0051e5e0@@V?$allocator@PAVRHUnk0051e5e0@@@std@@@std@@QAE?AViterator@12@V312@ABQAVRHUnk0051e5e0@@@Z"
+        },
+        {
           "path": "src/engine/RHEngine.cpp",
           "symbol": "?insert@?$list@PAVRHUnk005a3450@@V?$allocator@PAVRHUnk005a3450@@@std@@@std@@QAE?AViterator@12@V312@ABQAVRHUnk005a3450@@@Z"
         },
@@ -798,6 +894,34 @@
       "canonical_symbol": "?insert@?$vector@W4RHaction@@V?$allocator@W4RHaction@@@std@@@std@@QAEXPAW4RHaction@@IABW43@@Z",
       "members": [
         {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?insert@?$vector@PAVRHWaypoint@@V?$allocator@PAVRHWaypoint@@@std@@@std@@QAEXPAPAVRHWaypoint@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?insert@?$vector@PAV?$SBArray@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@@@V?$allocator@PAV?$SBArray@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@@@@std@@@std@@QAEXPAPAV?$SBArray@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?insert@?$vector@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@V?$allocator@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@@std@@@std@@QAEXPAPAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?insert@?$vector@PAV?$SBList@PAVRHUnk005594f0@@@@V?$allocator@PAV?$SBList@PAVRHUnk005594f0@@@@@std@@@std@@QAEXPAPAV?$SBList@PAVRHUnk005594f0@@@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?insert@?$vector@URHPathSectorConversion@@V?$allocator@URHPathSectorConversion@@@std@@@std@@QAEXPAURHPathSectorConversion@@IABU3@@Z"
+        },
+        {
+          "path": "src/ui/RHMenuCampaignMap.cpp",
+          "symbol": "?insert@?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@QAEXPAPAVRHMenuWindow@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/profile/RHProfileManager.cpp",
+          "symbol": "?insert@?$vector@PAURHCivilianProfile@@V?$allocator@PAURHCivilianProfile@@@std@@@std@@QAEXPAPAURHCivilianProfile@@IABQAU3@@Z"
+        },
+        {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?insert@?$vector@PAVRHUnk005a3450@@V?$allocator@PAVRHUnk005a3450@@@std@@@std@@QAEXPAPAVRHUnk005a3450@@IABQAV3@@Z"
         },
@@ -840,10 +964,6 @@
         {
           "path": "src/profile/RHProfileManager_stubs.cpp",
           "symbol": "?Insert@?$RHProfileArrayStorage@PAVRHMissionProfile@@@@QAEXPAPAVRHMissionProfile@@IABQAV2@@Z"
-        },
-        {
-          "path": "src/profile/RHProfileManager_stubs.cpp",
-          "symbol": "?Insert@?$RHProfileArrayStorage@PAURHCivilianProfile@@@@QAEXPAPAURHCivilianProfile@@IABQAU2@@Z"
         },
         {
           "path": "src/profile/RHProfileManager_stubs.cpp",
@@ -900,6 +1020,30 @@
         {
           "path": "src/element/RHElementTarget.cpp",
           "symbol": "?insert@?$vector@PAVRHElementFX@@V?$allocator@PAVRHElementFX@@@std@@@std@@QAEXPAPAVRHElementFX@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?insert@?$vector@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@QAEXPAPAVRHElement@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?insert@?$vector@PAVRHElementActorPC@@V?$allocator@PAVRHElementActorPC@@@std@@@std@@QAEXPAPAVRHElementActorPC@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?insert@?$vector@PAVRHElementActorHuman@@V?$allocator@PAVRHElementActorHuman@@@std@@@std@@QAEXPAPAVRHElementActorHuman@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?insert@?$vector@PAVRHElementActorNPC@@V?$allocator@PAVRHElementActorNPC@@@std@@@std@@QAEXPAPAVRHElementActorNPC@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?insert@?$vector@PAVRHElementActorSoldier@@V?$allocator@PAVRHElementActorSoldier@@@std@@@std@@QAEXPAPAVRHElementActorSoldier@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?insert@?$vector@PAVRHElementMobile@@V?$allocator@PAVRHElementMobile@@@std@@@std@@QAEXPAPAVRHElementMobile@@IABQAV3@@Z"
         }
       ]
     },
@@ -948,6 +1092,10 @@
       "canonical_symbol": "?erase@?$list@KV?$allocator@K@std@@@std@@QAE?AViterator@12@V312@@Z",
       "members": [
         {
+          "path": "src/engine/RHSector_stubs.cpp",
+          "symbol": "?erase@RHPathSectorStateStorage@@QAE?AViterator@1@V21@@Z"
+        },
+        {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?erase@?$list@PAVRHUnk005a3450@@V?$allocator@PAVRHUnk005a3450@@@std@@@std@@QAE?AViterator@12@V312@@Z"
         },
@@ -958,6 +1106,10 @@
         {
           "path": "src/ai/RHPathFinder.cpp",
           "symbol": "?erase@?$list@_NV?$allocator@_N@std@@@std@@QAE?AViterator@12@V312@@Z"
+        },
+        {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?erase@?$list@PAVRHUnk005594f0@@V?$allocator@PAVRHUnk005594f0@@@std@@@std@@QAE?AViterator@12@V312@@Z"
         },
         {
           "path": "src/engine/RHEngine_stubs.cpp",
@@ -1078,6 +1230,14 @@
       "canonical_symbol": "?begin@?$list@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@V?$allocator@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@@2@@std@@QAE?AViterator@12@XZ",
       "members": [
         {
+          "path": "src/ai/RHFastFindGrid.cpp",
+          "symbol": "?begin@?$list@PAVRHUnk0051e5e0@@V?$allocator@PAVRHUnk0051e5e0@@@std@@@std@@QAE?AViterator@12@XZ"
+        },
+        {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?begin@?$list@PAVRHSector@@V?$allocator@PAVRHSector@@@std@@@std@@QAE?AViterator@12@XZ"
+        },
+        {
           "path": "src/ai/RHArtificialMalignity.cpp",
           "symbol": "?begin@?$list@PAVRHElementObject@@V?$allocator@PAVRHElementObject@@@std@@@std@@QAE?AViterator@12@XZ"
         },
@@ -1108,6 +1268,14 @@
         {
           "path": "src/ui/RHTitbits.cpp",
           "symbol": "?begin@?$list@URHTitbit@@V?$allocator@URHTitbit@@@std@@@std@@QAE?AViterator@12@XZ"
+        },
+        {
+          "path": "src/ui/RHFrameHolder.cpp",
+          "symbol": "?begin@RHUnk00507500@@QAE?AUIterator@1@XZ"
+        },
+        {
+          "path": "src/ui/RHFocusManager.cpp",
+          "symbol": "?Begin@RHFocusShortcutTree@@QAE?AVRHFocusShortcutIterator@@XZ"
         },
         {
           "path": "src/ui/RHWidgetPortrait.cpp",
@@ -1167,6 +1335,18 @@
       "members": [
         {
           "path": "src/ai/RHFastFindGrid.cpp",
+          "symbol": "?_Ucopy@?$vector@PAVRHUnk0051e1e0@@V?$allocator@PAVRHUnk0051e1e0@@@std@@@std@@IAEPAPAVRHUnk0051e1e0@@PBQAV3@0PAPAV3@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?_Ucopy@?$vector@PAVRHUnk0051d2c0@@V?$allocator@PAVRHUnk0051d2c0@@@std@@@std@@IAEPAPAVRHUnk0051d2c0@@PBQAV3@0PAPAV3@@Z"
+        },
+        {
+          "path": "src/profile/RHProfileManager.cpp",
+          "symbol": "?_Ucopy@?$vector@PAURHCivilianProfile@@V?$allocator@PAURHCivilianProfile@@@std@@@std@@IAEPAPAURHCivilianProfile@@PBQAU3@0PAPAU3@@Z"
+        },
+        {
+          "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?_Ucopy@?$vector@PAVRHSectorArchery@@V?$allocator@PAVRHSectorArchery@@@std@@@std@@IAEPAPAVRHSectorArchery@@PBQAV3@0PAPAV3@@Z"
         },
         {
@@ -1184,6 +1364,10 @@
         {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?Unk004fe420@RHScriptFXArray@@QAEPAPAXPAPAX00@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?_Ucopy@?$vector@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@IAEPAPAVRHElement@@PBQAV3@0PAPAV3@@Z"
         },
         {
           "path": "src/ai/RHFastFindGrid.cpp",
@@ -1228,6 +1412,10 @@
         {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?_Ucopy@?$vector@PAXV?$allocator@PAX@std@@@std@@IAEPAPAXPBQAX0PAPAX@Z"
+        },
+        {
+          "path": "src/element/RHElementScroll.cpp",
+          "symbol": "?_Ucopy@?$vector@PAVRHElementScroll@@V?$allocator@PAVRHElementScroll@@@std@@@std@@IAEPAPAVRHElementScroll@@PBQAV3@0PAPAV3@@Z"
         }
       ]
     },
@@ -1235,6 +1423,18 @@
       "original": "0x004fe450",
       "canonical_symbol": "?_Ufill@?$vector@PAVRHUnk005d92c0Sub@@V?$allocator@PAVRHUnk005d92c0Sub@@@std@@@std@@IAEXPAPAVRHUnk005d92c0Sub@@IABQAV3@@Z",
       "members": [
+        {
+          "path": "src/ai/RHFastFindGrid.cpp",
+          "symbol": "?_Ufill@?$vector@PAVRHUnk0051e1e0@@V?$allocator@PAVRHUnk0051e1e0@@@std@@@std@@IAEXPAPAVRHUnk0051e1e0@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?_Ufill@?$vector@PAVRHUnk0051d2c0@@V?$allocator@PAVRHUnk0051d2c0@@@std@@@std@@IAEXPAPAVRHUnk0051d2c0@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/profile/RHProfileManager.cpp",
+          "symbol": "?_Ufill@?$vector@PAURHCivilianProfile@@V?$allocator@PAURHCivilianProfile@@@std@@@std@@IAEXPAPAURHCivilianProfile@@IABQAU3@@Z"
+        },
         {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?_Ufill@?$vector@PAVRHSectorArchery@@V?$allocator@PAVRHSectorArchery@@@std@@@std@@IAEXPAPAVRHSectorArchery@@IABQAV3@@Z"
@@ -1250,6 +1450,10 @@
         {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?Unk004fe450@RHScriptFXArray@@QAEXPAPAXIABQAX@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?_Ufill@?$vector@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@IAEXPAPAVRHElement@@IABQAV3@@Z"
         },
         {
           "path": "src/ai/RHFastFindGrid.cpp",
@@ -1290,6 +1494,10 @@
         {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?_Ufill@?$vector@PAVRHUnk0051aa00@@V?$allocator@PAVRHUnk0051aa00@@@std@@@std@@IAEXPAPAVRHUnk0051aa00@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/element/RHElementScroll.cpp",
+          "symbol": "?_Ufill@?$vector@PAVRHElementScroll@@V?$allocator@PAVRHElementScroll@@@std@@@std@@IAEXPAPAVRHElementScroll@@IABQAV3@@Z"
         }
       ]
     },
@@ -1297,6 +1505,18 @@
       "original": "0x005008e0",
       "canonical_symbol": "?_Destroy@?$vector@PAVRHUnk005d92c0Sub@@V?$allocator@PAVRHUnk005d92c0Sub@@@std@@@std@@IAEXPAPAVRHUnk005d92c0Sub@@0@Z",
       "members": [
+        {
+          "path": "src/ai/RHFastFindGrid.cpp",
+          "symbol": "?_Destroy@?$vector@PAVRHUnk0051e1e0@@V?$allocator@PAVRHUnk0051e1e0@@@std@@@std@@IAEXPAPAVRHUnk0051e1e0@@0@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?_Destroy@?$vector@PAVRHUnk0051d2c0@@V?$allocator@PAVRHUnk0051d2c0@@@std@@@std@@IAEXPAPAVRHUnk0051d2c0@@0@Z"
+        },
+        {
+          "path": "src/profile/RHProfileManager.cpp",
+          "symbol": "?_Destroy@?$vector@PAURHCivilianProfile@@V?$allocator@PAURHCivilianProfile@@@std@@@std@@IAEXPAPAURHCivilianProfile@@0@Z"
+        },
         {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?_Destroy@?$vector@PAVRHSectorArchery@@V?$allocator@PAVRHSectorArchery@@@std@@@std@@IAEXPAPAVRHSectorArchery@@0@Z"
@@ -1312,6 +1532,14 @@
         {
           "path": "src/profile/RHProfileManager.cpp",
           "symbol": "?Unk005008e0@RHScriptFXArray@@QAEXPAPAX0@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?_Destroy@?$vector@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@IAEXPAPAVRHElement@@0@Z"
+        },
+        {
+          "path": "src/profile/RHProfileManager.cpp",
+          "symbol": "?DestroyRange@?$RHProfileArrayStorage@PAVRHSoldierProfile@@@@QAEXPAPAVRHSoldierProfile@@0@Z"
         },
         {
           "path": "src/profile/RHProfileManager.cpp",
@@ -1343,7 +1571,15 @@
         },
         {
           "path": "src/ai/RHFastFindGrid.cpp",
+          "symbol": "?_Destroy@?$vector@PAVRHSector@@V?$allocator@PAVRHSector@@@std@@@std@@IAEXPAPAVRHSector@@0@Z"
+        },
+        {
+          "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?_Destroy@?$vector@PAVRHPatch@@V?$allocator@PAVRHPatch@@@std@@@std@@IAEXPAPAVRHPatch@@0@Z"
+        },
+        {
+          "path": "src/element/RHElementScroll.cpp",
+          "symbol": "?_Destroy@?$vector@PAVRHElementScroll@@V?$allocator@PAVRHElementScroll@@@std@@@std@@IAEXPAPAVRHElementScroll@@0@Z"
         },
         {
           "path": "src/ai/RHFastFindGrid.cpp",
@@ -1392,6 +1628,10 @@
         {
           "path": "src/ui/RHMinimap.cpp",
           "symbol": "?_Destroy@?$vector@URHMinimapHighlightedElement@@V?$allocator@URHMinimapHighlightedElement@@@std@@@std@@IAEXPAURHMinimapHighlightedElement@@0@Z"
+        },
+        {
+          "path": "src/engine/RHSector.cpp",
+          "symbol": "?_Destroy@?$vector@PAVRHUnk0051aa00@@V?$allocator@PAVRHUnk0051aa00@@@std@@@std@@IAEXPAPAVRHUnk0051aa00@@0@Z"
         }
       ]
     },
@@ -1449,6 +1689,10 @@
       "original": "0x0059fcc0",
       "canonical_symbol": "?_Buynode@?$list@USBUIInputFieldCharacter@@V?$allocator@USBUIInputFieldCharacter@@@std@@@std@@IAEPAU_Node@12@PAU312@0@Z",
       "members": [
+        {
+          "path": "src/element/RHElementActor.cpp",
+          "symbol": "?_Buynode@?$list@VSBGeoPoint2D@@V?$allocator@VSBGeoPoint2D@@@std@@@std@@IAEPAU_Node@12@PAU312@0@Z"
+        },
         {
           "path": "src/engine/RHShadowPolygon.cpp",
           "symbol": "?FUN_0059fcc0@RHShadowMemoryList@@QAEPAURHShadowMemoryNode@@PAU2@0@Z"
@@ -1509,6 +1753,10 @@
       "original": "0x0057c9c0",
       "canonical_symbol": "??Eiterator@?$list@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@V?$allocator@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@@2@@std@@QAE?AV012@H@Z",
       "members": [
+        {
+          "path": "src/engine/RHSector_stubs.cpp",
+          "symbol": "??Eiterator@RHPathSectorStateStorage@@QAE?AV01@H@Z"
+        },
         {
           "path": "src/ai/RHArtificialMalignity.cpp",
           "symbol": "??Eiterator@?$list@PAVRHElementObject@@V?$allocator@PAVRHElementObject@@@std@@@std@@QAE?AV012@H@Z"
@@ -1580,6 +1828,10 @@
         {
           "path": "src/ui/RHFocusManager.cpp",
           "symbol": "??Eiterator@?$list@UGroupable@RHFocusManager@@V?$allocator@UGroupable@RHFocusManager@@@std@@@std@@QAE?AV012@H@Z"
+        },
+        {
+          "path": "src/ui/RHFocusManager.cpp",
+          "symbol": "??Eiterator@?$list@PAVRHFocusFocusableView@@V?$allocator@PAVRHFocusFocusableView@@@std@@@std@@QAE?AV012@H@Z"
         },
         {
           "path": "src/ai/RHPath.cpp",
@@ -1668,6 +1920,14 @@
           "symbol": "?_Construct@std@@YAXPAPAVRHUnk00521550@@ABQAV2@@Z"
         },
         {
+          "path": "src/ai/RHFastFindGrid.cpp",
+          "symbol": "?_Construct@std@@YAXPAPAVRHSector@@ABQAV2@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "?_Construct@std@@YAXPAPAVRHUnk0057d3f0@@ABQAV2@@Z"
+        },
+        {
           "path": "src/ui/RHWidgetPortrait.cpp",
           "symbol": "?_Construct@std@@YAXPAPAVRHUnk005d92c0Sub@@ABQAV2@@Z"
         },
@@ -1722,6 +1982,10 @@
         {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?_Construct@std@@YAXPAPAVRHUnk005a3450@@ABQAV2@@Z"
+        },
+        {
+          "path": "src/element/RHElementScroll.cpp",
+          "symbol": "?_Construct@std@@YAXPAPAVRHElementScroll@@ABQAV2@@Z"
         },
         {
           "path": "src/ai/RHFastFindGrid.cpp",
@@ -1799,6 +2063,14 @@
       "original": "0x005c9010",
       "canonical_symbol": "?_Advance@std@@YAXAAViterator@?$list@KV?$allocator@K@std@@@1@HUbidirectional_iterator_tag@1@@Z",
       "members": [
+        {
+          "path": "src/ai/RHFastFindGrid.cpp",
+          "symbol": "?_Advance@std@@YAXAAViterator@?$list@PAVRHUnk0051e5e0@@V?$allocator@PAVRHUnk0051e5e0@@@std@@@1@HUbidirectional_iterator_tag@1@@Z"
+        },
+        {
+          "path": "src/ai/RHPathFinder.cpp",
+          "symbol": "?_Advance@std@@YAXAAViterator@?$list@PAVRHSector@@V?$allocator@PAVRHSector@@@std@@@1@HUbidirectional_iterator_tag@1@@Z"
+        },
         {
           "path": "src/ai/RHArtificialIntelligence.cpp",
           "symbol": "?_Advance@std@@YAXAAViterator@?$list@PAVRHElementObject@@V?$allocator@PAVRHElementObject@@@std@@@1@HUbidirectional_iterator_tag@1@@Z"
@@ -2078,6 +2350,22 @@
         {
           "path": "src/mission/RHCampaign.cpp",
           "symbol": "?clear@?$list@PAVRHPlayerProfile@@V?$allocator@PAVRHPlayerProfile@@@std@@@std@@QAEXXZ"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?clear@?$list@PAVRHElement@@V?$allocator@PAVRHElement@@@std@@@std@@QAEXXZ"
+        },
+        {
+          "path": "src/engine/RHPositionInterface_stubs.cpp",
+          "symbol": "?clear@?$list@PAVRHElementActor@@V?$allocator@PAVRHElementActor@@@std@@@std@@QAEXXZ"
+        },
+        {
+          "path": "src/engine/RHPositionInterface_stubs.cpp",
+          "symbol": "?clear@?$list@PAVRHUnk00520ae0@@V?$allocator@PAVRHUnk00520ae0@@@std@@@std@@QAEXXZ"
+        },
+        {
+          "path": "src/engine/RHPositionInterface_stubs.cpp",
+          "symbol": "?clear@?$list@PAVRHMobileUnk0051fd10@@V?$allocator@PAVRHMobileUnk0051fd10@@@std@@@std@@QAEXXZ"
         },
         {
           "path": "src/ui/RHWidgetPortrait.cpp",
