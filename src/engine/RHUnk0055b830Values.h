@@ -4,14 +4,19 @@
 #include "RHFastFindArrayOps.h"
 #include <vector>
 
-class RHUnk0055b830Values : public std::vector<unsigned long>
+class RHUnk0055b830 : public std::vector<unsigned long>
 {
 public:
+    RHUnk0055b830() : m_dirty(true) {}
+    RHUnk0055b830(const RHUnk0055b830 &other);
+    ~RHUnk0055b830() { EraseAll(); }
+    RHUnk0055b830 &operator=(const RHUnk0055b830 &other);
     unsigned long *m_cursor;
     bool m_dirty;
     bool m_forward;
     int m_index;
     unsigned long m_value;
+    void EraseAll() { erase(begin(), end()); }
     void Resize(unsigned count);
     void Insert(unsigned long *position, unsigned count, const unsigned long &value)
     {

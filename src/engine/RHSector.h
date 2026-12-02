@@ -91,6 +91,7 @@ public:
         insert(end(), 1, value);
         m_dirty = 1;
     }
+    void InsertBuildingDoor(iterator position, unsigned count, RHUnk0051aa00 *const &value);
 };
 
 class RHUnkSectorLiftGrid

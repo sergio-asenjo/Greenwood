@@ -39,6 +39,8 @@ DECOMP_STATIC_ASSERT(offsetof(RHUnk0057d490, m_areas) == 0xa4)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0057d490, m_c8) == 0xc8)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0057d490, m_ec) == 0xec)
 DECOMP_STATIC_ASSERT(offsetof(RHSectorLift, m_f0) == 0xf0)
+DECOMP_STATIC_ASSERT(offsetof(RHSectorLiftArray, m_dirty) == 0x14)
+DECOMP_STATIC_ASSERT(offsetof(RHUnkSectorLiftGrid, m_4080) == 0x4080)
 DECOMP_SIZE_ASSERT(RHBuildingActorList, 0x24)
 
 #include "VMCore.h"
@@ -219,21 +221,20 @@ RHUnk0057c920::RHUnk0057c920()
 // TEMPLATE: GAME 0x0057c9c0 FOLDED
 // ??Eiterator@?$list@PAVRHPlayerProfile@@V?$allocator@PAVRHPlayerProfile@@@std@@@std@@QAE?AV012@H@Z
 
-// Parked: coordinate-width, scalar-slot and x87 scheduling differ.
-// STUB: GAME 0x0057cd60
+// FUNCTION: GAME 0x0057cd60
 int RHSector::Unk0057cd60(SBFile &file, bool mode)
 {
     SBGeoPoint2D point;
     int start = ((ToolboxPositionFile *)&file)->FUN_005f5440();
-    short width = *(short *)((char *)g_unk0x6c0a9c + 0x3e98) << 6;
-    short height = *(short *)((char *)g_unk0x6c0a9c + 0x3e9a) << 6;
-    undefined type;
+    short width = g_unk0x6c0a9c->Width() << 6;
+    short height = g_unk0x6c0a9c->Height() << 6;
+    short x, y;
+    undefined flag;
     unsigned short count;
-    file.Access(&type, 1);
+    file.Access(&flag, 1);
     file.Access(&count, 2);
     for (unsigned short i = 0; i < count; ++i)
     {
-        short x, y;
         file.Access(&x, 2);
         file.Access(&y, 2);
         if (mode)
@@ -247,14 +248,12 @@ int RHSector::Unk0057cd60(SBFile &file, bool mode)
             else if (y > height)
                 y = height;
         }
-        point.m_y = y;
-        point.m_x = x;
-        ((RHUnkSectorPoints *)((char *)this + 4))->FUN_0060ce90(point, i);
-        ((SBGeoBoundingBox2D *)((char *)this + 0x3c))->Unk00607dc0(point);
+        point.Set((float)x, (float)y);
+        FUN_0060ce90(point, i);
+        m_3c.Unk00607dc0(point);
     }
-    undefined flag;
     file.Access(&flag, 1);
-    ((RHUnkSectorPoints *)((char *)this + 4))->FUN_0060c2e0();
+    FUN_0060c2e0();
     return ((ToolboxPositionFile *)&file)->FUN_005f5440() - start;
 }
 
@@ -488,8 +487,55 @@ RHSectorBuilding::~RHSectorBuilding()
 {
 }
 
-// Parked: insertion adds a four-byte frame slot and changes helper/receiver allocation.
-// STUB: GAME 0x0057e710
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@PAVRHUnk0051aa00@@V?$allocator@PAVRHUnk0051aa00@@@std@@@std@@IAEXPAPAVRHUnk0051aa00@@0@Z
+
+__forceinline void RHSectorLiftArray::InsertBuildingDoor(iterator position, unsigned count, RHUnk0051aa00 *const &value)
+{
+    typedef RHUnk0051aa00 *Door;
+    typedef std::vector<Door> Vector;
+    Door *(Vector::*copy)(const Door *, const Door *, Door *) = &RHSectorLiftArray::_Ucopy;
+    void (Vector::*fill)(Door *, unsigned, const Door &) = &RHSectorLiftArray::_Ufill;
+    void (Vector::*destroy)(Door *, Door *) = &RHSectorLiftArray::_Destroy;
+    void (*construct)(Door *, const Door &) = &std::_Construct;
+    if ((unsigned)(_End - _Last) < count)
+    {
+        unsigned growth = count < size() ? size() : count;
+        int capacity = size() + growth;
+        Door *storage = std::_Allocate(capacity, (Door *)0);
+        Door *destination = storage;
+        for (Door *source = _First; source != position; ++source, ++destination)
+            construct(destination, *source);
+        (this->*fill)(destination, count, value);
+        (this->*copy)(position, _Last, destination + count);
+        (this->*destroy)(_First, _Last);
+        allocator.deallocate(_First, _End - _First);
+        _End = storage + capacity;
+        _Last = storage + size() + count;
+        _First = storage;
+    }
+    else if ((unsigned)(_Last - position) < count)
+    {
+        (this->*copy)(position, _Last, position + count);
+        (this->*fill)(_Last, count - (_Last - position), value);
+        Door *last = _Last;
+        for (Door *destination = position; destination != last; ++destination)
+            *destination = value;
+        _Last += count;
+    }
+    else if (count)
+    {
+        (this->*copy)(_Last - count, _Last, _Last);
+        std::copy_backward(position, _Last - count, _Last);
+        Door *last = position + count;
+        for (Door *destination = position; destination != last; ++destination)
+            *destination = value;
+        _Last += count;
+    }
+    m_dirty = 1;
+}
+
+// FUNCTION: GAME 0x0057e710
 int RHSectorBuilding::FUN_0057e710(SBFile &file, RHUnkSectorLiftGrid *grid)
 {
     int start = ((ToolboxPositionFile *)&file)->FUN_005f5440();
@@ -499,7 +545,9 @@ int RHSectorBuilding::FUN_0057e710(SBFile &file, RHUnkSectorLiftGrid *grid)
     {
         RHUnk0051aa00 *door = new RHUnk0051aa00;
         door->Unk0051b2a0(file, this);
-        grid->m_4080.InsertLast(door);
+        RHSectorLiftArray &doors = grid->m_4080;
+        RHUnk0051aa00 *value = door;
+        doors.InsertBuildingDoor(doors.end(), 1, value);
     }
     return ((ToolboxPositionFile *)&file)->FUN_005f5440() - start;
 }
@@ -802,8 +850,7 @@ void RHActorAreaCalls::FUN_0057dfc0(RHElementActor *actor, bool mode)
     }
 }
 
-// Unresolved vector inlining/frame layout; target 0x24, current 0x28.
-// STUB: GAME 0x0057e060
+// FUNCTION: GAME 0x0057e060
 int RHSectorLift::Unk0057e060(SBFile &file, RHUnkSectorLiftGrid *grid)
 {
     int start = ((ToolboxPositionFile *)&file)->FUN_005f5440();
@@ -827,22 +874,23 @@ int RHSectorLift::Unk0057e060(SBFile &file, RHUnkSectorLiftGrid *grid)
     file.Access(&count, 2);
     m_104 = 0;
     m_100 = 0;
-    RHSectorLiftArray &gates = grid->m_4080;
-    for (unsigned short i = 0; i < count; ++i)
+    for (unsigned i = 0; (unsigned short)i < count; ++i)
     {
         RHUnk0051aa00 *gate = new RHUnk0051aa00;
         gate->Unk0051b2a0(file, 0);
         if (gate->m_18.m_y > maximum)
         {
-            m_100 = gate;
             maximum = gate->m_18.m_y;
+            m_100 = gate;
         }
         if (gate->m_18.m_y < minimum)
         {
-            m_104 = gate;
             minimum = gate->m_18.m_y;
+            m_104 = gate;
         }
-        gates.InsertLast(gate);
+        RHSectorLiftArray &gates = grid->m_4080;
+        RHUnk0051aa00 *value = gate;
+        gates.InsertBuildingDoor(gates.end(), 1, value);
     }
     file.Access(&m_fa, 2);
     return ((ToolboxPositionFile *)&file)->FUN_005f5440() - start;

@@ -1,29 +1,7 @@
 #ifndef RH_UNK_004E4500_H
 #define RH_UNK_004E4500_H
 
-#include "Decomp.h"
-#ifndef SBGEO_POINT2D_VIEW
-#include "SBGeoPoint2D.h"
-#endif
-#include "SBGeoSegment2D.h"
-#include <vector>
-
-template<> inline void std::vector<SBGeoSegment2D>::_Destroy(iterator first, iterator last)
-{
-    for (; first != last; ++first)
-        reinterpret_cast<RHMobileUnk0060a820 *>(first->m_00)->RHMobileUnk0060a820::~RHMobileUnk0060a820();
-}
-
-template<> inline std::vector<SBGeoSegment2D>::~vector()
-{
-    iterator last = _Last;
-    for (iterator segment = _First; segment != last; ++segment)
-        segment->SBGeoSegment2D::~SBGeoSegment2D();
-    allocator.deallocate(_First, _End - _First);
-    _First = 0;
-    _Last = 0;
-    _End = 0;
-}
+#include "SBGeoSegmentVector.h"
 
 // SIZE 0x2c
 class RHUnk004e4500

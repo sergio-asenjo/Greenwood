@@ -25,7 +25,7 @@ public:
     // SIZE 0x10
     struct Occupant
     {
-        void *m_0; // +0x00
+        RHPCDescription *m_0; // +0x00
         SBGeoPoint2D m_point; // +0x04
         unsigned short m_c; // +0x0c
         Occupant &operator=(const Occupant &other);
@@ -126,6 +126,6 @@ public:
     void Emit(SBFile &file);
 };
 
-bool FUN_00453da0(SBFile &file, void *&value);
+bool FUN_00453da0(SBFile &file, RHPCDescription *&value);
 
 #endif

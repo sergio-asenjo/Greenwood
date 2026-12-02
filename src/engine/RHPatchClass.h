@@ -11,7 +11,9 @@
 
 class SBFile;
 class RHElementActor;
-class RHPatchVirtualCalls;
+class RHElementFX;
+class RHFastFindGrid;
+class RHUnk0051aa00;
 class RHUnk0057d3f0;
 class RHMask;
 class RHUnk005a3450;
@@ -82,12 +84,33 @@ public:
     bool Unk0054f870(SBFile &file);
 };
 
+class RHPatchGateVector : public std::vector<RHUnk0051aa00 *>
+{
+public:
+    RHPatchGateVector(const std::allocator<RHUnk0051aa00 *> &allocator);
+};
+
+class RHPatchGateArray
+{
+public:
+    RHPatchGateArray(const std::allocator<RHUnk0051aa00 *> &allocator)
+        : m_values(allocator), m_changed(true) {}
+    ~RHPatchGateArray() { m_values.erase(m_values.begin(), m_values.end()); }
+
+    RHPatchGateVector m_values;
+    RHUnk0051aa00 **m_search;
+    bool m_changed;
+    bool m_searching;
+    int m_index;
+    RHUnk0051aa00 *m_value;
+};
+
 class RHPatch
 {
 public:
     RHPatch();
     ~RHPatch();
-    int FUN_0054eea0(SBFile &file, void *grid);
+    int FUN_0054eea0(SBFile &file, RHFastFindGrid *grid);
     bool Serialize(SBFile &file) { return ((RHUnk0054f870 *)this)->Unk0054f870(file); }
     void Enter(RHElementActor *actor);
     void Leave(RHElementActor *actor);
@@ -117,7 +140,7 @@ public:
     unsigned long m_10;
     unsigned short m_14;
     unsigned short m_16;
-    RHPatchVirtualCalls *m_18;
+    RHElementFX *m_18;
     SBList<RHMask *> m_1c;
     SBList<RHMask *> m_40;
     SBList<RHUnk005a3450 *> m_64;
@@ -133,7 +156,7 @@ public:
     RHUnk0057d3f0 *m_14c;
     RHUnk0057d3f0 *m_150;
     RHUnk0057d3f0 *m_154;
-    SBResourceSurfaceArray m_158;
+    RHPatchGateArray m_158;
     RHPatchActorList m_178;
     char m_19c;
 };

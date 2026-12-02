@@ -2,6 +2,16 @@
 #include "RHSector.h"
 #include "RHPathSectorStateList.h"
 
+RHSectorActorListRoot::RHSectorActorListRoot(const std::allocator<RHElementActor *> &allocator)
+    : m_allocator(allocator)
+{
+    RHSectorActorNode *head = new RHSectorActorNode;
+    head->m_next = head;
+    head->m_prev = head;
+    m_head = head;
+    m_count = 0;
+}
+
 // FUNCTION: GAME 0x0057d490
 RHUnk0057d490::RHUnk0057d490()
 {
@@ -167,6 +177,8 @@ void SBListCursorStorage<Storage>::Seek(int wanted)
 template class SBListCursorStorage<std::list<unsigned long> >;
 template class SBListCursorStorage<RHPathSectorStateStorage>;
 
+// TEMPLATE: GAME 0x0057c9c0 FOLDED
+// ??Eiterator@RHPathSectorStateStorage@@QAE?AV01@H@Z
 RHPathSectorStateStorage::iterator RHPathSectorStateStorage::iterator::operator++(int)
 {
     iterator previous = *this;
@@ -174,6 +186,8 @@ RHPathSectorStateStorage::iterator RHPathSectorStateStorage::iterator::operator+
     return previous;
 }
 
+// TEMPLATE: GAME 0x0059f720 FOLDED
+// ?AllocateNode@RHPathSectorStateStorage@@IAEPAUNode@1@PAU21@0@Z
 RHPathSectorStateStorage::Node *RHPathSectorStateStorage::AllocateNode(Node *next, Node *previous)
 {
     Node *node = (Node *)operator new(sizeof(Node));
@@ -182,15 +196,18 @@ RHPathSectorStateStorage::Node *RHPathSectorStateStorage::AllocateNode(Node *nex
     return node;
 }
 
+// TEMPLATE: GAME 0x0046eb30 FOLDED
+// ?erase@RHPathSectorStateStorage@@QAE?AViterator@1@V21@@Z
 RHPathSectorStateStorage::iterator RHPathSectorStateStorage::erase(iterator position)
 {
-    Node *removed = position.NodeValue();
-    Node *next = removed->next;
-    removed->previous->next = next;
-    next->previous = removed->previous;
+    iterator erased = position;
+    ++position;
+    Node *removed = erased.NodeValue();
+    removed->previous->next = removed->next;
+    removed->next->previous = removed->previous;
     operator delete(removed);
     --m_size;
-    return iterator(next);
+    return position;
 }
 
 RHPathSectorStateStorage::iterator RHPathSectorStateStorage::erase(iterator first, iterator last)

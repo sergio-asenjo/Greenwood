@@ -5,6 +5,7 @@
 #include "Decomp.h"
 #include "RHWaypoint.h"
 #include "RHPathArray.h"
+#include "SBArray.h"
 
 class SBFile;
 
@@ -41,22 +42,23 @@ inline void RHUnk0051d2c0::FUN_0051d370()
     clear();
 }
 
-class RHHikingGroupArrayStorage : public std::vector<RHUnk0051d2c0 *>
+class RHHikingGroupArrayStorage : public SBArray<RHUnk0051d2c0 *>
 {
 public:
-    ~RHHikingGroupArrayStorage() { clear(); }
     RHUnk0051d2c0 **const volatile &First() const { return _First; }
-    RHUnk0051d2c0 **m_cursor;
-    bool m_dirty;
-    bool m_searching;
-    int m_index;
-    RHUnk0051d2c0 *m_value;
 };
+
+template<> __forceinline unsigned SBArray<RHUnk0051d2c0 *>::CapacityForInsert(unsigned count) const
+{
+    typedef std::vector<RHUnk0051d2c0 *> Values;
+    unsigned (Values::*length)() const = &Values::size;
+    unsigned growth = size();
+    return (this->*length)() + (count < growth ? growth : count);
+}
 
 class RHHikingGroupArray : public RHHikingGroupArrayStorage
 {
 public:
-    RHHikingGroupArray() { m_dirty = true; }
     // STUB: GAME 0x0051d170
     ~RHHikingGroupArray()
     {
@@ -77,7 +79,7 @@ public:
                 delete (*this)[index];
         }
         clear();
-        m_dirty = true;
+        m_changed = true;
     }
 };
 
@@ -87,7 +89,7 @@ class RHHikingGuide
 public:
     RHHikingGuide();
     virtual ~RHHikingGuide();
-    int FUN_0051cac0(SBFile &file);
+    int LoadNewPathFromFile(SBFile &file);
     void FUN_0051cd10(SBFile &file);
     bool FUN_0051d020(SBFile &file);
     void BeamDoorWaypointsIntoHouses();

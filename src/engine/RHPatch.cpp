@@ -2,6 +2,7 @@
 #include "SBNullstr.h"
 #include "RHPatch.h"
 #include "RHElementActorPC.h"
+#include "RHElementFXCore.h"
 
 DECOMP_SIZE_ASSERT(RHPatch, 0x1a0)
 DECOMP_STATIC_ASSERT(offsetof(RHPatch, m_3) == 0x03)
@@ -170,7 +171,7 @@ bool RHUnk0054f870::Unk0054f870(SBFile &file)
         if (third)
             patch->FUN_00550150();
         if (patch->m_18)
-            patch->m_18->Slot16(file);
+            patch->m_18->Serialize(file);
     }
     else
     {
@@ -193,7 +194,7 @@ bool RHUnk0054f870::Unk0054f870(SBFile &file)
             return false;
         }
         if (patch->m_18)
-            patch->m_18->Slot16(file);
+            patch->m_18->Serialize(file);
     }
     if (file.Access(&patch->m_19c, 1) < 0)
     {
@@ -453,3 +454,6 @@ void RHPatch::Emit(SBFile &file, RHElementActor *actor)
 // TEMPLATE: GAME 0x0040f060 FOLDED
 // ??0RHPatchActorList@@QAE@XZ
 RHPatchActorList::RHPatchActorList() : valid(true) {}
+
+// LIBRARY: GAME 0x00570330 FOLDED
+// ??1?$vector@PAVRHUnk0051aa00@@V?$allocator@PAVRHUnk0051aa00@@@std@@@std@@QAE@XZ

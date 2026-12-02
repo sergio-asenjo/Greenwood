@@ -41,12 +41,14 @@ class RHSectorActorConstIter : public std::iterator<std::bidirectional_iterator_
 {
 public:
     RHSectorActorNode *m_p;
+    RHSectorActorConstIter() {}
     RHSectorActorConstIter(RHSectorActorNode *node) : m_p(node) {}
 };
 
 class RHSectorActorIter : public RHSectorActorConstIter
 {
 public:
+    RHSectorActorIter() {}
     RHSectorActorIter(RHSectorActorNode *node) : RHSectorActorConstIter(node) {}
     RHSectorActorIter operator++(int)
     {

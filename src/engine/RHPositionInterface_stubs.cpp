@@ -56,6 +56,15 @@ static inline bool RHFinishDirectStep(RHPositionInterface &position, const SBGeo
     return false;
 }
 
+// TEMPLATE: GAME 0x004e6c10 FOLDED
+// ?clear@?$list@PAVRHElementActor@@V?$allocator@PAVRHElementActor@@@std@@@std@@QAEXXZ
+
+// TEMPLATE: GAME 0x004e6c10 FOLDED
+// ?clear@?$list@PAVRHUnk00520ae0@@V?$allocator@PAVRHUnk00520ae0@@@std@@@std@@QAEXXZ
+
+// TEMPLATE: GAME 0x004e6c10 FOLDED
+// ?clear@?$list@PAVRHMobileUnk0051fd10@@V?$allocator@PAVRHMobileUnk0051fd10@@@std@@@std@@QAEXXZ
+
 // STUB: GAME 0x00561040
 bool RHPositionInterface::UpdatePositionAntiCollision(RHElementActor *actor, float distance, bool &blockedByMobile, bool reverse)
 {

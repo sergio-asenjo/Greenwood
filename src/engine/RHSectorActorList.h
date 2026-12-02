@@ -24,16 +24,21 @@ inline RHElementActor *&RHSectorActorIter::operator*() const { return RHSectorAc
 inline RHSectorActorIter &RHSectorActorIter::operator++() { m_p = m_p->m_next; return *this; }
 inline RHSectorActorIter &RHSectorActorIter::operator--() { m_p = m_p->m_prev; return *this; }
 
-class RHSectorActorList
+class RHSectorActorListRoot
+{
+public:
+    RHSectorActorListRoot(const std::allocator<RHElementActor *> &allocator);
+    std::allocator<RHElementActor *> m_allocator;
+    RHSectorActorNode *m_head;
+    int m_count;
+};
+
+class RHSectorActorList : public RHSectorActorListRoot
 {
     RHSectorActorList(const RHSectorActorList &);
     RHSectorActorList &operator=(const RHSectorActorList &);
 public:
-    RHSectorActorList() : m_head(new RHSectorActorNode), m_count(0), m_cur(m_head), m_valid(true)
-    {
-        m_head->m_next = m_head;
-        m_head->m_prev = m_head;
-    }
+    RHSectorActorList() : RHSectorActorListRoot(std::allocator<RHElementActor *>()), m_valid(true) {}
     ~RHSectorActorList()
     {
         Clear();
@@ -50,9 +55,6 @@ public:
         }
         m_valid = true;
     }
-    char m_pad0[4];
-    RHSectorActorNode *m_head;
-    int m_count;
     RHSectorActorIter m_cur;
     char m_valid;
     char m_pad11[3];
@@ -132,7 +134,7 @@ public:
     }
     RHElementActor *&Get(int wanted)
     {
-        bool dirty = m_valid;
+        char dirty = m_valid;
         int size = m_count;
         if (dirty)
         {

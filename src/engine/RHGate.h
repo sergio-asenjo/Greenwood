@@ -16,6 +16,7 @@ class RHSectorBuilding;
 class RHUnk0051e1e0;
 class RHMission;
 class RHUnk0051a5e0;
+class RHPatch;
 
 struct RHGateLink
 {
@@ -96,7 +97,7 @@ public:
     int m_a4;
     int m_a8;
     RHUnk0057ed80 *m_ac;
-    int m_b0;
+    RHPatch *m_patch;
     unsigned char m_b4[8];
 };
 

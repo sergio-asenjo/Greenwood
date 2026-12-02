@@ -165,29 +165,33 @@ bool RHPositionInterface::TurnAntiVibration()
     return true;
 }
 
-// Parked: VC6 sinks the ebp/edi saves past the state check and swaps one slope product.
-// STUB: GAME 0x0055f290
+// FUNCTION: GAME 0x0055f290
 void RHBonusInfoBase::FUN_0055f290()
 {
     if (m_4 == 7)
         return;
-    if ((char)m_4 & 1)
+    if (Is3DValid())
     {
-        MapFrom3D();
+        SetPoint(m_20, m_c.x, m_c.y - m_c.z);
+        UpdateBox();
         SpriteFromMap();
+        SetValidity(7);
+        return;
     }
-    else if ((char)(m_4 >> 1) & 1)
+    if (IsMapValid())
     {
         SpriteFromMap();
         Position3DFromMap();
+        SetValidity(7);
+        return;
     }
-    else if ((char)(m_4 >> 2) & 1)
+    if (IsSpriteValid())
     {
         m_20 = m_18.Unk005fc190(m_80);
         UpdateBox();
         Position3DFromMap();
     }
-    m_4 = 7;
+    SetValidity(7);
 }
 
 // FUNCTION: GAME 0x0055fa20

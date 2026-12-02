@@ -4,19 +4,8 @@
 #include "RHUnk0055b830Values.h"
 #include "SBVectorInsert.h"
 
-class RHUnk0055b830
-{
-public:
-    RHUnk0055b830() { m_values.m_dirty = true; }
-    RHUnk0055b830(const RHUnk0055b830 &other);
-    ~RHUnk0055b830();
-    RHUnk0055b830 &operator=(const RHUnk0055b830 &other);
-    RHUnk0055b830Values m_values;
-};
-
 namespace std
 {
-    template<> void _Construct(RHUnk0055b830 *, const RHUnk0055b830 &);
     template<> void vector<RHUnk0055b830>::insert(RHUnk0055b830 *, unsigned, const RHUnk0055b830 &);
 }
 

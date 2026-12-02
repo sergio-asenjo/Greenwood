@@ -27,6 +27,8 @@ class RHPositionInterface
 {
 public:
     void AssignBox(const SBGeoBoundingBox2D &box);
+    void SetPathFinderIndex(unsigned short index) { m_90 = index; }
+    void SetAlternatePathFinderIndex(unsigned short index) { m_92 = index; }
     void AssignOffset(const SBGeoVector2D &offset);
     bool Turn();
     bool TurnFast();
@@ -52,6 +54,12 @@ public:
     SBGeoBoundingBox2D &Box() { return *(SBGeoBoundingBox2D *)Unk0055fa10(m_88); }
     void UpdateBox();
     void SetPoint(const SBGeoPoint2D &point);
+    void SetSpritePosition(const SBGeoPoint2D &point)
+    {
+        m_18.m_x = (float)floor(point.m_x);
+        m_18.m_y = (float)floor(point.m_y);
+        m_4 = 4;
+    }
     static void Floor(float &value) { value = (float)floor(value); }
     static RHUnk00613e90 Scaled(float scale, const RHUnk00613e90 &vector)
     {
@@ -86,8 +94,21 @@ public:
     bool Increment3DValid() const { return (m_8 >> 1) & 1; }
     void SetHeading(unsigned short heading) { m_d6 = heading & 15; }
     void SetHeadingInstantly(unsigned short heading) { m_d4 = heading; m_d6 = heading; }
+    void SetInitialHeading(unsigned short heading)
+    {
+        m_d4 = heading & 15;
+        m_d6 = m_d4;
+    }
     unsigned short Layer() const { return m_da; }
     void SetLayer(unsigned short layer) { m_da = layer; }
+    void SetMaterial(int material) { m_f8 = material; }
+    void StorePrevious3DPosition(const RHUnk00613e90 &position) { m_28 = position; }
+    void Set3DPosition(const RHUnk00613e90 &position)
+    {
+        m_c = position;
+        m_4 = 1;
+    }
+    void StorePreviousMapPosition(const SBGeoPoint2D &point) { m_3c = point; }
     void SetArea(void *area) { m_dc = area; }
     void SetObstacleAndMaterial(RHUnk005a3450 *obstacle);
     void SetProjection(RHUnk005a3450 *obstacle);

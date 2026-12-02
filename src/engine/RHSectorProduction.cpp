@@ -198,8 +198,8 @@ struct RHSectorProductionActorView
     char m_00[0x50];
     char *m_50;
     char m_54[0x5a4];
-    void *m_5f8;
-    void *Description() const { return m_5f8; }
+    RHPCDescription *m_5f8;
+    RHPCDescription *Description() const { return m_5f8; }
     const SBGeoPoint2D &Point() const { return *(SBGeoPoint2D *)(m_50 + 0x24); }
     void *Projection() const { return ((RHSectorProductionPositionView *)(m_50 + 4))->m_e8; }
 };
@@ -504,7 +504,7 @@ bool RHSectorProduction::Serialize(SBFile &file)
         SBAssert(0, "P:\\Robin Hood\\RHSectorProduction.cpp", 494, "Serialize failed reason is %s", reason);
         return false;
     }
-    FUN_005818c0(file, m_occupants, (bool (*)(SBFile &, Occupant &))0x00580ab0);
+    FUN_005818c0(file, m_occupants, SerializeOccupant);
     return true;
 }
 

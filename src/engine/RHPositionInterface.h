@@ -75,7 +75,9 @@ inline void RHPositionInterface::Position3DFromMap()
     m_c.x = m_20.m_x;
     if (m_ec)
     {
-        m_c.z = (m_ec->m_4c * m_20.m_x + m_ec->m_50 * m_20.m_y + m_ec->m_54) / (1.0f - m_ec->m_50);
+        float horizontal = m_ec->m_4c * m_20.m_x;
+        float slope = m_ec->m_50;
+        m_c.z = (horizontal + slope * m_20.m_y + m_ec->m_54) / (1.0f - m_ec->m_50);
         m_c.y = m_c.z + m_20.m_y;
     }
     else
