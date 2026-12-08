@@ -30,6 +30,7 @@
 #include "RHUnk00408f50.h"
 #include "RHElementActorNPC.h"
 #include "RHElementActorPC.h"
+#include "RHPCStatusCore.h"
 #include "RHSpriteCore.h"
 #include "RHElementMobileCore.h"
 #include "RHSectorBuilding.h"
@@ -1985,6 +1986,8 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                  "Script Error: Trying to set the property of an invalid actor.");
         return false;
     }
+    RHElementActorHuman *human = static_cast<RHElementActorHuman *>(actor);
+    RHElementActorPC *pc = static_cast<RHElementActorPC *>(actor);
     switch (property)
     {
     case 0:
@@ -1999,7 +2002,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
         {
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v59(1, value);
+        human->SetAmmoAmount(static_cast<RHaction>(1), value);
         return true;
     case 1:
         if ((*(unsigned int *)((char *)actor + 4) & 15) != 4)
@@ -2019,7 +2022,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                      "Script Error: Trying to set the property 'life points' of a non-human.");
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v53(value, 0, false);
+        human->SetLifePoints(value, 0, false);
         return true;
     case 3:
         if ((*(unsigned int *)((char *)actor + 4) & 7) != 4)
@@ -2029,7 +2032,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                      "Script Error: Trying to set the property 'concussion' of a non-human.");
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v55(value, 0, true);
+        human->SetConcussionOfTheBrain(value, 0, true);
         return true;
     case 4:
         if ((*(unsigned int *)((char *)actor + 4) & 15) != 12)
@@ -2039,7 +2042,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                      "Script Error: Trying to set the property 'purses' of a non-PC.");
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v59(4, value);
+        human->SetAmmoAmount(static_cast<RHaction>(4), value);
         return true;
     case 5:
         if ((*(unsigned int *)((char *)actor + 4) & 15) != 12)
@@ -2049,7 +2052,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                      "Script Error: Trying to set the property 'stones' of a non-PC.");
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v59(5, value);
+        human->SetAmmoAmount(static_cast<RHaction>(5), value);
         return true;
     case 6:
         if ((*(unsigned int *)((char *)actor + 4) & 15) != 12)
@@ -2059,7 +2062,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                      "Script Error: Trying to set the property 'apples' of a non-PC.");
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v59(11, value);
+        human->SetAmmoAmount(static_cast<RHaction>(11), value);
         return true;
     case 7:
         if ((*(unsigned int *)((char *)actor + 4) & 15) != 12)
@@ -2069,7 +2072,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                      "Script Error: Trying to set the property 'ales' of a non-PC.");
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v59(12, value);
+        human->SetAmmoAmount(static_cast<RHaction>(12), value);
         return true;
     case 8:
         if ((*(unsigned int *)((char *)actor + 4) & 15) != 12)
@@ -2079,7 +2082,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                      "Script Error: Trying to set the property 'legs' of a non-PC.");
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v59(13, value);
+        human->SetAmmoAmount(static_cast<RHaction>(13), value);
         return true;
     case 9:
         if ((*(unsigned int *)((char *)actor + 4) & 15) != 12)
@@ -2089,7 +2092,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                      "Script Error: Trying to set the property 'plants' of a non-PC.");
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v59(16, value);
+        human->SetAmmoAmount(static_cast<RHaction>(16), value);
         return true;
     case 10:
         if ((*(unsigned int *)((char *)actor + 4) & 15) != 12)
@@ -2099,7 +2102,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                      "Script Error: Trying to set the property 'nets' of a non-PC.");
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v59(17, value);
+        human->SetAmmoAmount(static_cast<RHaction>(17), value);
         return true;
     case 11:
         if ((*(unsigned int *)((char *)actor + 4) & 15) != 12)
@@ -2109,7 +2112,7 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
                      "Script Error: Trying to set the property 'wasp nests' of a non-PC.");
             return false;
         }
-        ((RHUnk00570e70Vtbl *)actor)->v59(19, value);
+        human->SetAmmoAmount(static_cast<RHaction>(19), value);
         return true;
     case 12:
         if ((*(unsigned int *)((char *)actor + 4) & 15) != 12)
@@ -2122,20 +2125,21 @@ bool RHScript::SetPersistentProperty(void *actor, int property, int value)
         switch (value)
         {
         case 0:
-            *(std::wstring *)(*(char **)((char *)actor + 0x600) + 0x2c) = FUN_005e23d0(0xfa);
+            static_cast<RHPCStatus *>(pc->m_600)->m_2c = FUN_005e23d0(0xfa);
             return true;
         case 1:
-            *(std::wstring *)(*(char **)((char *)actor + 0x600) + 0x2c) = FUN_005e23d0(0xfb);
-            return true;
+            static_cast<RHPCStatus *>(pc->m_600)->m_2c = FUN_005e23d0(0xfb);
+            break;
         case 2:
-            *(std::wstring *)(*(char **)((char *)actor + 0x600) + 0x2c) = FUN_005e23d0(0xfc);
-            return true;
+            static_cast<RHPCStatus *>(pc->m_600)->m_2c = FUN_005e23d0(0xfc);
+            break;
         default:
             SBAssert(0, "P:\\Robin Hood\\RHScript.cpp", 2199,
                      // STRING: GAME 0x006b324c
                      "Script Error: Trying to set the property 'name' with invalid name ID.");
             return false;
         }
+        return true;
     default:
         SBAssert(0, "P:\\Robin Hood\\RHScript.cpp", 2205,
                  // STRING: GAME 0x006b321c
@@ -2820,7 +2824,7 @@ bool RHScript::RecordMove(void *actor, void *location, int style)
                  "Script Error: You tried to create a move sequence with an illegal style");
         return false;
     }
-    unsigned short first = *(int *)((char *)g_unk0x6c0f78 + 0x10);
+    unsigned int first = *(int *)((char *)g_unk0x6c0f78 + 0x10);
     unsigned short layer = *(unsigned short *)((char *)location + 0x20);
     void *area = *(void **)((char *)location + 0x24);
     ((RHSequence *)g_unk0x6c0f78)->FUN_00582640(g_unk0x6c0fa4, actor, animation,
@@ -2829,8 +2833,8 @@ bool RHScript::RecordMove(void *actor, void *location, int style)
         layer, 0, 0.0f, 0, 1.0f);
     if (style >= 2 && style <= 3)
     {
-        unsigned short last = *(int *)((char *)g_unk0x6c0f78 + 0x10);
-        for (unsigned short index = first; index < last; ++index)
+        unsigned int last = *(int *)((char *)g_unk0x6c0f78 + 0x10);
+        for (unsigned short index = first; index < (unsigned short)last; ++index)
             *(int *)((char *)((RHUnk0046eb30 *)((char *)g_unk0x6c0f78 + 8))->Get(index) + 0x5c) = 6;
     }
     --g_unk0x6c0fa4;
@@ -6843,54 +6847,6 @@ DECOMP_STATIC_ASSERT(offsetof(RHScriptFXArray, last) == 8)
 DECOMP_STATIC_ASSERT(offsetof(RHScriptFXArray, end) == 0x0c)
 DECOMP_STATIC_ASSERT(offsetof(RHScriptFXArray, dirty) == 0x14)
 
-static inline void RHScriptAppendFX(RHScriptFXArray *array, void *target)
-{
-    void **position = array->last;
-    if ((unsigned int)(array->end - array->last) < 1)
-    {
-        unsigned int grow = array->Size() > 1 ? array->Size() : 1;
-        int size = array->Size() + grow;
-        int allocationSize = size;
-        if (allocationSize < 0)
-            allocationSize = 0;
-        void **storage = (void **)operator new(allocationSize * 4);
-        void **destination = storage;
-        for (void **source = array->first; source != position; ++source, ++destination)
-            RHSeqList::CopyData((RHSequenceElement **)destination, (RHSequenceElement *const *)source);
-        array->Unk004fe450(destination, 1, target);
-        ++destination;
-        array->Unk004fe420(position, array->last, destination);
-        array->Unk005008e0(array->first, array->last);
-        operator delete(array->first);
-        array->end = storage + size;
-        unsigned int previousSize = array->Size();
-        array->first = storage;
-        array->last = array->first + previousSize + 1;
-        array->dirty = true;
-    }
-    else if ((unsigned int)(array->last - position) < 1)
-    {
-        array->Unk004fe420(position, array->last, position + 1);
-        array->Unk004fe450(array->last, 1 - (array->last - position), target);
-        for (void **destination = position; destination != array->last; ++destination)
-            *destination = target;
-        ++array->last;
-        array->dirty = true;
-    }
-    else
-    {
-        array->Unk004fe420(array->last - 1, array->last, array->last);
-        void **source = array->last - 1;
-        void **destination = array->last;
-        while (source != position) *--destination = *--source;
-        void **last = position + 1;
-        for (destination = position; destination != last; ++destination)
-            *destination = target;
-        ++array->last;
-        array->dirty = true;
-    }
-}
-
 #include "RHPortraitDrawCalls.h"
 
 namespace VMCoreCustomDependencies
@@ -6964,7 +6920,7 @@ void FUN_0057bff0(int steps)
 }
 }
 
-// STUB: GAME 0x0057c500
+// FUNCTION: GAME 0x0057c500
 void RHScript::LinkTargetToFX(void *target, void *fx)
 {
     struct Kind4 { unsigned value : 4; };
@@ -6983,9 +6939,10 @@ void RHScript::LinkTargetToFX(void *target, void *fx)
                  "HALT STEHENBLEIBEN ! Script error (LinkTargetToPatch) : Invalid FX");
         return;
     }
-    RHScriptFXArray *array = (RHScriptFXArray *)((char *)target + 0x16c);
-    target = fx;
-    RHScriptAppendFX(array, target);
+    SBArray<void *> *array = (SBArray<void *> *)((char *)target + 0x16c);
+    void *value = fx;
+    array->push_back(value);
+    array->m_changed = true;
 }
 
 // Force emission: non-inline member functions defined here are emitted into the

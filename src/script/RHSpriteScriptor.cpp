@@ -880,33 +880,18 @@ std::pair<RHUnkSpriteCacheIterator, bool> RHUnkSpriteCache::FUN_005c09c0(const R
             node = less ? node->m_00 : node->m_08;
         }
     }
+    typedef std::pair<RHUnkSpriteCacheIterator, bool> InsertResult;
     if (m_multi)
-    {
-        RHSpriteInsertIterator inserted = FUN_005c1290(node, parent, value);
-        RHUnkSpriteCacheIterator result;
-        result.m_node = (RHUnkSpriteCacheNode *)inserted.m_node;
-        return std::pair<RHUnkSpriteCacheIterator, bool>(result, true);
-    }
-    RHSpriteInsertTree *tree = this;
+        return InsertResult(FUN_005c1290(node, parent, value), true);
     RHUnkSpriteCacheIterator position;
     position.m_node = parent;
     if (less)
     {
         if (position.m_node == m_head->m_00)
-        {
-            RHSpriteInsertIterator inserted = tree->FUN_005c1290((RHSpriteInsertNode *)node, (RHSpriteInsertNode *)parent, value);
-            RHUnkSpriteCacheIterator result;
-            result.m_node = (RHUnkSpriteCacheNode *)inserted.m_node;
-            return std::pair<RHUnkSpriteCacheIterator, bool>(result, true);
-        }
+            return InsertResult(FUN_005c1290(node, parent, value), true);
         ((RHTreeDec005c1660 *)&position)->FUN_005c1660();
     }
     if (((RHCampaignCommandLine *)&position.m_node->m_0c.m_key)->FUN_0045a010(*(const RHProfileText *)&value.m_key) < 0)
-    {
-        RHSpriteInsertIterator inserted = tree->FUN_005c1290((RHSpriteInsertNode *)node, (RHSpriteInsertNode *)parent, value);
-        RHUnkSpriteCacheIterator result;
-        result.m_node = (RHUnkSpriteCacheNode *)inserted.m_node;
-        return std::pair<RHUnkSpriteCacheIterator, bool>(result, true);
-    }
-    return std::pair<RHUnkSpriteCacheIterator, bool>(position, false);
+        return InsertResult(FUN_005c1290(node, parent, value), true);
+    return InsertResult(position, false);
 }

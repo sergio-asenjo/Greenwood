@@ -36,13 +36,6 @@ struct RHUnkSpriteScriptInfo
 struct RHSpriteInsertNode;
 typedef RHSpriteInsertNode RHUnkSpriteCacheNode;
 
-// SIZE 0x04
-struct RHUnkSpriteCacheIterator
-{
-    RHUnkSpriteCacheNode *m_node; // 0x00
-    bool operator==(const RHUnkSpriteCacheIterator &other) const { return m_node == other.m_node; }
-};
-
 // SIZE 0x28
 struct RHUnkSpriteCacheValue
 {
@@ -65,6 +58,7 @@ struct RHSpriteInsertIterator
     RHSpriteInsertNode *m_node;
     RHSpriteInsertIterator operator++(int);
     RHUnkSpriteCacheValue &operator*() const { return m_node->m_0c; }
+    bool operator==(const RHSpriteInsertIterator &other) const { return m_node == other.m_node; }
     bool operator!=(const RHSpriteInsertIterator &other) const { return m_node != other.m_node; }
 };
 
@@ -105,6 +99,8 @@ public:
     bool m_multi;
     unsigned m_count;
 };
+
+typedef RHSpriteInsertIterator RHUnkSpriteCacheIterator;
 
 // SIZE 0x08
 struct RHUnkSpriteCacheInsertResult
