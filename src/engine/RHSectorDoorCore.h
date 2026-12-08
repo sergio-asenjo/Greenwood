@@ -6,11 +6,12 @@
 class RHUnk0051aa00;
 
 // VTABLE: GAME 0x00679c6c
-class RHUnk0057ed80 : public RHSector
+class RHSectorDoor : public RHSector
 {
 public:
-    RHUnk0057ed80();
-    virtual ~RHUnk0057ed80();
+    RHSectorDoor();
+    virtual ~RHSectorDoor();
+    virtual bool Serialize(SBFile &file);
     RHUnk0051aa00 *m_gate;
 };
 

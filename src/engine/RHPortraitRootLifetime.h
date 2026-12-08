@@ -77,7 +77,7 @@ struct SBFrameWidgetFindList
     SBFrameWidgetView *current;
 
     inline void Seek(int position);
-    inline bool RemoveAt(int position);
+    inline void RemoveAt(int position);
 
     int Find(SBFrameWidgetView *widget)
     {
@@ -93,6 +93,29 @@ struct SBFrameWidgetFindList
         cursorValid = true;
         cursor = SBFrameWidgetIterator(head->next);
         return Search(size);
+    }
+
+    int FindInList(SBFrameWidgetView *widget)
+    {
+        int size = count;
+        current = widget;
+        cursorValid = true;
+        cursor = SBFrameWidgetIterator(head->next);
+        int position;
+        for (position = 0; position < size; ++position) {
+            if (*cursor == current)
+                break;
+            ++cursor;
+        }
+        if (position < size) {
+            result = position;
+            dirty = false;
+            index = position;
+        } else {
+            dirty = true;
+            result = -1;
+        }
+        return result;
     }
 
     int Search(int size)

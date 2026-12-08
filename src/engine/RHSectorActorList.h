@@ -28,9 +28,33 @@ class RHSectorActorListRoot
 {
 public:
     RHSectorActorListRoot(const std::allocator<RHElementActor *> &allocator);
+    ~RHSectorActorListRoot()
+    {
+        RHSectorActorNode *last = m_head;
+        RHSectorActorNode *current = last->m_next;
+        while (current != last)
+        {
+            RHSectorActorNode *node = current;
+            current = current->m_next;
+            RHSectorActorIter position(node);
+            ReleaseNode((position++).m_p);
+        }
+        operator delete(m_head);
+        m_head = 0;
+        m_count = 0;
+    }
     std::allocator<RHElementActor *> m_allocator;
     RHSectorActorNode *m_head;
     int m_count;
+
+protected:
+    void ReleaseNode(RHSectorActorNode *node)
+    {
+        node->m_prev->m_next = node->m_next;
+        node->m_next->m_prev = node->m_prev;
+        operator delete(node);
+        --m_count;
+    }
 };
 
 class RHSectorActorList : public RHSectorActorListRoot
@@ -39,11 +63,7 @@ class RHSectorActorList : public RHSectorActorListRoot
     RHSectorActorList &operator=(const RHSectorActorList &);
 public:
     RHSectorActorList() : RHSectorActorListRoot(std::allocator<RHElementActor *>()), m_valid(true) {}
-    ~RHSectorActorList()
-    {
-        Clear();
-        delete m_head;
-    }
+    ~RHSectorActorList();
     void Clear()
     {
         RHSectorActorNode *last = m_head;

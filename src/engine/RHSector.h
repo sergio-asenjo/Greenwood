@@ -101,15 +101,4 @@ public:
     RHSectorLiftArray m_4080; // [0x4080]
 };
 
-// SIZE 0x35
-class RHSectorDoor
-{
-public:
-    bool Serialize(SBFile &file);
-    void Emit(SBFile &file);
-
-    char m_pad0[0x34];
-    char m_34; // [0x34]
-};
-
 #endif

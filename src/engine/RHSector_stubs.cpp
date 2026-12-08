@@ -12,6 +12,18 @@ RHSectorActorListRoot::RHSectorActorListRoot(const std::allocator<RHElementActor
     m_count = 0;
 }
 
+RHSectorActorList::~RHSectorActorList()
+{
+    RHSectorActorNode *last = m_head;
+    RHSectorActorNode *current = last->m_next;
+    while (current != last)
+    {
+        RHSectorActorNode *node = current;
+        current = current->m_next;
+        ReleaseNode(node);
+    }
+}
+
 // FUNCTION: GAME 0x0057d490
 RHUnk0057d490::RHUnk0057d490()
 {
@@ -67,11 +79,7 @@ RHSectorActorIter RHSectorActorList::erase(RHSectorActorIter position)
 {
     RHSectorActorIter erased = position;
     position.m_p = position.m_p->m_next;
-    RHSectorActorNode *node = erased.m_p;
-    node->m_prev->m_next = node->m_next;
-    node->m_next->m_prev = node->m_prev;
-    operator delete(node);
-    --m_count;
+    ReleaseNode(erased.m_p);
     return position;
 }
 
@@ -175,6 +183,9 @@ void SBListCursorStorage<Storage>::Seek(int wanted)
 // TEMPLATE: GAME 0x005c8e40 FOLDED
 // ?Seek@?$SBListCursorStorage@V?$list@KV?$allocator@K@std@@@std@@@@QAEXH@Z
 template class SBListCursorStorage<std::list<unsigned long> >;
+
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?Seek@?$SBListCursorStorage@VRHPathSectorStateStorage@@@@QAEXH@Z
 template class SBListCursorStorage<RHPathSectorStateStorage>;
 
 // TEMPLATE: GAME 0x0057c9c0 FOLDED
@@ -210,6 +221,8 @@ RHPathSectorStateStorage::iterator RHPathSectorStateStorage::erase(iterator posi
     return position;
 }
 
+// TEMPLATE: GAME 0x0044e8b0 FOLDED
+// ?erase@RHPathSectorStateStorage@@QAE?AViterator@1@V21@0@Z
 RHPathSectorStateStorage::iterator RHPathSectorStateStorage::erase(iterator first, iterator last)
 {
     while (first != last)
@@ -265,9 +278,9 @@ RHUnk0057d3a0::~RHUnk0057d3a0() {}
 // FUNCTION: GAME 0x0057d430
 RHUnk0057d3f0::~RHUnk0057d3f0() {}
 // SYNTHETIC: GAME 0x0057eda0
-// RHUnk0057ed80::`scalar deleting destructor'
+// RHSectorDoor::`scalar deleting destructor'
 // FUNCTION: GAME 0x0057edc0
-RHUnk0057ed80::~RHUnk0057ed80() {}
+RHSectorDoor::~RHSectorDoor() {}
 // SYNTHETIC: GAME 0x0057d460
 // RHUnk0057d440::`scalar deleting destructor'
 // FUNCTION: GAME 0x0057d480

@@ -72,6 +72,20 @@ public:
         m_head = 0;
         m_count = 0;
     }
+
+    void insert(RHGroundInfoIter pos, const RHGroundInfo &value)
+    {
+        RHGroundInfoNode *next = (RHGroundInfoNode *)pos.m_p;
+        RHGroundInfoNode *previous = next->m_prev;
+        RHGroundInfoNode *node = (RHGroundInfoNode *)::operator new(sizeof(RHGroundInfoNode));
+        node->m_next = next ? next : node;
+        node->m_prev = previous ? previous : node;
+        next->m_prev = node;
+        node->m_prev->m_next = node;
+        m_allocator.construct(&node->m_data, value);
+        ++m_count;
+    }
+
     std::allocator<RHGroundInfo> m_allocator;
     RHGroundInfoNode *m_head; // [0x04]
     int m_count;              // [0x08]
@@ -103,35 +117,17 @@ public:
     unsigned short m_b;
 
     __forceinline void GoTo(int index) { ((RHSectorActorList *)this)->Unk005c8e40(index); }
-    void *Clear(void *out, RHGroundInfoNode *first, RHGroundInfoNode *last);
+    RHGroundInfoIter Clear(RHGroundInfoIter first, RHGroundInfoIter last);
     RHGroundInfoIter Erase(RHGroundInfoIter position);
     void Dispose();
 
     RHGroundInfoIter end() { return RHGroundInfoIter(m_head); }
+    RHGroundInfoIter begin() { return RHGroundInfoIter(m_head->m_next); }
 
-    RHGroundInfoNode *Buynode(RHGroundInfoNode *narg, RHGroundInfoNode *parg)
+    void insert(RHGroundInfoIter pos, const RHGroundInfo &value)
     {
-        RHGroundInfoNode *s = (RHGroundInfoNode *)::operator new(0x14);
-        s->m_next = narg != 0 ? narg : s;
-        s->m_prev = parg != 0 ? parg : s;
-        return s;
-    }
-
-    static void Construct(RHGroundInfo *p, const RHGroundInfo &v)
-    {
-        new (p) RHGroundInfo(v);
-    }
-
-    RHGroundInfoIter insert(RHGroundInfoIter pos, const RHGroundInfo &x)
-    {
-        RHGroundInfoNode *s = (RHGroundInfoNode *)pos.m_p;
-        s->m_prev = Buynode(s, s->m_prev);
-        s = s->m_prev;
-        s->m_prev->m_next = s;
-        Construct(&s->m_data, x);
+        RHGroundInfoListStorage::insert(pos, value);
         m_valid = true;
-        ++m_count;
-        return RHGroundInfoIter(s);
     }
 };
 

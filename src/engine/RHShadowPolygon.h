@@ -706,12 +706,14 @@ public:
                     if (index < (previous + 1) / 2)
                     {
                         std::bidirectional_iterator_tag category;
-                        FUN_005c9010(m_current.AssignNode(m_head->m_next), index, category);
+                        FUN_005c9010(m_current.AssignNode(
+                            *(RHUnk005c9010Node *volatile *)&m_head->m_next), index, category);
                     }
                     else
                     {
+                        int distance = index - previous;
                         std::bidirectional_iterator_tag category;
-                        FUN_005c9010(m_current, index - previous, category);
+                        FUN_005c9010(m_current, distance, category);
                     }
                 }
                 else if (index < (previous + count) / 2)

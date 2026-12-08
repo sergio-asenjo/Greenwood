@@ -28,7 +28,7 @@ DECOMP_SIZE_ASSERT(RHSectorArchery, 0x84)
 DECOMP_SIZE_ASSERT(RHSectorScript, 0xf8)
 DECOMP_SIZE_ASSERT(RHSectorLift, 0x108)
 DECOMP_SIZE_ASSERT(RHUnk0057d440, 0x5c)
-DECOMP_SIZE_ASSERT(RHSectorDoor, 0x35)
+DECOMP_SIZE_ASSERT(RHSectorDoor, 0x5c)
 DECOMP_SIZE_ASSERT(RHSectorBuilding, 0x11c)
 DECOMP_SIZE_ASSERT(RHUnk0057d490, 0xf0)
 DECOMP_SIZE_ASSERT(RHMotionAreaList<void *>, 0x24)
@@ -669,7 +669,7 @@ void RHSectorBuilding::Leave(RHElementActor *actor)
 }
 
 // FUNCTION: GAME 0x0057ed80
-RHUnk0057ed80::RHUnk0057ed80()
+RHSectorDoor::RHSectorDoor()
 {
     m_30 = 0x1040;
 }
@@ -1024,8 +1024,10 @@ bool RHSectorDoor::Serialize(SBFile &file)
     return true;
 }
 
-// Unresolved Access/resize scheduling.
-// STUB: GAME 0x0057f360
+// TEMPLATE: GAME 0x004582d0 FOLDED
+// ?insert@?$vector@PAVRHUnk00522540@@V?$allocator@PAVRHUnk00522540@@@std@@@std@@QAEXPAPAVRHUnk00522540@@IABQAV3@@Z
+
+// FUNCTION: GAME 0x0057f360
 void RHSectorArchery::InitializeFromMissionStream(SBFile &file)
 {
     unsigned sector;
@@ -1436,11 +1438,6 @@ void RHSectorLift::Emit(SBFile &file, RHUnkSectorLiftGrid *grid)
     Unk0057e060(file, grid);
 }
 
-void RHSectorDoor::Emit(SBFile &file)
-{
-    Serialize(file);
-}
-
 // FUNCTION: GAME 0x0060ced0
 void RHUnkSectorPoints::Unk0060ced0(const SBGeoPoint2D &point, unsigned int index)
 {
@@ -1460,11 +1457,11 @@ void EmitRHSectorVariants(void *storage)
     delete (RHSector *)storage;
     ((RHUnk0057d3a0 *)storage)->RHUnk0057d3a0::RHUnk0057d3a0();
     ((RHUnk0057d3f0 *)storage)->RHUnk0057d3f0::RHUnk0057d3f0();
-    ((RHUnk0057ed80 *)storage)->RHUnk0057ed80::RHUnk0057ed80();
+    ((RHSectorDoor *)storage)->RHSectorDoor::RHSectorDoor();
     ((RHSectorLift *)storage)->RHSectorLift::RHSectorLift();
     ((RHUnk0057d3a0 *)storage)->RHUnk0057d3a0::~RHUnk0057d3a0();
     ((RHUnk0057d3f0 *)storage)->RHUnk0057d3f0::~RHUnk0057d3f0();
-    ((RHUnk0057ed80 *)storage)->RHUnk0057ed80::~RHUnk0057ed80();
+    ((RHSectorDoor *)storage)->RHSectorDoor::~RHSectorDoor();
     ((RHUnk0057d440 *)storage)->RHUnk0057d440::~RHUnk0057d440();
     ((RHSectorLift *)storage)->RHSectorLift::~RHSectorLift();
 }

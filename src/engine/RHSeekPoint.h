@@ -138,11 +138,8 @@ public:
     bool SerializeStatus(SBFile &file);
     bool SerializeAllData(SBFile &file);
     void Emit(SBFile &file);
-    RHMalignityPosition Position() const { return *(const RHMalignityPosition *)&m_4; }
-    int m_4;
-    int m_8;
-    void *m_c;
-    short m_10;
+    RHMalignityPosition Position() const { return m_position; }
+    RHMalignityPosition m_position;
     unsigned m_14;
     RHSeekPointIndices m_18;
     char m_38;

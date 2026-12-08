@@ -135,6 +135,13 @@ DECOMP_SIZE_ASSERT(RHGroundInfo, 0xc)
 DECOMP_STATIC_ASSERT(offsetof(RHGroundMark, m_list) == 0x14)
 DECOMP_STATIC_ASSERT(offsetof(RHFrameHolder, m_48) == 0x48)
 DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_frameCount) == 0x4a94)
+DECOMP_STATIC_ASSERT(offsetof(RHPositionInterface, m_0) == 0)
+DECOMP_STATIC_ASSERT(offsetof(RHSprite, m_0) == 4)
+
+static inline RHPositionInterface *GroundMarkPosition(RHSprite *sprite)
+{
+    return reinterpret_cast<RHPositionInterface *>(reinterpret_cast<char *>(sprite) + offsetof(RHSprite, m_0));
+}
 
 // STUB: GAME 0x0051c0d0
 bool RHGroundMark::RefreshMark(unsigned long surface, float scale, const SBGeoBoundingBox2D &view)
@@ -143,21 +150,23 @@ bool RHGroundMark::RefreshMark(unsigned long surface, float scale, const SBGeoBo
     SBGeoBoundingBox2D source;
     SBGeoBoundingBox2D destination;
     RHGroundInfo info;
-    RHGroundInfoList &marks = m_list;
     for (unsigned short index = 0; index < m_list.m_count; ++index)
     {
+        RHGroundInfoList &marks = m_list;
         marks.GoTo(index);
         info = marks.m_cur->m_data;
-        RHSprite *position = m_sprite;
+        RHPositionInterface *position = GroundMarkPosition(m_sprite);
         position->m_18.m_x = (float)floor(info.m_x);
         position->m_18.m_y = (float)floor(info.m_y);
         position->m_4 = 4;
-        m_sprite->m_da = info.m_b;
+        RHPositionInterface *layerPosition = GroundMarkPosition(m_sprite);
+        layerPosition->SetLayer(info.m_b);
         if (m_sprite->FUN_005b9b60(view, scale))
         {
-            rendering.m_surface = m_surface;
+            RHPositionInterface *mapPosition = GroundMarkPosition(m_sprite);
             rendering.m_masks = 1;
-            m_sprite->ComputePositionMap();
+            rendering.m_surface = m_surface;
+            mapPosition->ComputePositionMap();
             RHSprite *sprite = m_sprite;
             unsigned short frame = info.m_a;
             sprite->FUN_005bd450();
@@ -165,22 +174,31 @@ bool RHGroundMark::RefreshMark(unsigned long surface, float scale, const SBGeoBo
             sprite->m_186 = frame;
             if (!(g_pEngine->m_frameCount & 1))
                 ++info.m_a;
-            m_sprite->CreateTargetSprite(rendering);
+            RHSprite *renderSprite = m_sprite;
+            renderSprite->CreateTargetSprite(rendering);
             if (m_sprite->FUN_005ba130(view, scale, source, destination))
-                m_drawManager->BlitAlphaKeying(m_surface, &source, surface, &destination,
-                    g_pEngine->FUN_004d2340(15), g_unk0x006c0b1c->m_48, 1);
+            {
+                unsigned short opacity = g_unk0x006c0b1c->m_48;
+                SBGeoBoundingBox2D *sourceBox = &source;
+                SBGeoBoundingBox2D *destinationBox = &destination;
+                m_drawManager->BlitAlphaKeying(m_surface, sourceBox, surface, destinationBox,
+                    g_pEngine->FUN_004d2340(15), opacity, 1);
+            }
         }
         if (info.m_a == 6)
         {
             marks.GoTo(index);
-            marks.Erase(RHGroundInfoIter(marks.m_cur));
+            RHGroundInfoNode *current = marks.m_cur;
+            RHGroundInfoIter cursor(current);
+            marks.Erase(cursor);
             marks.m_valid = true;
             --index;
         }
         else
         {
             marks.GoTo(index);
-            marks.m_cur->m_data = info;
+            RHGroundInfo &current = marks.m_cur->m_data;
+            current = info;
         }
     }
     return true;
@@ -191,9 +209,7 @@ bool RHGroundMark::RefreshMark(unsigned long surface, float scale, const SBGeoBo
 bool RHGroundMark::Serialize(SBFile &file)
 {
     RHGroundInfo info;
-    void *clearOut;
     unsigned long count;
-
     // STRING: GAME 0x6b0658
     RHSerializeName(file, "RHGroundMark");
 
@@ -212,9 +228,9 @@ bool RHGroundMark::Serialize(SBFile &file)
                      reason);
             return false;
         }
-        RHGroundInfoList &list = m_list;
         for (unsigned int i = 0; i < count; i++)
         {
+            RHGroundInfoList &list = m_list;
             list.GoTo(i);
             info = *(RHGroundInfo *)((char *)list.m_cur + 8);
             if (file.Access(&info.m_a, 2) < 0)
@@ -236,8 +252,9 @@ bool RHGroundMark::Serialize(SBFile &file)
     }
     else
     {
-        m_list.Clear(&clearOut, m_list.m_head->m_next, m_list.m_head);
-        m_list.m_valid = 1;
+        RHGroundInfoList &list = m_list;
+        list.Clear(list.begin(), list.end());
+        list.m_valid = true;
         if (file.Access(&count, 4) < 0)
         {
             SBString *err = file.GetError();
@@ -262,8 +279,7 @@ bool RHGroundMark::Serialize(SBFile &file)
                 return false;
             }
             info.Serialize(file);
-            m_list.insert(m_list.end(), info);
-            m_list.m_valid = 1;
+            list.insert(list.end(), info);
         }
     }
     return true;
@@ -302,20 +318,18 @@ RHGroundInfoIter RHGroundInfoList::Erase(RHGroundInfoIter position)
 }
 
 // FUNCTION: GAME 0x0051c7c0
-void *RHGroundInfoList::Clear(void *out, RHGroundInfoNode *first, RHGroundInfoNode *last)
+RHGroundInfoIter RHGroundInfoList::Clear(RHGroundInfoIter first, RHGroundInfoIter last)
 {
-    while (first != last)
+    while (first.m_p != last.m_p)
     {
-        RHGroundInfoNode *node = first;
-        first = first->m_next;
+        RHGroundInfoNode *node = (RHGroundInfoNode *)(first++).m_p;
         node->m_prev->m_next = node->m_next;
         node->m_next->m_prev = node->m_prev;
         node->m_data.~RHGroundInfo();
         ::operator delete(node);
         --m_count;
     }
-    *(RHGroundInfoNode **)out = first;
-    return out;
+    return first;
 }
 
 void RHGroundMark::Emit(SBFile &file)
@@ -324,7 +338,7 @@ void RHGroundMark::Emit(SBFile &file)
     LoadFromResource();
     AddGroundMark(m_list.m_point, 0);
     Serialize(file);
+    instance.m_list.Clear(instance.m_list.begin(), instance.m_list.end());
     m_list.Dispose();
     m_list.Erase(m_list.end());
-    m_list.Clear(0, 0, 0);
 }

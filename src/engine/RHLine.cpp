@@ -317,10 +317,10 @@ bool RHSeekPoint::SerializeAllData(SBFile &file)
 {
     // STRING: GAME 0x6b0744
     RHSerializeName(file, "RHSeekPoint::SerializeAllData");
-    RHSEEK_ACCESS(m_4, 4, 0x6fe);
-    RHSEEK_ACCESS(m_8, 4, 0x6ff);
-    RHSEEK_ACCESS(m_10, 2, 0x700);
-    ((RHUnkPathGeometry *)g_unk0x6c0a9c)->Unk004fbec0(file, m_c);
+    RHSEEK_ACCESS(m_position.x, 4, 0x6fe);
+    RHSEEK_ACCESS(m_position.y, 4, 0x6ff);
+    RHSEEK_ACCESS(m_position.layer, 2, 0x700);
+    ((RHUnkPathGeometry *)g_unk0x6c0a9c)->Unk004fbec0(file, m_position.area);
     RHSEEK_ACCESS(m_14, 4, 0x702);
     unsigned long count;
     unsigned short value;
@@ -359,7 +359,7 @@ bool RHSeekPoint::SerializeAllData(SBFile &file)
 RHSeekPoint::RHSeekPoint()
 {
     m_14 = 0;
-    m_c = 0;
+    m_position.area = 0;
     m_39 = false;
 }
 
@@ -374,7 +374,7 @@ RHSeekPoint::~RHSeekPoint()
 // FUNCTION: GAME 0x00521c10
 RHSeekPoint::RHSeekPoint(const RHSeekPointDirectionView *source)
 {
-    *(RHMalignityPosition *)&m_4 = source->position;
+    m_position = source->position;
     RHSeekPointIndices &indices = m_18;
     if (indices.Find(source->value, true) == -1) {
         typedef std::vector<unsigned short> Values;
@@ -391,7 +391,7 @@ SBGeoVector2D FUN_0040ec20(const RHMalignityPosition &first, RHMalignityPosition
 // STUB: GAME 0x00521d50
 RHSeekPoint::RHSeekPoint(RHMalignityPosition *position)
 {
-    *(RHMalignityPosition *)&m_4 = *position;
+    m_position = *position;
     m_14 = 0;
     m_39 = false;
     switch (rand() & 3) {
@@ -423,17 +423,43 @@ RHSeekPoint::RHSeekPoint(RHMalignityPosition *position)
 // FUNCTION: GAME 0x00522070
 bool RHSeekPoint::FUN_00522070(const RHSeekPointDirectionView *source)
 {
-    if (FUN_0040ec20(source->position, *(RHMalignityPosition *)&m_4).FUN_005fc700(1.0f) <= 10.0f) {
+    if (FUN_0040ec20(source->position, m_position).FUN_005fc700(1.0f) <= 10.0f) {
         m_18.Add(source->value);
         return true;
     }
     return false;
 }
 
-// STUB: GAME 0x005226a0
+// FUNCTION: GAME 0x005226a0
 long RHSeekPointIndices::FUN_005226a0(const unsigned short &value, bool forward)
 {
-    return Find(value, forward);
+    unsigned short *first = m_values.begin();
+    m_dirty = false;
+    m_value = value;
+    int count = !first ? 0 : m_values.end() - first;
+    if (forward == true)
+    {
+        m_forward = true;
+        m_current = first;
+        int i = 0;
+        for (; i < count; ++i, ++m_current)
+        {
+            if (*m_current == m_value)
+                break;
+        }
+        return m_index = i < count ? i : -1;
+    }
+    else
+    {
+        m_forward = false;
+        m_current = m_values.end() - 1;
+        for (; count > 0; --count, --m_current)
+        {
+            if (*m_current == m_value)
+                break;
+        }
+        return m_index = count > 0 ? count - 1 : -1;
+    }
 }
 
 void RHSeekPoint::Emit(SBFile &file)

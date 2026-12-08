@@ -62,9 +62,7 @@ public:
     // STUB: GAME 0x0051d170
     ~RHHikingGroupArray()
     {
-        typedef std::vector<RHUnk0051d2c0 *> Values;
-        unsigned (Values::*size)() const = &Values::size;
-        int count = (this->*size)();
+        int count = size();
         for (int index = 0; index < count; ++index)
             if ((*this)[index])
                 delete (*this)[index];

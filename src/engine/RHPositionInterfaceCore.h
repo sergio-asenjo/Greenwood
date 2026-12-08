@@ -69,13 +69,14 @@ public:
         result.z = scale * vector.z;
         return result;
     }
-    static RHUnk00613e90 Divided(const RHUnk00613e90 &vector, float divisor)
+    static RHUnk00613e90 Divided(const RHUnk00613e90 &vector, unsigned short divisor)
     {
         float inverse = 1.0f / divisor;
         RHUnk00613e90 result;
         result.x = vector.x * inverse;
         result.y = vector.y * inverse;
-        result.z = vector.z * inverse;
+        double reciprocal = inverse;
+        result.z = reciprocal * vector.z;
         return result;
     }
     static void SetVector(RHUnk00613e90 &vector, float x, float y, float z)

@@ -202,7 +202,8 @@ void RHEngine::FUN_004c9d20(void *box)
     }
 }
 
-// FUNCTION: GAME 0x00564020
+// TEMPLATE: GAME 0x00564020 FOLDED
+// ??1RHUnk00564020@@QAE@XZ
 RHUnk00564020::~RHUnk00564020()
 {
     RHShadowDestroyCachedList(*(RHUnk0058e7f0List *)this);
@@ -2076,8 +2077,9 @@ bool RHShadowPolygon::FUN_00595630(const SBGeoBoundingBox2D &box)
     return true;
 }
 
-// Parked: in the inlined dirty Locate VC6 hoists &m_current above the branch (target recomputes it per arm).
-// STUB: GAME 0x005971f0
+#include "RHSequenceManager.h"
+
+// FUNCTION: GAME 0x005971f0
 void RHShadowPolygon::FUN_005971f0()
 {
     unsigned short count = (unsigned short)m_158.m_list.size();
@@ -2096,7 +2098,7 @@ void RHShadowPolygon::FUN_005971f0()
                 if (!FUN_0059e7e0(field, boundary))
                 {
                     RHShadowEdgeList::Destroy(boundary);
-                    area->m_10.RemoveAt(item);
+                    reinterpret_cast<RHManagerListSeek<RHShadowEdgeList *, true, true, true> &>(area->m_10).Remove(item);
                     --item;
                     --limit;
                 }
@@ -3243,8 +3245,7 @@ unsigned char RHShadowPolygon::FUN_0059afc0(SBGeoPoint2D &out, SBGeoPoint2D &in,
     }
 }
 
-// Parked 95.6%: in the inlined Locate's backward branches VC6 loads the advance tag into edx/eax (target: ecx/edx).
-// STUB: GAME 0x0059b1f0
+// FUNCTION: GAME 0x0059b1f0
 bool RHShadowPolygon::FUN_0059b1f0(undefined *object)
 {
     RHShadowSight *sight = (RHShadowSight *)object;
@@ -3259,8 +3260,7 @@ bool RHShadowPolygon::FUN_0059b1f0(undefined *object)
     return false;
 }
 
-// Parked: same cached-list navigation schedule seam as 0x0059b1f0.
-// STUB: GAME 0x0059b380
+// FUNCTION: GAME 0x0059b380
 bool RHShadowPolygon::FUN_0059b380(undefined *object)
 {
     RHShadowSight *sight = (RHShadowSight *)object;
@@ -3275,8 +3275,7 @@ bool RHShadowPolygon::FUN_0059b380(undefined *object)
     return false;
 }
 
-// Parked: same cached-list navigation schedule seam as 0x0059b1f0.
-// STUB: GAME 0x0059b510
+// FUNCTION: GAME 0x0059b510
 bool RHShadowPolygon::FUN_0059b510(undefined *object, RHShadowUnk005df9e0 *plane)
 {
     RHShadowSight *sight = (RHShadowSight *)object;
@@ -3291,8 +3290,7 @@ bool RHShadowPolygon::FUN_0059b510(undefined *object, RHShadowUnk005df9e0 *plane
     return false;
 }
 
-// Parked: same cached-list navigation schedule seam as 0x0059b1f0.
-// STUB: GAME 0x0059b6b0
+// FUNCTION: GAME 0x0059b6b0
 bool RHShadowPolygon::FUN_0059b6b0(undefined *object, RHShadowUnk005df9e0 *plane)
 {
     RHShadowSight *sight = (RHShadowSight *)object;
@@ -4557,64 +4555,84 @@ public:
     }
     RHShadowMemoryAssignmentList &FUN_005a1020(const RHShadowMemoryAssignmentList &source);
     void FUN_005a1140(const RHShadowMemoryAssignmentList &source, int index);
+    struct Position
+    {
+        RHShadowMemoryNode *node;
+        Position(RHShadowMemoryNode *value) : node(value) {}
+    };
+    Position InlineBegin()
+    {
+        RHShadowMemoryNode *first = m_head->m_next;
+        return Position(first);
+    }
+    Position InlineEnd()
+    {
+        return Position(m_head);
+    }
+    RHShadowMemoryNode *&SetCurrent(Position position)
+    {
+        m_current = position.node;
+        return m_current;
+    }
     void LocateForInsert(int index)
     {
-        RHShadowPolygonList &list = *(RHShadowPolygonList *)this;
-        int count = m_count;
+        int size = m_count;
         if (m_dirty)
         {
-            if (index <= (count + 1) / 2)
+            if (index <= (size + 1) / 2)
             {
+                SetCurrent(InlineBegin());
                 std::bidirectional_iterator_tag category;
-                list.m_current = RHUnk005c9010Iterator(list.m_list.m_head->m_next);
-                FUN_005c9010(list.m_current, index, category);
+                RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_current, index, category);
             }
             else
             {
+                SetCurrent(InlineEnd());
                 std::bidirectional_iterator_tag category;
-                list.m_current = RHUnk005c9010Iterator(list.m_list.m_head);
-                FUN_005c9010(list.m_current, index - count, category);
+                RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_current, index - size, category);
             }
             m_dirty = false;
-            list.m_index = index;
+            m_index = index;
         }
         else
         {
-            int previous = list.m_index;
+            int previous = m_index;
             if (index != previous)
             {
                 if (index < previous)
                 {
                     if (index < (previous + 1) / 2)
                     {
+                        SetCurrent(InlineBegin());
                         std::bidirectional_iterator_tag category;
-                        list.m_current = RHUnk005c9010Iterator(list.m_list.m_head->m_next);
-                        FUN_005c9010(list.m_current, index, category);
+                        RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_current, index, category);
                     }
                     else
                     {
                         std::bidirectional_iterator_tag category;
-                        FUN_005c9010(list.m_current, index - previous, category);
+                        RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_current, index - previous, category);
                     }
                 }
-                else if (index < (previous + count) / 2)
+                else if (index < (previous + size) / 2)
                 {
                     std::bidirectional_iterator_tag category;
-                    FUN_005c9010(list.m_current, index - previous, category);
+                    RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_current, index - previous, category);
                 }
                 else
                 {
+                    SetCurrent(InlineEnd());
                     std::bidirectional_iterator_tag category;
-                    list.m_current = RHUnk005c9010Iterator(list.m_list.m_head);
-                    FUN_005c9010(list.m_current, index - count, category);
+                    RHAdvanceProfileCursor((RHProfilePointerList::iterator &)m_current, index - size, category);
                 }
-                list.m_index = index;
+                m_index = index;
             }
         }
     }
     RHShadowMemoryNode *m_current;
     bool m_dirty;
-    unsigned char m_unknown[23];
+    char m_11[3];
+    int m_index;
+    unsigned char m_unknown[16];
 };
 
 class RHShadowMemoryAssignmentBlock
@@ -4641,26 +4659,117 @@ DECOMP_SIZE_ASSERT(RHShadowMemoryVector, 0x10)
 DECOMP_SIZE_ASSERT(RHShadowMemoryBlock, 0x2c)
 DECOMP_SIZE_ASSERT(RHShadowMemoryAssignmentList, 0x28)
 
-// Parked: conditional register saves and return reloads differ from the target's shared assignment epilogue.
-// STUB: GAME 0x005a0ef0
+// FUNCTION: GAME 0x005a0ef0
 RHShadowMemoryBlock &RHShadowMemoryBlock::FUN_005a0ef0(const RHShadowMemoryBlock &source)
 {
-    *(unsigned long *)this = *(const unsigned long *)&source;
-    ((RHShadowMemoryAssignmentList *)((char *)this + 4))->Assign(
-        *(const RHShadowMemoryAssignmentList *)((const char *)&source + 4), true);
+    m_tag = source.m_tag;
+    const RHShadowMemoryAssignmentList &sourceRanges = (const RHShadowMemoryAssignmentList &)source.m_ranges;
+    RHShadowMemoryAssignmentList &ranges = (RHShadowMemoryAssignmentList &)m_ranges;
+    if (&sourceRanges != &ranges)
+    {
+        RHShadowMemoryNode *last = ranges.m_head;
+        RHShadowMemoryNode *first = last->m_next;
+        while (first != last)
+        {
+            RHShadowMemoryNode *node = first;
+            first = first->m_next;
+            node->m_previous->m_next = node->m_next;
+            node->m_next->m_previous = node->m_previous;
+            operator delete(node);
+            --ranges.m_count;
+        }
+        int index = 0;
+        if (ranges.m_count == 0)
+        {
+            int count = sourceRanges.m_count;
+            for (; index < count; ++index)
+            {
+                ((RHShadowPolygonList *)&sourceRanges)->FUN_005c8e40(index);
+                ranges.FUN_0059fbe0(sourceRanges.m_current->m_value);
+            }
+            ranges.m_dirty = true;
+            return *this;
+        }
+        ((RHShadowPolygonList *)&ranges)->FUN_005c8e40(index);
+        int count = sourceRanges.m_count;
+        for (int currentIndex = 0; currentIndex < count; ++currentIndex)
+        {
+            ((RHShadowPolygonList *)&sourceRanges)->FUN_005c8e40(currentIndex);
+            RHShadowMemoryNode *position = ranges.m_current;
+            const RHShadowMemoryRange &value = sourceRanges.m_current->m_value;
+            RHShadowMemoryNode *previous = position->m_previous;
+            RHShadowMemoryNode *node = (RHShadowMemoryNode *)operator new(sizeof(RHShadowMemoryNode));
+            node->m_next = position ? position : node;
+            node->m_previous = previous ? previous : node;
+            position->m_previous = node;
+            node->m_previous->m_next = node;
+            typedef std::pair<const unsigned long, RHsoundGroup *> Pair;
+            void (__cdecl *construct)(Pair *, const Pair &) = &std::_Construct;
+            construct((Pair *)&node->m_value, (const Pair &)value);
+            ++ranges.m_count;
+        }
+        ranges.m_dirty = true;
+    }
     return *this;
 }
 
-// Parked: conditional EBX/ESI saves split the self-assignment return from the target's shared epilogue.
-// STUB: GAME 0x005a1020
+// FUNCTION: GAME 0x005a1020
 RHShadowMemoryAssignmentList &RHShadowMemoryAssignmentList::FUN_005a1020(const RHShadowMemoryAssignmentList &source)
 {
-    Assign(source, false);
+    if (&source != this)
+    {
+        RHShadowMemoryNode *last = m_head;
+        RHShadowMemoryNode *first = last->m_next;
+        while (first != last)
+        {
+            RHShadowMemoryNode *node = first;
+            first = first->m_next;
+            node->m_previous->m_next = node->m_next;
+            node->m_next->m_previous = node->m_previous;
+            operator delete(node);
+            --m_count;
+        }
+        int index = 0;
+        if (m_count == 0)
+        {
+            int count = source.m_count;
+            if (count > 0)
+            {
+                do
+                {
+                    ((RHShadowPolygonList *)&source)->FUN_005c8e40(index);
+                    FUN_0059fbe0(source.m_current->m_value);
+                } while (++index < count);
+                m_dirty = true;
+                return *this;
+            }
+        }
+        else
+        {
+            ((RHShadowPolygonList *)this)->FUN_005c8e40(index);
+            int count = source.m_count;
+            int currentIndex = 0;
+            for (; currentIndex < count; ++currentIndex)
+            {
+                ((RHShadowPolygonList *)&source)->FUN_005c8e40(currentIndex);
+                RHShadowMemoryNode *position = m_current;
+                const RHShadowMemoryRange &value = source.m_current->m_value;
+                RHShadowMemoryNode *previous = position->m_previous;
+                RHShadowMemoryNode *node = (RHShadowMemoryNode *)operator new(sizeof(RHShadowMemoryNode));
+                node->m_next = position ? position : node;
+                node->m_previous = previous ? previous : node;
+                position->m_previous = node;
+                node->m_previous->m_next = node;
+                new (&node->m_value) RHShadowMemoryRange(value);
+                ++m_count;
+            }
+        }
+        m_dirty = true;
+    }
     return *this;
 }
 
-// Parked: cached-list cursor and insertion temporary scheduling remain under comparison.
-// STUB: GAME 0x005a1140
+// FUNCTION: GAME 0x005a1140
 void RHShadowMemoryAssignmentList::FUN_005a1140(const RHShadowMemoryAssignmentList &source, int index)
 {
     if (index == (int)m_count)

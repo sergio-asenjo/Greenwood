@@ -11,7 +11,7 @@
 class RHElementActor;
 class RHFastFindSector;
 class RHSector;
-class RHUnk0057ed80;
+class RHSectorDoor;
 class RHSectorBuilding;
 class RHUnk0051e1e0;
 class RHMission;
@@ -47,6 +47,8 @@ public:
     bool m_dirty;
     int m_index;
 };
+
+extern RHFastFindCursorList g_gateLinks;
 
 // VTABLE: GAME 0x0067909c
 // SIZE 0x88
@@ -96,7 +98,7 @@ public:
     int m_a0;
     int m_a4;
     int m_a8;
-    RHUnk0057ed80 *m_ac;
+    RHSectorDoor *m_ac;
     RHPatch *m_patch;
     unsigned char m_b4[8];
 };
