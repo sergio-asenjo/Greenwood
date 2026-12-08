@@ -2,16 +2,9 @@
 #define RH_LAUNCHER_H
 
 #include <windows.h>
-#include <list>
 #include <string>
 
 #include "RHUnk00408f50.h"
-
-class RHUnk0040bc00 : public std::list<std::string>
-{
-public:
-    explicit RHUnk0040bc00(const std::allocator<std::string> &allocator);
-};
 
 extern unsigned char g_launcherQuitRequested;
 extern bool g_unk0x006c0692;

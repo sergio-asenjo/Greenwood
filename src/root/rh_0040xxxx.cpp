@@ -4,7 +4,7 @@
 
 #include "../script/RHScript.h"
 
-#include "launcher.h"
+#include "SBList.h"
 
 // FUNCTION: GAME 0x0040bc00
 RHUnk0040bc00::RHUnk0040bc00(const std::allocator<std::string> &allocator)
