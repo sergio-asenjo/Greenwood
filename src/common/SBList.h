@@ -2,6 +2,7 @@
 #define SBLIST_H
 
 #include <list>
+#include <string>
 #include "Decomp.h"
 
 class RHElement;
@@ -18,6 +19,12 @@ public:
     explicit RHElementListRoot(const std::allocator<RHElement *> &allocator = std::allocator<RHElement *>());
 };
 
+class RHUnk0040bc00 : public std::list<std::string>
+{
+public:
+    explicit RHUnk0040bc00(const std::allocator<std::string> &allocator = std::allocator<std::string>());
+};
+
 template<class T> struct SBListBase
 {
     typedef std::list<T> Type;
@@ -25,6 +32,7 @@ template<class T> struct SBListBase
 
 template<> struct SBListBase<RHElement *> { typedef RHElementListRoot Type; };
 template<> struct SBListBase<RHElementObject *> { typedef RHElementObjectListRoot Type; };
+template<> struct SBListBase<std::string> { typedef RHUnk0040bc00 Type; };
 
 template<class T> class SBList : public SBListBase<T>::Type
 {
@@ -304,12 +312,27 @@ public:
         return m_found;
     }
 protected:
-    explicit SBList(const std::allocator<T> &allocator) : std::list<T>(allocator), m_dirty(true) {}
+    explicit SBList(const std::allocator<T> &allocator) : Base(allocator), m_dirty(true) {}
 };
 
 class RHSector;
 class RHElementObject;
 template<> inline void SBList<RHElementObject *>::InsertLast(RHElementObject *const &value);
+
+inline void ClearLauncherNameNodes(std::list<std::string> &names)
+{
+    names.clear();
+}
+
+inline void ClearLauncherNames(std::list<std::string> &names)
+{
+    ClearLauncherNameNodes(names);
+}
+
+template<> inline SBList<std::string>::~SBList()
+{
+    ClearLauncherNames(*this);
+}
 
 template<> inline SBList<RHSector *>::~SBList()
 {

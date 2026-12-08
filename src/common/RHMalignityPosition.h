@@ -10,4 +10,10 @@ struct RHMalignityPosition
     unsigned short layer; // 0x0c
 };
 
+class RHMalignityUnk00414330
+{
+public:
+    void *FUN_00414330(void *destination);
+};
+
 #endif

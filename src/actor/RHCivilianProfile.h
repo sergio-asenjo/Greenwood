@@ -41,6 +41,11 @@ public:
     char *m_chars;
     unsigned int m_size;
     unsigned int m_capacity;
+
+protected:
+    enum InitialState { Empty };
+    RHProfileText(const std::allocator<char> &allocator, InitialState)
+        : m_allocator(*(const char *)&allocator), m_chars(0), m_size(0), m_capacity(0) {}
 };
 
 class RHProfileString : public std::string

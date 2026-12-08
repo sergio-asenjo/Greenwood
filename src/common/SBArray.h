@@ -5,15 +5,40 @@
 
 class RHUnk005a3450;
 class RHFastFindLine;
+class RHPatch;
+class RHSector;
+class SBGeoVector2D;
 namespace std {
 template<> RHUnk005a3450 **vector<RHUnk005a3450 *>::erase(RHUnk005a3450 **, RHUnk005a3450 **);
 }
 
 template<class T>
-class SBArray : public std::vector<T>
+class SBArrayVector : public std::vector<T>
 {
 public:
-    SBArray() : std::vector<T>(std::allocator<T>()), m_changed(true) {}
+    SBArrayVector() : std::vector<T>(std::allocator<T>()) {}
+    explicit SBArrayVector(const std::allocator<T> &allocator);
+};
+
+template<class T>
+struct SBArrayStorage
+{
+    typedef std::vector<T> Type;
+};
+
+template<> struct SBArrayStorage<void *> { typedef SBArrayVector<void *> Type; };
+template<> struct SBArrayStorage<RHSector *> { typedef SBArrayVector<RHSector *> Type; };
+template<> struct SBArrayStorage<RHPatch *> { typedef SBArrayVector<RHPatch *> Type; };
+template<> struct SBArrayStorage<SBGeoVector2D> { typedef SBArrayVector<SBGeoVector2D> Type; };
+
+template<class T>
+class SBArray : public SBArrayStorage<T>::Type
+{
+    typedef typename SBArrayStorage<T>::Type Storage;
+
+public:
+    SBArray() : m_changed(true) {}
+    __forceinline explicit SBArray(const std::allocator<T> &allocator) : Storage(allocator), m_changed(true) {}
     SBArray(const SBArray &other)
     {
         typedef std::vector<T> Vector;
@@ -133,10 +158,8 @@ template<> __forceinline unsigned SBArray<RHElement *>::CapacityForInsert(unsign
     return (this->*length)() + grow;
 }
 
-class RHPatch;
 class RHMask;
 class RHUnk005209d0;
-class RHSector;
 #define SB_ARRAY_POINTER_VECTOR_DTOR(Type) \
 template<> inline std::vector<Type *>::~vector() \
 { \
