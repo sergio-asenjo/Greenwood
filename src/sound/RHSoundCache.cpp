@@ -6,6 +6,7 @@
 #include "RHSoundCache.h"
 #include "RHSoundCacheSpeechList.h"
 #include "RHMissionProfile.h"
+#include "SBResourceManager.h"
 #include <stdlib.h>
 #include <stddef.h>
 
@@ -352,27 +353,33 @@ void RHSoundCache::InitializeFXCache()
             SBAssert(1, "P:\\Robin Hood\\RHsoundcache.cpp", 557,
                 // STRING: GAME 0x006b81c4
                 "Found an invalid FX ID : %x", id);
-        if (type <= 1)
+        switch (type)
+        {
+        case 2:
+        {
+            unsigned short length;
+            file.Access(&length, sizeof(length));
+            char *text = new char[length + 5];
+            text[length] = 0;
+            file.Access(text, length);
+            if (length > 4 && text[length - 4] != '.')
+                strcat(text, ".wav");
+            RHsoundGroup *group = AddSoundGroup(m_00c, type, id, 0);
+            group->m_04.Append(AddSoundEntry(std::string(text), *(RHcacheData *)this));
+            delete[] text;
+            break;
+        }
+        case 0:
+        case 1:
         {
             unsigned long variants;
             file.Access(&stamp, 2);
             file.Access(&variants, 4);
-            RHsoundGroup *group = AddSoundGroup(*(RHSoundCacheGroups *)&m_00c, type, id, (unsigned short)stamp);
+            RHsoundGroup *group = AddSoundGroup(m_00c, type, id, (unsigned short)stamp);
             FUN_005aca40(file, group, variants);
             item += variants;
+            break;
         }
-        else if (type == 2)
-        {
-            unsigned int length;
-            file.Access(&length, 2);
-            char *text = (char *)operator new((unsigned short)length + 5);
-            text[(unsigned short)length] = 0;
-            file.Access(text, (unsigned short)length);
-            if ((unsigned short)length > 4 && text[(unsigned short)length - 4] != '.')
-                strcat(text, ".wav");
-            RHsoundGroup *group = AddSoundGroup(*(RHSoundCacheGroups *)&m_00c, type, id, 0);
-            group->m_04.Append(AddSoundEntry(std::string(text), *(RHcacheData *)this));
-            operator delete(text);
         }
     }
     RHSoundCacheEntryMap &combat = m_028;
@@ -408,6 +415,7 @@ void RHSoundCache::InitializeFXCache()
         AddSoundEntry(index, std::string(
             // STRING: GAME 0x006b8194
             "shp2") + std::string(g_soundCombatPairs[heavy % 10]) + std::string(".wav"), combat);
+        ++index;
         ++index;
     }
     for (int lightImpact = 0; lightImpact < 12; ++lightImpact)
@@ -473,9 +481,13 @@ void RHSoundCache::FUN_005aca40(SBFile &file, RHsoundGroup *group, unsigned long
 void RHSoundCache::InitializeExclamationsForProfile(const std::string &profile, unsigned long id)
 {
     RHUnk005f4fc0 file;
-    std::string path = g_unk0x006c0580.m_80 + std::string(
+    std::string path;
+    {
         // STRING: GAME 0x006b82c8
-        "\\Exclamations\\") + profile;
+        const char *directoryName = "\\Exclamations\\";
+        const std::string directory(directoryName, strlen(directoryName));
+        path = (g_unk0x006c0580.m_80 + directory) + profile;
+    }
     if (file.FUN_005f5090(path, 1))
         SBAssert(1, "P:\\Robin Hood\\RHsoundcache.cpp", 777,
             // STRING: GAME 0x006b82ac
@@ -493,13 +505,14 @@ void RHSoundCache::InitializeExclamationsForProfile(const std::string &profile, 
             "Invalid file version for %s", path.c_str());
     file.Access(&bank, 4);
     RHMapResources *resources = g_unk0x006c1840;
-    unsigned int resourcesCount = resources->FUN_00600620(bank);
+    unsigned int resourcesCount = ((SBResourceManager *)resources)->FUN_00600620(bank);
     file.Access(&groups, 4);
     for (unsigned int groupIndex = 0; groupIndex < groups; ++groupIndex)
     {
         unsigned long variants;
         file.Access(&variants, 4);
-        RHsoundGroup *group = AddSoundGroup(*(RHSoundCacheGroups *)&m_06c, 1, id | (short)groupIndex, 0);
+        RHsoundGroup *group = AddSoundGroup(m_06c, 1, id | (short)groupIndex, 0);
+        RHSoundCacheGroupListView &samples = (RHSoundCacheGroupListView &)group->m_04;
         for (unsigned int variant = 0; variant < variants; ++variant)
         {
             std::string name;
@@ -509,14 +522,12 @@ void RHSoundCache::InitializeExclamationsForProfile(const std::string &profile, 
                 SBAssert(1, "P:\\Robin Hood\\RHsoundcache.cpp", 826,
                     // STRING: GAME 0x006b8230
                     "Invalid exclamation resource index ! (ID = %u, Exclamation = %u, Variant = %u)",
-                    (unsigned char)(id >> 16), groupIndex, variant);
+                    ((const unsigned char *)&id)[2], groupIndex, variant);
             resources->FUN_00600bb0(bank, resource, name);
             name = std::string(
                 // STRING: GAME 0x006b8220
                 "Exclamations\\") + name;
-            unsigned long index = AddSoundEntry(name, *(RHcacheData *)&m_060);
-            group->m_04.FUN_00424410(RHSoundCacheListIterator(group->m_04.m_04), index);
-            group->m_04.m_10 = true;
+            samples.Append(AddSoundEntry(name, *(RHcacheData *)&m_060));
         }
     }
     file.FUN_005f5290();
@@ -597,8 +608,7 @@ void RHSoundCache::InitializeMusic(const RHMissionProfile *profile)
     }
 }
 
-// String temporaries and EH layout remain unmatched.
-// STUB: GAME 0x005adb20
+// FUNCTION: GAME 0x005adb20
 void RHSoundCache::InitializeMenuCache()
 {
     unsigned long value, count;
@@ -644,16 +654,20 @@ void RHSoundCache::InitializeMenuCache()
             file.Access(&resource, 4);
             file.Access(&extra, 2);
             file.Access(&length, 2);
-            char *text = (char *)operator new((unsigned short)length + 5);
+            char *text = new char[(unsigned short)length + 5];
             text[(unsigned short)length] = 0;
             file.Access(text, (unsigned short)length);
             if ((unsigned short)length > 4 && text[(unsigned short)length - 4] != '.')
                 strcat(text, ".wav");
-            name = std::string(
-                // STRING: GAME 0x006b8398
-                "\\Menu\\") + std::string(text);
+            {
+                const std::string sample(text);
+                const std::string menu(
+                    // STRING: GAME 0x006b8398
+                    "\\Menu\\");
+                name = menu + sample;
+            }
             AddSoundEntry((id << 16) | variant, std::string(name.c_str()), m_094);
-            operator delete(text);
+            delete[] text;
         }
         for (; variant < variants; ++variant)
         {

@@ -52,37 +52,27 @@ struct RHSoundChannel
     void *m_0c;
 };
 
-struct RHSoundChannels
+struct RHSoundChannels : public std::vector<RHSoundChannel>
 {
     RHSoundChannels(const std::allocator<RHSoundChannel> &allocator = std::allocator<RHSoundChannel>())
-        : m_00(allocator), m_04(0), m_08(0), m_0c(0), m_14(true) {}
+        : std::vector<RHSoundChannel>(allocator), m_14(true) {}
     ~RHSoundChannels();
-    std::allocator<RHSoundChannel> m_00;
-    RHSoundChannel *m_04;
-    RHSoundChannel *m_08;
-    RHSoundChannel *m_0c;
     undefined m_10[4];
     bool m_14;
     undefined m_15[0x17];
-    unsigned int Size() const { return m_04 ? m_08 - m_04 : 0; }
-    RHSoundChannel *Begin() { return m_04; }
-    RHSoundChannel *End() { return m_08; }
+    unsigned int Size() const { return _First ? _Last - _First : 0; }
+    RHSoundChannel *Begin() { return _First; }
+    RHSoundChannel *End() { return _Last; }
     RHSoundChannel &operator[](unsigned int index) { return *(Begin() + index); }
-    void Destroy(RHSoundChannel *first, RHSoundChannel *last)
-    {
-        for (; first != last; ++first)
-            m_00.destroy(first);
-    }
     RHSoundChannel *Remove(RHSoundChannel *first, RHSoundChannel *last)
     {
-        RHSoundChannel *next = std::copy(last, m_08, first);
-        Destroy(next, End());
-        m_08 = next;
+        RHSoundChannel *next = std::copy(last, _Last, first);
+        _Destroy(next, End());
+        _Last = next;
         return first;
     }
     void Insert(RHSoundChannel *position, unsigned int count, const RHSoundChannel &value);
     void FUN_005aaa50(unsigned int, const RHSoundChannel &);
-    int FUN_0045a490();
     RHSoundChannel *FUN_005aaca0(RHSoundChannel *, RHSoundChannel *, RHSoundChannel *);
     void FUN_005aacf0(RHSoundChannel *, unsigned int, const RHSoundChannel &);
 };

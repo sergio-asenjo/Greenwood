@@ -165,13 +165,18 @@ struct RHSoundPendingNode
     RHSoundPendingData m_08; // 0x08
 };
 
+struct RHUnk005aa9f0
+{
+    RHSoundSettings m_00;
+    RHSoundChannelSettings m_18;
+};
+
 // SIZE 0x40
 struct RHSoundQueueNode
 {
     RHSoundQueueNode *m_00; // 0x00
     RHSoundQueueNode *m_04; // 0x04
-    RHSoundSettings m_08; // 0x08
-    RHSoundChannelSettings m_20; // 0x20
+    RHUnk005aa9f0 m_08;
 };
 
 inline RHSoundQueueIterator RHSoundQueueIterator::operator++(int)

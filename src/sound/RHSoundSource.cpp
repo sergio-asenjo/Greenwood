@@ -84,50 +84,52 @@ unsigned short RHSoundSource::FUN_005b3c20(unsigned short index)
     return maximum - index;
 }
 
-// Parked: count and loop offset take swapped ebp/edi roles, and the first minimum test uses fcom instead of fld st(0)/fcomp.
 // STUB: GAME 0x005b3c40
 unsigned short RHSoundSource::FUN_005b3c40(RHUnk00613e90 &position)
 {
     bool visible;
     float nearest;
     SBGeoPoint2D unused;
-    int count = 0;
     SBGeoPoint2D listener;
     SBGeoPoint2D previous;
     SBGeoPoint2D current;
     SBGeoSegment2D segment(SBGeoPoint2D(0, 0), SBGeoPoint2D(0, 0));
     if (!m_4c)
         return 0;
-    listener.m_x = position.x;
     listener.m_y = position.y - position.z;
-    if (m_10.m_0c.m_storage.m_first)
-        count = m_10.m_0c.m_storage.m_last - m_10.m_0c.m_storage.m_first;
+    listener.m_x = position.x;
+    const SBGeoPoint2D *first = m_10.m_0c.m_storage.m_first;
+    int count = first ? m_10.m_0c.m_storage.m_last - first : 0;
     switch ((unsigned short)count)
     {
-    case 0:
-        return 0;
+    default:
+    {
+        nearest = 1000000.0f;
+        for (unsigned short i = 0; i < (unsigned short)count; ++i)
+        {
+            const SBGeoPoint2D &point = m_10.m_0c.m_storage.m_first[i];
+            float distance = FUN_005b39e0(point, listener);
+            if (distance < nearest)
+                nearest = distance;
+        }
+        previous = m_10.m_0c.m_storage.m_first[0];
+        for (unsigned short j = 1; j < (unsigned short)count; ++j)
+        {
+            current = m_10.m_0c.m_storage.m_first[j];
+            segment.First() = previous;
+            segment.Second() = current;
+            float distance = FUN_005b3a10(segment, listener, visible);
+            if (visible && distance < nearest)
+                nearest = distance;
+            previous = current;
+        }
+        return FUN_005b3c20((unsigned short)nearest);
+    }
     case 1:
         return FUN_005b3c20((unsigned short)FUN_005b39e0(m_10.m_0c.m_storage.m_first[0], listener));
+    case 0:
+        return 0;
     }
-    nearest = 1000000.0f;
-    for (unsigned short i = 0; i < (unsigned short)count; ++i)
-    {
-        float distance = FUN_005b39e0(m_10.m_0c.m_storage.m_first[i], listener);
-        if (distance < nearest)
-            nearest = distance;
-    }
-    previous = m_10.m_0c.m_storage.m_first[0];
-    for (unsigned short j = 1; j < (unsigned short)count; ++j)
-    {
-        current = m_10.m_0c.m_storage.m_first[j];
-        segment.First() = previous;
-        segment.Second() = current;
-        float distance = FUN_005b3a10(segment, listener, visible);
-        if (visible && distance < nearest)
-            nearest = distance;
-        previous = current;
-    }
-    return FUN_005b3c20((unsigned short)nearest);
 }
 
 // FUNCTION: GAME 0x005b4210

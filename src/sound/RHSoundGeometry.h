@@ -75,16 +75,28 @@ inline float *RHUnk005b35e0Copy(const float *first, const float *last, float *de
     return std::copy(first, last, destination);
 }
 
-template <class T>
+template <class T, bool UseVectorErase = false>
 class RHUnk005b35e0Array : public std::vector<T>
 {
 public:
     RHUnk005b35e0Array() : m_changed(true) {}
-    ~RHUnk005b35e0Array() { Remove(begin(), end()); }
+    ~RHUnk005b35e0Array()
+    {
+        if (UseVectorErase)
+        {
+            typedef std::vector<T> Values;
+            T *(Values::*erase)(T *, T *) = &Values::erase;
+            (this->*erase)(begin(), end());
+        }
+        else
+            Remove(begin(), end());
+    }
     T *Remove(T *first, T *last)
     {
         T *next = RHUnk005b35e0Copy(last, end(), first);
-        _Destroy(next, end());
+        typedef std::vector<T> Values;
+        void (Values::*destroy)(T *, T *) = &RHUnk005b35e0Array::_Destroy;
+        (this->*destroy)(next, end());
         _Last = next;
         return first;
     }
@@ -102,12 +114,12 @@ public:
     T m_value;       // 0x1c
 };
 
-inline void RHUnk005b35e0Resize(RHUnk005b35e0Array<SBGeoPoint2D> *array, unsigned int count, const SBGeoPoint2D &value)
+inline void RHUnk005b35e0Resize(std::vector<SBGeoPoint2D> *array, unsigned int count, const SBGeoPoint2D &value)
 {
     ((RHUnk005b35e0 *)array)->FUN_005b35e0(count, value);
 }
 
-inline void RHUnk005b35e0Resize(RHUnk005b35e0Array<float> *array, unsigned int count, const float &value)
+inline void RHUnk005b35e0Resize(std::vector<float> *array, unsigned int count, const float &value)
 {
     ((RHUnk004ff7b0 *)array)->FUN_004ff7b0(count, value);
 }
@@ -149,12 +161,12 @@ public:
     float m_8;          // [0x08]
     float m_c;          // [0x0c]
     float m_10;         // [0x10]
-    int m_14;           // [0x14]
-    int m_18;           // [0x18]
-    int m_1c;           // [0x1c]
+    float m_14;
+    float m_18;
+    float m_1c;
     unsigned short m_20; // [0x20]
-    RHUnk005b35e0Array<SBGeoPoint2D> m_24; // [0x24]
-    RHUnk005b35e0Array<float> m_48; // [0x48]
+    RHUnk005b35e0Array<SBGeoPoint2D, true> m_24; // [0x24]
+    RHUnk005b35e0Array<float, true> m_48; // [0x48]
     RHUnk005b35e0Array<float> m_68; // [0x68]
     RHUnk005b35e0Array<SBGeoPoint2D> m_88; // [0x88]
     SBGeoPoint2D m_ac;  // [0xac]

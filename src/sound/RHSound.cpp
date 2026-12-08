@@ -2,6 +2,7 @@
 #include "SBNarrowStringLiteral.h"
 #include "RHUnk00408f50.h"
 #include "RHSound.h"
+#include "RHSoundSourceCore.h"
 #include "RHElementActor.h"
 #include "RHTreeDec.h"
 #include <windows.h>
@@ -9,6 +10,7 @@
 #include <stdio.h>
 #include <stddef.h>
 
+extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime();
 
 DECOMP_SIZE_ASSERT(RHSound, 0x294)
 DECOMP_SIZE_ASSERT(RHUnk005a7220, 0x50)
@@ -32,6 +34,8 @@ DECOMP_STATIC_ASSERT(offsetof(RHSoundSettings, m_actor) == 0x14)
 DECOMP_SIZE_ASSERT(RHSoundPendingData, 0x24)
 DECOMP_SIZE_ASSERT(RHSoundPendingNode, 0x2c)
 DECOMP_SIZE_ASSERT(RHSoundQueueNode, 0x40)
+DECOMP_STATIC_ASSERT(offsetof(RHSoundQueueNode, m_08) == 0x08)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk005aa9f0, m_18) == 0x18)
 DECOMP_SIZE_ASSERT(RHUnk005aada0, 0x10)
 DECOMP_SIZE_ASSERT(RHUnk005b35e0Array<SBGeoPoint2D>, 0x24)
 DECOMP_SIZE_ASSERT(RHUnk005b35e0Array<float>, 0x20)
@@ -245,12 +249,6 @@ namespace std
 {
 template <> void _Construct(RHSoundPendingData *, const RHSoundPendingData &);
 }
-
-struct RHUnk005aa9f0
-{
-    RHSoundSettings m_00;
-    RHSoundChannelSettings m_18;
-};
 
 namespace std
 {
@@ -482,7 +480,13 @@ bool RHSound::InitializeSound(unsigned short driver, bool spatial, std::string &
     if (!m_210 || hardware < 8)
         m_218 -= hardware;
     RHSoundChannels &channels = m_21c;
-    if ((!channels.m_04 ? 0U : (unsigned int)(channels.m_08 - channels.m_04)) < m_218)
+    unsigned int available;
+    RHSoundChannel *first = channels.Begin();
+    if (first == 0)
+        available = 0;
+    else
+        available = channels.End() - first;
+    if (available < m_218)
     {
         RHSoundChannel value;
         channels.FUN_005aaa50(m_218, value);
@@ -638,44 +642,43 @@ void RHSound::FUN_005a7220(void *value)
     }
 }
 
-// STUB: GAME 0x005a72c0
+// FUNCTION: GAME 0x005a72c0
 int RHSound::FUN_005a72c0(const RHSoundSettings &sound, RHSoundChannelSettings &settings, unsigned int position)
 {
     RHSoundCacheEntry *entry = FUN_005a7080(sound, true);
-    if (entry)
+    if (!entry)
+        return -1;
+    if (m_210)
+        m_138.FUN_005b3420(settings);
+    else
+        m_138.FUN_005b33b0(settings);
+    int result = FSOUND_PlaySoundEx(-1, entry->m_sample, 0, true);
+    if (result != -1)
     {
-        if (m_210)
-            m_138.FUN_005b3420(settings);
-        else
-            m_138.FUN_005b33b0(settings);
-        int result = FSOUND_PlaySoundEx(-1, entry->m_sample, 0, true);
-        if (result != -1)
+        int channel = result & 0xfff;
+        FUN_005a7410(channel, settings);
+        if (!FSOUND_SetCurrentPosition(channel, position))
+            SBAssert(1, "P:\\Robin Hood\\RHsound.cpp", 756,
+                // STRING: GAME 0x006b7d6c
+                "Failed to set sample length !");
+        FSOUND_SetPaused(result, false);
+        switch (sound.m_00)
         {
-            int channel = result & 0xfff;
-            FUN_005a7410(channel, settings);
-            if (!FSOUND_SetCurrentPosition(channel, position))
-                SBAssert(1, "P:\\Robin Hood\\RHsound.cpp", 756,
-                    // STRING: GAME 0x006b7d6c
-                    "Failed to set sample length !");
-            FSOUND_SetPaused(result, false);
-            switch (sound.m_00)
-            {
-            case 1:
-                FUN_005a6fb0(channel, 1, entry, sound.m_14, 0, 0);
-                break;
-            case 2:
-            case 4:
-                FUN_005a6fb0(channel, sound.m_00, entry, 0, 0, sound.m_0c);
-                break;
-            case 3:
-                FUN_005a6fb0(channel, 3, entry, 0, 0, sound.m_0c);
-                break;
-            case 5:
-                FUN_005a6fb0(channel, 5, entry, 0, sound.m_14, sound.m_0c);
-                break;
-            }
-            return channel;
+        case 1:
+            FUN_005a6fb0(channel, 1, entry, sound.m_14, 0, 0);
+            break;
+        case 2:
+        case 4:
+            FUN_005a6fb0(channel, sound.m_00, entry, 0, 0, sound.m_0c);
+            break;
+        case 3:
+            FUN_005a6fb0(channel, 3, entry, 0, 0, sound.m_0c);
+            break;
+        case 5:
+            FUN_005a6fb0(channel, 5, entry, 0, sound.m_14, sound.m_0c);
+            break;
         }
+        return channel;
     }
     return -1;
 }
@@ -756,10 +759,10 @@ void RHSound::FUN_005a7660(bool dialogue)
 {
     RHUnk005a9260 settings;
     settings = *(RHUnk005a9260 *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x44);
-    float first = *(unsigned short *)((char *)&settings + 6) * 0.1111111119389534f;
-    float second = *(unsigned short *)((char *)&settings + 4) * 0.1111111119389534f;
-    float third = *(unsigned short *)((char *)&settings + 2) * 0.1111111119389534f;
-    float fourth = *(unsigned short *)&settings * 0.1111111119389534f;
+    float first = (unsigned short)settings.m_6 * 0.1111111119389534f;
+    float second = (unsigned short)settings.m_4 * 0.1111111119389534f;
+    float third = (unsigned short)settings.m_2 * 0.1111111119389534f;
+    float fourth = (unsigned short)settings.m_0 * 0.1111111119389534f;
     if (dialogue)
     {
         float firstVolume = first;
@@ -769,11 +772,10 @@ void RHSound::FUN_005a7660(bool dialogue)
         float fourthVolume = fourth;
         fourth = fourthVolume * 0.3f;
     }
-    float *geometry = (float *)&m_138;
-    geometry[4] = second;
-    geometry[5] = fourth;
-    geometry[3] = first;
-    geometry[7] = third;
+    m_138.m_10 = second;
+    m_138.m_14 = fourth;
+    m_138.m_c = first;
+    m_138.m_1c = third;
     m_27c = 1;
     m_27d = 1;
 }
@@ -892,7 +894,7 @@ void RHSound::FUN_005a79f0(bool clear)
     if (m_268)
         FUN_005a90d0(m_268, m_26c);
     for (unsigned int channel = 0; channel < m_218; ++channel)
-        if (channel != m_264 && m_21c.m_04[channel].m_00 != 4)
+        if (channel != m_264 && m_21c[channel].m_00 != 4)
             FUN_005a8420(channel);
     if (clear)
     {
@@ -917,7 +919,7 @@ void RHSound::FUN_005a79f0(bool clear)
         --m_250;
     }
     for (unsigned int index = 0; index < m_218; ++index)
-        m_21c.m_04[index].m_00 = 0;
+        m_21c[index].m_00 = 0;
     m_20b = 0;
 }
 
@@ -1074,7 +1076,7 @@ bool RHSound::FUN_005a8070(unsigned long id, const SBGeoPoint2D &position, unsig
                 head->m_04 = node;
                 RHSoundQueueNode *linkedPrevious = node->m_04;
                 linkedPrevious->m_00 = node;
-                std::_Construct((RHUnk005aa9f0 *)&node->m_08, sound);
+                std::_Construct(&node->m_08, sound);
                 ++g_unk0x006c1080;
             }
         }
@@ -1323,7 +1325,7 @@ bool RHSound::StopExclamation(RHElementActor *actor)
         unsigned int channel = 0;
         for (; channel < m_218; ++channel)
         {
-            RHSoundChannel &entry = m_21c.m_04[channel];
+            RHSoundChannel &entry = m_21c[channel];
             if (entry.m_00 == 5 && entry.m_0c == actor)
             {
                 FUN_005a8420(channel);
@@ -1519,18 +1521,18 @@ bool RHSound::FUN_005a9400(const RHSoundSettings &sound)
     return false;
 }
 
-// STUB: GAME 0x005a9420
+// FUNCTION: GAME 0x005a9420
 void RHSound::FUN_005a9420()
 {
     if (m_20b)
     {
-        int count = (unsigned short)m_200->m_sources.GetSize();
-        for (short index = 0; index < count; ++index)
+        int count = m_200->m_sources.GetSize();
+        for (short index = 0; index < (unsigned short)count; ++index)
         {
             RHSoundSource *source = m_200->GetSoundSource(index);
-            if (source && *(int *)((char *)source + 8) == 2 && *((char *)source + 0x4c) && !FUN_005a71f0(source))
+            if (source && source->m_08 == 2 && source->m_4c && !FUN_005a71f0(source))
             {
-                unsigned short &delay = *(unsigned short *)((char *)source + 0x4a);
+                unsigned short &delay = source->m_10.m_3a;
                 if (delay == 0)
                     FUN_005a7110(source);
                 else
@@ -1600,47 +1602,52 @@ void RHSound::FUN_005a9420()
                     "Unable to set volume for channel %d.\n", m_25c);
             m_27c = 0;
         }
-        RHSoundQueueNode *queued;
-        for (queued = g_unk0x006c1078.m_04->m_00; queued != g_unk0x006c1078.m_04; queued = queued->m_00)
-            FUN_005a72c0(queued->m_08, queued->m_20, 0);
-        RHSoundQueueNode *head = g_unk0x006c1078.m_04;
-        queued = head->m_00;
-        while (queued != head)
+        RHSoundQueueIterator queued(g_unk0x006c1078.m_04->m_00);
+        while (queued.m_node != g_unk0x006c1078.m_04)
         {
-            RHSoundQueueNode *removed = queued;
-            queued = queued->m_00;
-            RHSoundQueueNode *result;
-            result = g_unk0x006c1078.FUN_005aa1c0(RHSoundQueueIterator(removed)).m_node;
+            RHUnk005aa9f0 &sound = queued.m_node->m_08;
+            FUN_005a72c0(sound.m_00, sound.m_18, 0);
+            queued++;
         }
-        unsigned long time = GetTickCount();
+        RHSoundQueueNode *head = g_unk0x006c1078.m_04;
+        queued = RHSoundQueueIterator(head->m_00);
+        while (queued.m_node != head)
+        {
+            g_unk0x006c1078.FUN_005aa1c0(queued++);
+        }
+        unsigned long time = timeGetTime();
         RHSoundPendingNode *node = m_24c->m_00;
         while (node != m_24c)
         {
             RHSoundPendingData &sound = node->m_08;
-            unsigned long elapsed;
             if (sound.m_20 == 0)
             {
                 sound.m_1c = time;
                 sound.m_20 = FUN_005a93e0(sound);
-                if (sound.m_20 == 0)
-                    elapsed = 0;
-                else
-                    elapsed = FUN_005a93c0(sound.m_1c, time);
             }
-            else if (sound.m_00.m_00 == 1 && *(int *)((char *)sound.m_00.m_14 + 8) == 1)
+            unsigned long elapsed;
+            if (!sound.m_20)
+                elapsed = 0;
+            else if (sound.m_00.m_00 == 1 && static_cast<RHSoundSource *>(sound.m_00.m_14)->m_08 == 1)
                 elapsed = 0;
             else
                 elapsed = FUN_005a93c0(sound.m_1c, time);
             if (elapsed >= sound.m_20)
             {
-                if (sound.m_00.m_00 == 1)
+                switch (sound.m_00.m_00)
+                {
+                case 1:
                     FUN_005a7220(sound.m_00.m_14);
-                else if (sound.m_00.m_00 == 5 && sound.m_00.m_actor)
-                    sound.m_00.m_actor->SoundIsFinished(sound.m_00.m_remark);
-                node->m_04->m_00 = node->m_00;
+                    break;
+                case 5:
+                    if (sound.m_00.m_actor)
+                        sound.m_00.m_actor->SoundIsFinished(sound.m_00.m_remark);
+                    break;
+                }
+                RHSoundPendingNode *next = node->m_00;
+                node->m_04->m_00 = next;
                 node->m_00->m_04 = node->m_04;
                 sound.FUN_0052c5a0();
-                RHSoundPendingNode *next = node->m_00;
                 operator delete(node);
                 --m_250;
                 node = next;
@@ -1685,8 +1692,8 @@ void RHSound::FUN_005a9420()
                     if (entry)
                     {
                         float fraction = (float)FUN_005a93c0(sound.m_1c, time) / sound.m_20;
-                        if (sound.m_00.m_00 == 1 && *(int *)((char *)sound.m_00.m_14 + 8) == 1)
-                            fraction = (float)(fraction - floor(fraction));
+                        if (sound.m_00.m_00 == 1 && static_cast<RHSoundSource *>(sound.m_00.m_14)->m_08 == 1)
+                            fraction -= floor(fraction);
                         int channel = FUN_005a72c0(sound.m_00, settings,
                             (unsigned int)(FSOUND_Sample_GetLength(entry->m_sample) * fraction));
                         if (channel != -1)
@@ -2090,11 +2097,6 @@ RHUnk005aa860::~RHUnk005aa860()
 RHSoundChannels::~RHSoundChannels()
 {
     Remove(Begin(), End());
-    Destroy(Begin(), End());
-    operator delete(m_04);
-    m_04 = 0;
-    m_08 = 0;
-    m_0c = 0;
 }
 
 // TEMPLATE: GAME 0x005aa990
@@ -2120,41 +2122,50 @@ void EmitSoundChannelCleanup(RHSoundChannels *channels)
 
 inline void RHSoundChannels::Insert(RHSoundChannel *position, unsigned int added, const RHSoundChannel &value)
 {
-    if ((unsigned int)(m_0c - m_08) < added)
+    if ((unsigned int)(_End - _Last) < added)
     {
+        typedef std::vector<RHSoundChannel> Values;
+        unsigned (Values::*size)() const = &Values::size;
+        void (RHSoundChannels::*destroy)(RHSoundChannel *, RHSoundChannel *) = &RHSoundChannels::_Destroy;
         unsigned int growth = added < Size() ? Size() : added;
-        int capacity = FUN_0045a490() + growth;
+        int capacity = (this->*size)() + growth;
         RHSoundChannel *storage = std::_Allocate((ptrdiff_t)capacity, (RHSoundChannel *)0);
-        RHSoundChannel *next = FUN_005aaca0(m_04, position, storage);
+        RHSoundChannel *next = FUN_005aaca0(_First, position, storage);
         FUN_005aacf0(next, added, value);
-        FUN_005aaca0(position, m_08, next + added);
-        Destroy(Begin(), End());
-        operator delete(m_04);
-        m_0c = storage + capacity;
-        m_08 = storage + (FUN_0045a490() + added);
-        m_04 = storage;
+        FUN_005aaca0(position, _Last, next + added);
+        (this->*destroy)(Begin(), End());
+        operator delete(_First);
+        _End = storage + capacity;
+        _Last = storage + ((this->*size)() + added);
+        _First = storage;
     }
-    else if ((unsigned int)(m_08 - position) < added)
+    else if ((unsigned int)(_Last - position) < added)
     {
-        FUN_005aaca0(position, m_08, position + added);
-        FUN_005aacf0(m_08, added - (m_08 - position), value);
-        std::fill(position, m_08, value);
-        m_08 += added;
+        FUN_005aaca0(position, _Last, position + added);
+        FUN_005aacf0(_Last, added - (_Last - position), value);
+        std::fill(position, _Last, value);
+        _Last += added;
     }
     else if (added > 0)
     {
-        FUN_005aaca0(m_08 - added, m_08, m_08);
-        std::copy_backward(position, m_08 - added, m_08);
+        FUN_005aaca0(_Last - added, _Last, _Last);
+        std::copy_backward(position, _Last - added, _Last);
         std::fill(position, position + added, value);
-        m_08 += added;
+        _Last += added;
     }
 }
 
-// STUB: GAME 0x005aaa50
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@MV?$allocator@M@std@@@std@@IAEXPAM0@Z
+
+// TEMPLATE: GAME 0x005008e0 FOLDED
+// ?_Destroy@?$vector@URHSoundChannel@@V?$allocator@URHSoundChannel@@@std@@@std@@IAEXPAURHSoundChannel@@0@Z
+
+// FUNCTION: GAME 0x005aaa50
 void RHSoundChannels::FUN_005aaa50(unsigned int count, const RHSoundChannel &value)
 {
-    if (Size() < count)
-        Insert(End(), count - Size(), value);
+    if (size() < count)
+        Insert(End(), count - size(), value);
     else if (count < Size())
         Remove(Begin() + count, End());
 }

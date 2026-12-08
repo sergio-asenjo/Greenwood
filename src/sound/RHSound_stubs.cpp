@@ -41,8 +41,6 @@ RHSoundPendingData::RHSoundPendingData(const RHSoundSettings &settings) : m_00(s
     m_20 = 0;
 }
 
-int RHSoundChannels::FUN_0045a490() { return Size(); }
-
 // FUNCTION: GAME 0x005b2410
 RHUnk005b2410::RHUnk005b2410(float first, float second, float third, float fourth) : m_00(first), m_04(second), m_08(third), m_0c(fourth) {}
 
