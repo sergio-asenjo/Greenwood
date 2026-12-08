@@ -4,6 +4,48 @@
   "original_sha256": "b0963242470d96cdd8021e2cb81ccbc5e26b4fb2cb122febdec50ad30774f08e",
   "groups": [
     {
+      "original": "0x00506e30",
+      "canonical_symbol": "?FUN_00506e30@RHUnk005051a0Array@@QAEXXZ",
+      "members": [
+        {
+          "path": "src/ui/RHFrameHolder.cpp",
+          "symbol": "??1?$vector@VRHUnk005069a0@@V?$allocator@VRHUnk005069a0@@@std@@@std@@QAE@XZ"
+        },
+        {
+          "path": "src/ui/RHFrameHolder.cpp",
+          "symbol": "?FUN_00506e30@RHUnk005051a0Array@@QAEXXZ"
+        }
+      ]
+    },
+    {
+      "original": "0x00509c10",
+      "canonical_symbol": "?FUN_00509c10@RHUnk005069a0@@QAEPAXI@Z",
+      "members": [
+        {
+          "path": "src/engine/RHGame.cpp",
+          "symbol": "??_GRHUnk005069a0@@QAEPAXI@Z"
+        },
+        {
+          "path": "src/engine/RHGame.cpp",
+          "symbol": "?FUN_00509c10@RHUnk005069a0@@QAEPAXI@Z"
+        }
+      ]
+    },
+    {
+      "original": "0x0063a1d0",
+      "canonical_symbol": "?FUN_0063a1d0@RHUnk0063a1d0@@QAEIXZ",
+      "members": [
+        {
+          "path": "src/common/VMArray.cpp",
+          "symbol": "?GetMissionID@RHSaveGame@@QBEKXZ"
+        },
+        {
+          "path": "src/common/VMArray.cpp",
+          "symbol": "?FUN_0063a1d0@RHUnk0063a1d0@@QAEIXZ"
+        }
+      ]
+    },
+    {
       "original": "0x0057c950",
       "canonical_symbol": "?Unk0057c950@RHUnk0046eb30@@QAE?AURHScriptIter@@U2@ABURHUnk00571160Position@@@Z",
       "members": [
@@ -21,6 +63,10 @@
       "original": "0x0048a970",
       "canonical_symbol": "?Unk@RHUnk0048a970@@QAEXH@Z",
       "members": [
+        {
+          "path": "src/ai/RHArtificialBonhomie_stubs.cpp",
+          "symbol": "?UpdateNewTaskPriority@RHArtificialBonhomie@@QAEXAAURHMalignityStimulus@@@Z"
+        },
         {
           "path": "src/script/RHScript.cpp",
           "symbol": "?Unk@RHUnk0048a970@@QAEXH@Z"
@@ -115,7 +161,7 @@
     },
     {
       "original": "0x0048be30",
-      "canonical_symbol": "?FUN_0048be30@@YAXXZ",
+      "canonical_symbol": "?_Destroy@std@@YAXPAPAVRHMenuWindow@@@Z",
       "members": [
         {
           "path": "src/ai/RHArtificialIntelligence.cpp",
@@ -132,6 +178,10 @@
         {
           "path": "src/common/crt_stubs.cpp",
           "symbol": "??3@YAXPAX0@Z"
+        },
+        {
+          "path": "src/ui/RHMenuCampaignMap.cpp",
+          "symbol": "?_Destroy@std@@YAXPAPAVRHMenuWindow@@@Z"
         }
       ]
     },
@@ -268,6 +318,10 @@
       "canonical_symbol": "?_Buynode@?$list@KV?$allocator@K@std@@@std@@IAEPAU_Node@12@PAU312@0@Z",
       "members": [
         {
+          "path": "src/ai/RHArtificialIntelligence.cpp",
+          "symbol": "?_Buynode@?$list@PAVRHSectorBuilding@@V?$allocator@PAVRHSectorBuilding@@@std@@@std@@IAEPAU_Node@12@PAU312@0@Z"
+        },
+        {
           "path": "src/engine/RHSector_stubs.cpp",
           "symbol": "?AllocateNode@RHPathSectorStateStorage@@IAEPAUNode@1@PAU21@0@Z"
         },
@@ -306,6 +360,18 @@
         {
           "path": "src/ui/RHWidgetPortrait.cpp",
           "symbol": "?_Buynode@?$list@KV?$allocator@K@std@@@std@@IAEPAU_Node@12@PAU312@0@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?_Buynode@?$list@PAURHpathRequest@@V?$allocator@PAURHpathRequest@@@std@@@std@@IAEPAU_Node@12@PAU312@0@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?_Buynode@?$list@GV?$allocator@G@std@@@std@@IAEPAU_Node@12@PAU312@0@Z"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "?_Buynode@?$list@PAVRHSequenceElementCalls@@V?$allocator@PAVRHSequenceElementCalls@@@std@@@std@@IAEPAU_Node@12@PAU312@0@Z"
         }
       ]
     },
@@ -344,6 +410,60 @@
         {
           "path": "src/engine/RHEngine_stubs.cpp",
           "symbol": "??0RHSpriteListRoot@@QAE@ABD@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "??0RHSectorActorListRoot@@QAE@ABV?$allocator@PAVRHElementActor@@@std@@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "??0?$list@PAVRHElementActor@@V?$allocator@PAVRHElementActor@@@std@@@std@@QAE@ABV?$allocator@PAVRHElementActor@@@1@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "??0?$list@PAVRHUnk00520ae0@@V?$allocator@PAVRHUnk00520ae0@@@std@@@std@@QAE@ABV?$allocator@PAVRHUnk00520ae0@@@1@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "??0?$list@PAVRHMobileUnk0051fd10@@V?$allocator@PAVRHMobileUnk0051fd10@@@std@@@std@@QAE@ABV?$allocator@PAVRHMobileUnk0051fd10@@@1@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "??0RHElementListRoot@@QAE@ABV?$allocator@PAVRHElement@@@std@@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "??0?$RHEngineDrawListRoot@PAURHUnk004e4660Entry@@@@QAE@ABV?$allocator@PAURHUnk004e4660Entry@@@std@@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "??0?$RHEngineDrawListRoot@PAURHEngineDrawEntry@@@@QAE@ABV?$allocator@PAURHEngineDrawEntry@@@std@@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "??0?$RHEngineDrawListRoot@PAURHUnk004e48b0Entry@@@@QAE@ABV?$allocator@PAURHUnk004e48b0Entry@@@std@@@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "??0?$RHEngineDrawListRoot@PAVRHUnk004e49f0Entry@@@@QAE@ABV?$allocator@PAVRHUnk004e49f0Entry@@@std@@@Z"
+        }
+      ]
+    },
+    {
+      "original": "0x0059fae0",
+      "canonical_symbol": "??0RHUnk0059fae0@@QAE@XZ",
+      "members": [
+        {
+          "path": "src/engine/rh_0059fxxx.cpp",
+          "symbol": "??0RHUnk0059fae0@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/rh_0059fxxx.cpp",
+          "symbol": "??0?$RHEngineElementArray@VRHElementActorHuman@@@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/rh_0059fxxx.cpp",
+          "symbol": "??0?$RHEngineElementArray@VRHElementActorSoldier@@@@QAE@XZ"
         }
       ]
     },
@@ -365,6 +485,10 @@
         },
         {
           "path": "src/profile/RHProfileManager_stubs.cpp",
+          "symbol": "??0RHCharacterProfileName@@QAE@ABV?$allocator@D@std@@@Z"
+        },
+        {
+          "path": "src/profile/RHProfileManager_stubs.cpp",
           "symbol": "??0RHProfileString@@QAE@ABV?$allocator@D@std@@@Z"
         },
         {
@@ -378,6 +502,26 @@
         {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "??0RHFastFindLayerPathVector@@QAE@ABV?$allocator@PAVRHPatch@@@std@@@Z"
+        },
+        {
+          "path": "src/ai/RHFastFindGrid_stubs.cpp",
+          "symbol": "??0?$SBArrayVector@PAX@@QAE@ABV?$allocator@PAX@std@@@Z"
+        },
+        {
+          "path": "src/ai/RHFastFindGrid_stubs.cpp",
+          "symbol": "??0?$SBArrayVector@PAVRHSector@@@@QAE@ABV?$allocator@PAVRHSector@@@std@@@Z"
+        },
+        {
+          "path": "src/ai/RHFastFindGrid_stubs.cpp",
+          "symbol": "??0?$SBArrayVector@PAVRHPatch@@@@QAE@ABV?$allocator@PAVRHPatch@@@std@@@Z"
+        },
+        {
+          "path": "src/ai/RHFastFindGrid_stubs.cpp",
+          "symbol": "??0?$SBArrayVector@VRHUnk00520ae0@@@@QAE@ABV?$allocator@VRHUnk00520ae0@@@std@@@Z"
+        },
+        {
+          "path": "src/ai/RHFastFindGrid_stubs.cpp",
+          "symbol": "??0?$SBArrayVector@G@@QAE@ABV?$allocator@G@std@@@Z"
         },
         {
           "path": "src/common/SCSerialize_stubs.cpp",
@@ -540,6 +684,42 @@
       "canonical_symbol": "?FUN_0051d120@SBResourceArrayLifecycle44@@QAEXXZ",
       "members": [
         {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "??1?$RHEngineElementArray@VRHElementActorHuman@@@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "??1?$RHEngineElementArray@VRHElementActorSoldier@@@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "??1?$RHEngineElementArray@VRHElement@@@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "??1?$RHEngineElementArray@VRHElementActor@@@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "??1?$RHEngineElementArray@VRHElementActorPC@@@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "??1?$RHEngineElementArray@VRHElementActorNPC@@@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "??1?$RHEngineElementArray@VRHElementMobile@@@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "??1?$RHEngineElementArray@VRHElementFX@@@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "??1?$SBArray@H@@QAE@XZ"
+        },
+        {
           "path": "src/ai/RHPathFinder.cpp",
           "symbol": "??1?$SBArray@PAV?$SBArray@PAV?$SBArray@PAV?$SBList@PAVRHUnk005594f0@@@@@@@@@@QAE@XZ"
         },
@@ -606,6 +786,10 @@
       "canonical_symbol": "??0RHPortraitItemIndices@@QAE@XZ",
       "members": [
         {
+          "path": "src/ai/RHArtificialIntelligence.cpp",
+          "symbol": "??0?$SBListUnique@PAVRHSectorBuilding@@@@QAE@XZ"
+        },
+        {
           "path": "src/element/RHElement_stubs.cpp",
           "symbol": "??0?$SBListUnique@PAVRHUnk005a3450@@@@QAE@XZ"
         },
@@ -636,6 +820,10 @@
         {
           "path": "src/element/RHElement_stubs.cpp",
           "symbol": "??0?$RHTransientPointerList@X@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/RHEngine.cpp",
+          "symbol": "??0RHEngineFoundObstacles@@QAE@XZ"
         }
       ]
     },
@@ -740,6 +928,10 @@
       "canonical_symbol": "?Unk004b8f80@RHSectorActorList@@QAEHABQAVRHElementActor@@_N@Z",
       "members": [
         {
+          "path": "src/ai/RHArtificialIntelligence.cpp",
+          "symbol": "?Find@?$SBList@PAVRHSectorBuilding@@@@QAEHABQAVRHSectorBuilding@@_N@Z"
+        },
+        {
           "path": "src/element/RHElementProjectile.cpp",
           "symbol": "?Unk004b8f80@RHSectorActorList@@QAEHABQAVRHElementActor@@_N@Z"
         },
@@ -767,6 +959,10 @@
       "original": "0x0044e8b0",
       "canonical_symbol": "?Clear@RHTitbitList@@QAEPAXPAXPAURHTitbitNode@@1@Z",
       "members": [
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "?Erase@RHSpriteListRoot@@QAE?AURHSpriteListIterator@@U2@0@Z"
+        },
         {
           "path": "src/ai/RHArtificialIntelligence.cpp",
           "symbol": "?erase@?$list@PAVRHElementObject@@V?$allocator@PAVRHElementObject@@@std@@@std@@QAE?AViterator@12@V312@0@Z"
@@ -858,6 +1054,10 @@
         {
           "path": "src/ui/RHTitbits_stubs.cpp",
           "symbol": "?Clear@RHTitbitList@@QAEPAXPAXPAURHTitbitNode@@1@Z"
+        },
+        {
+          "path": "src/engine/RHSector_stubs.cpp",
+          "symbol": "?erase@RHPathSectorStateStorage@@QAE?AViterator@1@V21@0@Z"
         }
       ]
     },
@@ -1044,6 +1244,10 @@
         {
           "path": "src/engine/RHEngine.cpp",
           "symbol": "?insert@?$vector@PAVRHElementMobile@@V?$allocator@PAVRHElementMobile@@@std@@@std@@QAEXPAPAVRHElementMobile@@IABQAV3@@Z"
+        },
+        {
+          "path": "src/engine/RHSector.cpp",
+          "symbol": "?insert@?$vector@PAVRHUnk00522540@@V?$allocator@PAVRHUnk00522540@@@std@@@std@@QAEXPAPAVRHUnk00522540@@IABQAV3@@Z"
         }
       ]
     },
@@ -1062,6 +1266,10 @@
         {
           "path": "src/profile/RHProfileManager.cpp",
           "symbol": "?copy@std@@YAPAHPBH0PAH@Z"
+        },
+        {
+          "path": "src/profile/RHProfileManager.cpp",
+          "symbol": "?copy@std@@YAPAMPBM0PAM@Z"
         },
         {
           "path": "src/profile/RHProfileManager.cpp",
@@ -1084,6 +1292,14 @@
         {
           "path": "src/engine/SBResourceManager_stubs.cpp",
           "symbol": "?size@?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QBEIXZ"
+        },
+        {
+          "path": "src/engine/SBResourceManager.cpp",
+          "symbol": "?size@?$vector@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@V?$allocator@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@@2@@std@@QBEIXZ"
+        },
+        {
+          "path": "src/mission/RHCampaign.cpp",
+          "symbol": "?size@?$vector@URHSoundChannel@@V?$allocator@URHSoundChannel@@@std@@@std@@QBEIXZ"
         }
       ]
     },
@@ -1091,6 +1307,10 @@
       "original": "0x0046eb30",
       "canonical_symbol": "?erase@?$list@KV?$allocator@K@std@@@std@@QAE?AViterator@12@V312@@Z",
       "members": [
+        {
+          "path": "src/engine/rh_00413e40.cpp",
+          "symbol": "?erase@?$list@PAVRHSectorBuilding@@V?$allocator@PAVRHSectorBuilding@@@std@@@std@@QAE?AViterator@12@V312@@Z"
+        },
         {
           "path": "src/engine/RHSector_stubs.cpp",
           "symbol": "?erase@RHPathSectorStateStorage@@QAE?AViterator@1@V21@@Z"
@@ -1208,6 +1428,10 @@
           "symbol": "?erase@?$list@PAVRHMission@@V?$allocator@PAVRHMission@@@std@@@std@@QAE?AViterator@12@V312@@Z"
         },
         {
+          "path": "src/mission/RHCampaign.cpp",
+          "symbol": "?erase@?$list@GV?$allocator@G@std@@@std@@QAE?AViterator@12@V312@@Z"
+        },
+        {
           "path": "src/ui/RHGate.cpp",
           "symbol": "?erase@?$list@PAURHGateLink@@V?$allocator@PAURHGateLink@@@std@@@std@@QAE?AViterator@12@V312@@Z"
         },
@@ -1229,6 +1453,14 @@
       "original": "0x0046eb80",
       "canonical_symbol": "?begin@?$list@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@V?$allocator@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@@2@@std@@QAE?AViterator@12@XZ",
       "members": [
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "?Begin@RHSpriteListRoot@@QAE?AURHSpriteListIterator@@XZ"
+        },
+        {
+          "path": "src/engine/rh_00413e40.cpp",
+          "symbol": "?begin@?$list@PAVRHSectorBuilding@@V?$allocator@PAVRHSectorBuilding@@@std@@@std@@QAE?AViterator@12@XZ"
+        },
         {
           "path": "src/ai/RHFastFindGrid.cpp",
           "symbol": "?begin@?$list@PAVRHUnk0051e5e0@@V?$allocator@PAVRHUnk0051e5e0@@@std@@@std@@QAE?AViterator@12@XZ"
@@ -1274,6 +1506,10 @@
           "symbol": "?begin@RHUnk00507500@@QAE?AUIterator@1@XZ"
         },
         {
+          "path": "src/ui/RHFrameHolder.cpp",
+          "symbol": "?begin@RHFrameHolderStringMap@@QAE?AURHFrameHolderStringIterator@@XZ"
+        },
+        {
           "path": "src/ui/RHFocusManager.cpp",
           "symbol": "?Begin@RHFocusShortcutTree@@QAE?AVRHFocusShortcutIterator@@XZ"
         },
@@ -1312,6 +1548,10 @@
         {
           "path": "src/mission/RHSequenceElementMovement.cpp",
           "symbol": "?begin@?$list@PAVRHOrder@@V?$allocator@PAVRHOrder@@@std@@@std@@QAE?AViterator@12@XZ"
+        },
+        {
+          "path": "src/ui/RHFrameHolder.cpp",
+          "symbol": "?begin@RHFrameHolderRowMap@@QAE?AUIterator@1@XZ"
         }
       ]
     },
@@ -1598,6 +1838,14 @@
           "symbol": "?_Destroy@?$vector@PAVRHSoundSource@@V?$allocator@PAVRHSoundSource@@@std@@@std@@IAEXPAPAVRHSoundSource@@0@Z"
         },
         {
+          "path": "src/sound/RHSound.cpp",
+          "symbol": "?_Destroy@?$vector@URHSoundChannel@@V?$allocator@URHSoundChannel@@@std@@@std@@IAEXPAURHSoundChannel@@0@Z"
+        },
+        {
+          "path": "src/sound/RHSound.cpp",
+          "symbol": "?_Destroy@?$vector@MV?$allocator@M@std@@@std@@IAEXPAM0@Z"
+        },
+        {
           "path": "src/profile/RHProfileManager.cpp",
           "symbol": "?_Destroy@?$vector@PAVRHMission@@V?$allocator@PAVRHMission@@@std@@@std@@IAEXPAPAVRHMission@@0@Z"
         },
@@ -1758,6 +2006,10 @@
           "symbol": "??Eiterator@RHPathSectorStateStorage@@QAE?AV01@H@Z"
         },
         {
+          "path": "src/ai/RHArtificialIntelligence.cpp",
+          "symbol": "??Eiterator@?$list@PAVRHSectorBuilding@@V?$allocator@PAVRHSectorBuilding@@@std@@@std@@QAE?AV012@H@Z"
+        },
+        {
           "path": "src/ai/RHArtificialMalignity.cpp",
           "symbol": "??Eiterator@?$list@PAVRHElementObject@@V?$allocator@PAVRHElementObject@@@std@@@std@@QAE?AV012@H@Z"
         },
@@ -1812,6 +2064,10 @@
         {
           "path": "src/ui/RHWidgetPortrait.cpp",
           "symbol": "??Eiterator@?$list@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@V?$allocator@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@@2@@std@@QAE?AV012@H@Z"
+        },
+        {
+          "path": "src/engine/SBDrawManagerStorage.h",
+          "symbol": "??Eiterator@?$list@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QAE?AV012@H@Z"
         },
         {
           "path": "src/engine/RHMessenger.cpp",
@@ -1903,6 +2159,10 @@
       "original": "0x0059fb00",
       "canonical_symbol": "?_Construct@std@@YAXPAPAVRHUnk005d92c0Sub@@ABQAV2@@Z",
       "members": [
+        {
+          "path": "src/ai/RHArtificialIntelligence.cpp",
+          "symbol": "?_Construct@std@@YAXPAPAVRHSectorBuilding@@ABQAV2@@Z"
+        },
         {
           "path": "src/ai/RHArtificialIntelligence.cpp",
           "symbol": "?_Construct@std@@YAXPAPAVRHElementObject@@ABQAV2@@Z"
@@ -2003,6 +2263,10 @@
       "members": [
         {
           "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "?GoTo@?$SBList@PAVRHSectorBuilding@@@@QAEXH@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
           "symbol": "?GoTo@?$SBList@URHFastFindSightVertex@@@@QAEXH@Z"
         },
         {
@@ -2056,6 +2320,34 @@
         {
           "path": "src/engine/RHSector_stubs.cpp",
           "symbol": "?GoTo@RHSequenceOrderList@@QAEXH@Z"
+        },
+        {
+          "path": "src/engine/RHSector_stubs.cpp",
+          "symbol": "?Seek@?$SBListCursorStorage@VRHPathSectorStateStorage@@@@QAEXH@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "?GoTo@?$SBList@PAVRHElementActorHuman@@@@QAEXH@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "?GoTo@?$SBList@PAVRHElementActorSoldier@@@@QAEXH@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "?GoTo@?$SBList@PAVRHUnk005594f0@@@@QAEXH@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "?GoTo@?$SBList@TRHPathLinkReference@@@@QAEXH@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "?GoTo@?$SBList@TRHPathConfigurationReference@@@@QAEXH@Z"
+        },
+        {
+          "path": "src/engine/RHEngine_stubs.cpp",
+          "symbol": "?GoTo@?$SBList@PAVRHUnk0051f0f0@@@@QAEXH@Z"
         }
       ]
     },
@@ -2328,6 +2620,10 @@
       "canonical_symbol": "?clear@?$list@KV?$allocator@K@std@@@std@@QAEXXZ",
       "members": [
         {
+          "path": "src/engine/rh_00413e40.cpp",
+          "symbol": "?clear@?$list@PAVRHSectorBuilding@@V?$allocator@PAVRHSectorBuilding@@@std@@@std@@QAEXXZ"
+        },
+        {
           "path": "src/element/RHElementProjectile.cpp",
           "symbol": "?clear@?$list@PAVRHUnk005a3450@@V?$allocator@PAVRHUnk005a3450@@@std@@@std@@QAEXXZ"
         },
@@ -2374,6 +2670,20 @@
       ]
     },
     {
+      "original": "0x00564020",
+      "canonical_symbol": "??1RHUnk00564020@@QAE@XZ",
+      "members": [
+        {
+          "path": "src/ai/RHArtificialIntelligence.cpp",
+          "symbol": "??1?$SBListUnique@PAVRHSectorBuilding@@@@QAE@XZ"
+        },
+        {
+          "path": "src/engine/RHShadowPolygon.cpp",
+          "symbol": "??1RHUnk00564020@@QAE@XZ"
+        }
+      ]
+    },
+    {
       "original": "0x00634bb0",
       "canonical_symbol": "??1?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ",
       "members": [
@@ -2416,6 +2726,34 @@
         {
           "path": "src/common/VMCoreCustom.cpp",
           "symbol": "?IGod@VMCoreCustom@@SAHPAUVMNativeStack@@@Z"
+        }
+      ]
+    },
+    {
+      "original": "0x0053dca0",
+      "canonical_symbol": "??0const_iterator@?$deque@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@V?$allocator@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@@2@@std@@QAE@XZ",
+      "members": [
+        {
+          "path": "src/common/Toolbox_stubs.cpp",
+          "symbol": "??0const_iterator@?$deque@UToolboxChunk@@V?$allocator@UToolboxChunk@@@std@@@std@@QAE@XZ"
+        },
+        {
+          "path": "src/ui/RHMenuCampaignMap.cpp",
+          "symbol": "??0const_iterator@?$deque@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@V?$allocator@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@@2@@std@@QAE@XZ"
+        }
+      ]
+    },
+    {
+      "original": "0x00463d80",
+      "canonical_symbol": "?FUN_00463d80@RHMenuLoadSave@@QAE_NHPAX0@Z",
+      "members": [
+        {
+          "path": "src/element/RHElementActor.cpp",
+          "symbol": "?FUN_004b26a0@RHElementActor@@UAE_NPBVSBGeoPoint2D@@GPAVRHElementActorPC@@@Z"
+        },
+        {
+          "path": "src/ui/RHMenuLoadSave_stubs.cpp",
+          "symbol": "?FUN_00463d80@RHMenuLoadSave@@QAE_NHPAX0@Z"
         }
       ]
     }
