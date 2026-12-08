@@ -125,8 +125,7 @@ void RHElementActor::PostProcessPath(RHSequenceElementMovement *movement)
             break;
         }
 after_switch:
-        RHUnk00584d60 *next = (RHUnk00584d60 *)movement->m_4c;
-        if (!(next && movement->m_48 == next->m_48 && (next->m_04 == 4 || next->m_10 == 0x53)))
+        if (!movement->FUN_005897e0())
         {
             if (action == 6)
                 index = 8;

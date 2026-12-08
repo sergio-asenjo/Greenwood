@@ -13,6 +13,11 @@
 #include "RHSequenceElementCalls.h"
 #include "RHGate.h"
 #include "RHSequenceMovementConstruction.h"
+#include "SBGeoIntersection2D.h"
+#include "SBGeoSegment2D.h"
+#include "RHUnk0042fde0.h"
+#include "RHHumanFloatList.h"
+#include "RHUnk0051f0f0.h"
 
 class RHActorActionCalls
 {
@@ -513,6 +518,8 @@ RHElementActor::~RHElementActor()
 {
 }
 
+// TEMPLATE: GAME 0x00463d80 FOLDED
+// ?FUN_004b26a0@RHElementActor@@UAE_NPBVSBGeoPoint2D@@GPAVRHElementActorPC@@@Z
 bool RHElementActor::FUN_004b26a0(const SBGeoPoint2D *, unsigned short, RHElementActorPC *)
 {
     return false;
@@ -662,6 +669,7 @@ public:
         return cursor;
     }
     void *&Get(int wanted);
+    void *&GetForward(int wanted);
 };
 
 class RHActorSequenceAccessors
@@ -751,7 +759,59 @@ inline void *&RHActorSequenceList::Get(int wanted)
     return cursor->data;
 }
 
-// STUB: GAME 0x004646e0
+inline void *&RHActorSequenceList::GetForward(int wanted)
+{
+    bool invalid = dirty;
+    int size = count;
+    if (invalid)
+    {
+        if (wanted <= (size + 1) / 2)
+        {
+            SetCurrent(InlineBegin());
+            std::bidirectional_iterator_tag category;
+            RHAdvanceProfileCursor((RHProfilePointerList::iterator &)cursor, wanted, category);
+        }
+        else
+        {
+            SetCurrent(InlineEnd());
+            std::bidirectional_iterator_tag category;
+            RHAdvanceProfileCursor((RHProfilePointerList::iterator &)cursor, wanted - size, category);
+        }
+        dirty = false;
+        index = wanted;
+    }
+    else
+    {
+        int previous = index;
+        if (previous != wanted)
+        {
+            if (wanted < previous)
+            {
+                if (wanted < (previous + 1) / 2)
+                {
+                    SetCurrent(InlineBegin());
+                    std::advance((std::list<void *>::iterator &)cursor, wanted);
+                }
+                else
+                    std::advance((std::list<void *>::iterator &)cursor, wanted - previous);
+            }
+            else
+            {
+                if (wanted < (previous + size) / 2)
+                    std::advance((std::list<void *>::iterator &)cursor, wanted - previous);
+                else
+                {
+                    SetCurrent(InlineEnd());
+                    std::advance((std::list<void *>::iterator &)cursor, wanted - size);
+                }
+            }
+            index = wanted;
+        }
+    }
+    return cursor->data;
+}
+
+// FUNCTION: GAME 0x004646e0
 char RHElementActor::Instruct(RHSequenceElementCalls *element)
 {
     m_149 = 0;
@@ -823,8 +883,13 @@ char RHElementActor::Instruct(RHSequenceElementCalls *element)
                 while ((int)orders->m_list.size() > 0)
                 {
                     delete orders->m_list.back();
-                    orders->m_list.pop_back();
-                    orders->m_dirty = true;
+                    RHActorSequenceList &list = *(RHActorSequenceList *)&orders->m_list;
+                    RHScriptNode *node = list.head->prev;
+                    node->prev->next = node->next;
+                    node->next->prev = node->prev;
+                    operator delete(node);
+                    list.dirty = true;
+                    --list.count;
                 }
                 element->FUN_005857c0((RHSequenceElementCalls *)m_130);
             }
@@ -842,7 +907,7 @@ char RHElementActor::Instruct(RHSequenceElementCalls *element)
     ((RHSequenceElementCalls *)m_130)->Slot0c(2, 1);
     m_13c = 1;
     RHActorSequenceAccessors *sequence = (RHActorSequenceAccessors *)m_130;
-    m_134 = sequence->values.count > 0 ? (RHOrder *)sequence->values.Get(0) : 0;
+    m_134 = sequence->values.count > 0 ? (RHOrder *)sequence->values.GetForward(0) : 0;
     if (!m_134)
     {
         m_130 = 0;
@@ -2289,7 +2354,7 @@ void RHElementActor::TranslatePassDoorWall(RHSequenceElementMovement *sequence, 
     sequence->FUN_00585970(order);
 }
 
-static void RHActorApplyCrossingFlags(RHElementActor *actor, RHElevationLine *line)
+static __forceinline void RHActorApplyCrossingFlags(RHElementActor *actor, RHElevationLine *line)
 {
     SBGeoPoint2D &point = RHActorField<SBGeoPoint2D>(actor->Info(), 0x24);
     if ((line->m_14 & 0x40) && actor->Type() == 12)
@@ -3036,77 +3101,115 @@ void RHElementActor::FUN_0046c8e0(RHSequence *sequence)
     m_15c = sequence;
 }
 
-// Parked: intersection sorting and original list/EH scheduling remain incomplete.
+static bool g_actorAssertDoubleBond = false;
+
+class RHActorCrossingLines : public RHActorTransientList
+{
+public:
+    ~RHActorCrossingLines()
+    {
+        Node *head = Head();
+        Node *next = head->_Next;
+        while (next != head)
+        {
+            Node *node = next;
+            next = node->_Next;
+            FUN_0048f170(node);
+            node->_Prev->_Next = node->_Next;
+            node->_Next->_Prev = node->_Prev;
+            operator delete(node);
+            --Count();
+        }
+    }
+};
+
+DECOMP_SIZE_ASSERT(RHActorCrossingLines, 0x24)
+
+static __forceinline void *&RHActorCrossingLineAt(RHActorTransientList &lines, int index)
+{
+    lines.GoTo(index);
+    return lines.cursor->_Value;
+}
+
+static __forceinline void RHActorRemoveCrossingLine(RHActorTransientList &lines, int index)
+{
+    lines.GoTo(index);
+    ((RHUnk0046eb30 *)&lines)->erase(RHScriptIter((RHScriptNode *)lines.cursor));
+    lines.dirty = true;
+}
+
+DECOMP_STATIC_ASSERT(offsetof(RHHumanFloatList, m_current) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHHumanFloatList, m_dirty) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHHumanFloatList, m_index) == 0x14)
+
+static __forceinline float &RHActorCrossingDistanceAt(RHHumanFloatList &distances, int index)
+{
+    reinterpret_cast<RHProfileListCursor &>(distances).GoTo(index);
+    return *distances.Current();
+}
+
+// Parked: native list cleanup, sort bounds and EH scheduling still differ.
 // STUB: GAME 0x0046c8f0
 void RHElementActor::CheckForLineCrossing()
 {
-    RHActorTransientList lines;
-    void *position = Info();
-    SBGeoPoint2D &current = RHActorField<SBGeoPoint2D>(position, 0x24);
-    SBGeoPoint2D &previous = RHActorField<SBGeoPoint2D>(position, 0x40);
-    if (!current.FUN_005fc0e0(previous) || RHActorField<int>(position, 0x8c) == 9)
+    RHActorCrossingLines lines;
+    if (!m_50->m_20.FUN_005fc0e0(m_50->m_3c) || m_50->m_88 == 9)
         return;
-    if ((RHActorField<unsigned>(this, 4) & 7) == 4 && RHActorField<void *>(this, 0x254))
+    if ((RHActorField<unsigned>(this, 4) & 7) == 4 && RHActorField<RHElementActor *>(this, 0x254))
         return;
-    void *grid = Grid();
-    if (!((SBGeoBoundingBox2D *)((char *)grid + 0x3e84))->FUN_00608400(current))
+    if (!m_64->m_box.FUN_00608400(m_50->m_20))
         return;
-    ((RHMobileGrid *)grid)->FUN_004ed370(&lines,
-        RHActorField<unsigned short>(position, 0xde), RHMobileSegment(previous, current), 8);
-
-    RHScriptNode *head = (RHScriptNode *)lines.Head();
-    for (RHScriptNode *node = head->next; node != head; node = node->next)
-    {
-        RHElevationLine *line = (RHElevationLine *)node->data;
-        if (line->m_14 & 4)
-        {
-            SBGeoPoint2D first(line->m_04);
-            SBGeoPoint2D second(line->m_0c);
-            RHScriptNode *other = node->next;
-            while (other != head)
-            {
-                RHElevationLine *candidate = (RHElevationLine *)other->data;
-                RHScriptNode *next = other->next;
-                if (candidate->m_14 == line->m_14 &&
-                    ((first == candidate->m_04 && second == candidate->m_0c) ||
-                     (second == candidate->m_04 && first == candidate->m_0c)))
-                {
-                    other->prev->next = next;
-                    next->prev = other->prev;
-                    ::operator delete(other);
-                    --lines.Count();
-                    RHActorField<unsigned char>(&lines, 0x10) = 1;
-                }
-                other = next;
-            }
-        }
-    }
-
-    for (RHScriptNode *filter = head->next; filter != head; )
-    {
-        RHElevationLine *line = (RHElevationLine *)filter->data;
-        float dx = previous.m_x - line->m_04.m_x;
-        float dy = previous.m_y - line->m_04.m_y;
-        float nx = line->m_0c.m_x - line->m_04.m_x;
-        float ny = line->m_0c.m_y - line->m_04.m_y;
-        RHScriptNode *next = filter->next;
-        if (dx * nx + dy * ny == 0.0f)
-        {
-            filter->prev->next = next;
-            next->prev = filter->prev;
-            ::operator delete(filter);
-            --lines.Count();
-            RHActorField<unsigned char>(&lines, 0x10) = 1;
-        }
-        filter = next;
-    }
+    m_64->FUN_004ed370(reinterpret_cast<RHFastFindUniqueList &>(lines), m_50->Layer(),
+        SBGeoSegment2D(m_50->m_3c, m_50->m_20), 8);
 
     unsigned short count = (unsigned short)lines.Count();
     if (count == 0)
         return;
+    for (unsigned short bondIndex = 0; bondIndex < count; ++bondIndex)
+    {
+        RHElevationLine *line = (RHElevationLine *)RHActorCrossingLineAt(lines, bondIndex);
+        unsigned flags = line->m_14;
+        if (flags & 4)
+        {
+            SBGeoPoint2D first(line->m_04);
+            SBGeoPoint2D second(line->m_0c);
+            for (unsigned short other = bondIndex + 1; other < count; ++other)
+            {
+                RHElevationLine *candidate = (RHElevationLine *)RHActorCrossingLineAt(lines, other);
+                if (candidate->m_14 == flags &&
+                    ((first == candidate->m_04 && second == candidate->m_0c) ||
+                     (second == candidate->m_04 && first == candidate->m_0c)))
+                {
+                    if (!g_actorAssertDoubleBond)
+                        g_actorAssertDoubleBond = true;
+                    SBAssert(0, "P:\\Robin Hood\\RHelementactor.cpp", 6579,
+                        "Double bond : (%f,%f) - (%f,%f) !\n",
+                        candidate->m_04.m_x, candidate->m_04.m_y,
+                        candidate->m_0c.m_x, candidate->m_0c.m_y);
+                    RHActorRemoveCrossingLine(lines, other);
+                    --other;
+                    --count;
+                }
+            }
+        }
+    }
+
+    for (unsigned short filterIndex = 0; filterIndex < count; ++filterIndex)
+    {
+        RHUnk005fc3b0 offset;
+        RHElevationLine *line = (RHElevationLine *)RHActorCrossingLineAt(lines, filterIndex);
+        offset.FUN_005fc430(m_50->m_3c.Unk005fc110(line->m_04));
+        if (((const RHUnk0042fde0 *)&line->m_04)->FUN_0042fde0().FUN_005fc680(offset, 1.0f) == 0.0f)
+        {
+            RHActorRemoveCrossingLine(lines, filterIndex);
+            --filterIndex;
+            --count;
+        }
+    }
+
     if (count == 1)
     {
-        RHElevationLine *line = (RHElevationLine *)head->next->data;
+        RHElevationLine *line = (RHElevationLine *)lines.Head()->_Next->_Value;
         if (line->m_14 & 4)
         {
             CrossElevationLine(line);
@@ -3119,54 +3222,99 @@ void RHElementActor::CheckForLineCrossing()
         return;
     }
 
-    void *area = RHActorField<void *>(position, 0xec);
-    RHScriptNode *destination = head->next;
+    void *area = m_50->m_e8;
     unsigned short elevationCount = 0;
-    for (RHScriptNode *partition = head->next; partition != head; partition = partition->next)
+    for (unsigned short partitionIndex = 0; partitionIndex < count; ++partitionIndex)
     {
-        RHElevationLine *line = (RHElevationLine *)partition->data;
-        if (line->m_14 & 4)
+        void *value = RHActorCrossingLineAt(lines, partitionIndex);
+        if (((RHElevationLine *)value)->m_14 & 4)
         {
-            void *saved = destination->data;
-            destination->data = partition->data;
-            partition->data = saved;
-            destination = destination->next;
+            RHActorRemoveCrossingLine(lines, partitionIndex);
+            if (lines.Find(value) == -1)
+            {
+                ((RHUnk004b1520List *)&lines)->FUN_00424410(
+                    RHScriptIter((RHScriptNode *)lines.Head()->_Next), value);
+                lines.dirty = true;
+            }
             ++elevationCount;
         }
     }
-    destination = head->next;
-    for (unsigned short i = 0; i < elevationCount; ++i)
+    for (unsigned short pathIndex = 0; pathIndex < (int)elevationCount - 1; ++pathIndex)
     {
-        RHScriptNode *selected = destination;
-        while (selected != head)
+        for (unsigned short candidate = pathIndex; candidate < elevationCount; ++candidate)
         {
-            RHElevationLine *line = (RHElevationLine *)selected->data;
-            if ((line->m_14 & 4) && (line->m_24 == area || line->m_28 == area))
-                break;
-            selected = selected->next;
+            RHElevationLine *line = (RHElevationLine *)RHActorCrossingLineAt(lines, candidate);
+            if (line->m_28 == area)
+                area = line->m_24;
+            else if (line->m_24 == area)
+                area = line->m_28;
+            else
+                continue;
+            void *&destination = RHActorCrossingLineAt(lines, pathIndex);
+            void *&source = RHActorCrossingLineAt(lines, candidate);
+            void *saved = source;
+            source = destination;
+            RHActorCrossingLineAt(lines, pathIndex) = saved;
+            break;
         }
-        if (selected == head)
-            selected = destination;
-        RHElevationLine *line = (RHElevationLine *)selected->data;
-        area = line->m_28 == area ? line->m_24 : line->m_28;
-        void *saved = destination->data;
-        destination->data = selected->data;
-        selected->data = saved;
-        CrossElevationLine(line);
-        destination = destination->next;
     }
-    if (elevationCount)
+    for (unsigned short elevationIndex = 0; elevationIndex < elevationCount; ++elevationIndex)
+        CrossElevationLine((RHElevationLine *)RHActorCrossingLineAt(lines, elevationIndex));
+    if ((RHActorField<unsigned>(this, 4) & 7) == 4)
+        static_cast<RHElementActorHuman *>(this)->UpdateRoll();
+    if (m_134)
+        ((RHMobilePosition *)Position())->FUN_0055fc20(m_134->m_2a != 0);
+
+    if (elevationCount < (int)count - 1)
     {
-        if ((RHActorField<unsigned>(this, 4) & 7) == 4)
-            static_cast<RHElementActorHuman *>(this)->UpdateRoll();
-        if (m_134)
-            ((RHMobilePosition *)Position())->FUN_0055fc20(m_134->m_2a != 0);
+        SBGeoSegment2D movement(m_50->m_3c, m_50->m_20);
+        SBGeoPoint2D origin(m_50->m_3c);
+        RHUnk0060fbf0 intersection;
+        std::allocator<float> allocator;
+        RHHumanFloatList distances(allocator);
+        for (unsigned short intersectionIndex = elevationCount; intersectionIndex < count; ++intersectionIndex)
+        {
+            const SBGeoSegment2D *boundary =
+                static_cast<const RHUnk0051f0f0 *>(RHActorCrossingLineAt(lines, intersectionIndex));
+            intersection.FUN_0060fca0(movement ^ *boundary);
+            if (intersection.FUN_0063b9a0() == 1)
+            {
+                const SBGeoPoint2D &point = *static_cast<const SBGeoPoint2D *>(intersection.FUN_0053bf20());
+                const SBGeoVector2D &displacement = point.Unk005fc110(origin);
+                float distance = displacement.Unk005fc6d0(1.0f);
+                distances.Append(distance);
+            }
+            else
+                distances.Append(0.0f);
+        }
+        for (unsigned short last = count - 1; last > elevationCount; --last)
+        {
+            bool sorted = true;
+            for (unsigned short index = elevationCount; index < last; ++index)
+            {
+                int distanceIndex = index - elevationCount;
+                float first = RHActorCrossingDistanceAt(distances, distanceIndex);
+                if (first > RHActorCrossingDistanceAt(distances, distanceIndex + 1))
+                {
+                    void *&left = RHActorCrossingLineAt(lines, index);
+                    void *&right = RHActorCrossingLineAt(lines, index + 1);
+                    void *saved = right;
+                    right = left;
+                    RHActorCrossingLineAt(lines, index) = saved;
+                    float &previous = RHActorCrossingDistanceAt(distances, distanceIndex);
+                    float &next = RHActorCrossingDistanceAt(distances, distanceIndex + 1);
+                    float distance = next;
+                    next = previous;
+                    RHActorCrossingDistanceAt(distances, distanceIndex) = distance;
+                    sorted = false;
+                }
+            }
+            if (sorted)
+                break;
+        }
     }
-    while (destination != head)
-    {
-        RHActorApplyCrossingFlags(this, (RHElevationLine *)destination->data);
-        destination = destination->next;
-    }
+    for (unsigned short callbackIndex = elevationCount; callbackIndex < count; ++callbackIndex)
+        RHActorApplyCrossingFlags(this, (RHElevationLine *)RHActorCrossingLineAt(lines, callbackIndex));
 }
 
 class RHUnk0048a970
@@ -4008,22 +4156,28 @@ SBGeoVector2D::SBGeoVector2D(const SBGeoPoint2D &other) : SBGeoPoint2D()
 }
 
 
-// Parked: the scaled-y spill and shared positive-x comparison branch differ.
 // STUB: GAME 0x005fc700
 float SBGeoPoint2D::FUN_005fc700(float scale) const
 {
-    scale = m_y / scale;
+    float scaled = m_y / scale;
+    volatile float &rounded = scale;
+    rounded = scaled;
     if (m_x > 0.0f)
     {
-        if (scale > 0.0f)
-            return scale < m_x ? m_x : scale;
-        scale = -scale;
-        return scale < m_x ? m_x : scale;
+        if (!(scaled > 0.0f))
+            scaled = -scaled;
+        if (scaled >= m_x)
+            return scaled;
+        return m_x;
     }
-    if (scale > 0.0f)
-        return -m_x > scale ? -m_x : scale;
-    scale = -scale;
-    return -m_x > scale ? -m_x : scale;
+    if (scaled > 0.0f)
+    {
+        float distance = -m_x;
+        return distance > rounded ? distance : rounded;
+    }
+    float distance = -m_x;
+    rounded = -rounded;
+    return distance > rounded ? distance : rounded;
 }
 
 // FUNCTION: GAME 0x00607a70
@@ -4128,48 +4282,35 @@ void RHElementActor::FUN_0046bbf0()
     }
 }
 
-// STUB: GAME 0x0046ea20
+// FUNCTION: GAME 0x0046ea20
 void RHElementActor::FUN_0046ea20()
 {
-    RHFastFindGrid *grid = g_unk0x6c0a9c;
-    void **&first = RHActorField<void **>(grid, 0x4064);
-    unsigned short count;
-    if (!first)
-        count = 0;
-    else
-        count = RHActorField<void **>(grid, 0x4068) - first;
-    if (count > 0)
+    SBArray<RHSector *> &sectors = g_unk0x6c0a9c->m_sectors;
+    unsigned short count = sectors.size();
+    for (unsigned short index = 0; index < count; ++index)
     {
-        unsigned remaining = count;
-        unsigned offset = 0;
-        do
+        RHSectorScript *sector = (RHSectorScript *)sectors[index];
+        if (sector && (char)(RHActorField<unsigned>(sector, 0x30) & 8) > 0)
         {
-            RHSectorScript *sector = *(RHSectorScript **)((char *)first + offset);
-            if (sector && (char)(RHActorField<unsigned>(sector, 0x30) & 8) > 0)
+            RHElementActor *actor = this;
+            bool present = ((RHSectorActorList *)&sector->m_cc)->Unk004b8f80(actor, true) != -1;
+            bool inside = sector->FUN_0057ff00(this);
+            if (!present)
             {
-                RHElementActor *actor = this;
-                bool present = ((RHSectorActorList *)&sector->m_cc)->Unk004b8f80(actor, true) != -1;
-                bool inside = sector->FUN_0057ff00(this);
-                if (!present)
+                if (inside)
                 {
-                    if (inside)
-                    {
-                        sector->Enter(this);
-                        unsigned type = RHActorField<unsigned>(this, 4) & 15;
-                        if ((char)type == 12 && sector->m_f4 != 14)
-                            RHActorField<int>(this, 0x5f0) = sector->m_f4;
-                    }
-                }
-                else if (!inside)
-                {
-                    sector->Leave(this);
-                    unsigned type = RHActorField<unsigned>(this, 4) & 15;
-                    if ((char)type == 12 && sector->m_f4 != 14)
-                        RHActorField<int>(this, 0x5f0) = 12;
+                    sector->Enter(this);
+                    if (m_elementType == 12 && sector->m_f4 != 14)
+                        RHActorField<int>(this, 0x5f0) = sector->m_f4;
                 }
             }
-            offset += 4;
-        } while (--remaining);
+            else if (!inside)
+            {
+                sector->Leave(this);
+                if (m_elementType == 12 && sector->m_f4 != 14)
+                    RHActorField<int>(this, 0x5f0) = 12;
+            }
+        }
     }
 }
 

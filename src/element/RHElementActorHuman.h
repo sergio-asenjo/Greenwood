@@ -292,34 +292,7 @@ public:
 
 #include "RHUnk0042fde0.h"
 
-#include "SBList.h"
-template<> void SBList<float>::GoTo(int wanted);
-
-template<> inline SBList<float>::~SBList()
-{
-    typedef std::list<float> List;
-    List::iterator (List::*eraseRange)(List::iterator, List::iterator) = &List::erase;
-    (this->*eraseRange)(begin(), end());
-}
-// SIZE 0x04
-struct RHHumanFloatIterator
-{
-    RHHumanFloatIterator(std::list<float>::iterator value) : position(value) {}
-    std::list<float>::iterator position;
-};
-// SIZE 0x24
-class RHHumanFloatList : public SBList<float>
-{
-public:
-    typedef _Node Node;
-    explicit RHHumanFloatList(const std::allocator<float> &allocator) : SBList<float>(allocator) {}
-    RHHumanFloatIterator FUN_00424410(RHHumanFloatIterator position, const float &value);
-    void Append(const float &value)
-    {
-        FUN_00424410(RHHumanFloatIterator(end()), value);
-        m_dirty = true;
-    }
-};
+#include "RHHumanFloatList.h"
 
 SBGeoVector2D operator*(float factor, const SBGeoVector2D &point);
 
@@ -333,16 +306,27 @@ extern RHTitbits *g_unk0x6c10e8;
 struct RHUnk005c9010Iterator;
 void FUN_005c9010(RHUnk005c9010Iterator &current, int distance, std::bidirectional_iterator_tag category);
 
+inline RHScriptIter &RHHumanSetCursor(RHHumanList &list, RHScriptIter position)
+{
+    *(RHScriptIter *)&list.cursor = position;
+    return *(RHScriptIter *)&list.cursor;
+}
+
 inline RHHumanOpponent &RHHumanOpponentAt(RHHumanList &list, int wanted)
 {
     int size = list.count;
     if (list.valid)
     {
-        std::bidirectional_iterator_tag category;
         if (wanted <= (size + 1) / 2)
-            FUN_005c9010((RHUnk005c9010Iterator &)(list.cursor = list.head->next), wanted, category);
+        {
+            std::bidirectional_iterator_tag category;
+            FUN_005c9010((RHUnk005c9010Iterator &)RHHumanSetCursor(list, RHScriptIter(list.head->next)), wanted, category);
+        }
         else
-            FUN_005c9010((RHUnk005c9010Iterator &)(list.cursor = list.head), wanted - size, category);
+        {
+            std::bidirectional_iterator_tag category;
+            FUN_005c9010((RHUnk005c9010Iterator &)RHHumanSetCursor(list, RHScriptIter(list.head)), wanted - size, category);
+        }
         list.valid = 0;
         list.index = wanted;
     }
@@ -351,18 +335,32 @@ inline RHHumanOpponent &RHHumanOpponentAt(RHHumanList &list, int wanted)
         int previous = list.index;
         if (wanted != previous)
         {
-            std::bidirectional_iterator_tag category;
             if (wanted < previous)
             {
                 if (wanted < (previous + 1) / 2)
-                    FUN_005c9010((RHUnk005c9010Iterator &)(list.cursor = ((RHUnk0046eb30 *)&list)->FUN_0046eb80().node), wanted, category);
+                {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)(*(RHScriptIter *)&list.cursor = ((RHUnk0046eb30 *)&list)->FUN_0046eb80()), wanted, category);
+                }
                 else
+                {
+                    std::bidirectional_iterator_tag category;
                     FUN_005c9010((RHUnk005c9010Iterator &)list.cursor, wanted - previous, category);
+                }
             }
-            else if (wanted < (previous + size) / 2)
-                FUN_005c9010((RHUnk005c9010Iterator &)list.cursor, wanted - previous, category);
             else
-                FUN_005c9010((RHUnk005c9010Iterator &)(list.cursor = list.head), wanted - size, category);
+            {
+                if (wanted < (previous + size) / 2)
+                {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)list.cursor, wanted - previous, category);
+                }
+                else
+                {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)RHHumanSetCursor(list, RHScriptIter(list.head)), wanted - size, category);
+                }
+            }
             list.index = wanted;
         }
     }

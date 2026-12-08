@@ -134,7 +134,7 @@ public:
     void FUN_0047a8a0();
     void FUN_0047ab00(int first, int second);
     void FUN_0047aba0();
-    void FUN_0047a960(void *first, void *second, char force);
+    void FUN_0047a960(const SBGeoBoundingBox2D &view, float scale, char force);
     int FUN_004838f0(bool alternate);
     unsigned short FUN_00482240(int index, RHElementActorHuman *other);
     void FUN_00482390(RHHumanList *result, int weaponData, bool alternate);
