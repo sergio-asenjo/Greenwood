@@ -9,20 +9,6 @@
 
 class RHMapWideText;
 
-// SIZE 0x9c
-class RHCharacterProfile
-{
-public:
-    undefined m_00[0x18]; // 0x00
-    char *m_18; // [0x18]
-    undefined m_1c[0x19]; // 0x1c
-    char m_35; // [0x35]
-    undefined m_36[0x12]; // 0x36
-    int m_48[3]; // 0x48
-    unsigned short m_54[3]; // 0x54
-    undefined m_5a[0x42]; // 0x5a
-};
-
 #include "RHCampaignValueCalls.h"
 
 // SIZE 0x10

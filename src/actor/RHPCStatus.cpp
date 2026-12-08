@@ -1,5 +1,6 @@
 #include "SBNullstr.h"
 #include "RHPCStatus.h"
+#include "RHActorProfiles.h"
 #include <cstring>
 #include <cstdlib>
 #include <algorithm>
@@ -129,8 +130,8 @@ RHPCStatus::RHPCStatus(const RHCharacterProfile &profile, bool random) : RHHuman
     if (random)
     {
         unsigned short counts[3];
-        *(unsigned long *)counts = *(const unsigned long *)profile.m_54;
-        counts[2] = profile.m_54[2];
+        *(unsigned long *)counts = *(const unsigned long *)&profile.m_54;
+        counts[2] = profile.m_58;
         int i;
         switch (*(int *)(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x1c))
         {
@@ -164,12 +165,12 @@ RHPCStatus::RHPCStatus(const RHCharacterProfile &profile, bool random) : RHHuman
             break;
         }
         for (i = 0; i < 3; ++i)
-            SetAmmoAmount(profile.m_48[i], counts[i]);
+            SetAmmoAmount(profile.m_actions[i], counts[i]);
     }
     else
     {
         for (int i = 0; i < 3; ++i)
-            SetAmmoAmount(profile.m_48[i], 0);
+            SetAmmoAmount(profile.m_actions[i], 0);
     }
 }
 
@@ -206,7 +207,7 @@ std::wstring RHPCStatus::GenerateName(const RHCharacterProfile &profile)
         unsigned int i;
         for (i = 0; i < sizeof(names); ++i)
         {
-            if (_stricmp(names[i], profile.m_18 ? profile.m_18 : "") == 0)
+            if (_stricmp(names[i], profile.m_14.c_str()) == 0)
             {
                 name = FUN_005e23d0(i + 0x90);
                 break;
@@ -219,7 +220,7 @@ std::wstring RHPCStatus::GenerateName(const RHCharacterProfile &profile)
                 "P:\\Robin Hood\\RHPCStatus.cpp", 0xd4,
                 // STRING: GAME 0x006b1764
                 "RHPCStatus : unable to retrive the right VIP name for the profile '%s'",
-                profile.m_18 ? profile.m_18 : "");
+                profile.m_14.c_str());
             // STRING: GAME 0x006b1728
             name = L"Super Star !";
         }
