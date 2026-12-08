@@ -163,7 +163,7 @@ public:
         valid = 1;
         return value;
     }
-    void Remove(unsigned short wanted)
+    void Remove(int wanted)
     {
         Seek(wanted);
         ((std::list<T> *)this)->erase(cursor);
@@ -176,12 +176,9 @@ public:
         {
             if (wanted <= (size + 1) / 2)
             {
-                if (InitialInline)
-                    cursor = InlineBegin();
-                else
-                    cursor = begin();
                 std::bidirectional_iterator_tag category;
-                RHAdvanceProfileCursor((RHProfilePointerList::iterator &)cursor, wanted, category);
+                RHAdvanceProfileCursor((RHProfilePointerList::iterator &)
+                    (cursor = InitialInline ? ((std::list<T> *)this)->begin() : begin()), wanted, category);
             }
             else
             {
@@ -278,6 +275,7 @@ class RHManagerOwnedSequenceList : public RHManagerList<RHSequence *>
 public:
     ~RHManagerOwnedSequenceList();
     void DeleteAll();
+    void ResizeForLoad(int wanted);
 };
 
 // VTABLE: GAME 0x00679db8

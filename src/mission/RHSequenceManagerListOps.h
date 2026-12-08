@@ -2,15 +2,7 @@
 #define RHSEQUENCEMANAGERLISTOPS_H
 
 #include "RHOrder.h"
-#include "RHSeqList.h"
-#include "RHSequenceManager.h"
-
-template<class T>
-inline T &RHManagerList<T>::operator[](int wanted)
-{
-    ((RHSeqList *)this)->GoTo(wanted);
-    return *cursor;
-}
+#include "RHManagerListIndex.h"
 
 template<class T>
 inline void RHManagerCopyList<T>::push_back(const T &value)
