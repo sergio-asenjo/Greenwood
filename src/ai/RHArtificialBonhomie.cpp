@@ -76,9 +76,10 @@ void RHArtificialBonhomie::DisplayCharacterAttributes(SBDrawManager *, unsigned 
 {
 }
 
-// STUB: GAME 0x0040bfd0
+// FUNCTION: GAME 0x0040bfd0
 bool RHArtificialBonhomie::V24(RHMalignityStimulus *stimulus)
 {
+    RHMalignityStimulus unusedStimulus;
     unsigned event = stimulus->m_20;
     Unk00422b70(0, event);
     if (!AcceptStimulus(*stimulus))
@@ -86,23 +87,24 @@ bool RHArtificialBonhomie::V24(RHMalignityStimulus *stimulus)
         FinishStimulus();
         return true;
     }
+    UpdateNewTaskPriority(*stimulus);
     bool handled = false;
     switch (event)
     {
-    case 0: case 2: case 8: case 9: case 10: case 0xc: case 0xe: case 0xf:
-    case 0x16: case 0x20: case 0x46:
-        handled = FUN_0040d150(*stimulus);
+    case 3: case 5: case 7: case 0x3b: case 0x3c: case 0x3d: case 0x3e:
+    case 0x3f: case 0x40:
+        handled = HandleStateStimulus(*stimulus);
         break;
     case 1: case 4: case 0xb: case 0xd: case 0x14: case 0x1e: case 0x2d:
     case 0x31: case 0x32:
         handled = HandleReactionStimulus(*stimulus);
         break;
-    case 3: case 5: case 7: case 0x3b: case 0x3c: case 0x3d: case 0x3e:
-    case 0x3f: case 0x40:
-        handled = HandleStateStimulus(*stimulus);
+    case 0: case 2: case 8: case 9: case 10: case 0xc: case 0xe: case 0xf:
+    case 0x16: case 0x20: case 0x46:
+        handled = FUN_0040d150(*stimulus);
         break;
     case 0x15:
-        static_cast<RHArtificialIntelligence *>(this)->V00(0);
+        V00(0);
         break;
     }
     FinishStimulus();

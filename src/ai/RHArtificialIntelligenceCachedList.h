@@ -28,8 +28,14 @@ public:
     }
     void AdvanceCursor(iterator position, int distance)
     {
-        std::advance(position, distance);
-        cursor = position._Mynode();
+        Current() = position;
+        AdvanceCursor(distance);
+    }
+    void AdvanceCursor(int distance)
+    {
+        void (*advance)(iterator &, int, std::bidirectional_iterator_tag) = &std::_Advance;
+        std::bidirectional_iterator_tag category;
+        advance(Current(), distance, category);
     }
     T SeekCursor(int wanted)
     {
@@ -61,10 +67,10 @@ public:
                         AdvanceCursor((this->*first)(), wanted);
                     }
                     else
-                        AdvanceCursor(iterator(static_cast<_Nodeptr>(cursor)), wanted - previous);
+                        AdvanceCursor(wanted - previous);
                 }
                 else if (wanted < (previous + count) / 2)
-                    AdvanceCursor(iterator(static_cast<_Nodeptr>(cursor)), wanted - previous);
+                    AdvanceCursor(wanted - previous);
                 else
                 {
                     AdvanceCursor(iterator(_Head), wanted - count);
@@ -72,7 +78,7 @@ public:
                 index = wanted;
             }
         }
-        return *iterator(static_cast<_Nodeptr>(cursor));
+        return *Current();
     }
     iterator Seek(int wanted)
     {

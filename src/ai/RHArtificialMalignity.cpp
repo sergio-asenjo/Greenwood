@@ -43,7 +43,7 @@ DECOMP_SIZE_ASSERT(RHUnk00613e90, 0x0c)
 DECOMP_SIZE_ASSERT(RHMalignityPosition, 0x10)
 DECOMP_SIZE_ASSERT(RHMalignityArray, 0x0c)
 DECOMP_SIZE_ASSERT(RHMalignityNode, 0x0c)
-DECOMP_STATIC_ASSERT(offsetof(RHSeekPoint, m_4) == 0x04)
+DECOMP_STATIC_ASSERT(offsetof(RHSeekPoint, m_position) == 0x04)
 DECOMP_STATIC_ASSERT(offsetof(RHSeekPoint, m_14) == 0x14)
 DECOMP_STATIC_ASSERT(offsetof(RHSeekPoint, m_38) == 0x38)
 DECOMP_STATIC_ASSERT(offsetof(RHSeekPoint, m_39) == 0x39)
@@ -61,6 +61,7 @@ DECOMP_SIZE_ASSERT(RHArtificialIntelligence, 0x38c)
 DECOMP_SIZE_ASSERT(RHMalignityTargetList, 0x24)
 DECOMP_SIZE_ASSERT(RHArtificialMalignity, 0x6e4)
 DECOMP_STATIC_ASSERT(offsetof(RHElementActorHuman, m_260) == 0x260)
+DECOMP_STATIC_ASSERT(offsetof(RHElementActorNPC, m_4dc) == 0x4dc)
 DECOMP_STATIC_ASSERT(offsetof(RHHumanList, count) == 0x08)
 DECOMP_STATIC_ASSERT(offsetof(RHMalignityList, m_head) == 0x04)
 DECOMP_STATIC_ASSERT(offsetof(RHMalignityList, m_count) == 0x08)
@@ -280,9 +281,10 @@ RHArtificialMalignity::~RHArtificialMalignity()
     delete m_f8;
 }
 
-// STUB: GAME 0x00424bc0
+// FUNCTION: GAME 0x00424bc0
 bool RHArtificialMalignity::V24(RHMalignityStimulus *stimulus)
 {
+    RHMalignityStimulus unusedStimulus;
     unsigned event = stimulus->m_20;
     Unk00422b70(0, event);
     if (!AcceptStimulus(*stimulus))
@@ -305,12 +307,12 @@ bool RHArtificialMalignity::V24(RHMalignityStimulus *stimulus)
         handled = ThinkUnexpectedEvent(*stimulus);
         break;
     case 0x00: case 0x02: case 0x08: case 0x09: case 0x0a: case 0x0c: case 0x0e: case 0x0f:
-    case 0x17: case 0x1c: case 0x20: case 0x27: case 0x2e: case 0x2f: case 0x35: case 0x36:
-    case 0x37: case 0x46:
+    case 0x17: case 0x1c: case 0x20: case 0x27: case 0x2e: case 0x2f: case 0x33: case 0x35:
+    case 0x36: case 0x37: case 0x46:
         handled = ThinkAlertingEvent(*stimulus);
         break;
     case 0x15:
-        VirtualBase().V00(0);
+        V00(0);
         break;
     default:
         break;
@@ -319,8 +321,22 @@ bool RHArtificialMalignity::V24(RHMalignityStimulus *stimulus)
     return handled;
 }
 
+struct RHMalignityCursor
+{
+    RHMalignityNode *node;
+    RHMalignityCursor(RHMalignityNode *value) : node(value) {}
+};
+
+
 struct RHMalignityCachedList : public RHMalignityList
 {
+    RHMalignityCursor Begin() { return RHMalignityCursor(m_head->next); }
+    RHMalignityCursor End() { return RHMalignityCursor(m_head); }
+    RHMalignityCursor &SetCursor(RHMalignityCursor position)
+    {
+        *(RHMalignityCursor *)&m_current = position;
+        return *(RHMalignityCursor *)&m_current;
+    }
     void Seek(int wanted)
     {
         int count = m_count;
@@ -329,48 +345,54 @@ struct RHMalignityCachedList : public RHMalignityList
             if (wanted <= (count + 1) / 2)
             {
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)(m_current = ((RHMalignityNode *volatile &)m_head)->next), wanted, category);
+                FUN_005c9010((RHUnk005c9010Iterator &)SetCursor(Begin()), wanted, category);
             }
             else
             {
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)(m_current = (RHMalignityNode *volatile &)m_head), wanted - count, category);
+                FUN_005c9010((RHUnk005c9010Iterator &)SetCursor(End()), wanted - count, category);
             }
             m_dirty = false;
+            m_index = wanted;
         }
-        else if (wanted != m_index)
+        else
         {
             int previous = m_index;
-            if (wanted < previous)
+            if (wanted != previous)
             {
-                if (wanted < (previous + 1) / 2)
+                if (wanted < previous)
                 {
-                    std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)(m_current = (RHMalignityNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node), wanted, category);
+                    if (wanted < (previous + 1) / 2)
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)(*(RHMalignityCursor *)&m_current = RHMalignityCursor((RHMalignityNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node)), wanted, category);
+                    }
+                    else
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                    }
                 }
                 else
                 {
-                    std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                    if (wanted < (previous + count) / 2)
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                    }
+                    else
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)SetCursor(End()), wanted - count, category);
+                    }
                 }
-            }
-            else if (wanted < (previous + count) / 2)
-            {
-                std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
-            }
-            else
-            {
-                std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)(m_current = (RHMalignityNode *volatile &)m_head), wanted - count, category);
+                m_index = wanted;
             }
         }
-        m_index = wanted;
     }
 };
 
-// Parked: cached-cursor branch layout and iterator-call scheduling remain unmatched.
-// STUB: GAME 0x0048c8e0
+// FUNCTION: GAME 0x0048c8e0
 unsigned char RHElementActorNPC::FUN_0048c8e0(void *actor, unsigned mode)
 {
     RHMalignityCachedList &list = RHMalignityField<RHMalignityCachedList>(this, 0x504 + mode * 0x34);
@@ -430,12 +452,6 @@ const SBGeoPoint2D &RHUnk0051a5e0::FUN_00414320() const
 {
     return m_18;
 }
-
-class RHMalignityUnk00414330
-{
-public:
-    void *FUN_00414330(void *destination);
-};
 
 // FUNCTION: GAME 0x00414330
 void *RHMalignityUnk00414330::FUN_00414330(void *destination)
@@ -1011,49 +1027,52 @@ void RHArtificialMalignity::V14()
         g_unk0x006c0788 = true;
         if (!((RHMalignityActorCalls *)m_npcActor)->Vf8())
         {
-            unsigned short value = FUN_00438710(((RHMalignityActorCalls *)m_npcActor)->Vcc(), 0.5f, 1.5f, 10000);
-            ((RHMalignityActorCalls *)m_npcActor)->Vd4(value, false, false);
+            ((RHMalignityActorCalls *)m_npcActor)->Vd4(
+                FUN_00438710(((RHMalignityActorCalls *)m_npcActor)->Vcc(), 0.5f, 1.5f, 10000), false, false);
         }
         break;
     }
 
-    bool activatePath = InitState() && !m_1c4 && m_174 == 0;
-    if ((unsigned char)m_npcActor->m_50->GetMoveBoxMap().FUN_00608f10(&g_unk0x6c0a9c->m_box))
+    bool activatePath = InitState() && !m_1c4 && !(m_174 > 0);
+    const SBGeoBoundingBox2D &moveBox = m_npcActor->m_50->GetMoveBoxMap();
+    if ((unsigned char)moveBox.FUN_00608f10(&g_unk0x6c0a9c->m_box))
     {
-        bounds.FUN_00607da0(m_npcActor->m_50->Box().FUN_006090d0(SBGeoVector2D(m_npcActor->m_50->m_20)));
-        if (g_unk0x6c0a9c->FUN_004f5e50(bounds, m_npcActor->m_50->m_20, m_npcActor->m_50->m_da))
         {
-            {
-                const SBGeoPoint2D &center = bounds.FUN_00608f40();
-                RHPositionInterface &position = *m_npcActor->m_50;
-                position.m_20 = center;
-                position.m_c0.FUN_00607da0(position.Box().FUN_006090d0(SBGeoVector2D(center)));
-                position.m_4 = 2;
-            }
-            ((RHBonusInfoBase *)(RHPositionInterface *)m_npcActor->m_50)->FUN_0055f290();
+            SBGeoVector2D offset(m_npcActor->m_50->m_20);
+            bounds.FUN_00607da0(m_npcActor->m_50->Box().FUN_006090d0(offset));
+        }
+        RHSprite &sprite = *m_npcActor->m_50;
+        if (g_unk0x6c0a9c->FUN_004f5e50(bounds, sprite.m_20, sprite.Layer()))
+        {
+            reinterpret_cast<RHPositionInterface &>(m_npcActor->m_50->m_0).SetPoint(bounds.FUN_00608f40());
+            reinterpret_cast<RHBonusInfoBase &>(m_npcActor->m_50->m_0).FUN_0055f290();
         }
         else
         {
             ((RHMalignityEngineCalls *)g_pEngine)->FUN_004da8d0(bounds);
-            const SBGeoPoint2D &point = m_npcActor->m_50->m_20;
+            const RHSprite &blocked = *m_npcActor->m_50;
             SBAssert(0, "P:\\Robin Hood\\RHartificialmalignity.cpp", 0x268e,
                      // STRING: GAME 0x006ab60c
                      "NPC at position (%u, %u) stuck in obstacle, unable to find a good position for him.",
-                     (unsigned short)point.m_x, (unsigned short)point.m_y);
+                     (unsigned short)blocked.m_20.m_x, (unsigned short)blocked.m_20.m_y);
         }
     }
     m_npcActor->FUN_0048d050();
     m_npcActor->m_30.Unk00550f60(m_08);
-    if (m_npcActor->m_30.GetWaypointCount() && !m_npcActor->m_30.TestIfPathIsFine(m_npcActor))
-        m_npcActor->m_30.Unk00550f60(0xffff);
-    if (m_npcActor->m_30.GetWaypointCount())
+    if (m_npcActor->m_30.GetWaypointCount() > 0)
+    {
+        RHElementActorNPC *pathActor = m_npcActor;
+        if (!pathActor->m_30.TestIfPathIsFine(pathActor))
+            m_npcActor->m_30.Unk00550f60(0xffff);
+    }
+    if (m_npcActor->m_30.GetWaypointCount() > 0)
     {
         m_hasWaypoints = true;
         m_1c = m_14;
         if (activatePath)
         {
-            VirtualBase().V10(1, 13);
-            VirtualBase().V00(0);
+            V10(1, 13);
+            V00(0);
         }
     }
     else
@@ -1061,15 +1080,19 @@ void RHArtificialMalignity::V14()
 
     m_308 = true;
     AmbushPointStatuses &array = m_30c;
-    array.Reset();
-    unsigned tacticalCount = (unsigned short)g_unk0x006c0718.size();
-    RHambushPointStatus empty = AmbushPointStatusZero;
-    while (tacticalCount != 0)
+    array.Destroy();
+    array.m_changed = true;
+    unsigned tacticalCount = g_unk0x006c0718.size();
+    if ((unsigned short)tacticalCount > 0)
     {
-        array.InsertLast(empty);
-        --tacticalCount;
+        tacticalCount = (unsigned short)tacticalCount;
+        do
+        {
+            const RHambushPointStatus empty = AmbushPointStatusZero;
+            array.InsertLast(empty);
+        } while (--tacticalCount);
     }
-    m_1b8.dirty = *g_unk0x006c08a4;
+    m_1c8 = *g_unk0x006c08a4;
 }
 
 // FUNCTION: GAME 0x00438600
@@ -2291,7 +2314,7 @@ void RHArtificialMalignity::FUN_0043d530()
             waypoint->m_39 = true;
             VirtualBase().V10(3, 0x49);
             VirtualBase().SetReactionState(2);
-            VirtualBase().Unk00412240(RHUnk00571160Position(*(const RHUnk00571160Position *)&waypoint->m_4),
+            VirtualBase().Unk00412240(RHUnk00571160Position(*(const RHUnk00571160Position *)&waypoint->m_position),
                 ((unsigned char)~M(unsigned char, 0x134) >> 2) & 1, 1.0f);
             return;
         }
@@ -2393,12 +2416,11 @@ RHElementActorHuman *RHArtificialMalignity::FUN_0043ea70(RHElementActorHuman *ow
     unsigned short best = 0xff98;
     RHElementActorHuman *result = 0;
     unsigned short count = (unsigned short)owner->m_260.count;
-    RHMalignityPosition target;
     for (unsigned short index = 0; index < count; ++index)
     {
         RHElementActorHuman *candidate = (RHElementActorHuman *)owner->m_260.GetHuman(index);
-        target = VirtualBase().FUN_004165e0(candidate, true);
-        unsigned short distance = (unsigned short)FUN_0040ec20(origin, target).FUN_005fc700(1.0f);
+        unsigned short distance = (unsigned short)FUN_0040ec20(
+            origin, VirtualBase().FUN_004165e0(candidate, true)).FUN_005fc700(1.0f);
         if (distance < best)
         {
             result = candidate;
@@ -2503,10 +2525,10 @@ bool RHArtificialMalignity::FUN_0043f540(void *actor)
     return false;
 }
 
-// STUB: GAME 0x0043f740
+// FUNCTION: GAME 0x0043f740
 void RHArtificialMalignity::FUN_0043f740(void *&left, void *&right)
 {
-    unsigned short count = (unsigned short)VirtualBase().m_100.size();
+    unsigned int count = VirtualBase().m_100.size();
     unsigned best;
     void *previous = RHMalignityField<void *>(this, 0x33c);
     if (previous && FUN_0043f340(previous) == true)
@@ -2515,25 +2537,21 @@ void RHArtificialMalignity::FUN_0043f740(void *&left, void *&right)
     {
         best = 0xffffffff;
         left = 0;
-        if (count > 0)
+        for (unsigned short index = 0; index < (unsigned short)count; ++index)
         {
-            unsigned index = 0;
-            unsigned remaining = count;
-            do
+            typedef RHManagerListSeek<void *, true, false, false> Allies;
+            Allies &allies = reinterpret_cast<Allies &>(VirtualBase().m_100);
+            allies.Seek(index);
+            void *actor = *allies.cursor;
+            if (actor != VirtualBase().m_actor && FUN_0043f340(actor))
             {
-                RHArtificialIntelligenceCachedList<void *> &allies = VirtualBase().m_100;
-                void *actor = allies.SeekCursor(index);
-                if (actor != VirtualBase().m_actor && FUN_0043f340(actor))
+                unsigned distance = (unsigned)VirtualBase().FUN_0041a010(actor);
+                if (distance < best)
                 {
-                    unsigned distance = (unsigned)VirtualBase().FUN_0041a010(actor);
-                    if (distance < best)
-                    {
-                        best = distance;
-                        left = actor;
-                    }
+                    best = distance;
+                    left = actor;
                 }
-                ++index;
-            } while (--remaining);
+            }
         }
     }
     previous = RHMalignityField<void *>(this, 0x340);
@@ -2544,25 +2562,74 @@ void RHArtificialMalignity::FUN_0043f740(void *&left, void *&right)
     }
     best = 0xffffffff;
     right = 0;
-    if (count > 0)
+    for (unsigned short index = 0; index < (unsigned short)count; ++index)
     {
-        unsigned index = 0;
-        unsigned remaining = count;
-        do
+        typedef RHManagerListSeek<void *, true, false, false> Allies;
+        Allies &allies = reinterpret_cast<Allies &>(VirtualBase().m_100);
+        int wanted = index;
+        int size = allies.Count();
+        if (allies.valid)
         {
-            RHArtificialIntelligenceCachedList<void *> &allies = VirtualBase().m_100;
-            void *actor = allies.SeekCursor(index);
-            if (actor != VirtualBase().m_actor && FUN_0043f540(actor))
+            if (wanted <= (size + 1) / 2)
             {
-                unsigned distance = (unsigned)VirtualBase().FUN_0041a010(actor);
-                if (distance < best)
-                {
-                    best = distance;
-                    right = actor;
-                }
+                allies.cursor = allies.InlineBegin();
+                std::bidirectional_iterator_tag category;
+                RHAdvanceProfileCursor((RHProfilePointerList::iterator &)allies.cursor, wanted, category);
             }
-            ++index;
-        } while (--remaining);
+            else
+            {
+                allies.cursor = allies.InlineEnd();
+                std::bidirectional_iterator_tag category;
+                RHAdvanceProfileCursor((RHProfilePointerList::iterator &)allies.cursor, wanted - size, category);
+            }
+            allies.valid = 0;
+            allies.index = wanted;
+        }
+        else
+        {
+            int previousIndex = allies.index;
+            if (wanted != previousIndex)
+            {
+                if (wanted < previousIndex)
+                {
+                    if (wanted < (previousIndex + 1) / 2)
+                    {
+                        Allies::Iterator &current = allies.cursor;
+                        typedef Allies::Iterator (RHUnk0046eb30::*Begin)();
+                        current = (((RHUnk0046eb30 *)&allies)->*(Begin)&RHUnk0046eb30::FUN_0046eb80)();
+                        std::bidirectional_iterator_tag category;
+                        RHAdvanceProfileCursor((RHProfilePointerList::iterator &)current, wanted, category);
+                    }
+                    else
+                    {
+                        std::bidirectional_iterator_tag category;
+                        RHAdvanceProfileCursor((RHProfilePointerList::iterator &)allies.cursor, wanted - previousIndex, category);
+                    }
+                }
+                else if (wanted < (size + previousIndex) / 2)
+                {
+                    std::bidirectional_iterator_tag category;
+                    RHAdvanceProfileCursor((RHProfilePointerList::iterator &)allies.cursor, wanted - previousIndex, category);
+                }
+                else
+                {
+                    allies.cursor = allies.InlineEnd();
+                    std::bidirectional_iterator_tag category;
+                    RHAdvanceProfileCursor((RHProfilePointerList::iterator &)allies.cursor, wanted - size, category);
+                }
+                allies.index = wanted;
+            }
+        }
+        void *actor = *allies.cursor;
+        if (actor != VirtualBase().m_actor && FUN_0043f540(actor))
+        {
+            unsigned distance = (unsigned)VirtualBase().FUN_0041a010(actor);
+            if (distance < best)
+            {
+                best = distance;
+                right = actor;
+            }
+        }
     }
 }
 
@@ -2581,12 +2648,8 @@ void RHArtificialMalignity::FUN_0043fa80(RHMalignityRecordList *list, RHElementA
     {
         direction.Unk005fcd40(RHMalignityHeading(actor), 1.0f);
         offset.FUN_005fc430(FUN_005fc580(direction.FUN_005fc8f0(1, 1.0f), 30.0f));
-        float y = direction.m_y;
-        y *= 0.573576450347900390625f;
-        direction.m_y = y;
-        y = offset.m_y;
-        y *= 0.573576450347900390625f;
-        offset.m_y = y;
+        direction.m_y *= 0.573576450347900390625f;
+        offset.m_y *= 0.573576450347900390625f;
         ProposeLinePositionsThere(*list, FUN_0040ed40(other, SBGeoVector2D(offset)), direction, 0, actor);
     }
 }
@@ -2606,12 +2669,8 @@ void RHArtificialMalignity::FUN_0043fc60(RHMalignityRecordList *list, RHElementA
     {
         direction.Unk005fcd40(RHMalignityHeading(actor), 1.0f);
         offset.FUN_005fc430(FUN_005fc580(direction.FUN_005fc8f0(1, 1.0f), 30.0f));
-        float y = direction.m_y;
-        y *= 0.573576450347900390625f;
-        direction.m_y = y;
-        y = offset.m_y;
-        y *= 0.573576450347900390625f;
-        offset.m_y = y;
+        direction.m_y *= 0.573576450347900390625f;
+        offset.m_y *= 0.573576450347900390625f;
         ProposeLinePositionsThere(*list, FUN_0040ece0(other, SBGeoPoint2D(offset)), direction, actor, 0);
     }
 }
@@ -2788,9 +2847,8 @@ void RHArtificialMalignity::FUN_00442190(RHElementActorHuman *opponent)
                          distance + 10, &destination, 1.0f) == true)
         {
             VirtualBase().V10(4, 0xec);
-            int flags = VirtualBase().m_npcActor->IsRider() ? 0x800 : 0x801;
-            VirtualBase().Unk00412240(reinterpret_cast<const RHUnk00571160Position &>(destination),
-                flags, 1.0f);
+            Unk00412240(reinterpret_cast<const RHUnk00571160Position &>(destination),
+                VirtualBase().m_npcActor->IsRider() ? 0x800 : 0x801, 1.0f);
             return;
         }
         RHUnk00584d60 *action = new RHUnk00584d60(1, 0x34, VirtualBase().m_npcActor);
@@ -3212,7 +3270,7 @@ void RHArtificialMalignity::SearchCharly()
     if (!charly->m_hasWaypoints)
     {
         RHMalignityPosition *post = new RHMalignityPosition;
-        memcpy(post, static_cast<RHElementActorNPC *>(m_1fc)->m_4dc, sizeof(*post));
+        memcpy(post, &static_cast<RHElementActorNPC *>(m_1fc)->m_4dc, sizeof(*post));
         m_150.insert(m_150.end(), post);
         m_150.m_dirty = true;
     }
@@ -3557,6 +3615,13 @@ struct RHMalignityEraseList : public RHMalignityList
         SeekErase(wanted);
         return m_current;
     }
+    RHMalignityCursor &Cursor() { return *(RHMalignityCursor *)&m_current; }
+    RHMalignityCursor Begin() { return RHMalignityCursor(m_head->next); }
+    RHMalignityCursor &SetCursor(RHMalignityCursor position)
+    {
+        Cursor() = position;
+        return Cursor();
+    }
     void SeekErase(int wanted)
     {
         int count = m_count;
@@ -3564,68 +3629,73 @@ struct RHMalignityEraseList : public RHMalignityList
         {
             if (wanted <= (count + 1) / 2)
             {
-                m_current = InlineHead ? m_head->next : (RHMalignityNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node;
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted, category);
+                if (InlineHead)
+                    FUN_005c9010((RHUnk005c9010Iterator &)SetCursor(Begin()), wanted, category);
+                else
+                    FUN_005c9010((RHUnk005c9010Iterator &)(Cursor() = RHMalignityCursor((RHMalignityNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node)), wanted, category);
             }
             else
             {
-                m_current = m_head;
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - count, category);
+                FUN_005c9010((RHUnk005c9010Iterator &)(Cursor() = RHMalignityCursor(*(RHMalignityNode *volatile *)&m_head)), wanted - count, category);
             }
             m_dirty = false;
             m_index = wanted;
         }
-        else if (wanted != m_index)
+        else
         {
             int previous = m_index;
-            if (wanted < previous)
+            if (wanted != previous)
             {
-                if (wanted < (previous + 1) / 2)
+                if (wanted < previous)
                 {
-                    m_current = InlineHead ? m_head->next : (RHMalignityNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node;
-                    std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted, category);
+                    if (wanted < (previous + 1) / 2)
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)(Cursor() = RHMalignityCursor(InlineHead ? (*(RHMalignityNode *volatile *)&m_head)->next : (RHMalignityNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node)), wanted, category);
+                    }
+                    else
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)Cursor(), wanted - previous, category);
+                    }
                 }
                 else
                 {
-                    std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                    if (wanted < (previous + count) / 2)
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)Cursor(), wanted - previous, category);
+                    }
+                    else
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)(Cursor() = RHMalignityCursor(*(RHMalignityNode *volatile *)&m_head)), wanted - count, category);
+                    }
                 }
+                m_index = wanted;
             }
-            else if (wanted < (previous + count) / 2)
-            {
-                std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
-            }
-            else
-            {
-                m_current = m_head;
-                std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - count, category);
-            }
-            m_index = wanted;
         }
     }
 };
 
-// Parked: cached-list erase frame and iterator-assignment scheduling differ.
-// STUB: GAME 0x004459b0
+// FUNCTION: GAME 0x004459b0
 void RHArtificialMalignity::FUN_004459b0()
 {
     unsigned count = M(RHMalignityList, 0x194).m_count;
     for (unsigned index = 0; (unsigned short)index < (unsigned short)count; ++index)
     {
-        RHMalignityEraseList<false> &list = RHMalignityField<RHMalignityEraseList<false> >(this, 0x194);
+        RHMalignityList &list = M(RHMalignityList, 0x194);
         list.FUN_005c8e40((unsigned short)index);
         if (!RHMalignityField<bool>(list.m_current->value, 0x12))
         {
-            list.SeekErase((unsigned short)index);
-            ((RHUnk0046eb30 *)&list)->erase(RHScriptIter((RHScriptNode *)list.m_current));
+            RHMalignityEraseList<false> &removed = RHMalignityField<RHMalignityEraseList<false> >(this, 0x194);
+            removed.SeekErase((unsigned short)index);
+            ((RHUnk0046eb30 *)&removed)->erase(*(RHScriptIter *)&removed.m_current);
+            removed.m_dirty = true;
             index += 0xffff;
             count += 0xffff;
-            list.m_dirty = true;
         }
     }
     void *&target = RHMalignityField<void *>(&VirtualBase(), 0x8c);
@@ -3643,11 +3713,11 @@ void RHArtificialMalignity::FUN_00445b40()
         RHMalignityList &list = RHMalignityField<RHMalignityList>(VirtualBase().m_actor, 0x56c);
         list.FUN_005c8e40((unsigned short)index);
         void *&value = list.m_current->value;
-        if (VirtualBase().FUN_0041a0b0(value) < g_unk0x00677564 && RHMalignityField<int>(value, 0xb0) == 8)
+        if (FUN_0041a0b0(value) < g_unk0x00677564 && RHMalignityField<int>(value, 0xb0) == 8)
         {
             RHMalignityEraseList<false> &removed = RHMalignityField<RHMalignityEraseList<false> >(VirtualBase().m_actor, 0x56c);
             removed.SeekErase((unsigned short)index);
-            ((RHUnk0046eb30 *)&removed)->erase(RHScriptIter((RHScriptNode *)removed.m_current));
+            ((RHUnk0046eb30 *)&removed)->erase(*(RHScriptIter *)&removed.m_current);
             removed.m_dirty = true;
             index += 0xffff;
             count += 0xffff;
@@ -3789,45 +3859,16 @@ bool RHArtificialMalignity::FUN_004460f0()
     return false;
 }
 
-struct RHMalignityFindList : public RHSectorActorList
-{
-    void FindForward(void *const &value)
-    {
-        RHSectorActorNode *head = *(RHSectorActorNode *volatile *)&m_head;
-        int count = m_count;
-        m_searchValue = (RHElementActor *)value;
-        m_searchValid = true;
-        m_cur.m_p = head->m_next;
-        int index;
-        for (index = 0; index < count; ++index, m_cur.m_p = m_cur.m_p->m_next)
-        {
-            RHSectorActorNode *node = m_cur.m_p;
-            RHElementActor *wanted = m_searchValue;
-            if (*(void *volatile *)&node->m_data == wanted)
-                break;
-        }
-        if (index < count)
-        {
-            m_searchIndex = index;
-            m_valid = false;
-            m_index = index;
-            return;
-        }
-        m_valid = true;
-        m_searchIndex = -1;
-    }
-};
-
-// Parked: inline search argument registers, payload loads, and cursor-update order differ.
-// STUB: GAME 0x004461a0
+// FUNCTION: GAME 0x004461a0
 void RHArtificialMalignity::FUN_004461a0(void *target, void *actor)
 {
     if (!VirtualBase().m_npcActor->IsDetecting180Degrees(static_cast<RHElementActorHuman *>(actor)))
         return;
     if (target != RHMalignityField<void *>(&VirtualBase(), 0x8c))
     {
-        M(RHMalignityFindList, 0x194).FindForward(target);
-        if (M(RHMalignityFindList, 0x194).m_searchIndex == -1)
+        RHSectorActorList &targets = M(RHSectorActorList, 0x194);
+        targets.FindForward((RHElementActor *)target);
+        if (targets.m_searchIndex == -1)
             return;
     }
     if (!FUN_00438cb0(9, false))
@@ -3880,18 +3921,17 @@ void RHArtificialMalignity::FUN_004461a0(void *target, void *actor)
     }
 }
 
-// Parked: actor-loop zero-test and inline unique-list payload scheduling differ.
-// STUB: GAME 0x00446700
+// FUNCTION: GAME 0x00446700
 void RHArtificialMalignity::FUN_00446700()
 {
     int team = ((RHMalignityActorCalls *)VirtualBase().m_actor)->V130();
     RHSectorActorList &list = M(RHSectorActorList, 0x1dc);
     ((RHAIUnk0044e8b0 *)&list)->FUN_0044e8b0(RHMalignityIterator((RHMalignityNode *)list.m_head->m_next), RHMalignityIterator((RHMalignityNode *)list.m_head));
     list.m_valid = true;
-    unsigned remaining = (unsigned short)RHMalignityField<RHMalignityTeam[1]>(g_pEngine, 0x4d00)[team].actors.size();
-    for (unsigned offset = 0; remaining != 0; offset += 4, --remaining)
+    unsigned short count = RHMalignityField<RHMalignityTeam[1]>(g_pEngine, 0x4d00)[team].actors.size();
+    for (unsigned short index = 0; index < count; ++index)
     {
-        RHMalignityTargetCalls *actor = *(RHMalignityTargetCalls **)((char *)RHMalignityField<RHMalignityTeam[1]>(g_pEngine, 0x4d00)[team].actors.m_first + offset);
+        RHMalignityTargetCalls *actor = (RHMalignityTargetCalls *)RHMalignityField<RHMalignityTeam[1]>(g_pEngine, 0x4d00)[team].actors[index];
         if ((void *)actor == VirtualBase().m_actor || RHMalignityField<bool>(actor, 0x1ce) ||
             ((RHMalignityTargetCalls *)actor)->V048() || !VirtualBase().m_npcActor->FUN_0048a130(actor))
             continue;
@@ -3899,7 +3939,7 @@ void RHArtificialMalignity::FUN_00446700()
         if (state < 0x29 || state > 0x34)
             continue;
         void *value = actor;
-        ((RHMalignityFindList *)&list)->FindForward(value);
+        list.FindForward((RHElementActor *)value);
         if (list.m_searchIndex == -1)
             ((RHMalignityList *)&list)->InsertLast(value);
     }
@@ -4200,43 +4240,56 @@ void RHArtificialMalignity::FUN_004469e0()
 
 inline void RHMalignityList::Seek(int wanted)
 {
-    std::bidirectional_iterator_tag category;
+    int count = m_count;
     if (m_dirty)
     {
-        if (wanted <= (m_count + 1) / 2)
+        if (wanted <= (count + 1) / 2)
         {
-            m_current = m_head->next;
-            FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted, category);
+            std::bidirectional_iterator_tag category;
+            FUN_005c9010((RHUnk005c9010Iterator &)(*(RHMalignityCursor *)&m_current = RHMalignityCursor((*(RHMalignityNode *volatile *)&m_head)->next)), wanted, category);
         }
         else
         {
-            m_current = m_head;
-            FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - m_count, category);
+            std::bidirectional_iterator_tag category;
+            FUN_005c9010((RHUnk005c9010Iterator &)(*(RHMalignityCursor *)&m_current = RHMalignityCursor(*(RHMalignityNode *volatile *)&m_head)), wanted - count, category);
         }
         m_dirty = false;
+        m_index = wanted;
     }
-    else if (wanted != m_index)
+    else
     {
         int previous = m_index;
-        if (wanted < previous)
+        if (wanted != previous)
         {
-            if (wanted < (previous + 1) / 2)
+            if (wanted < previous)
             {
-                m_current = (RHMalignityNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node;
-                FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted, category);
+                if (wanted < (previous + 1) / 2)
+                {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)(*(RHMalignityCursor *)&m_current = RHMalignityCursor((RHMalignityNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node)), wanted, category);
+                }
+                else
+                {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                }
             }
             else
-                FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
-        }
-        else if (wanted < (previous + m_count) / 2)
-            FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
-        else
-        {
-            m_current = m_head;
-            FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - m_count, category);
+            {
+                if (wanted < (previous + count) / 2)
+                {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                }
+                else
+                {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)(*(RHMalignityCursor *)&m_current = RHMalignityCursor(*(RHMalignityNode *volatile *)&m_head)), wanted - count, category);
+                }
+            }
+            m_index = wanted;
         }
     }
-    m_index = wanted;
 }
 
 // STUB: GAME 0x00446400
@@ -4409,8 +4462,7 @@ inline void RHMalignityList::RemoveFirst()
     m_dirty = true;
 }
 
-// Parked: cached-list count loads, iterator assignment, and advance scheduling differ.
-// STUB: GAME 0x00446d20
+// FUNCTION: GAME 0x00446d20
 void RHArtificialMalignity::FUN_00446d20()
 {
     if (RHMalignityField<RHMalignityList>(this, 0x200).m_count > 0)
@@ -4507,20 +4559,18 @@ struct RHMalignitySearchListSearch
     }
 };
 
-// Parked: inlined search retains a zero register and adds unconditional callee-save pushes.
-// STUB: GAME 0x00446eb0
+// FUNCTION: GAME 0x00446eb0
 void RHArtificialMalignity::FUN_00446eb0(void *actor)
 {
     if (!RHMalignityField<RHMalignitySearchListSearch>(this, 0x1dc).m_count)
         return;
-    RHMalignityFindList &search = RHMalignityField<RHMalignityFindList>(this, 0x1dc);
-    search.FindForward(actor);
-    short found = (short)search.m_searchIndex;
+    RHSectorActorList &search = RHMalignityField<RHSectorActorList>(this, 0x1dc);
+    short found = (short)search.FindForward((RHElementActor *)actor);
     if (found == -1)
         return;
     RHMalignityEraseList<false> &list = RHMalignityField<RHMalignityEraseList<false> >(this, 0x1dc);
     list.SeekErase(found);
-    ((RHUnk0046eb30 *)&list)->erase(RHScriptIter((RHScriptNode *)list.m_current));
+    ((RHUnk0046eb30 *)&list)->erase(*(RHScriptIter *)&list.m_current);
     list.m_dirty = true;
 }
 
@@ -4591,7 +4641,7 @@ bool RHArtificialMalignity::FUN_00447070(bool flag)
         }
         if (!found)
         {
-            if (FUN_00449170() < 1)
+            if (FUN_00449170() <= 0)
                 return false;
             base.m_80 = (RHElement *)(void *)target;
         }
@@ -4839,7 +4889,7 @@ void RHArtificialMalignity::FUN_00447da0(RHMalignityPosition &position, unsigned
 
 // Parked: self comparison and subsequent actor virtual-base loads use different scratch registers.
 // STUB: GAME 0x00449170
-unsigned short RHArtificialMalignity::FUN_00449170()
+short RHArtificialMalignity::FUN_00449170()
 {
     int team = ((RHMalignityActorCalls *)VirtualBase().m_actor)->V130();
     int result = 0;
@@ -6920,7 +6970,7 @@ bool RHArtificialMalignity::FUN_0044cf00()
         list.FUN_005c8e40(0);
         if (static_cast<RHElementActorHuman *>(list.m_current->value)->FUN_004860b0())
             break;
-        RHSectorActorIter position((RHSectorActorNode *)list.m_head->next);
+        RHSectorActorIter position((RHSectorActorNode *)(*(RHMalignityNode *volatile *)&list.m_head)->next);
         RHMalignityNode *removed = (RHMalignityNode *)(position++).m_p;
         removed->previous->next = removed->next;
         removed->next->previous = removed->previous;
@@ -6933,8 +6983,9 @@ bool RHArtificialMalignity::FUN_0044cf00()
     RHMalignityList &list = M(RHMalignityList, 0x54);
     list.FUN_005c8e40(0);
     RHMalignityField<void *>(&VirtualBase(), 0x88) = list.m_current->value;
-    list.Seek(0);
-    RHMalignityNode *removed = list.m_current;
+    RHMalignityEraseList<true> &erase = RHMalignityField<RHMalignityEraseList<true> >(this, 0x54);
+    erase.SeekErase(0);
+    RHMalignityNode *removed = erase.m_current;
     removed->previous->next = removed->next;
     removed->next->previous = removed->previous;
     operator delete(removed);
@@ -6964,8 +7015,7 @@ public:
     virtual void V38() = 0;
 };
 
-// Parked: switch case ordering and virtual-call argument scratch registers differ.
-// STUB: GAME 0x0044d0b0
+// FUNCTION: GAME 0x0044d0b0
 void RHArtificialMalignity::FUN_0044d0b0()
 {
     if (((RHElementActor *)VirtualBase().m_actor)->FUN_0046d710())
@@ -6978,23 +7028,13 @@ void RHArtificialMalignity::FUN_0044d0b0()
     switch (RHMalignityField<int>(&VirtualBase(), 0xc))
     {
     case 0:
-        ((RHMalignityStateCalls *)&VirtualBase())->V00(2);
-        return;
     case 1:
-        ((RHMalignityStateCalls *)&VirtualBase())->V00(2);
-        return;
     case 2:
         ((RHMalignityStateCalls *)&VirtualBase())->V00(2);
         return;
-    case 5:
-        ((RHMalignityStateCalls *)&VirtualBase())->V00(2);
-        return;
     case 3:
-    {
-        void *actor = VirtualBase().m_actor;
-        SeekArea(VirtualBase().FUN_004165e0(actor, true), 0x12c, 0, 0x29a);
+        SeekArea(VirtualBase().FUN_004165e0(VirtualBase().m_actor, true), 0x12c, 0, 0x29a);
         return;
-    }
     case 4:
         if (RHMalignityField<void *>(VirtualBase().m_actor, 0x268))
         {
@@ -7004,46 +7044,37 @@ void RHArtificialMalignity::FUN_0044d0b0()
         else
             FUN_00430300(0);
         return;
+    case 5:
+        ((RHMalignityStateCalls *)&VirtualBase())->V00(2);
+        return;
     case 6:
         VirtualBase().V00(2);
         break;
     }
 }
 
-// STUB: GAME 0x0044d1d0
+// FUNCTION: GAME 0x0044d1d0
 bool RHArtificialMalignity::FUN_0044d1d0()
 {
-    void **first = RHMalignityField<void **>(g_unk0x6c0a9c, 0x4104);
-    unsigned count;
-    if (!first)
-        count = 0;
-    else
-        count = RHMalignityField<void **>(g_unk0x6c0a9c, 0x4108) - first;
+    unsigned short count = g_unk0x6c0a9c->m_4100.size();
     float nearest = 4294967296.0f;
     RHMalignityPosition origin;
     origin = VirtualBase().FUN_004165e0(VirtualBase().m_actor, true);
     RHMalignityField<void *>(&VirtualBase(), 0x1d0) = 0;
-    if ((unsigned short)count > 0)
+    for (unsigned short index = 0; index < count; ++index)
     {
-        unsigned offset = 0;
-        unsigned remaining = (unsigned short)count;
-        do
+        void *point = g_unk0x6c0a9c->m_4100[index];
+        RHMalignityPosition position;
+        position.x = RHMalignityField<float>(point, 0x20);
+        position.y = RHMalignityField<float>(point, 0x24);
+        position.layer = RHMalignityField<unsigned short>(point, 0x16);
+        position.area = RHMalignityField<void *>(point, 0x10);
+        float distance = FUN_0040ec20(origin, position).FUN_005fc700(1.0f);
+        if (distance < nearest)
         {
-            void *point = *(void **)((char *)RHMalignityField<void **>(g_unk0x6c0a9c, 0x4104) + offset);
-            RHMalignityPosition position;
-            position.y = RHMalignityField<float>(point, 0x24);
-            position.x = RHMalignityField<float>(point, 0x20);
-            position.layer = RHMalignityField<unsigned short>(point, 0x16);
-            position.area = RHMalignityField<void *>(point, 0x10);
-            float distance = FUN_0040ec20(origin, position).FUN_005fc700(1.0f);
-            if (distance < nearest)
-            {
-                nearest = distance;
-                RHMalignityField<void *>(&VirtualBase(), 0x1d0) = point;
-            }
-            offset += 4;
-            --remaining;
-        } while (remaining);
+            nearest = distance;
+            RHMalignityField<void *>(&VirtualBase(), 0x1d0) = point;
+        }
     }
     if (!RHMalignityField<void *>(&VirtualBase(), 0x1d0))
         return false;
@@ -7242,9 +7273,8 @@ bool RHElementActorNPC::FUN_0048a130(void *object)
         difference.y = scaled;
         float z = difference.z;
         int range = m_654.m_78;
-        if (z * z + scaled * scaled + difference.x * difference.x > range * range)
-            goto rejected;
-        return static_cast<RHFastFindGrid *>(RHElement::m_64)->FUN_004eff80(origin, target, 2);
+        if (z * z + scaled * scaled + difference.x * difference.x <= range * range)
+            return static_cast<RHFastFindGrid *>(RHElement::m_64)->FUN_004eff80(origin, target, 2);
     }
 rejected:
     return false;
@@ -7340,6 +7370,13 @@ accepted:
 
 struct RHMalignityMessageEraseList : public RHMalignityList
 {
+    RHMalignityCursor Begin() { return RHMalignityCursor(m_head->next); }
+    RHMalignityCursor End() { return RHMalignityCursor(m_head); }
+    RHMalignityCursor &SetCursor(RHMalignityCursor position)
+    {
+        *(RHMalignityCursor *)&m_current = position;
+        return *(RHMalignityCursor *)&m_current;
+    }
     void SeekMessage(int wanted)
     {
         int count = m_count;
@@ -7348,50 +7385,56 @@ struct RHMalignityMessageEraseList : public RHMalignityList
             if (wanted <= (count + 1) / 2)
             {
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)(m_current = m_head->next), wanted, category);
+                FUN_005c9010((RHUnk005c9010Iterator &)SetCursor(Begin()), wanted, category);
             }
             else
             {
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)(m_current = m_head), wanted - count, category);
+                FUN_005c9010((RHUnk005c9010Iterator &)SetCursor(End()), wanted - count, category);
             }
             m_dirty = false;
+            m_index = wanted;
         }
-        else if (wanted != m_index)
+        else
         {
             int previous = m_index;
-            if (wanted < previous)
+            if (wanted != previous)
             {
-                if (wanted < (previous + 1) / 2)
+                if (wanted < previous)
                 {
-                    std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)(m_current = m_head->next), wanted, category);
+                    if (wanted < (previous + 1) / 2)
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)SetCursor(Begin()), wanted, category);
+                    }
+                    else
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                    }
                 }
                 else
                 {
-                    std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                    if (wanted < (previous + count) / 2)
+                    {
+                        std::bidirectional_iterator_tag category;
+                        FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                    }
+                    else
+                    {
+                        RHMalignityCursor &cursor = SetCursor(End());
+                        int distance = wanted - count;
+                        while (distance > 0) { cursor.node = cursor.node->next; --distance; }
+                        while (distance < 0) { cursor.node = cursor.node->previous; ++distance; }
+                    }
                 }
-            }
-            else if (wanted < (previous + count) / 2)
-            {
-                std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
-            }
-            else
-            {
-                m_current = m_head;
-                int distance = wanted - count;
-                while (distance > 0) { m_current = m_current->next; --distance; }
-                while (distance < 0) { m_current = m_current->previous; ++distance; }
+                m_index = wanted;
             }
         }
-        m_index = wanted;
     }
 };
 
-// Parked: cached-cursor erase and return-register scheduling still differ.
-// STUB: GAME 0x0048ca20
+// FUNCTION: GAME 0x0048ca20
 unsigned char RHMalignityActorCalls::FUN_0048ca20(void *actor, unsigned mode)
 {
     RHMalignityMessageEraseList &list = RHMalignityField<RHMalignityMessageEraseList>(this, 0x504 + mode * 0x34);
@@ -7404,9 +7447,8 @@ unsigned char RHMalignityActorCalls::FUN_0048ca20(void *actor, unsigned mode)
         {
             list.SeekMessage((unsigned short)index);
             RHMalignityNode *removed = list.m_current;
-            RHMalignityNode *next = removed->next;
-            removed->previous->next = next;
-            next->previous = removed->previous;
+            removed->previous->next = removed->next;
+            removed->next->previous = removed->previous;
             operator delete(removed);
             --list.m_count;
             list.m_dirty = true;
@@ -7485,26 +7527,23 @@ struct RHUnk00611a40Raw
     undefined4 m_04;
 };
 
-// Parked: WORD argument registers, point-assignment receiver, and EH scheduling differ.
-// STUB: GAME 0x0048d050
+// FUNCTION: GAME 0x0048d050
 void RHElementActorNPC::FUN_0048d050()
 {
     SBGeoPoint2D point;
-    void *profile = RHMalignityField<void *>(this, 0x50);
     RHUnk005fc3b0 &direction = RHMalignityField<RHUnk005fc3b0>(this, 0x4d4);
-    unsigned short heading = RHMalignityField<unsigned short>(profile, 0xd8);
+    unsigned short heading = m_50->m_d4;
     direction.Unk005fcd40(heading, 1.0f);
-    const SBGeoPoint2D &position = RHMalignityField<SBGeoPoint2D>(RHMalignityField<void *>(this, 0x50), 0x24);
-    point = position;
-    RHMalignityField<float>(this, 0x4e0) = point.m_y;
-    RHMalignityField<float>(this, 0x4dc) = point.m_x;
-    profile = RHMalignityField<void *>(this, 0x50);
-    RHMalignityField<unsigned short>(this, 0x4e8) = RHMalignityField<unsigned short>(profile, 0xde);
-    RHMalignityField<void *>(this, 0x4e4) = RHMalignityField<void *>(profile, 0xe0);
+    point = m_50->m_20;
+
+    m_4dc.x = point.m_x;
+    m_4dc.y = point.m_y;
+    m_4dc.layer = m_50->m_da;
+    void *area = m_50->m_dc;
+    m_4dc.area = area;
 }
 
-// Parked: the inlined GoTo branches swap ecx/edx for the head and tag loads, changing the tail-merge point.
-// STUB: GAME 0x0048e420
+// FUNCTION: GAME 0x0048e420
 void RHElementActorNPC::FUN_0048e420(void *actor)
 {
     int count = RHMalignityField<RHMalignityList>(this, 0x504).m_count;
@@ -7576,21 +7615,53 @@ bool RHMalignityActorCalls::FUN_0048e670(void *actor)
     return false;
 }
 
-// Reconstructed point projection and action setup; the target's selection and cleanup paths remain incomplete.
+#include "RHElementCoin.h"
+#include "RHProjectileVector.h"
+
 // STUB: GAME 0x0048e870
 void RHMalignityActorCalls::FUN_0048e870(void *actor)
 {
-    void *profile = RHMalignityField<void *>(this, 0x50);
-    void *otherProfile = RHMalignityField<void *>(actor, 0x50);
-    RHMalignityPosition own = RHMalignityPositionOf(profile);
-    RHMalignityPosition other = RHMalignityPositionOf(otherProfile);
-    if (own.area != other.area)
+    RHElementActorNPC *self = reinterpret_cast<RHElementActorNPC *>(this);
+    RHElementActorHuman *target = reinterpret_cast<RHElementActorHuman *>(actor);
+    RHUnk00571160Position position;
+    SBGeoPoint2D ownPoint;
+    SBGeoPoint2D targetPoint;
+    RHUnk00613e90 launchPoint;
+    RHUnk00613e90 targetPoint3D;
+    RHUnk00613e90 scaledOffset;
+    RHUnk00613e90 velocityPoint;
+    SBGeoVector2D offset;
+
+    self->m_50->GetPosition(position);
+    offset = FUN_005fc580(self->FUN_004135b0(), 20.0f);
+    ownPoint = self->m_50->m_20;
+    targetPoint = target->m_50->m_20;
+    target->FUN_00479320(launchPoint);
+    launchPoint.x += offset.m_x;
+    launchPoint.y += offset.m_y;
+    targetPoint3D = target->m_50->m_c;
+    SBGeoBoundingBox2D *box =
+        ((RHPositionInterface *)((char *)self->m_50 + 4))->Unk0055fa10(self->m_50->m_88);
+    if (!g_unk0x6c0a9c->Unk004f9170(ownPoint, targetPoint, self->m_50->m_da, box))
         return;
-    SBGeoPoint2D delta = FUN_0040ec20(own, other);
-    if (delta.FUN_005fc700(1.0f) >= 0.0f)
-        return;
-    RHMalignityField<unsigned char>(this, 0x652) = 1;
-    RHMalignityField<unsigned>(this, 0x4f0) -= RHMalignityField<unsigned>(this, 0x4f0) >= 10 ? 10 : 0;
+    RHUnk00613e90 delta = targetPoint3D.FUN_005df550(launchPoint);
+    scaledOffset.x = delta.x * 0.027027f;
+    scaledOffset.y = delta.y * 0.027027f;
+    scaledOffset.z = delta.z * 0.027027f;
+    velocityPoint = launchPoint.FUN_005df5a0(scaledOffset);
+    RHElementCoin *coin = new RHElementCoin(0);
+    coin->Create(true);
+    coin->SetQuantity(1);
+    RHProjectileVector velocity = coin->ComputeInitialThrowVelocity(
+        RHProjectileVector(scaledOffset.FUN_005df550(launchPoint)), 1.0f, 0.1f, 0, 0);
+    coin->ComputeTrajectory(launchPoint, velocity);
+    coin->FUN_004b9f40();
+    memcpy(&coin->impactPosition, &position, sizeof(position));
+    g_pEngine->AddElement(coin, false, true);
+    coin->m_fc = 1;
+    if ((unsigned)self->m_4f0 >= 10)
+        self->m_4f0 -= 10;
+    self->m_652[0] = 1;
 }
 
 // FUNCTION: GAME 0x0048ebe0
@@ -8114,53 +8185,60 @@ void RHArtificialMalignity::FUN_0043ec80(RHMalignityRecordList *list, RHElementA
     }
 }
 
-// STUB: GAME 0x0043fe40
+// FUNCTION: GAME 0x0043fe40
 void RHArtificialMalignity::FUN_0043fe40(
     RHMalignityRecordList *list, RHElementActorHuman *left, RHElementActorHuman *right)
 {
     RHUnk005fc3b0 facing;
-    RHMalignityPosition leftPosition = VirtualBase().FUN_004165e0(left, true);
-    RHMalignityPosition rightPosition = VirtualBase().FUN_004165e0(right, true);
-    RHMalignityPosition ownPosition = VirtualBase().FUN_004165e0(VirtualBase().m_actor, true);
-    if (leftPosition.area != ownPosition.area || rightPosition.area != ownPosition.area)
-        return;
-
-    facing.FUN_005fc430((const SBGeoPoint2D &)FUN_0040ec20(rightPosition, leftPosition));
-    RHMalignityPosition position = FUN_0040ece0(
-        leftPosition, SBGeoPoint2D(operator*(0.5f, facing)));
-    SBGeoVector2D forward = facing.FUN_005fc8f0(0, 1.0f);
-    ProposeLinePositionsThere(*list, position, forward, left, right);
+    RHMalignityPosition leftPosition;
+    RHMalignityPosition rightPosition;
+    RHMalignityPosition ownPosition;
+    leftPosition = VirtualBase().FUN_004165e0(left, true);
+    rightPosition = VirtualBase().FUN_004165e0(right, true);
+    ownPosition = VirtualBase().FUN_004165e0(VirtualBase().m_actor, true);
+    if (leftPosition.area == ownPosition.area && rightPosition.area == ownPosition.area) {
+        facing.FUN_005fc430(FUN_0040ec20(rightPosition, leftPosition));
+        RHMalignityPosition position;
+        position = FUN_0040ece0(leftPosition, SBGeoPoint2D(0.5f * facing));
+        ProposeLinePositionsThere(*list, position, facing.FUN_005fc8f0(false, 1.0f), left, right);
+    }
 }
 
 // STUB: GAME 0x00440470
 void RHArtificialMalignity::FUN_00440470(RHMalignityRecordList *list)
 {
-    if (RHMalignityField<char>(this, 0x138))
+    if (m_136[2])
         return;
     RHArtificialIntelligence &base = VirtualBase();
     if (base.m_24)
         return;
 
-    unsigned short count = (unsigned short)m_targets.size();
-    for (unsigned short i = 0; i < count; ++i)
+    bool proposeForTargets = true;
+    if (m_soldierProfile->m_58 == 0 && base.m_100.size() > 2 && m_soldierProfile->m_3a[0] == 1)
     {
-        m_targets.GoTo(i);
-        RHElementActor *target = *m_targets.m_current;
-        if (target == (RHElementActor *)base.m_80)
-            continue;
-        RHUnk00441dd0Record *record = new RHUnk00441dd0Record;
-        record->m_0 = target;
-        record->m_4 = base.FUN_004165e0(target, true);
-        record->m_14 = RHMalignityField<int>(target, 0x268)
-            ? (void *)(*(RHMalignityNode **)RHMalignityField<void *>(target, 0x264))->value
-            : 0;
-        if (record->m_14)
+        void *left;
+        void *right;
+        FUN_0043f740(left, right);
+        if (left || right)
         {
-            record->m_18 = base.FUN_004165e0(record->m_14, true);
-            record->m_28 = RHMalignityHeading(record->m_14);
+            if (left && right)
+                FUN_0043fe40(list, static_cast<RHElementActorHuman *>(left), static_cast<RHElementActorHuman *>(right));
+            else if (left)
+                FUN_0043fc60(list, static_cast<RHElementActorHuman *>(left));
+            else
+                FUN_0043fa80(list, static_cast<RHElementActorHuman *>(right));
+            proposeForTargets = false;
         }
-        list->InsertLast(record);
     }
+
+    unsigned short count = (unsigned short)m_targets.size();
+    for (int index = 0; index < count; ++index)
+    {
+        m_targets.SeekForTraversal(index);
+        if (proposeForTargets)
+            FUN_0043ec80(list, *m_targets.m_current);
+    }
+    FUN_004406d0(list);
 }
 
 // STUB: GAME 0x004411a0

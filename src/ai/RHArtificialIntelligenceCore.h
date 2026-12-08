@@ -33,9 +33,15 @@ class SBGeoBoundingBox2D;
 class RHFastFindAmbushArray;
 class RHFastFindSeekArray;
 class RHFastFindArcheryArray;
-class RHUnk00564020;
+class RHSectorBuilding;
 class RHUnk004241a0List;
 class RHUnk00424060List;
+
+struct RHAIConsiderationThreshold
+{
+    unsigned short weight;
+    short value;
+};
 
 // VTABLE: GAME 0x0067743c
 class RHArtificialIntelligence
@@ -45,7 +51,7 @@ public:
     static RHFastFindAmbushArray marrayAmbushPoints;
     static RHFastFindSeekArray marraySeekPoints;
     static RHFastFindArcheryArray marrayArcherySectors;
-    static RHUnk00564020 mlistHouses;
+    static SBListUnique<RHSectorBuilding *> mlistHouses;
     static RHUnk004241a0List mlistScreenRemarks;
     static RHUnk00424060List mlistForbiddenRemarks;
     bool FUN_0041a2e0();

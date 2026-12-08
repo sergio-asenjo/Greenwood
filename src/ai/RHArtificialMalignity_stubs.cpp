@@ -128,18 +128,16 @@ void RHArtificialMalignity::ProposeLinePositionsThere(RHMalignityRecordList &lis
     if (!g_unk0x6c0a9c->Unk004f9170(FUN_0040cbf0(own), FUN_0040cbf0(position), position.layer, bounds))
         return;
 
-    unsigned short count = (unsigned short)m_targets.size();
+    unsigned int count = m_targets.size();
     unsigned short range = m_npcActor->RHElementActorHuman::m_25c->GetRange(3);
-    if (!count)
-        return;
-    int index = 0;
-    unsigned remaining = count;
-    do
+    float maximumDistance = range;
+    for (unsigned short index = 0; index < (unsigned short)count; ++index)
     {
-        m_targets.GoTo(index);
-        RHElementActor *target = *m_targets.m_current;
+        RHMalignityTargetList &targets = m_targets;
+        targets.GoTo(index);
+        RHElementActor *target = *targets.m_current;
         delta = FUN_0040ec20(FUN_004165e0(target, true), position);
-        if (delta.FUN_005fc700(1.0f) < range && delta.Unk005fc6d0(1.0f) < (int)((unsigned)range * range)
+        if (delta.FUN_005fc700(1.0f) < maximumDistance && delta.Unk005fc6d0(1.0f) < (int)((unsigned)range * range)
             && delta.FUN_005fc660(direction) > 0.0f)
         {
             RHUnk00441dd0Record *record = new RHUnk00441dd0Record;
@@ -147,7 +145,7 @@ void RHArtificialMalignity::ProposeLinePositionsThere(RHMalignityRecordList &lis
             record->m_4 = position;
             record->m_14 = target;
             record->m_18 = FUN_004165e0(target, true);
-            record->m_28 = target->m_50->m_d4;
+            record->m_28 = RHMalignityHeading(target);
             record->m_2a = FUN_0040ec20(position, FUN_004165e0(m_npcActor, true)).FUN_005fc700(1.0f) > 3.0f;
             record->m_30 = 1;
             record->left = left;
@@ -155,8 +153,7 @@ void RHArtificialMalignity::ProposeLinePositionsThere(RHMalignityRecordList &lis
             record->m_2c = 500;
             list.InsertLastInline(record);
         }
-        ++index;
-    } while (--remaining);
+    }
 }
 
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0051a5e0, m_pathDirection) == 0x81)

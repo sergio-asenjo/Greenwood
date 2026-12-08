@@ -30,6 +30,7 @@ public:
     bool HandleStateStimulus(const RHMalignityStimulus &stimulus);
     bool HandleReactionStimulus(RHMalignityStimulus &stimulus);
     bool FUN_0040d150(const RHMalignityStimulus &stimulus);
+    void UpdateNewTaskPriority(RHMalignityStimulus &stimulus);
     RHBonhomieActorBase ActorBase();
     void FUN_0040d440(RHElementActorHuman *target);
     void FUN_0040d690(const RHMalignityStimulus &stimulus);

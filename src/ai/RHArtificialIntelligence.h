@@ -28,6 +28,9 @@ void FUN_005c9010(RHUnk005c9010Iterator &current, int distance, std::bidirection
 
 #include "RHArtificialIntelligenceTripleList.h"
 
+template<bool InlineTraversal>
+struct RHArtificialIntelligenceTraversal {};
+
 class RHArtificialIntelligenceList
 {
 public:
@@ -76,22 +79,56 @@ public:
         insert(end(), value);
         m_dirty = true;
     }
-    void GoTo(int wanted)
+    RHArtificialIntelligenceIterator &SetCurrent(RHArtificialIntelligenceIterator position)
+    {
+        m_current = position;
+        return m_current;
+    }
+    RHArtificialIntelligenceIterator &ResetCursor(RHArtificialIntelligenceNode *node)
+    {
+        *(RHArtificialIntelligenceNode *volatile *)&m_current.m_node = node;
+        return m_current;
+    }
+    enum TraversalPurpose
+    {
+        GeneralTraversal,
+        SaveNPCPointers,
+        SaveHumanPointers
+    };
+    template<bool InlineTraversal>
+    __forceinline void Traverse(int wanted, RHArtificialIntelligenceTraversal<InlineTraversal>,
+        TraversalPurpose purpose = GeneralTraversal)
     {
         int count = m_count;
         if (m_dirty)
         {
             if (wanted <= (count + 1) / 2)
             {
-                m_current.m_node = m_head->m_next;
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted, category);
+                if (InlineTraversal)
+                {
+                    if (purpose == SaveHumanPointers)
+                        FUN_005c9010((RHUnk005c9010Iterator &)SetCurrent(begin()), wanted, category);
+                    else
+                        FUN_005c9010((RHUnk005c9010Iterator &)ResetCursor(
+                            (*(RHArtificialIntelligenceNode *volatile *)&m_head)->m_next), wanted, category);
+                }
+                else
+                {
+                    m_current.m_node = (RHArtificialIntelligenceNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node;
+                    FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted, category);
+                }
             }
             else
             {
-                m_current.m_node = m_head;
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - count, category);
+                int distance = wanted;
+                distance -= count;
+                if (purpose == SaveHumanPointers || purpose == SaveNPCPointers)
+                    FUN_005c9010((RHUnk005c9010Iterator &)SetCurrent(end()), distance, category);
+                else
+                    FUN_005c9010((RHUnk005c9010Iterator &)(m_current = RHArtificialIntelligenceIterator(m_head)),
+                        distance, category);
             }
             m_dirty = false;
             m_index = wanted;
@@ -105,14 +142,38 @@ public:
                 {
                     if (wanted < (previous + 1) / 2)
                     {
-                        m_current.m_node = m_head->m_next;
                         std::bidirectional_iterator_tag category;
-                        FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted, category);
+                        if (InlineTraversal)
+                        {
+                            if (purpose == SaveHumanPointers)
+                                FUN_005c9010((RHUnk005c9010Iterator &)ResetCursor(
+                                    (*(RHArtificialIntelligenceNode *volatile *)&m_head)->m_next), wanted, category);
+                            else if (purpose == SaveNPCPointers)
+                                FUN_005c9010((RHUnk005c9010Iterator &)SetCurrent(begin()), wanted, category);
+                            else
+                            {
+                                RHArtificialIntelligenceNode *head = *(RHArtificialIntelligenceNode *volatile *)&m_head;
+                                FUN_005c9010((RHUnk005c9010Iterator &)(m_current =
+                                    RHArtificialIntelligenceIterator(head->m_next)), wanted, category);
+                            }
+                        }
+                        else
+                        {
+                            m_current.m_node = (RHArtificialIntelligenceNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node;
+                            FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted, category);
+                        }
                     }
                     else
                     {
                         std::bidirectional_iterator_tag category;
-                        FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                        if (purpose == SaveNPCPointers || !InlineTraversal)
+                        {
+                            int distance = wanted;
+                            distance -= previous;
+                            FUN_005c9010((RHUnk005c9010Iterator &)m_current, distance, category);
+                        }
+                        else
+                            FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
                     }
                 }
                 else
@@ -120,25 +181,44 @@ public:
                     if (wanted < (previous + count) / 2)
                     {
                         std::bidirectional_iterator_tag category;
-                        FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
+                        if (purpose == SaveNPCPointers || !InlineTraversal)
+                        {
+                            int distance = wanted;
+                            distance -= previous;
+                            FUN_005c9010((RHUnk005c9010Iterator &)m_current, distance, category);
+                        }
+                        else
+                            FUN_005c9010((RHUnk005c9010Iterator &)m_current, wanted - previous, category);
                     }
                     else
                     {
-                        m_current.m_node = m_head;
-                        int distance = wanted - count;
-                        for (; distance > 0; --distance)
-                            ++m_current;
-                        for (; distance < 0; ++distance)
-                            --m_current;
+                        if (InlineTraversal)
+                        {
+                            ResetCursor(*(RHArtificialIntelligenceNode *volatile *)&m_head);
+                            int distance = wanted - count;
+                            for (; distance > 0; --distance)
+                                ++m_current;
+                            for (; distance < 0; ++distance)
+                                --m_current;
+                        }
+                        else
+                        {
+                            std::bidirectional_iterator_tag category;
+                            FUN_005c9010((RHUnk005c9010Iterator &)(m_current.m_node = m_head), wanted - count, category);
+                        }
                     }
                 }
                 m_index = wanted;
             }
         }
     }
+    void GoTo(int wanted)
+    {
+        Traverse(wanted, RHArtificialIntelligenceTraversal<true>());
+    }
     RHArtificialIntelligenceElement *&operator[](int wanted)
     {
-        GoTo(wanted);
+        Traverse(wanted, RHArtificialIntelligenceTraversal<true>());
         return m_current.m_node->m_data;
     }
     RHArtificialIntelligenceElement *&FUN_00423c20(int wanted);

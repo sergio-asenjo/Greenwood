@@ -21,7 +21,6 @@ SBGeoBoundingBox2D &SBGeoBoundingBox2D::FUN_006091d0(float scale)
 // _time
 
 
-bool RHArtificialIntelligenceActorCalls::Unk00470ce0() { return false; }
 // FUNCTION: GAME 0x0041c130
 std::string RHArtificialIntelligence::FUN_0041c130(int substate)
 {

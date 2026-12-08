@@ -121,96 +121,144 @@ static void FaceReactionTarget(RHArtificialIntelligence &ai)
 // STUB: GAME 0x0040cc60
 bool RHArtificialBonhomie::HandleReactionStimulus(RHMalignityStimulus &stimulus)
 {
-    switch (stimulus.m_20)
+    unsigned event = stimulus.m_20;
+    struct
     {
+        RHMalignityPosition follow;
+        RHMalignityPosition chase;
+        RHMalignityPosition flee;
+        union
+        {
+            char bytes[sizeof(stimulus.m_00)];
+            RHElementActor *actor;
+            RHMalignityPosition position;
+        } payload;
+    } reaction;
+    memcpy(reaction.payload.bytes, stimulus.m_00, sizeof(reaction.payload.bytes));
+
+    switch (event)
+    {
+    case 0xb:
+    {
+        RHArtificialIntelligence *ai = RHBonhomieInterface(this);
+        if (ai->m_14 != 0x8e)
+            break;
+
+        ai->m_reactionTarget = static_cast<RHElementActorNPC *>(reaction.payload.actor);
+        RHElementActorNPC *actor = m_npcActor;
+        RHNPCDetectableList &detectables = actor->m_detectables[3];
+        typedef std::list<RHDetectable> DetectableStorage;
+        typedef DetectableStorage::iterator DetectableIterator;
+        typedef DetectableIterator (DetectableStorage::*EraseDetectable)(DetectableIterator);
+        EraseDetectable erase = reinterpret_cast<EraseDetectable>(&RHUnk0046eb30::erase);
+        DetectableIterator end = detectables.end();
+        DetectableIterator current = detectables.begin();
+        while (current != end)
+            (detectables.*erase)(current++);
+        detectables.m_dirty = true;
+
+        bool accepted;
+        {
+            RHMalignityStimulus reply(RHMalignityStimulus::Position);
+            RHArtificialIntelligence *ai = RHBonhomieInterface(this);
+            RHElementActorNPC *source = ai->m_npcActor;
+            RHElementActorNPC *target = ai->m_reactionTarget;
+            RHArtificialIntelligence *targetAI = target->Intelligence(target->AIBaseOffsetsRef()[1]);
+            reply.m_actor = source;
+            reply.m_20 = 0x22;
+            reply.m_type = 3;
+            accepted = targetAI->V24(&reply);
+        }
+        if (accepted)
+        {
+            V10(3, 0x8f);
+            Unk00418c40(0x50, 0);
+            unsigned short heading;
+            m_reactionTarget->FUN_00485a40(&reaction.follow, heading);
+            FUN_00412cf0(reaction.follow, 0x46, 1);
+            Unk00416710(0x14);
+        }
+        else
+            FUN_004132d0(8, 0, 2);
+        break;
+    }
+    case 0x2d:
+        FUN_0041be60(reaction.payload.position);
+        break;
+    case 0x14:
+        while (static_cast<int>(m_178.size()) > 0)
+        {
+            if (m_174 > 0 || m_1c4)
+                return false;
+
+            RHArtificialIntelligenceCachedList<RHStimulus> &queued = m_178;
+            reinterpret_cast<RHProfileListCursor &>(queued).GoTo(0);
+            memcpy(&stimulus, &queued.cursor->_Value, sizeof(stimulus));
+
+            RHArtificialIntelligenceCachedList<RHStimulus> &pending = m_178;
+            RHArtificialIntelligenceCachedList<RHStimulus>::Node *node = pending.begin()._Mynode();
+            node->_Prev->_Next = node->_Next;
+            node->_Next->_Prev = node->_Prev;
+            reinterpret_cast<RHMalignityNodeValue *>(&node->_Value)->FUN_0040eab0(0);
+            operator delete(node);
+            pending.dirty = true;
+            --reinterpret_cast<RHUnk0046eb30 &>(pending).count;
+            if (stimulus.m_20 != 0x14)
+                V24(&stimulus);
+        }
+        if (m_0c == 1)
+        {
+            RHPath &path = *RHBonhomieActorPath(m_npcActor);
+            if (path.m_4)
+            {
+                path.Unk005505c0();
+                V10(1, 0xd);
+                unsigned char index = path.m_0;
+                unsigned short flags = m_22c;
+                Unk00412c80((*path.m_4)[index], flags);
+            }
+            else
+                V00(0);
+        }
+        break;
+    case 0x31:
+        m_reactionTarget = static_cast<RHElementActorNPC *>(reaction.payload.actor);
+        if (ProposeGoodAppleChaseFleeDestination(reaction.chase))
+        {
+            Unk00412240(reinterpret_cast<const RHUnk00571160Position &>(reaction.chase), 1, 1.0f);
+            V10(6, 0xe1);
+        }
+        else
+            FUN_00413240(FUN_0040cc20(m_reactionTarget), 8, 2);
+        break;
+    case 0x32:
+        m_reactionTarget = static_cast<RHElementActorNPC *>(reaction.payload.actor);
+        if (ProposeGoodAppleChaseFleeDestination(reaction.flee))
+        {
+            Unk00412240(reinterpret_cast<const RHUnk00571160Position &>(reaction.flee), 1, 1.0f);
+            V10(6, 0xe4);
+        }
+        else
+            FUN_00413240(FUN_0040cc20(m_reactionTarget), 8, 2);
+        break;
     case 4:
-        if (m_14 == 0xe0)
+        if (m_14 != 0xe0)
+            V00(0);
+        else
         {
             if (!m_fc)
                 m_16w = 0;
-            HandleWaypointStimulus(stimulus);
+            RHBonhomieInterface(this)->HandleWaypointStimulus(stimulus);
         }
-        else
-            V00(0);
         break;
-    case 0xb:
-        if (m_14 == 0x8e)
-        {
-            m_reactionTarget = static_cast<RHElementActorNPC *>(stimulus.m_actor);
-            RHMalignityList &messages = RHMalignityField<RHMalignityList>(m_npcActor, 0x5a0);
-            RHMalignityNode *head = messages.m_head;
-            while (head->next != head)
-            {
-                RHMalignityNode *node = head->next;
-                head->next = node->next;
-                node->next->previous = head;
-                operator delete(node);
-                --messages.m_count;
-            }
-            messages.m_dirty = true;
-            if (!SendReaction(*m_reactionTarget, m_npcActor, 0x22))
-                FUN_004132d0(8, 0, 2);
-            else
-            {
-                V10(3, 0x8f);
-                Unk00418c40(0x50, 0);
-                RHMalignityPosition destination;
-                unsigned short heading;
-                m_reactionTarget->FUN_00485a40(&destination, heading);
-                FUN_00412cf0(destination, 0x46, 1);
-                Unk00416710(0x14);
-            }
-        }
+    case 0x1e:
+        FUN_00413240(FUN_0040cbf0(m_reactionPosition), 8, 2);
         break;
     case 0xd:
         m_npcActor->ClearCompletedSequence();
         m_npcActor->FUN_00486f30(1);
         V00(0);
         break;
-    case 0x14:
-        while (!m_178.empty())
-        {
-            if (m_174 || m_1c4)
-                return false;
-            memcpy(&stimulus, &m_178.front(), sizeof(stimulus));
-            m_178.pop_front();
-            m_178.dirty = true;
-            if (stimulus.m_20 != 0x14)
-                V24(&stimulus);
-        }
-        if (m_0c == 1)
-        {
-            RHPath &path = m_npcActor->ActorPath();
-            if (path.m_4)
-            {
-                path.Unk005505c0();
-                V10(1, 0xd);
-                Unk00412c80((*path.m_4)[(unsigned char)path.m_0], m_22c);
-            }
-            else
-                V00(0);
-        }
-        break;
-    case 0x1e:
-        FUN_00413240(FUN_0040cbf0(m_reactionPosition), 8, 2);
-        break;
-    case 0x2d:
-        FUN_0041be60(stimulus.m_position);
-        break;
-    case 0x31:
-    case 0x32:
-    {
-        m_reactionTarget = static_cast<RHElementActorNPC *>(stimulus.m_actor);
-        RHMalignityPosition destination;
-        if (ProposeGoodAppleChaseFleeDestination(destination))
-        {
-            Unk00412240(PathPosition(destination), 1, 1.0f);
-            V10(6, stimulus.m_20 == 0x31 ? 0xe1 : 0xe4);
-        }
-        else
-            FUN_00413240(FUN_0040cc20(m_reactionTarget), 8, 2);
-        break;
-    }
     }
     return false;
 }
@@ -383,6 +431,12 @@ bool RHArtificialBonhomie::HandleStateStimulus(const RHMalignityStimulus &stimul
         break;
     }
     return false;
+}
+
+// TEMPLATE: GAME 0x0048a970 FOLDED
+// ?UpdateNewTaskPriority@RHArtificialBonhomie@@QAEXAAURHMalignityStimulus@@@Z
+void RHArtificialBonhomie::UpdateNewTaskPriority(RHMalignityStimulus &)
+{
 }
 
 // Parked: complete alert selection/retry procedure; list temporaries and register allocation differ.

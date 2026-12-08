@@ -47,7 +47,16 @@ public:
     public:
         ~AmbushStatusStorage() { reinterpret_cast<RHCampaignArrayOps *>(this)->FUN_00570330(); }
         RHambushPointStatus *begin() { return m_first; }
+        RHambushPointStatus *end() { return m_last; }
         RHambushPointStatus &operator[](unsigned index) { return *(begin() + index); }
+        void Destroy()
+        {
+            RHambushPointStatus *firstRemoved = std::copy(end(), end(), begin());
+            RHambushPointStatus *oldEnd = end();
+            for (RHambushPointStatus *entry = firstRemoved; entry != oldEnd; ++entry)
+                m_allocator.destroy(entry);
+            m_last = firstRemoved;
+        }
         std::allocator<RHambushPointStatus> m_allocator;
         RHambushPointStatus *m_first;
         RHambushPointStatus *m_last;
@@ -79,7 +88,6 @@ public:
             RHCampaignArrayOps &storage = reinterpret_cast<RHCampaignArrayOps &>(*this);
             storage.FUN_0044ea70();
         }
-        void Reset() { m_last = m_first; m_changed = true; }
         void InsertLast(const RHambushPointStatus &value)
         {
             reinterpret_cast<RHProfileArrayStorage<unsigned long> &>(*this).Insert(
@@ -189,7 +197,7 @@ public:
     bool FUN_00447640(RHMalignityPosition &target);
     bool FUN_004477c0(RHMalignityPosition *position, unsigned short *heading, void **first, void **second);
     void FUN_00447da0(RHMalignityPosition &position, unsigned short &heading);
-    unsigned short FUN_00449170();
+    short FUN_00449170();
     void PhalanxReinitializeThemList(SBListUnique<RHElementActorHuman *> &enemies, const SBGeoPoint2D &point);
     bool FUN_00449810(const RHMalignityPosition &position, unsigned short heading);
     bool FUN_00449ac0();
