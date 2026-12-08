@@ -339,58 +339,56 @@ inline void SBFrameWidgetFindList::Seek(int position)
     int size = count;
     if (dirty) {
         if (position <= (size + 1) / 2) {
-            SBFrameWidgetIterator &current = cursor;
-            current = SBFrameWidgetIterator((SBFrameWidgetNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node);
             std::bidirectional_iterator_tag category;
-            FUN_005c9010((RHUnk005c9010Iterator &)current, position, category);
+            FUN_005c9010((RHUnk005c9010Iterator &)(cursor = SBFrameWidgetIterator((SBFrameWidgetNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node)), position, category);
         } else {
-            cursor = SBFrameWidgetIterator(head);
             std::bidirectional_iterator_tag category;
-            FUN_005c9010((RHUnk005c9010Iterator &)cursor, position - size, category);
+            FUN_005c9010((RHUnk005c9010Iterator &)(cursor = SBFrameWidgetIterator(*(SBFrameWidgetNode *volatile *)&head)), position - size, category);
         }
         dirty = false;
+        index = position;
     } else {
         int previous = index;
-        if (position == previous)
-            return;
-        if (position < previous) {
-            if (position < (previous + 1) / 2) {
-                SBFrameWidgetIterator &current = cursor;
-                current = SBFrameWidgetIterator((SBFrameWidgetNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node);
-                std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)current, position, category);
+        if (position != previous) {
+            if (position < previous) {
+                if (position < (previous + 1) / 2) {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)(cursor = SBFrameWidgetIterator((SBFrameWidgetNode *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node)), position, category);
+                } else {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)cursor, position - previous, category);
+                }
             } else {
-                std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)cursor, position - previous, category);
+                if (position < (previous + size) / 2) {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)cursor, position - previous, category);
+                } else {
+                    std::bidirectional_iterator_tag category;
+                    FUN_005c9010((RHUnk005c9010Iterator &)(cursor = SBFrameWidgetIterator(*(SBFrameWidgetNode *volatile *)&head)), position - size, category);
+                }
             }
-        } else if (position < (previous + size) / 2) {
-            std::bidirectional_iterator_tag category;
-            FUN_005c9010((RHUnk005c9010Iterator &)cursor, position - previous, category);
-        } else {
-            cursor = SBFrameWidgetIterator(head);
-            std::bidirectional_iterator_tag category;
-            FUN_005c9010((RHUnk005c9010Iterator &)cursor, position - size, category);
+            index = position;
         }
     }
-    index = position;
 }
 
-inline bool SBFrameWidgetFindList::RemoveAt(int position)
+inline void SBFrameWidgetFindList::RemoveAt(int position)
 {
-    if (position != -1) {
-        Seek(position);
-        ((RHUnk0046eb30 *)this)->erase(RHScriptIter((RHScriptNode *)cursor.node));
-        dirty = true;
-        return true;
-    }
-    return false;
+    Seek(position);
+    ((RHUnk0046eb30 *)this)->erase(*(RHScriptIter *)&cursor);
+    dirty = true;
 }
 
-// STUB: GAME 0x0061ab10
+// FUNCTION: GAME 0x0061ab10
 bool RHPortraitRootLifetime::FUN_0061ab10(void *item)
 {
     SBFrameWidgetView *widget = static_cast<SBFrameWidgetView *>(item);
-    return m_excluded.RemoveAt(m_excluded.Find(widget, m_excluded.count));
+    int position = m_excluded.FindInList(widget);
+    if (position != -1) {
+        m_excluded.RemoveAt(position);
+        return true;
+    }
+    return false;
 }
 
 // FUNCTION: GAME 0x0061ac80

@@ -681,7 +681,6 @@ static inline float RHGamePadMapHeight(RHEngine *engine)
 // STUB: GAME 0x00519a90
 bool RHGamePad::CheckValidityOfPosition(SBGeoVector2D &move, bool fast)
 {
-    char *sector;
     RHGamePadSelection &selection = ((RHGamePadEngine *)m_engine)->m_selection;
     selection.GoTo(0);
     RHElementActorPC *pc = selection.m_current.node->pc;
@@ -691,21 +690,28 @@ bool RHGamePad::CheckValidityOfPosition(SBGeoVector2D &move, bool fast)
     unsigned short layer = RHGamePadLayer(pc);
     if (*(unsigned *)((char *)m_engine + 0x4a94) % 5 == 0)
     {
-        sector = 0;
+        void *sector = 0;
         char *patch = 0;
         if (!(destination.m_x < RHGamePadMapWidth(m_engine) && destination.m_y < RHGamePadMapHeight(m_engine)
-            && ((RHEngineGridCalls *)g_unk0x6c0a9c)->FUN_004e9760(destination, position, (void *&)sector, layer) >= 0))
+            && ((RHEngineGridCalls *)g_unk0x6c0a9c)->FUN_004e9760(destination, position, sector, layer) >= 0))
             sector = 0;
-        else if (sector && (unsigned short)(*(unsigned long *)(sector + 0x30) >> 2) & 1)
+        else if (sector)
         {
-            patch = *(char **)(sector + 0x58);
-            sector = RHGamePadSector(*(unsigned short *)(patch + 0x13e));
-            layer = *(unsigned short *)(patch + 0x13c);
+            char *selectedSector = static_cast<char *>(sector);
+            if ((unsigned short)(*(unsigned long *)(selectedSector + 0x30) >> 2) & 1)
+            {
+                patch = *(char **)(selectedSector + 0x58);
+                selectedSector = RHGamePadSector(*(unsigned short *)(patch + 0x13e));
+                sector = selectedSector;
+                layer = *(unsigned short *)(patch + 0x13c);
+            }
+            valid = patch || (selectedSector && ((((unsigned short)*(unsigned long *)(selectedSector + 0x30) & 1) &&
+                ((unsigned short)(*(unsigned long *)(selectedSector + 0x30) >> 1) & 1)) ||
+                ((unsigned short)(*(unsigned long *)(selectedSector + 0x30) >> 12) & 1) ||
+                (*(unsigned long *)(selectedSector + 0x30) & 0x8000) == 0x8000));
+            if (valid)
+                m_engine->FUN_004e3720(&destination, fast ? 10 : 6, layer, sector, patch);
         }
-        valid = patch || (sector && ((((unsigned short)*(unsigned long *)(sector + 0x30) & 1) && ((unsigned short)(*(unsigned long *)(sector + 0x30) >> 1) & 1))
-            || ((unsigned short)(*(unsigned long *)(sector + 0x30) >> 12) & 1) || (*(unsigned long *)(sector + 0x30) & 0x8000) == 0x8000));
-        if (valid)
-            m_engine->FUN_004e3720(&destination, fast ? 10 : 6, layer, sector, patch);
     }
     return valid;
 }
@@ -721,14 +727,16 @@ static inline RHGamePadSelection &RHGamePadOpponents(RHElementActorPC *pc)
 void RHGamePad::RecognizeSwing()
 {
     int index = 0;
-    RHElementActorPC *pc;
-    pc = ((RHGamePadEngine *)m_engine)->GetSelection().Selected();
+    RHGamePadEngine *engine = (RHGamePadEngine *)m_engine;
+    RHGamePadSelection &selection = engine->GetSelection();
+    selection.GoTo(0);
+    RHElementActorPC *pc = selection.GetCurrent();
     bool flags[4] = {false, false, false, false};
     bool state1 = false;
     bool state2 = false;
     int count = 0;
-    int index1;
-    int index2;
+    unsigned int index1;
+    unsigned int index2;
     SBGeoVector2D extreme(0.1f, 0.1f);
     for (RHGamePadSwing::iterator node = m_points.begin(); node != m_points.end(); ++node)
     {
@@ -772,10 +780,16 @@ void RHGamePad::RecognizeSwing()
     unsigned short facing = RHGamePadFacing(pc);
     unsigned short direction = ((RHUnk005fc3b0 &)extreme).FUN_005fcc50(1.0f);
     RHSequenceManager *manager = RHSequenceManager::Instance();
-    RHGamePadSelection &opponents = RHGamePadOpponents(pc);
-    RHElementActorPC *target = 0;
+    const RHGamePadSelection &opponents = RHGamePadOpponents(pc);
+    RHElementActorPC *target;
     if (opponents.m_count)
-        target = opponents.m_head->next->pc;
+    {
+        RHScriptIter first(opponents.m_head);
+        first++;
+        target = first.node->pc;
+    }
+    else
+        target = 0;
     if ((short)count == 1)
     {
         if (facing == direction || (facing + 1) % 16 == direction || (facing - 1) % 16 == direction)

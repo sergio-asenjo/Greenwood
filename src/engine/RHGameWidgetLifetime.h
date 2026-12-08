@@ -288,6 +288,13 @@ public:
 };
 
 typedef SBWidgetToggleButton<RHGameRenderer0060da10> RHGameLifetime00516750;
+
+template<class Renderer> class SBWidgetRadioButton : public SBWidgetToggleButton<Renderer>
+{
+public:
+    ~SBWidgetRadioButton() {}
+};
+
 typedef SBWidgetRendered<RHUIRendererBlinking> RHGameLifetime00516a60;
 
 // VTABLE: GAME 0x00678bb8

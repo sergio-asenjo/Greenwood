@@ -452,12 +452,6 @@ void SBUI::FUN_00619a00(SBUIWindowView *window)
     }
 }
 
-class RHScriptFXArray
-{
-public:
-    void Unk005008e0(void **first, void **last);
-};
-
 inline void SBUIWindowArray::Clear()
 {
     SBUIWindowView **destination = std::copy(end(), end(), begin());
@@ -1141,6 +1135,13 @@ bool RHUnk006279d0::FUN_00627c90(const SBGeoPoint2D &first, const SBGeoVector2D 
     return true;
 }
 
+#include "SBResourceManager.h"
+
+DECOMP_SIZE_ASSERT(SBUIFrameArray<int>, 0x1c)
+DECOMP_SIZE_ASSERT(SBResourceSurfaceArray, 0x20)
+DECOMP_STATIC_ASSERT(offsetof(SBUIFrameArray<int>, m_dirty) == offsetof(RHUnk0055b830, m_dirty))
+DECOMP_STATIC_ASSERT(offsetof(SBUIFrameArray<int>, m_dirty) == offsetof(SBResourceSurfaceArray, m_changed))
+
 // STUB: GAME 0x00627d80
 RHUnk00627cc0 &RHUnk00627cc0::operator=(const RHUnk00627cc0 &other)
 {
@@ -1153,9 +1154,8 @@ RHUnk00627cc0 &RHUnk00627cc0::operator=(const RHUnk00627cc0 &other)
     if (&other.m_durations != &m_durations)
     {
         m_durations.clear();
-        typedef SBUIFrameArray<int> FrameArray;
-        void (FrameArray::*insert)(const FrameArray &, int) = &FrameArray::Insert;
-        (m_durations.*insert)(other.m_durations, 0);
+        reinterpret_cast<SBResourceSurfaceArray &>(m_durations).Assign(
+            reinterpret_cast<const SBResourceSurfaceArray &>(other.m_durations), 0);
     }
     m_point = other.m_point;
     return *this;

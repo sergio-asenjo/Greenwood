@@ -5,6 +5,7 @@
 #include "SBUIListboxFont.h"
 #include "RHPortraitRenderer006212d0.h"
 #include "RHPopupRenderer0060dbc0.h"
+#include "RHMapWideText.h"
 #include <stddef.h>
 
 DECOMP_SIZE_ASSERT(SBUIInputFieldNode, 0x10)
@@ -44,15 +45,16 @@ unsigned int SBUIInputFieldTextUnk::FUN_0061df50()
     return m_0c - 1;
 }
 
-// Parked: string construction and return-copy inline boundaries differ.
+// Parked: append and return-copy register allocation differ.
 // STUB: GAME 0x0061df60
 std::wstring SBUIInputFieldUnk00621440::FUN_0061df60()
 {
-    std::wstring temporary;
+    RHMapWideText temporary;
+    std::wstring &text = reinterpret_cast<std::wstring &>(temporary);
     for (SBUIInputFieldNode *node = (*(SBUIInputFieldNode **)((char *)this + 8))->m_00->m_00;
          node != *(SBUIInputFieldNode **)((char *)this + 8); node = node->m_00)
-        temporary.append(&node->m_08, 1);
-    return temporary;
+        text.append(&node->m_08, 1);
+    return text;
 }
 
 // SYNTHETIC: GAME 0x004d7770

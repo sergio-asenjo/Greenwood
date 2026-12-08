@@ -16,3 +16,9 @@ void RHUnk005ef390::FUN_005ef390()
 {
     ((SBDrawManager *)this)->FUN_005e61e0(m_78, 0, 0, 0);
 }
+
+// FUNCTION: GAME 0x005f01f0
+SBDrawDriverList::~SBDrawDriverList()
+{
+    Destroy();
+}

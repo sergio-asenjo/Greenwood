@@ -264,7 +264,7 @@ public:
     void FUN_004d7490(unsigned long surface, SBGeoBoundingBox2D &view, float scale);
     void FUN_004d5a90(void *actor);
     void FUN_004d5ba0(void *actor, float alpha, int first, int second, int third, int fourth);
-    void FUN_004d7dd0(void *first, void *second, void *third);
+    void FUN_004d7dd0(unsigned long first, const SBGeoBoundingBox2D &second, float third);
     void FUN_004e3100(int action);
     void FUN_004e3260();
     unsigned char FUN_004ded90(void *actor);

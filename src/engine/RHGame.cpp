@@ -352,7 +352,12 @@ void RHGameCampaignView::FUN_00456540(bool flag, RHGameMission *mission)
 
 #include "RHPortraitRootList.h"
 
-// FUNCTION: GAME 0x00509c10
+// TEMPLATE: GAME 0x00509c10 FOLDED
+// ??_GRHUnk005069a0@@QAEPAXI@Z
+
+// TEMPLATE: GAME 0x00509c10 FOLDED
+// ?FUN_00509c10@RHUnk005069a0@@QAEPAXI@Z
+
 void *RHUnk005069a0::FUN_00509c10(unsigned flags)
 {
     this->RHUnk005069a0::~RHUnk005069a0();
@@ -380,30 +385,11 @@ void *RHPortraitRootLifetime::FUN_0050e530B()
     return &m_bounds;
 }
 
-// Parked: 81.40%; cursor load folding, loop scheduling, and register-save placement differ.
-// STUB: GAME 0x0050e540
+// FUNCTION: GAME 0x0050e540
 int RHPortraitRootLifetime::FUN_0050e540(void *value)
 {
-    RHUnk0050e540 &excluded = *(RHUnk0050e540 *)this;
-    int count = excluded.m_count;
-    excluded.m_value = value;
-    excluded.m_searching = true;
-    excluded.m_current = excluded.m_head->next;
-    int index;
-    for (index = 0; index < count; ++index, excluded.m_current = excluded.m_current->next) {
-        if (excluded.m_current->value == excluded.m_value)
-            break;
-    }
-    if (index < count) {
-        excluded.m_result = index;
-        excluded.m_index = index;
-        excluded.m_dirty = false;
-    }
-    else {
-        excluded.m_result = -1;
-        excluded.m_dirty = true;
-    }
-    return excluded.m_result != -1;
+    int count = m_excluded.count;
+    return m_excluded.Find((SBFrameWidgetView *)value, count) != -1;
 }
 
 // FUNCTION: GAME 0x0050e5c0
@@ -5401,43 +5387,45 @@ bool RHMapDescription::FUN_0063cda0(unsigned mission)
 {
     std::string path;
     FUN_0063d1a0(path, mission);
-    if (!FUN_005f6400(path))
-        return false;
-    RHUnk005f4fc0 file;
-    if (file.FUN_005f5090(path, 1) != 0)
-        return false;
-    Entry *entry = FUN_0063ca50(mission);
-    try
+    if (FUN_005f6400(path))
     {
-        FUN_0063f790(file, entry, 8);
-        unsigned count;
-        FUN_0063f790(file, &count, 4);
-        entry->m_08.m_00.resize(count);
-        for (RHUnk0063c8b0 *record = entry->m_08.m_00.begin(); record != entry->m_08.m_00.end(); ++record)
+        RHUnk005f4fc0 file;
+        if (file.FUN_005f5090(path, 1) != 0)
+            return false;
+        Entry *entry = FUN_0063ca50(mission);
+        try
         {
-            FUN_0063f790(file, &record->m_0, 4);
-            FUN_0063f790(file, &record->m_4, 4);
+            FUN_0063f790(file, entry, 8);
+            unsigned count;
             FUN_0063f790(file, &count, 4);
-            record->m_8.resize(count);
-            for (int *value = record->m_8.begin(); value != record->m_8.end(); ++value)
+            entry->m_08.m_00.resize(count);
+            for (RHUnk0063c8b0 *record = entry->m_08.m_00.begin(); record != entry->m_08.m_00.end(); ++record)
+            {
+                FUN_0063f790(file, &record->m_0, 4);
+                FUN_0063f790(file, &record->m_4, 4);
+                FUN_0063f790(file, &count, 4);
+                record->m_8.resize(count);
+                for (int *value = record->m_8.begin(); value != record->m_8.end(); ++value)
+                    FUN_0063f790(file, value, 4);
+            }
+            FUN_0063f790(file, &count, 4);
+            RHMapResizeInts(entry->m_18.m_4, count);
+            FUN_0063f790(file, &entry->m_18.m_0, 4);
+            for (int *value = entry->m_18.m_4.begin(); value != entry->m_18.m_4.end(); ++value)
                 FUN_0063f790(file, value, 4);
+            FUN_0063f790(file, &entry->m_2c, 0x10);
+            FUN_0063f790(file, &entry->m_3c, 8);
         }
-        FUN_0063f790(file, &count, 4);
-        RHMapResizeInts(entry->m_18.m_4, count);
-        FUN_0063f790(file, &entry->m_18.m_0, 4);
-        for (int *value = entry->m_18.m_4.begin(); value != entry->m_18.m_4.end(); ++value)
-            FUN_0063f790(file, value, 4);
-        FUN_0063f790(file, &entry->m_2c, 0x10);
-        FUN_0063f790(file, &entry->m_3c, 8);
-    }
-    catch (CResDataBase::SSerializeError)
-    {
+        catch (CResDataBase::SSerializeError)
+        {
+            file.FUN_005f5290();
+            FUN_0063d340(mission);
+            return false;
+        }
         file.FUN_005f5290();
-        FUN_0063d340(mission);
-        return false;
+        return true;
     }
-    file.FUN_005f5290();
-    return true;
+    return false;
 }
 
 class RHMapRecordVectorCalls : public std::vector<RHUnk0063c8b0>

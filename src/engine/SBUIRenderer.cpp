@@ -122,7 +122,7 @@ void RHPortraitRenderer0060d470::FUN_0060d530(unsigned int surface)
     m_hardware = surface;
 }
 
-// STUB: GAME 0x0060d550
+// FUNCTION: GAME 0x0060d550
 bool RHPortraitRenderer0060d470::FUN_0060d550(long resourceId)
 {
     RHUnk005fc3b0 size;
@@ -140,7 +140,7 @@ bool RHPortraitRenderer0060d470::FUN_0060d550(long resourceId)
         }
         if (((volatile SBGeoBoundingBox2D &)position).m_p1.m_x - ((volatile SBGeoBoundingBox2D &)position).m_p0.m_x == 0.0f
             || position.m_p1.m_x - position.m_p0.m_x != size.m_x)
-            position.SetMax(position.m_p0.Unk005fc190(size));
+            m_position.SetMax(position.m_p0.Unk005fc190(size));
     }
     return true;
 }
@@ -151,14 +151,14 @@ SBGeoBoundingBox2D *RHPortraitRenderer0060d470::FUN_0060d690()
     return &m_position;
 }
 
-// STUB: GAME 0x0060d6a0
+// FUNCTION: GAME 0x0060d6a0
 void RHPortraitRenderer0060d470::FUN_0060d6a0(const SBGeoBoundingBox2D &box)
 {
     unsigned char *m_bytes = (unsigned char *)this;
     RHUnk005fc3b0 size;
     SBGeoBoundingBox2D &position = m_box;
     ((RHMobileUnk00607da0 *)&position)->FUN_00607da0((const RHMobileUnk00607da0 &)box);
-    if (position.m_p1.m_x - position.m_p0.m_x == 0.0f && m_resourceId != -1)
+    if (((volatile SBGeoBoundingBox2D &)position).m_p1.m_x - position.m_p0.m_x == 0.0f && m_resourceId != -1)
     {
         if (!((RHMapResources *)m_resource)->FUN_006006f0(m_resourceId, size))
         {
@@ -167,11 +167,7 @@ void RHPortraitRenderer0060d470::FUN_0060d6a0(const SBGeoBoundingBox2D &box)
                 "Unable to retrieve the size of a resource");
         }
         else
-        {
-            SBGeoPoint2D endpoint = (*(SBGeoPoint2D *)(m_bytes + 0x10)).Unk005fc190(size);
-            position.m_flag = true;
-            *(SBGeoPoint2D *)(m_bytes + 0x10) = endpoint;
-        }
+            m_position.SetMax((*(SBGeoPoint2D *)(m_bytes + 0x10)).Unk005fc190(size));
     }
 }
 
@@ -204,8 +200,7 @@ void RHPortraitRenderer0060d470::FUN_0060d780(const SBGeoPoint2D &point)
 
 #include "SBDrawUnk005e5ec0.h"
 
-// Parked: the target spills point.m_x through an integer move into the dead argument slot.
-// STUB: GAME 0x0060d890
+// FUNCTION: GAME 0x0060d890
 bool RHPortraitRenderer0060d470::FUN_0060d890(const SBGeoPoint2D &point)
 {
     SBDrawViewport view;
@@ -221,9 +216,11 @@ bool RHPortraitRenderer0060d470::FUN_0060d890(const SBGeoPoint2D &point)
             || ((*(SBResourceManager **)(self + 4))->FUN_00600920(*(long *)(self + 0x38), 3, surface), surface))
         && (*(SBDrawManager **)(self + 0x1c))->FUN_005e5a00(surface, view, 0))
     {
-        unsigned short pixel = view.GetPixel((unsigned short)point.m_x, (unsigned short)point.m_y);
-        (*(SBDrawManager **)(self + 0x1c))->FUN_005e5ea0(view);
-        if (pixel != (*(SBDrawManager **)(self + 0x1c))->FUN_005e5f60(surface))
+        float y = point.m_y;
+        float x = *static_cast<const volatile float *>(&point.m_x);
+        unsigned short pixel = view.GetPixel((unsigned short)x, (unsigned short)y);
+        m_drawManager->FUN_005e5ea0(view);
+        if (pixel != m_drawManager->FUN_005e5f60(surface))
             return true;
     }
     return false;

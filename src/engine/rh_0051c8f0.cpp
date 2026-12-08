@@ -31,7 +31,7 @@ RHHikingGuide::~RHHikingGuide()
     m_04.Destroy();
 }
 
-// STUB: GAME 0x0051cde0
+// FUNCTION: GAME 0x0051cde0
 void RHHikingGuide::BeamDoorWaypointsIntoHouses()
 {
     RHFastFindPointerArray &gates = g_unk0x6c0a9c->m_gates;
@@ -71,9 +71,9 @@ void RHHikingGuide::BeamDoorWaypointsIntoHouses()
                                 FUN_0040ec60(position, gate->FUN_00414320()).FUN_005fc700(1.0f) <= 5.0f)
                             {
                                 RHMalignityPosition target;
-                                target.layer = gate->m_16;
-                                target.y = gate->m_20.m_y;
                                 target.x = gate->m_20.m_x;
+                                target.y = gate->m_20.m_y;
+                                target.layer = gate->m_16;
                                 target.area = gate->m_10;
                                 position = target;
                                 waypoint->m_64 = (short)position.x;

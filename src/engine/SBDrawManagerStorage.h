@@ -139,18 +139,15 @@ struct SBDrawUnk005e5ec0Surface
     void **m_vtable;
 };
 
+// TEMPLATE: GAME 0x0057c9c0 FOLDED
+// ??Eiterator@?$list@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QAE?AV012@H@Z
+
 class SBDrawDriverList
 {
 public:
     SBDrawDriverList() : m_dirty(true) {}
-    // STUB: GAME 0x005f01f0
-    ~SBDrawDriverList()
-    {
-        typedef std::list<std::string>::iterator (std::list<std::string>::*Erase)(
-            std::list<std::string>::iterator, std::list<std::string>::iterator);
-        Erase erase = &std::list<std::string>::erase;
-        (m_list.*erase)(m_list.begin(), m_list.end());
-    }
+    ~SBDrawDriverList();
+    void Destroy() { m_list.clear(); }
     void Add(const std::string &name)
     {
         m_list.push_back(name);

@@ -25,10 +25,9 @@ void (__cdecl *g_unk0x006c1410)(const char *, int, const char *) = 0;
 // GLOBAL: GAME 0x006c1414
 int g_unk0x006c1414 = 0;
 
-// Parked: cdecl stack-cleanup batching and the FUN_00579a20 string argument differ.
 // STUB: GAME 0x005f8030
 // ?SBAssert@@YAXHPBDH0ZZ
-void SBAssert(int fatal, const char *file, int line, const char *message, ...)
+void SBAssert(int flags, const char *file, int line, const char *message, ...)
 {
     char text[0x400];
     va_list arguments;
@@ -37,25 +36,30 @@ void SBAssert(int fatal, const char *file, int line, const char *message, ...)
 
     sprintf(g_unk0x006b9f64, "%d", line);
 
-    if (fatal != 0)
+    if ((unsigned char)flags != 0)
     {
         SBSimpleUnk005f9510(g_unk0x006c13c0,
             // STRING: GAME 0x006ba0a0
-            "================================================================");
+            "====================================================================");
         // STRING: GAME 0x006ba078
         SBSimpleUnk005f9510(g_unk0x006c13c0, "Fatal Exception in File %s, Line %li:", file, line);
         SBSimpleUnk005f9510(g_unk0x006c13c0, text);
     }
 
-    if (FUN_00579a20() != 0)
+    typedef int (__cdecl *GetOption)(const char *);
+    GetOption getOption = (GetOption)FUN_00579a20;
+    int breakEnabled = getOption(
+        // STRING: GAME 0x006ba06c
+        "enable_int3");
+    if (breakEnabled != 0)
     {
         g_unk0x006c1400.FUN_005f7f10();
         __asm int 3
+        goto reportFatal;
     }
-    else
-        g_unk0x006c1400.FUN_005f7f10();
+    g_unk0x006c1400.FUN_005f7f10();
 
-    if (fatal != 0)
+    if ((unsigned char)flags != 0)
     {
         for (int i = 0; i < 1000; ++i)
         {
@@ -70,6 +74,11 @@ void SBAssert(int fatal, const char *file, int line, const char *message, ...)
         // STRING: GAME 0x006ba038
         SBSimpleUnk005f9510(g_unk0x006c13c0, "Writing error information to %s", text);
         g_unk0x006c13c8.FUN_005f9780(text);
+    }
+
+reportFatal:
+    if ((unsigned char)flags != 0)
+    {
         if (g_unk0x006c1414 == 0)
         {
             g_unk0x006c1400.FUN_005f7f10();

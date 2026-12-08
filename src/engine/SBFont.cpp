@@ -350,8 +350,10 @@ void SBFontUnk0061e840::FUN_0061ebd0(unsigned short value) const
     std::string name = FUN_0061e8a0();
     undefined compare;
     undefined allocator;
-    SBFontPair0061f3e0 result = g_unk0x006c1900.FUN_0061f3e0(
+    SBFontPair0061f3e0 storage;
+    SBFontPair0061f3e0 inserted = g_unk0x006c1900.FUN_0061f3e0(storage,
         SBFontValue0061f120(name, SBFontTree0061fcb0(compare, false, allocator)));
+    SBFontPair0061f3e0 result(inserted.m_00, inserted.m_04);
     SBFontTree0061fcb0 &characters = result.m_00.m_00->m_0c.m_10;
     SBFontIterator0061fe10 it = characters.FUN_0061fe10(value);
     if (it.m_00 == characters.m_04 || value < it.m_00->m_0c) {
@@ -493,10 +495,10 @@ SBFontPair0061f2b0 SBFontTree0061fcb0::FUN_0061f2b0(const unsigned short &value)
 
 // Parked: pair-construction calls and frame slots differ from the target.
 // STUB: GAME 0x0061f3e0
-SBFontPair0061f3e0 SBFontTree0061f3e0::FUN_0061f3e0(const SBFontValue0061f120 &value)
+SBFontPair0061f3e0 &SBFontTree0061f3e0::FUN_0061f3e0(SBFontPair0061f3e0 &output, const SBFontValue0061f120 &value)
 {
-    SBFontNode0061f3e0 *node = m_04->m_04;
     SBFontNode0061f3e0 *parent = m_04;
+    SBFontNode0061f3e0 *node = parent->m_04;
     bool left = true;
     {
         SBFontLock lock;
@@ -510,23 +512,27 @@ SBFontPair0061f3e0 SBFontTree0061f3e0::FUN_0061f3e0(const SBFontValue0061f120 &v
     }
     if (m_08) {
         SBFontPair0061f3e0 result(FUN_00620130(node, parent, value), true);
-        return result;
+        output = result;
+        return output;
     }
     SBFontIterator0061f3e0 it;
     it.m_00 = parent;
     if (left) {
         if (it.m_00 == m_04->m_00) {
             SBFontPair0061f3e0 result(FUN_00620130(node, parent, value), true);
-            return result;
+            output = result;
+            return output;
         }
         it.FUN_00620e30();
     }
     if (((RHCampaignCommandLine *)&it.m_00->m_0c.m_00)->FUN_0045a010(*(const RHProfileText *)&value.m_00) < 0) {
         SBFontPair0061f3e0 result(FUN_00620130(node, parent, value), true);
-        return result;
+        output = result;
+        return output;
     }
     SBFontPair0061f3e0 result(it, false);
-    return result;
+    output = result;
+    return output;
 }
 
 // Parked: the original inlines the value destructor with out-of-line iterator construction; this layer cannot reproduce that inline depth.
@@ -1119,5 +1125,6 @@ void SBFontEmit(SBFontUnk0061e840 *font, unsigned short value)
     tree.FUN_00620ae0(g_unk0x006c191c);
     tree.FUN_00620440(tree.begin());
     SBFontValue0061f120 pair(std::string(), tree);
-    g_unk0x006c1900.FUN_0061f3e0(pair);
+    SBFontPair0061f3e0 result;
+    g_unk0x006c1900.FUN_0061f3e0(result, pair);
 }

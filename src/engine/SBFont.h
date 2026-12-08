@@ -117,6 +117,7 @@ public:
     bool m_08; // 0x08
     undefined m_09[3]; // 0x09
     unsigned m_0c; // 0x0c
+    SBFontTree0061fcb0() {}
     SBFontTree0061fcb0(const undefined &, bool, const undefined &);
     unsigned size() const { return m_0c; }
     SBFontNode0061fcb0 *&root() { return m_04->m_04; }
@@ -142,6 +143,48 @@ public:
             m_04->m_08 = m_04;
         }
         FUN_00620960(other);
+    }
+    inline void CopyDirect(const SBFontTree0061fcb0 &other)
+    {
+        m_00 = other.m_00;
+        m_01 = other.m_01;
+        m_08 = other.m_08;
+        {
+            SBFontLock lock;
+            if (!g_unk0x006c191c) {
+                SBFontNode0061fcb0 *node = (SBFontNode0061fcb0 *)operator new(0x14);
+                node->m_04 = 0;
+                node->m_10 = 1;
+                g_unk0x006c191c = node;
+                g_unk0x006c191c->m_00 = 0;
+                g_unk0x006c191c->m_08 = 0;
+            }
+            ++g_unk0x006c1920;
+            SBFontNode0061fcb0 *header = (SBFontNode0061fcb0 *)operator new(0x14);
+            header->m_04 = g_unk0x006c191c;
+            header->m_10 = 0;
+            m_04 = header;
+            m_0c = 0;
+            m_04->m_00 = m_04;
+            m_04->m_08 = m_04;
+        }
+        {
+            SBFontLock copyLock;
+            root() = FUN_00620d60(other.m_04->m_04, m_04);
+            m_0c = other.m_0c;
+            if (root() != g_unk0x006c191c) {
+                SBFontNode0061fcb0 *node = root();
+                {
+                    SBFontLock lock;
+                    while (node->m_00 != g_unk0x006c191c) node = node->m_00;
+                }
+                leftmost() = node;
+                rightmost() = Maximum(root());
+            } else {
+                leftmost() = m_04;
+                rightmost() = m_04;
+            }
+        }
     }
     ~SBFontTree0061fcb0()
     {
@@ -181,6 +224,11 @@ public:
     std::string m_00; // 0x00
     SBFontTree0061fcb0 m_10; // 0x10
     SBFontValue0061f120(const std::string &, const SBFontTree0061fcb0 &);
+    SBFontValue0061f120(const SBFontValue0061f120 &other)
+        : m_00(other.m_00)
+    {
+        m_10.CopyDirect(other.m_10);
+    }
     ~SBFontValue0061f120();
 };
 
@@ -220,6 +268,7 @@ struct SBFontPair0061f3e0
 {
     SBFontIterator0061f3e0 m_00; // 0x00
     bool m_04; // 0x04
+    SBFontPair0061f3e0() {}
     SBFontPair0061f3e0(const SBFontIterator0061f3e0 &value, const bool &inserted) : m_00(value), m_04(inserted) {}
 };
 
@@ -252,7 +301,7 @@ public:
         result.m_00 = leftmost();
         return result;
     }
-    SBFontPair0061f3e0 FUN_0061f3e0(const SBFontValue0061f120 &);
+    SBFontPair0061f3e0 &FUN_0061f3e0(SBFontPair0061f3e0 &output, const SBFontValue0061f120 &);
     SBFontIterator0061f3e0 FUN_00620130(SBFontNode0061f3e0 *, SBFontNode0061f3e0 *, const SBFontValue0061f120 &);
 };
 

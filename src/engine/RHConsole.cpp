@@ -854,7 +854,143 @@ void EmitRHConsoleHardwareName(const RHUnk0060f8a0 *hardware)
 // STUB: GAME 0x0045c5b0
 void RHConsole::DisplayConfig()
 {
+    RHUnk0060f8a0 hardware;
     SBDrawManager *draw = g_unk0x6c11d0;
+    // STRING: GAME 0x006acfd0
+    FUN_005ede40(m_engine->m_draw, "=> CPU Information");
+    FUN_005ede40(m_engine->m_draw, "");
+    // STRING: GAME 0x006acfac
+    FUN_005ede40(m_engine->m_draw, "Vendor String................. %s", hardware.FUN_0045caf0().c_str());
+
+    switch (hardware.m_14)
+    {
+    case 13:
+        // STRING: GAME 0x006acf84
+        FUN_005ede40(m_engine->m_draw, "Processor..................... 6x86 ");
+        break;
+    case 15:
+        // STRING: GAME 0x006acf5c
+        FUN_005ede40(m_engine->m_draw, "Processor..................... 6x86MX ");
+        break;
+    case 8:
+        // STRING: GAME 0x006acf38
+        FUN_005ede40(m_engine->m_draw, "Processor..................... K5 ");
+        break;
+    case 9:
+        // STRING: GAME 0x006acf14
+        FUN_005ede40(m_engine->m_draw, "Processor..................... K6 ");
+        break;
+    case 10:
+        // STRING: GAME 0x006aceec
+        FUN_005ede40(m_engine->m_draw, "Processor..................... K6-II ");
+        break;
+    case 11:
+        // STRING: GAME 0x006acec4
+        FUN_005ede40(m_engine->m_draw, "Processor..................... K6-III ");
+        break;
+    case 12:
+        // STRING: GAME 0x006ace9c
+        FUN_005ede40(m_engine->m_draw, "Processor..................... Athlon ");
+        break;
+    case 1:
+        // STRING: GAME 0x006ace74
+        FUN_005ede40(m_engine->m_draw, "Processor..................... Pentium ");
+        break;
+    case 2:
+        // STRING: GAME 0x006ace48
+        FUN_005ede40(m_engine->m_draw, "Processor..................... Pentium MMX ");
+        break;
+    case 3:
+        // STRING: GAME 0x006ace1c
+        FUN_005ede40(m_engine->m_draw, "Processor..................... Pentium Pro ");
+        break;
+    case 4:
+        // STRING: GAME 0x006acdf0
+        FUN_005ede40(m_engine->m_draw, "Processor..................... Pentium II ");
+        break;
+    case 5:
+        // STRING: GAME 0x006acdc4
+        FUN_005ede40(m_engine->m_draw, "Processor..................... Pentium III ");
+        break;
+    default:
+        // STRING: GAME 0x006acd9c
+        FUN_005ede40(m_engine->m_draw, "Processor..................... Unknown");
+        break;
+    }
+
+    unsigned short speed = hardware.m_18;
+    if (speed)
+    {
+        if (speed % 10 == 9)
+            ++speed;
+        if (speed % 10 == 1)
+            --speed;
+        // STRING: GAME 0x006acd74
+        FUN_005ede40(m_engine->m_draw, "Processor Speed............... %d Mhz", speed);
+    }
+    else
+        // STRING: GAME 0x006acd4c
+        FUN_005ede40(m_engine->m_draw, "Processor Speed............... Unknown");
+
+    if (hardware.m_1a[5])
+        // STRING: GAME 0x006acd1c
+        FUN_005ede40(m_engine->m_draw, "Architecture.................. Multiprocessor");
+    else
+        // STRING: GAME 0x006accec
+        FUN_005ede40(m_engine->m_draw, "Architecture.................. Monoprocessor");
+    if (hardware.m_1a[4])
+        // STRING: GAME 0x006accc4
+        FUN_005ede40(m_engine->m_draw, "FPU........................... Detected");
+    else
+        // STRING: GAME 0x006acc98
+        FUN_005ede40(m_engine->m_draw, "FPU........................... Not Detected");
+    if (hardware.m_1a[0])
+        // STRING: GAME 0x006acc70
+        FUN_005ede40(m_engine->m_draw, "Multi Media eXtension......... Detected");
+    else
+        // STRING: GAME 0x006acc44
+        FUN_005ede40(m_engine->m_draw, "Multi Media eXtension......... Not Detected");
+    if (hardware.m_1a[1])
+        // STRING: GAME 0x006acc1c
+        FUN_005ede40(m_engine->m_draw, "3DNow!! Extension............. Detected");
+    else
+        // STRING: GAME 0x006acbf0
+        FUN_005ede40(m_engine->m_draw, "3DNow!! Extension............. Not Detected");
+    if (hardware.m_1a[2])
+        // STRING: GAME 0x006acbc8
+        FUN_005ede40(m_engine->m_draw, "Extended 3DNow!! Extension.... Detected");
+    else
+        // STRING: GAME 0x006acb9c
+        FUN_005ede40(m_engine->m_draw, "Extended 3DNow!! Extension.... Not Detected");
+    if (hardware.m_1a[3])
+        // STRING: GAME 0x006acb74
+        FUN_005ede40(m_engine->m_draw, "Streaming SIMD Extension...... Detected");
+    else
+        // STRING: GAME 0x006acb48
+        FUN_005ede40(m_engine->m_draw, "Streaming SIMD Extension...... Not Detected");
+
+    short instructionCache = (short)hardware.m_22;
+    if (instructionCache >= 0)
+        // STRING: GAME 0x006acb24
+        FUN_005ede40(m_engine->m_draw, "Level 1 Instruction Cache..... %d", instructionCache);
+    else
+        // STRING: GAME 0x006acafc
+        FUN_005ede40(m_engine->m_draw, "Level 1 Instruction Cache..... Unknown");
+    short dataCache = (short)hardware.m_20;
+    if (dataCache >= 0)
+        // STRING: GAME 0x006acad8
+        FUN_005ede40(m_engine->m_draw, "Level 1 Data Cache............ %d", dataCache);
+    else
+        // STRING: GAME 0x006acab0
+        FUN_005ede40(m_engine->m_draw, "Level 1 Data Cache............ Unknown");
+    short level2Cache = (short)hardware.m_24;
+    if (level2Cache >= 0)
+        // STRING: GAME 0x006aca8c
+        FUN_005ede40(m_engine->m_draw, "Level 2 Cache................. %d", level2Cache);
+    else
+        // STRING: GAME 0x006aca64
+        FUN_005ede40(m_engine->m_draw, "Level 2 Cache................. Unknown");
+
     FUN_005ede40(m_engine->m_draw, "");
     // STRING: GAME 0x006aca4c
     FUN_005ede40(m_engine->m_draw, "=> Memory Information");
@@ -1490,12 +1626,12 @@ void RHConsole::FUN_0045e4b0(unsigned, char **)
     }
 }
 
-// STUB: GAME 0x0045e510
+// FUNCTION: GAME 0x0045e510
 void RHConsole::CheatAssertFalse(unsigned, char **)
 {
     // STRING: GAME 0x006ad87c
     FUN_005ede40(m_engine->m_draw, "assert( false );");
-    DebugBreak();
+    __asm int 3
 }
 
 // FUNCTION: GAME 0x0045e527

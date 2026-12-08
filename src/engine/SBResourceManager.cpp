@@ -351,6 +351,11 @@ public:
     {
         ((SBResourceSurfaceArray *)this)->FUN_006069e0(*(const SBResourceSurfaceArray *)&other);
     }
+    SBResourcePictureHandles(const std::vector<unsigned long> &other)
+    {
+        assign(other.begin(), other.end());
+        m_changed = true;
+    }
     inline ~SBResourcePictureHandles();
     unsigned long *m_search;
     bool m_changed;
@@ -372,7 +377,22 @@ inline SBResourcePictureHandles::~SBResourcePictureHandles()
 #pragma inline_depth(8)
 
 typedef std::pair<unsigned long, RHUnk0059fae0> SBResourcePictureEntry;
-typedef std::pair<const unsigned long, SBResourcePictureHandles> SBResourcePictureValue;
+
+struct SBResourcePictureValue
+{
+    template<class Key>
+    SBResourcePictureValue(const std::pair<Key, RHUnk0059fae0> &entry)
+        : first(entry.first), second(entry.second) {}
+    explicit SBResourcePictureValue(const unsigned long &key)
+        : first(key), second(*reinterpret_cast<const std::vector<unsigned long> *>(
+            reinterpret_cast<const char *>(&key) + sizeof(key))) {}
+    const unsigned long first;
+    SBResourcePictureHandles second;
+};
+
+DECOMP_SIZE_ASSERT(SBResourcePictureHandles, 0x20)
+DECOMP_SIZE_ASSERT(SBResourcePictureValue, 0x24)
+DECOMP_STATIC_ASSERT(offsetof(SBResourcePictureValue, second) == 4)
 
 struct SBResourcePictureMap
 {
@@ -642,6 +662,11 @@ bool SBResourceManager::LoadStringTableResource(SBFile *file, long resourceId)
 }
 
 #include "RHCivilianProfile.h"
+#include "RHGroundInfo.h"
+
+DECOMP_SIZE_ASSERT(RHGroundInfo, sizeof(SBResourceMouseValue))
+DECOMP_STATIC_ASSERT(offsetof(RHGroundInfo, m_a) == offsetof(SBResourceMouseValue, m_flags))
+DECOMP_STATIC_ASSERT(offsetof(RHGroundInfo, m_b) == offsetof(SBResourceMouseValue, m_frameLength))
 
 inline SBResourceWaveValue::SBResourceWaveValue(const SBResourceWaveEntry &entry)
     : first(entry.first), second(entry.second) {}
@@ -771,7 +796,8 @@ bool SBResourceManager::FUN_005fef60(SBFile *file, unsigned long id)
         Value value(entry.first, destination);
         ((SBResourceTreeStorage<0x34, 0x30, 0x44> *)&m_44)->Insert(value.first);
     }
-    SBResourceMousePair value(mouse);
+    std::pair<const unsigned long, RHGroundInfo> value(mouse.first,
+        reinterpret_cast<const RHGroundInfo &>(mouse.second));
     ((SBResourceTreeStorage<0x20, 0x1c, 0x64> *)&m_64)->Insert(value.first);
     return true;
 }
@@ -1264,8 +1290,61 @@ bool SBResourceManager::FUN_00600920(unsigned long id, unsigned long index, unsi
     return true;
 }
 
-// Parked: wide-string assignment inlines _Tidy and character copying unlike the target.
-// STUB: GAME 0x006009e0
+namespace std {
+template<> inline wstring &wstring::assign(const wstring &source)
+{
+    size_type count = npos;
+    size_type length = source.size();
+    if (count < length)
+        length = count;
+    bool (wstring::*grow)(size_type, bool) = &wstring::_Grow;
+    void (wstring::*eos)(size_type) = &wstring::_Eos;
+    if (this == &source)
+    {
+        size_type originalLength = _Len;
+        count = npos;
+        if (originalLength < length)
+            _Xran();
+        void (wstring::*split)() = &wstring::_Split;
+        (this->*split)();
+        size_type available = _Len - length;
+        if (available < count)
+            count = available;
+        if (count > 0)
+        {
+            traits_type::move(_Ptr + length, _Ptr + length + count, available - count);
+            size_type remaining = _Len - count;
+            if ((this->*grow)(remaining, false))
+                (this->*eos)(remaining);
+        }
+        (this->*split)();
+    }
+    else if (length > 0 && length == source.size() &&
+             _Refcnt(source.c_str()) < _FROZEN - 1 && allocator == source.allocator)
+    {
+        void (wstring::*tidy)(bool) = &wstring::_Tidy;
+        (this->*tidy)(true);
+        _Ptr = (unsigned short *)source.c_str();
+        _Len = source.size();
+        _Res = source.capacity();
+        ++_Refcnt(_Ptr);
+    }
+    else if ((this->*grow)(length, true))
+    {
+        unsigned short *(*copy)(unsigned short *, const unsigned short *, size_t) = &wmemcpy;
+        copy(_Ptr, source.c_str(), length);
+        _Eos(length);
+    }
+    return *this;
+}
+
+template<> inline wstring &wstring::operator=(const wstring &source)
+{
+    return assign(source, 0, npos);
+}
+}
+
+// FUNCTION: GAME 0x006009e0
 bool RHMapResources::FUN_006009e0(unsigned resource, unsigned index, std::wstring &output)
 {
     const unsigned long &id = *(const unsigned long *)&resource;
@@ -2929,12 +3008,10 @@ void SBResourceTreeIterator84::FUN_00605b20()
 
 #include <new>
 
-// Parked: target expands SBArray insertion with separately owned size/copy/destroy helpers.
-// STUB: GAME 0x00605ce0
+// FUNCTION: GAME 0x00605ce0
 void SBResourceConstructArray44(unsigned long *output, const unsigned long &value)
 {
-    typedef std::pair<const unsigned long, SBResourceSurfaceArray> Value;
-    new (output) Value((const Value &)value);
+    new (output) SBResourcePictureValue(value);
 }
 
 // FUNCTION: GAME 0x00605df0
@@ -2975,7 +3052,77 @@ void SBResourceScalarArray::FUN_006069e0(const SBResourceScalarArray &other)
     m_changed = true;
 }
 
-// STUB: GAME 0x00606bd0
+// TEMPLATE: GAME 0x0045a490 FOLDED
+// ?size@?$vector@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@V?$allocator@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@@2@@std@@QBEIXZ
+
+namespace std {
+template<> inline wstring &wstring::assign(const wstring &source, size_type first, size_type count)
+{
+    if (source.size() < first)
+        _Xran();
+    size_type length = source.size() - first;
+    if (count < length)
+        length = count;
+    bool (wstring::*grow)(size_type, bool) = &wstring::_Grow;
+    if (this == &source)
+    {
+        erase(first + length);
+        wstring &(wstring::*eraseFront)(size_type, size_type) = &wstring::erase;
+        (this->*eraseFront)(0, first);
+    }
+    else if (length > 0 && length == source.size() &&
+             _Refcnt(source.c_str()) < _FROZEN - 1 && allocator == source.allocator)
+    {
+        void (wstring::*tidy)(bool) = &wstring::_Tidy;
+        (this->*tidy)(true);
+        _Ptr = (wchar_t *)source.c_str();
+        _Len = source.size();
+        _Res = source.capacity();
+        ++_Refcnt(_Ptr);
+    }
+    else if ((this->*grow)(length, true))
+    {
+        wchar_t *(*copy)(wchar_t *, const wchar_t *, size_t) = &wmemcpy;
+        copy(_Ptr, source.c_str() + first, length);
+        _Eos(length);
+    }
+    return *this;
+}
+
+template<> inline string &string::assign(const string &source, size_type first, size_type count)
+{
+    if (source.size() < first)
+        _Xran();
+    size_type length = source.size() - first;
+    if (count < length)
+        length = count;
+    bool (string::*grow)(size_type, bool) = &string::_Grow;
+    if (this == &source)
+    {
+        erase(first + length);
+        string &(string::*eraseFront)(size_type, size_type) = &string::erase;
+        (this->*eraseFront)(0, first);
+    }
+    else if (length > 0 && length == source.size() &&
+             _Refcnt(source.c_str()) < _FROZEN - 1 && allocator == source.allocator)
+    {
+        void (string::*tidy)(bool) = &string::_Tidy;
+        (this->*tidy)(true);
+        _Ptr = (char *)source.c_str();
+        _Len = source.size();
+        _Res = source.capacity();
+        ++_Refcnt(_Ptr);
+    }
+    else if ((this->*grow)(length, true))
+    {
+        traits_type::copy(_Ptr, source.c_str() + first, length);
+        _Eos(length);
+    }
+    return *this;
+}
+}
+
+// FUNCTION: GAME 0x00606bd0
 template<> void SBResourceTextArray<wchar_t>::Assign(const SBResourceTextArray &other, unsigned int position)
 {
     unsigned int (Values::*size)() const = &Values::size;
@@ -2985,8 +3132,9 @@ template<> void SBResourceTextArray<wchar_t>::Assign(const SBResourceTextArray &
         int count = (other.m_values.*size)();
         unsigned int added = (other.m_values.*size)();
         Resize((m_values.*size)() + added);
-        for (int index = 0; index < count; ++index)
-            (m_values[position + index].*assign)(other.m_values[index], 0, Text::npos);
+        int index;
+        for (index = 0; index < count; ++index, ++position)
+            (m_values[position].*assign)(other.m_values[index], 0, Text::npos);
         m_changed = true;
         return;
     } else {
@@ -3000,13 +3148,13 @@ template<> void SBResourceTextArray<wchar_t>::Assign(const SBResourceTextArray &
         if (other.m_values.begin() != 0) {
             int sourceCount = other.m_values.end() - other.m_values.begin();
             for (int index = 0; index < sourceCount; ++index)
-                m_values[position + index] = other.m_values[index];
+                m_values[position + index].assign(other.m_values[index], 0, Text::npos);
         }
     }
     m_changed = true;
 }
 
-// STUB: GAME 0x00606fc0
+// FUNCTION: GAME 0x00606fc0
 template<> void SBResourceTextArray<char>::Assign(const SBResourceTextArray &other, unsigned int position)
 {
     unsigned int (Values::*size)() const = &Values::size;
@@ -3016,8 +3164,9 @@ template<> void SBResourceTextArray<char>::Assign(const SBResourceTextArray &oth
         int count = (other.m_values.*size)();
         unsigned int added = (other.m_values.*size)();
         Resize((m_values.*size)() + added);
-        for (int index = 0; index < count; ++index)
-            (m_values[position + index].*assign)(other.m_values[index], 0, Text::npos);
+        int index;
+        for (index = 0; index < count; ++index, ++position)
+            (m_values[position].*assign)(other.m_values[index], 0, Text::npos);
         m_changed = true;
         return;
     } else {
@@ -3031,7 +3180,7 @@ template<> void SBResourceTextArray<char>::Assign(const SBResourceTextArray &oth
         if (other.m_values.begin() != 0) {
             int sourceCount = other.m_values.end() - other.m_values.begin();
             for (int index = 0; index < sourceCount; ++index)
-                m_values[position + index] = other.m_values[index];
+                m_values[position + index].assign(other.m_values[index], 0, Text::npos);
         }
     }
     m_changed = true;

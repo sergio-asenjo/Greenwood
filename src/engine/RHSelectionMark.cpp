@@ -46,7 +46,7 @@ unsigned long RHUnk00581c40::LoadFromResource()
 class RHEngine;
 extern RHEngine *g_pEngine;
 
-// STUB: GAME 0x00581ee0
+// FUNCTION: GAME 0x00581ee0
 bool RHUnk00581c40::FUN_00581ee0(unsigned long surface, float scale, const SBGeoBoundingBox2D &view,
     const SBGeoPoint2D &point, unsigned short layer, bool, bool selected)
 {
@@ -54,9 +54,10 @@ bool RHUnk00581c40::FUN_00581ee0(unsigned long surface, float scale, const SBGeo
     SBGeoBoundingBox2D source;
     SBGeoBoundingBox2D destination;
     unsigned long flags = (selected ? 0x100 : 0x200) | 1;
-    if (m_14 != *(unsigned *)((char *)g_pEngine + 0x4a94) / 3)
+    unsigned long frameCount = *(unsigned long *)((char *)g_pEngine + 0x4a94);
+    if (m_14 != (int)(frameCount / 3))
     {
-        m_14 = *(unsigned *)((char *)g_pEngine + 0x4a94) / 3;
+        m_14 = *(unsigned long *)((char *)g_pEngine + 0x4a94) / 3;
         if (m_18)
         {
             if (++m_1a == 9)
@@ -72,18 +73,21 @@ bool RHUnk00581c40::FUN_00581ee0(unsigned long surface, float scale, const SBGeo
     }
     RHPositionInterface *position = (RHPositionInterface *)((char *)m_4 + 4);
     position->m_20 = point;
-    ((RHMobileUnk00607da0 *)&position->m_c0)->FUN_00607da0(
-        (const RHMobileUnk00607da0 &)position->Box().FUN_006090d0(SBGeoVector2D(point)));
+    {
+        SBGeoVector2D offset(point);
+        ((RHMobileUnk00607da0 *)&position->m_c0)->FUN_00607da0(
+            (const RHMobileUnk00607da0 &)position->Box().FUN_006090d0(offset));
+    }
     position->m_4 = 2;
     m_4->ComputePositionSprite();
-    m_4->m_da = layer;
+    ((RHPositionInterface *)((char *)m_4 + 4))->SetLayer(layer);
     if (m_4->FUN_005b9b60(view, scale))
     {
         info.m_masks = 1;
-        static_cast<RHPositionInterface &>(*m_4).ComputePositionMap();
-        unsigned short frame = m_1a;
-        RHSprite *sprite = m_4;
+        m_4->ComputePositionMap();
         info.m_surface = m_10;
+        RHSprite *sprite = m_4;
+        const unsigned short frame = m_1a;
         sprite->FUN_005bd450();
         sprite->m_184 = selected != 0;
         sprite->m_186 = frame;

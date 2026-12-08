@@ -2,6 +2,7 @@
 #define SB_UI_FRAME_STORAGE_H
 
 #include <vector>
+#include "RHUnk0055b830Values.h"
 #include "SBGeoPoint2D.h"
 
 #include "SBGeoVector2D.h"
@@ -29,6 +30,7 @@ public:
         }
         m_dirty = true;
     }
+    __forceinline void ResizeForInsert(unsigned count) { Resize(count); }
     __forceinline void Insert(const SBUIFrameArray &other, int position)
     {
         typedef std::vector<T> Values;
@@ -41,8 +43,7 @@ public:
             int destination = (other.*getSize)();
             destination += (this->*getSize)();
             unsigned added = (other.*getSize)();
-            void (SBUIFrameArray::*resize)(unsigned) = &SBUIFrameArray::Resize;
-            (this->*resize)((this->*getSize)() + added);
+            ResizeForInsert((this->*getSize)() + added);
             for (--destination; last >= position; --last, --destination)
                 begin()[destination] = begin()[last];
             int index = 0;
@@ -66,6 +67,11 @@ public:
     bool m_cursorValid;
     int m_index;
 };
+
+template <> __forceinline void SBUIFrameArray<int>::ResizeForInsert(unsigned count)
+{
+    reinterpret_cast<RHUnk0055b830 *>(this)->Resize(count);
+}
 
 class RHUnk00627cc0
 {

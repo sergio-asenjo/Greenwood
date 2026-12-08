@@ -205,8 +205,7 @@ inline bool RHMessengerIsSelected(RHEngine *engine, RHElementActor *actor)
 
 inline bool RHMessengerActionLocked(RHElementActorPC *actor, unsigned short slot)
 {
-    char *flags = (char *)actor + slot;
-    return flags[0x508] || flags[0x50b];
+    return actor->m_508[slot] || actor->m_50b[slot];
 }
 
 // STUB: GAME 0x005460c0
@@ -325,7 +324,7 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
         {
             RHElementActorPC *actor = (RHElementActorPC *)((RHUnk00549250 &)message).m_10;
             if (m_action == actor->FUN_0049d5c0(value) &&
-                RHMessengerIsSelected(g_pEngine, (RHElementActor *)actor) && RHMessengerActionLocked(actor, (unsigned short)value))
+                RHMessengerIsSelected(g_pEngine, actor) && RHMessengerActionLocked(actor, (unsigned short)value))
                 RHUnk005460c0(RHUnk00549250(0x19, 0, 0));
             break;
         }
@@ -431,10 +430,13 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
                             return;
                     }
                 }
-                RHMessengerField<unsigned short>(this, 0xa2) = RHMessengerField<unsigned short>(this, 0xa4);
-                RHMessengerField<bool>(this, 0x20) = RHMessengerField<bool>(this, 0x21);
-                RHMessengerField<SBGeoPoint2D>(this, 0x84) = RHMessengerField<SBGeoPoint2D>(this, 0x94);
-                RHMessengerField<bool>(this, 0x1f) = false;
+                const bool flag = m_flag21;
+                const unsigned short action = m_savedAction;
+                const SBGeoPoint2D &position = m_savedPosition;
+                m_flag20 = flag;
+                m_action = action;
+                m_position = position;
+                m_flag1f = false;
                 break;
             }
             case 1:
@@ -445,9 +447,12 @@ void RHMessenger::RHUnk005460c0(RHMessage &message)
                     m_flagAA = false;
                 else
                 {
-                    m_savedAction = m_action;
-                    m_flag21 = m_flag20;
-                    m_savedPosition = m_position;
+                    const bool flag = m_flag20;
+                    const unsigned short action = m_action;
+                    const SBGeoPoint2D &position = m_position;
+                    m_flag21 = flag;
+                    m_savedAction = action;
+                    m_savedPosition = position;
                 }
                 break;
             }

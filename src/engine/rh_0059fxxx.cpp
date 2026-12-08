@@ -53,7 +53,14 @@ RHUnk0059f900::RHUnk0059f900()
 
 #include "RHUnk0059fae0.h"
 
-// FUNCTION: GAME 0x0059fae0
+// TEMPLATE: GAME 0x0059fae0 FOLDED
+// ??0?$RHEngineElementArray@VRHElementActorHuman@@@@QAE@XZ
+
+// TEMPLATE: GAME 0x0059fae0 FOLDED
+// ??0?$RHEngineElementArray@VRHElementActorSoldier@@@@QAE@XZ
+
+// TEMPLATE: GAME 0x0059fae0 FOLDED
+// ??0RHUnk0059fae0@@QAE@XZ
 RHUnk0059fae0::RHUnk0059fae0() : m_14(1)
 {
 }

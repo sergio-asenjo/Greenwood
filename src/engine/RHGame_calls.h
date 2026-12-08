@@ -17,26 +17,6 @@ class RHWidgetBlazonBar;
 
 class SBGeoPoint2D;
 
-class RHUnk0050e540
-{
-public:
-    struct Node
-    {
-        Node *next;
-        Node *previous;
-        void *value;
-    };
-    undefined m_00[0x3c];
-    Node *m_head;
-    int m_count;
-    Node *volatile m_current;
-    bool m_dirty;
-    int m_index;
-    bool m_searching;
-    int m_result;
-    void *volatile m_value;
-};
-
 #include "RHRendererGeometry.h"
 #include "RHGameWidgetLifetime.h"
 

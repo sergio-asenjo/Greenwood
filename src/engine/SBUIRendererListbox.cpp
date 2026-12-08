@@ -226,18 +226,24 @@ bool RHPortraitInputRenderer::FUN_0061d1d0(std::wstring *text, unsigned flags)
     if (!(flags & 0x2000))
     {
         unsigned style = flags & 0xf0;
-        if (style == 0)
+        if (style != 0)
+        {
+            if (style == 0x10 || style == 0x20)
+                drawer.FUN_00614230(m_54, (*(std::wstring *volatile *)&text)[0], lineBox, mode, 0, 1);
+        }
+        else
             drawer.FUN_00614230(m_4c, (*(std::wstring *volatile *)&text)[0], lineBox, mode, 0, 1);
-        else if (style == 0x10 || style == 0x20)
-            drawer.FUN_00614230(m_54, (*(std::wstring *volatile *)&text)[0], lineBox, mode, 0, 1);
     }
     else
     {
         unsigned style = flags & 0xf0;
-        if (style == 0)
+        if (style != 0)
+        {
+            if (style == 0x10 || style == 0x20)
+                drawer.FUN_00614230(m_60, (*(std::wstring *volatile *)&text)[0], lineBox, mode, 0, 1);
+        }
+        else
             drawer.FUN_00614230(m_58, (*(std::wstring *volatile *)&text)[0], lineBox, mode, 0, 1);
-        else if (style == 0x10 || style == 0x20)
-            drawer.FUN_00614230(m_60, (*(std::wstring *volatile *)&text)[0], lineBox, mode, 0, 1);
     }
     ++m_7e;
     return ((SBGeoBoundingBox2D *)((char *)this + 8))->FUN_006084a0(

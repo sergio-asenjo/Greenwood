@@ -255,15 +255,25 @@ int RHEngine::Draw()
 #include "RHPathGraph.h"
 #include "SBListTraversal.h"
 
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0RHElementListRoot@@QAE@ABV?$allocator@PAVRHElement@@@std@@@Z
 RHElementListRoot::RHElementListRoot(const std::allocator<RHElement *> &allocator)
     : std::list<RHElement *>(allocator) {}
 
 template<class T> RHEngineDrawListRoot<T>::RHEngineDrawListRoot(const std::allocator<T> &allocator)
     : std::list<T>(allocator) {}
 
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0?$RHEngineDrawListRoot@PAURHUnk004e4660Entry@@@@QAE@ABV?$allocator@PAURHUnk004e4660Entry@@@std@@@Z
 template class RHEngineDrawListRoot<RHUnk004e4660Entry *>;
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0?$RHEngineDrawListRoot@PAURHEngineDrawEntry@@@@QAE@ABV?$allocator@PAURHEngineDrawEntry@@@std@@@Z
 template class RHEngineDrawListRoot<RHEngineDrawEntry *>;
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0?$RHEngineDrawListRoot@PAURHUnk004e48b0Entry@@@@QAE@ABV?$allocator@PAURHUnk004e48b0Entry@@@std@@@Z
 template class RHEngineDrawListRoot<RHUnk004e48b0Entry *>;
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0?$RHEngineDrawListRoot@PAVRHUnk004e49f0Entry@@@@QAE@ABV?$allocator@PAVRHUnk004e49f0Entry@@@std@@@Z
 template class RHEngineDrawListRoot<RHUnk004e49f0Entry *>;
 
 template<> void SBListAutoDeleteStorage<RHUnk004e4660Entry *>::GoTo(int wanted)
@@ -303,29 +313,41 @@ template<class T> void SBList<T>::GoTo(int wanted)
         }
     }
 }
-template<> void SBList<RHElementActorHuman *>::GoTo(int wanted)
-{
-    GoToForTraversal(wanted);
-}
 
-template<> void SBList<RHElementActorSoldier *>::GoTo(int wanted)
-{
-    GoToForTraversal(wanted);
-}
+class RHSectorBuilding;
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@?$SBList@PAVRHSectorBuilding@@@@QAEXH@Z
+template class SBList<RHSectorBuilding *>;
 
-template<> void SBList<RHUnk005594f0 *>::GoTo(int wanted)
-{
-    GoToForTraversal(wanted);
-}
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@?$SBList@PAVRHElementActorHuman@@@@QAEXH@Z
 
-template<> void SBList<RHPathLinkReference>::GoTo(int wanted)
-{
-    GoToForTraversal(wanted);
-}
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@?$SBList@PAVRHElementActorSoldier@@@@QAEXH@Z
 
-template<> void SBList<RHPathConfigurationReference>::GoTo(int wanted)
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@?$SBList@PAVRHUnk005594f0@@@@QAEXH@Z
+
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@?$SBList@TRHPathLinkReference@@@@QAEXH@Z
+
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@?$SBList@TRHPathConfigurationReference@@@@QAEXH@Z
+
+void EmitSBListGoTo(SBList<RHElementActorHuman *> &humans, SBList<RHElementActorSoldier *> &soldiers,
+    SBList<RHUnk005594f0 *> &nodes, SBList<RHPathLinkReference> &links,
+    SBList<RHPathConfigurationReference> &configurations, int wanted)
 {
-    GoToForTraversal(wanted);
+    void (SBList<RHElementActorHuman *>::*humanGoTo)(int) = &SBList<RHElementActorHuman *>::GoTo;
+    void (SBList<RHElementActorSoldier *>::*soldierGoTo)(int) = &SBList<RHElementActorSoldier *>::GoTo;
+    void (SBList<RHUnk005594f0 *>::*nodeGoTo)(int) = &SBList<RHUnk005594f0 *>::GoTo;
+    void (SBList<RHPathLinkReference>::*linkGoTo)(int) = &SBList<RHPathLinkReference>::GoTo;
+    void (SBList<RHPathConfigurationReference>::*configurationGoTo)(int) = &SBList<RHPathConfigurationReference>::GoTo;
+    (humans.*humanGoTo)(wanted);
+    (soldiers.*soldierGoTo)(wanted);
+    (nodes.*nodeGoTo)(wanted);
+    (links.*linkGoTo)(wanted);
+    (configurations.*configurationGoTo)(wanted);
 }
 // TEMPLATE: GAME 0x005c8e40 FOLDED
 // ?GoTo@?$SBList@PAVRHMask@@@@QAEXH@Z
@@ -377,9 +399,13 @@ template class SBList<RHUnk0057ee40 *>;
 template<class T> SBListUnique<T>::SBListUnique() {}
 class RHUnk0051f0f0;
 template<> SBListUnique<RHUnk0051f0f0 *>::SBListUnique() {}
-template<> void SBList<RHUnk0051f0f0 *>::GoTo(int wanted)
+// TEMPLATE: GAME 0x005c8e40 FOLDED
+// ?GoTo@?$SBList@PAVRHUnk0051f0f0@@@@QAEXH@Z
+
+void EmitSBListGoTo(SBList<RHUnk0051f0f0 *> &list, int wanted)
 {
-    GoToForTraversal(wanted);
+    void (SBList<RHUnk0051f0f0 *>::*goTo)(int) = &SBList<RHUnk0051f0f0 *>::GoTo;
+    (list.*goTo)(wanted);
 }
 // TEMPLATE: GAME 0x0040f060 FOLDED
 // ??0?$SBListUnique@PAVRHSector@@@@QAE@XZ
@@ -491,6 +517,18 @@ public:
 // ??0?$RHMotionAreaListStorage@PAX@@QAE@ABV?$allocator@PAX@std@@@Z
 
 // TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0RHSectorActorListRoot@@QAE@ABV?$allocator@PAVRHElementActor@@@std@@@Z
+
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0?$list@PAVRHElementActor@@V?$allocator@PAVRHElementActor@@@std@@@std@@QAE@ABV?$allocator@PAVRHElementActor@@@1@@Z
+
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0?$list@PAVRHUnk00520ae0@@V?$allocator@PAVRHUnk00520ae0@@@std@@@std@@QAE@ABV?$allocator@PAVRHUnk00520ae0@@@1@@Z
+
+// TEMPLATE: GAME 0x004e5270 FOLDED
+// ??0?$list@PAVRHMobileUnk0051fd10@@V?$allocator@PAVRHMobileUnk0051fd10@@@std@@@std@@QAE@ABV?$allocator@PAVRHMobileUnk0051fd10@@@1@@Z
+
+// TEMPLATE: GAME 0x004e5270 FOLDED
 // ??0RHSpriteListRoot@@QAE@ABD@Z
 RHSpriteListRoot::RHSpriteListRoot(const char &allocator)
 {
@@ -500,6 +538,30 @@ RHSpriteListRoot::RHSpriteListRoot(const char &allocator)
     node->previous = node;
     head = node;
     count = 0;
+}
+
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?Begin@RHSpriteListRoot@@QAE?AURHSpriteListIterator@@XZ
+RHSpriteListIterator RHSpriteListRoot::Begin()
+{
+    return RHSpriteListIterator(head->next);
+}
+
+// TEMPLATE: GAME 0x0044e8b0 FOLDED
+// ?Erase@RHSpriteListRoot@@QAE?AURHSpriteListIterator@@U2@0@Z
+RHSpriteListIterator RHSpriteListRoot::Erase(RHSpriteListIterator first, RHSpriteListIterator last)
+{
+    RHSpriteListNode *current = first.node;
+    while (current != last.node)
+    {
+        RHSpriteListNode *node = current;
+        current = current->next;
+        node->previous->next = node->next;
+        node->next->previous = node->previous;
+        operator delete(node);
+        --count;
+    }
+    return RHSpriteListIterator(current);
 }
 
 // TEMPLATE: GAME 0x0059f720 FOLDED
@@ -564,12 +626,12 @@ int RHPatch::FUN_0054eea0(SBFile &file, RHFastFindGrid *grid)
     file.Access(&m_8, 1);
     file.Access(&m_9, 1);
     file.Access(&m_a, 1);
-    const char animated = m_8;
     RHElementFX *element = m_18;
-    if (animated)
+    if (m_8)
     {
         element->m_50->FUN_005b76e0(0x94, 0);
-        ((RHUnk005bd5b0 *)m_18->m_50)->Unk(false);
+        element = m_18;
+        ((RHUnk005bd5b0 *)element->m_50)->Unk(false);
     }
     else
     {
@@ -579,8 +641,7 @@ int RHPatch::FUN_0054eea0(SBFile &file, RHFastFindGrid *grid)
     short y;
     file.Access(&x, 2);
     file.Access(&y, 2);
-    m_140.m_x = (float)x;
-    m_140.m_y = (float)y;
+    m_140.Set(x, y);
     file.Access(&m_13e, 2);
     file.Access(&m_13c, 2);
     file.Access(&m_1, 1);
@@ -592,7 +653,7 @@ int RHPatch::FUN_0054eea0(SBFile &file, RHFastFindGrid *grid)
     unsigned short count;
     unsigned short layer;
     unsigned short index;
-    void *mask;
+    RHMask *mask;
 
     unsigned i = 0;
     file.Access(&count, 2);
@@ -601,21 +662,20 @@ int RHPatch::FUN_0054eea0(SBFile &file, RHFastFindGrid *grid)
         RHUnk004b1520List *list = (RHUnk004b1520List *)&m_1c;
         file.Access(&layer, 2);
         file.Access(&index, 2);
-        mask = grid->m_layerRecords.First()[layer].m_masks[index];
-        static_cast<RHMask *>(mask)->m_00 = true;
-        list->FUN_00424410(list->end(), mask);
+        RHMask *const *masks = grid->m_layerRecords[layer].m_masks.begin();
+        mask = masks[index];
+        mask->m_00 = true;
+        list->FUN_00424410(list->end(), reinterpret_cast<void *const &>(mask));
         list->m_10 = 1;
     }
 
     file.Access(&count, 2);
     for (i = 0; static_cast<unsigned short>(i) < count; ++i)
     {
-        RHUnk004b1520List *list = (RHUnk004b1520List *)&m_64;
         file.Access(&index, 2);
-        void *obstacle = grid->m_layerRecords.First()[0].m_obstacles[index];
-        static_cast<RHUnk005a3450 *>(obstacle)->m_enabled = true;
-        list->FUN_00424410(list->end(), obstacle);
-        list->m_10 = 1;
+        RHUnk005a3450 *obstacle = grid->m_layerRecords.First()->m_obstacles[index];
+        obstacle->m_enabled = true;
+        m_64.InsertLast(obstacle);
     }
 
     void *closedPolygon;
@@ -661,9 +721,10 @@ int RHPatch::FUN_0054eea0(SBFile &file, RHFastFindGrid *grid)
         RHUnk004b1520List *list = (RHUnk004b1520List *)&m_40;
         file.Access(&layer, 2);
         file.Access(&index, 2);
-        mask = grid->m_layerRecords.First()[layer].m_masks[index];
-        static_cast<RHMask *>(mask)->m_00 = false;
-        list->FUN_00424410(list->end(), mask);
+        RHMask *const *masks = grid->m_layerRecords[layer].m_masks.begin();
+        mask = masks[index];
+        mask->m_00 = false;
+        list->FUN_00424410(list->end(), reinterpret_cast<void *const &>(mask));
         list->m_10 = 1;
     }
 
@@ -671,7 +732,7 @@ int RHPatch::FUN_0054eea0(SBFile &file, RHFastFindGrid *grid)
     for (i = 0; static_cast<unsigned short>(i) < count; ++i)
     {
         file.Access(&index, 2);
-        RHUnk005a3450 *obstacle = grid->m_layerRecords.First()[0].m_obstacles[index];
+        RHUnk005a3450 *obstacle = grid->m_layerRecords.First()->m_obstacles[index];
         obstacle->m_enabled = false;
         m_88.InsertLastWithNodeAllocator(obstacle);
     }
@@ -701,8 +762,7 @@ int RHPatch::FUN_0054eea0(SBFile &file, RHFastFindGrid *grid)
         openedAux->m_34 = 0;
         openedAux->m_58 = this;
         RHUnk0057d3f0 *value = openedAux;
-        void (*construct)(RHUnk0057d3f0 **, RHUnk0057d3f0 *const &) = &std::_Construct;
-        m_d0.InsertLastInline(value, construct);
+        m_d0.InsertLastWithConstruct(value);
     }
     else
     {
