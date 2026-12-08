@@ -6,7 +6,8 @@
 #include "SBNullstr.h"
 #include "RHMenuLoadSave.h"
 
-// FUNCTION: GAME 0x00463d80
+// TEMPLATE: GAME 0x00463d80 FOLDED
+// ?FUN_00463d80@RHMenuLoadSave@@QAE_NHPAX0@Z
 bool RHMenuLoadSave::FUN_00463d80(int, void *, void *) { return false; }
 
 

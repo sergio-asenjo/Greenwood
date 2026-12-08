@@ -27,6 +27,7 @@ DECOMP_SIZE_ASSERT(RHFrameHolderRecord, 0x14)
 DECOMP_SIZE_ASSERT(SBGeoPoint2D, 0x08)
 DECOMP_SIZE_ASSERT(SBGeoVector2D, 0x08)
 DECOMP_SIZE_ASSERT(RHFrameHolderRowMap, 0x10)
+DECOMP_SIZE_ASSERT(RHFrameHolderRowMap::Iterator, 0x04)
 DECOMP_SIZE_ASSERT(RHUnk005f4fc0, 0x58)
 DECOMP_SIZE_ASSERT(RHUnk00506e00, 0x10)
 DECOMP_SIZE_ASSERT(RHUnk005074d0, 0x10)
@@ -35,6 +36,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHUnk005074d0::Value, m_value) == 0x02)
 DECOMP_SIZE_ASSERT(RHUnk005074d0::Iterator, 0x04)
 DECOMP_SIZE_ASSERT(RHUnk005068e0, 0x14)
 DECOMP_SIZE_ASSERT(RHUnk005051a0Array, 0x10)
+DECOMP_SIZE_ASSERT(std::vector<RHUnk005068e0>, 0x10)
 DECOMP_SIZE_ASSERT(RHFrameHolderFrameArray, 0x10)
 DECOMP_SIZE_ASSERT(RHFrameHolder, 0xec)
 DECOMP_STATIC_ASSERT(offsetof(RHFrameHolder, m_drawManager) == 0x04)
@@ -120,25 +122,13 @@ RHFrameHolder::RHFrameHolder()
 // SYNTHETIC: GAME 0x00503d90
 // RHFrameHolder::`scalar deleting destructor'
 
-// FUNCTION: GAME 0x00503db0
-void RHFrameHolderRowMap::FUN_00503db0()
-{
-    Iterator first(Leftmost());
-    Iterator last(m_head);
-    FUN_00506ea0(first, last);
-    operator delete(m_head);
-    m_head = 0;
-    m_size = 0;
-    {
-        RHUnk00641782 lock;
-        if (--g_unk0x006c0b28 == 0) {
-            operator delete(g_unk0x006c0b2c);
-            g_unk0x006c0b2c = 0;
-        }
-    }
-}
+// TEMPLATE: GAME 0x00503db0
+// ?FUN_00503db0@RHFrameHolderRowMap@@QAEXXZ
 
-// STUB: GAME 0x00503e20
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?begin@RHFrameHolderRowMap@@QAE?AUIterator@1@XZ
+
+// FUNCTION: GAME 0x00503e20
 RHFrameHolder::~RHFrameHolder()
 {
     for (RHFrameHolderRecord *frame = m_frames._First; frame != m_frames._Last; ++frame)
@@ -149,6 +139,16 @@ RHFrameHolder::~RHFrameHolder()
             frame->m_data = 0;
         }
     }
+}
+
+// TEMPLATE: GAME 0x0046eb80 FOLDED
+// ?begin@RHFrameHolderStringMap@@QAE?AURHFrameHolderStringIterator@@XZ
+
+RHFrameHolderStringIterator RHFrameHolderStringMap::begin()
+{
+    RHFrameHolderStringIterator first;
+    first.m_node = m_head->m_00;
+    return first;
 }
 
 // FUNCTION: GAME 0x00504590
@@ -243,14 +243,19 @@ inline RHUnk00507500::Iterator RHUnk00507500::begin()
 // STUB: GAME 0x00504600
 unsigned long RHFrameHolder::FUN_00504600(unsigned long index)
 {
-    if (m_frames._First[index].m_10 && !m_frames._First[index].m_data)
+    const unsigned long offset = index * sizeof(RHFrameHolderRecord);
+    const RHFrameHolderRecord &frame = *reinterpret_cast<const RHFrameHolderRecord *>(
+        reinterpret_cast<const char *>(m_frames.begin()) + offset);
+    if (frame.m_10 && !frame.m_data)
     {
         FUN_005058a0(index);
         ++m_b8;
-        return m_frames._First[index].m_data;
+        return reinterpret_cast<const RHFrameHolderRecord *>(
+            reinterpret_cast<const char *>(m_frames.begin()) + offset)->m_data;
     }
     ++m_bc;
-    return m_frames._First[index].m_data;
+    return reinterpret_cast<const RHFrameHolderRecord *>(
+        reinterpret_cast<const char *>(m_frames.begin()) + offset)->m_data;
 }
 
 // FUNCTION: GAME 0x00504660
@@ -277,8 +282,7 @@ unsigned short RHFrameHolder::FUN_005046c0(unsigned long index)
     return m_frames._First[index].m_height;
 }
 
-// Parked: carried index/pixel registers and conditional esi save differ.
-// STUB: GAME 0x00504b10
+// FUNCTION: GAME 0x00504b10
 void RHFrameHolder::FUN_00504b10(unsigned long data, unsigned long size, unsigned short replacement)
 {
     unsigned int index = 0;
@@ -288,19 +292,16 @@ void RHFrameHolder::FUN_00504b10(unsigned long data, unsigned long size, unsigne
     {
         unsigned short first = words[index++];
         unsigned short last = words[index++];
-        if (last != 0xffff && first <= last)
+        if (last != 0xffff)
         {
-            unsigned int count = last - first + 1;
-            unsigned short *pixel = words + index;
-            index += count;
-            do
+            for (unsigned short column = first; column <= last; ++column)
             {
-                if (*pixel == replacement)
-                    ++*pixel;
-                if (*pixel == 31)
-                    *pixel = replacement;
-                ++pixel;
-            } while (--count);
+                if (words[index] == replacement)
+                    ++words[index];
+                if (words[index] == 31)
+                    words[index] = replacement;
+                ++index;
+            }
         }
     }
 }
@@ -630,19 +631,19 @@ unsigned short RHFrameHolder::FUN_005051a0(unsigned short id, SBFile &file)
     for (; cursor != end; ++cursor, ++index)
         if (cursor->m_08 == value.m_08)
             return index;
-    RHUnk005051a0Array &array = *(RHUnk005051a0Array *)((char *)this + 0x18);
+    std::vector<RHUnk005068e0> &array = m_dictionaries;
     array.push_back(value);
-    return array.Size() - 1;
+    return array.size() - 1;
 }
 
-// Parked: frame address CSE and bank-copy register scheduling differ.
-// STUB: GAME 0x005058a0
+// FUNCTION: GAME 0x005058a0
 bool RHFrameHolder::FUN_005058a0(unsigned long index)
 {
-    if (!m_frames._First[index].m_data)
+    const RHFrameHolderRecord *first = m_frames.begin();
+    if (!first[index].m_data)
     {
-        m_frames._First[index].m_data = (unsigned long)operator new(
-            (m_frames._First[index].m_size >> 1) * 2);
+        unsigned short *data = (unsigned short *)operator new((first[index].m_size >> 1) * 2);
+        m_frames[index].m_data = (unsigned long)data;
         if (!m_e8)
         {
             memcpy((void *)m_frames._First[index].m_data,
@@ -658,15 +659,18 @@ bool RHFrameHolder::FUN_005058a0(unsigned long index)
     return true;
 }
 
-// Parked: effective-only; final indexed store reverses the SIB base/index operands.
-// STUB: GAME 0x00505940
+// FUNCTION: GAME 0x00505940
 bool RHSpriteFrameCalls::FUN_00505940(unsigned index)
 {
     RHFrameHolder *holder = (RHFrameHolder *)this;
-    if (holder->m_frames._First[index].m_10 && holder->m_frames._First[index].m_data)
+    if (holder->m_frames[index].m_10)
     {
-        operator delete((void *)holder->m_frames._First[index].m_data);
-        holder->m_frames._First[index].m_data = 0;
+        unsigned short *data = (unsigned short *)holder->m_frames[index].m_data;
+        if (data)
+        {
+            operator delete(data);
+            holder->m_frames[index].m_data = 0;
+        }
     }
     return true;
 }
@@ -679,73 +683,83 @@ unsigned long RHFrameHolder::FUN_00505980(unsigned long surface, unsigned long &
     unsigned int used = 0;
     if (!((SBDrawManager *)Draw())->FUN_005e5a00(surface, pixels, 0))
         return 0;
-    if (Draw()->m_depth != 16)
+    unsigned short depth = Draw()->UnkField10c();
+    if (depth != 16)
         FUN_00504c50((unsigned long)pixels.m_pixels, pixels.m_width, pixels.m_height, pixels.m_pitch, 31);
-    unsigned int pitch = pixels.m_pitch >> 1;
     unsigned short *row = pixels.m_pixels;
+    unsigned int pitch = pixels.m_pitch >> 1;
     width = pixels.m_width;
     height = pixels.m_height;
+    unsigned int outputRow;
     unsigned int left = ~0u;
     unsigned int top = ~0u;
     unsigned int right = 0;
     unsigned int bottom = 0;
-    for (unsigned int outputRow = 0; outputRow < height; ++outputRow)
+    for (outputRow = 0; outputRow < height; ++outputRow)
     {
-        unsigned short *pixel = row;
-        for (unsigned int i = 0; i < width; ++i)
+        const unsigned int rowWidth = width;
+        unsigned int i = 0;
+        if (i < rowWidth)
         {
-            if (*pixel != 0x7c0)
+            unsigned short *pixel = row;
+            do
             {
-                if (left > i) left = i;
-                if (right < i) right = i;
-                if (top > outputRow) top = outputRow;
-                if (bottom < outputRow) bottom = outputRow;
-            }
-            ++pixel;
+                if (*pixel != 0x7c0)
+                {
+                    if (left > i) left = i;
+                    if (right < i) right = i;
+                    if (top > outputRow) top = outputRow;
+                    if (bottom < outputRow) bottom = outputRow;
+                }
+                ++pixel;
+                ++i;
+            } while (i < rowWidth);
         }
         row += pitch;
     }
     x = left;
     y = top;
     width = right - left + 1;
-    height = bottom - top + 1;
     row = pixels.m_pixels + top * pitch + left;
+    height = bottom - top + 1;
     unsigned short *temporary = (unsigned short *)operator new(width * height * 4);
-    unsigned short *source = row;
-    unsigned int rowOffset = 0;
-    for (unsigned int j = 0; j < height; ++j)
+    unsigned int j = 0;
+    if (j < height)
     {
-        unsigned int first = ~0u;
-        unsigned int last = ~0u;
-        for (unsigned int column = 0; column < width; ++column)
-            if (source[column] != 0x7c0 && first == ~0u)
-                first = column;
-        if (first == ~0u)
-            temporary[used++] = 0xffff;
-        else
-            temporary[used++] = first;
-        for (unsigned int reverse = width - 1; reverse > 0; --reverse)
-            if (row[rowOffset + reverse] != 0x7c0 && last == ~0u)
-                last = reverse;
-        if (last == ~0u)
-            temporary[used++] = 0xffff;
-        else
+        do
         {
-            temporary[used++] = last;
-            if (first <= last)
+            unsigned int first = ~0u;
+            unsigned int last = ~0u;
+            for (unsigned int column = 0; column < width; ++column)
+                if (row[j * pitch + column] != 0x7c0 && first == ~0u)
+                    first = column;
+            if (first == ~0u)
+                temporary[used++] = 0xffff;
+            else
+                temporary[used++] = first;
+            for (unsigned int reverse = width - 1; reverse > 0; --reverse)
+                if (row[j * pitch + reverse] != 0x7c0 && last == ~0u)
+                    last = reverse;
+            if (last == ~0u)
+                temporary[used++] = 0xffff;
+            else
             {
-                unsigned int count = last - first + 1;
-                unsigned short *destination = temporary + used;
-                unsigned short *pixel = row + rowOffset + first;
-                used += count;
-                do
+                temporary[used++] = last;
+                if (first <= last)
                 {
-                    *destination++ = *pixel++;
-                } while (--count);
+                    unsigned int count = last - first + 1;
+                    unsigned short *destination = temporary + used;
+                    unsigned int start = j * pitch + first;
+                    unsigned short *pixel = row + start;
+                    used += count;
+                    do
+                    {
+                        *destination++ = *pixel++;
+                    } while (--count);
+                }
             }
-        }
-        source += pitch;
-        rowOffset += pitch;
+            ++j;
+        } while (j < height);
     }
     size = used * 2;
     unsigned short *result = (unsigned short *)operator new(size * 2);
@@ -771,7 +785,8 @@ unsigned long RHFrameHolder::AddRowFromResource(SBResourceManager *resources, un
     if (m_rows.Find(row) != m_rows.End())
     {
         count = resources->FUN_00600550(row);
-        first = m_rows.Insert(RHFrameHolderRowMap::Value(row, 0)).first.m_node->m_value;
+        const RHFrameHolderRowMap::Iterator position = m_rows.Insert(RHFrameHolderRowMap::Value(row, 0)).first;
+        first = position.m_node->m_value;
         for (unsigned long i = first; i < first + count; ++i)
         {
             if (!resources->FUN_00600920(row, i - first, surface))
@@ -794,7 +809,11 @@ unsigned long RHFrameHolder::AddRowFromResource(SBResourceManager *resources, un
                 array.FUN_00507020(position, required - array.FUN_00506e00(), RHFrameHolderRecord());
             }
             else if (required < array.FUN_00506e00())
-                array.FUN_00507320(array._First + required, array._Last);
+            {
+                RHFrameHolderRecord *const start = array.begin();
+                RHFrameHolderRecord *const finish = array.end();
+                array.FUN_00507320(start + required, finish);
+            }
         }
         for (long i = first; i < first + count; ++i)
         {
@@ -1305,8 +1324,8 @@ void RHFrameHolder::DumpOneDictionary()
     file.Access(
         // STRING: GAME 0x006b011c
         (void *)"Default dictionary\n", 19);
-    m_dictionaries._First->FUN_00506b90(file);
-    if (m_nightDictionaries.Size())
+    (m_dictionaries.*(&RHUnk005051a0Array::_First))->FUN_00506b90(file);
+    if (RHUnk005051a0Array::Size(m_nightDictionaries))
     {
         FUN_005ede40(Draw(),
             // STRING: GAME 0x006b010c
@@ -1314,9 +1333,9 @@ void RHFrameHolder::DumpOneDictionary()
         file.Access(
             // STRING: GAME 0x006b00f8
             (void *)"\n\nNight dictionary\n", 19);
-        m_nightDictionaries._First->FUN_00506b90(file);
+        (m_nightDictionaries.*(&RHUnk005051a0Array::_First))->FUN_00506b90(file);
     }
-    if (m_fogDictionaries.Size())
+    if (RHUnk005051a0Array::Size(m_fogDictionaries))
     {
         FUN_005ede40(Draw(),
             // STRING: GAME 0x006b00e8
@@ -1324,7 +1343,7 @@ void RHFrameHolder::DumpOneDictionary()
         file.Access(
             // STRING: GAME 0x006b00d4
             (void *)"\n\nFog dictionary\n", 17);
-        RHUnk005068e0 &dictionary = *m_fogDictionaries._First;
+        RHUnk005068e0 &dictionary = *(m_fogDictionaries.*(&RHUnk005051a0Array::_First));
         dictionary.FUN_00506b90(file);
     }
     file.FUN_005f5290();
@@ -1336,7 +1355,12 @@ unsigned int RHUnk00506e00::FUN_00506e00() const
     return _First == 0 ? 0 : _Last - _First;
 }
 
-// FUNCTION: GAME 0x00506e30
+// TEMPLATE: GAME 0x00506e30 FOLDED
+// ??1?$vector@VRHUnk005069a0@@V?$allocator@VRHUnk005069a0@@@std@@@std@@QAE@XZ
+
+// TEMPLATE: GAME 0x00506e30 FOLDED
+// ?FUN_00506e30@RHUnk005051a0Array@@QAEXXZ
+
 void RHUnk005051a0Array::FUN_00506e30()
 {
     RHUnk005068e0 *last = _Last;
@@ -1385,7 +1409,8 @@ RHFrameHolderRowMap::Iterator RHFrameHolderRowMap::FUN_00506ea0(Iterator first, 
 void EmitRHFrameHolderRowErase(RHFrameHolderRowMap *tree)
 {
     tree->FUN_00506ea0(tree->begin(), tree->End());
-    tree->FUN_00503db0();
+    void (RHFrameHolderRowMap::*destroy)() = &RHFrameHolderRowMap::FUN_00503db0;
+    (tree->*destroy)();
 }
 
 // FUNCTION: GAME 0x00506fd0

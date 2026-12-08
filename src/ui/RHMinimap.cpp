@@ -98,40 +98,42 @@ bool RHMinimap::Serialize(SBFile &file)
     // STRING: GAME 0x006b11d4
     RHSerializeName(file, "RHMinimap");
 
+    int errorLine;
     if (file.Access(&m_121, 1) < 0) {
-        MinimapSerializeError(file, 0x68);
-        return false;
+        errorLine = 0x68;
+        goto failed;
     }
     if (file.Access(&m_120, 1) < 0) {
-        MinimapSerializeError(file, 0x69);
-        return false;
+        errorLine = 0x69;
+        goto failed;
     }
     if (file.Access(&m_124, 4) < 0) {
-        MinimapSerializeError(file, 0x6a);
-        return false;
+        errorLine = 0x6a;
+        goto failed;
     }
     if (file.Access(&m_dc, 4) < 0) {
-        MinimapSerializeError(file, 0x6b);
-        return false;
+        errorLine = 0x6b;
+        goto failed;
     }
     if (file.Access(&m_e0, 1) < 0) {
-        MinimapSerializeError(file, 0x6c);
-        return false;
+        errorLine = 0x6c;
+        goto failed;
     }
 
     if (file.m_version >= 25) {
         if (file.Access(&m_e1, 1) < 0) {
-            MinimapSerializeError(file, 0x70);
-            return false;
+            errorLine = 0x70;
+            goto failed;
         }
         m_f8.Serialize(file);
         if (file.m_bLoading && m_e1) {
-            SBGeoVector2D origin(m_e4.Min());
-            float height = m_e4.Max().m_y - m_e4.Min().m_y;
-            float width = m_e4.Width();
-            m_e4 = (m_e4 - origin).FUN_006090d0(0.5f * SBGeoVector2D(
+            SBGeoBoundingBox2D &bounds = m_e4;
+            SBGeoVector2D origin(bounds.Min());
+            float height = bounds.Height();
+            float width = bounds.Width();
+            bounds.FUN_00607da0((bounds - origin).FUN_006090d0(0.5f * SBGeoVector2D(
                 m_minimapDraw->FUN_005e56c0(0) - width,
-                m_minimapDraw->FUN_005e5750(0) - height));
+                m_minimapDraw->FUN_005e5750(0) - height)));
         }
     }
 
@@ -162,6 +164,10 @@ bool RHMinimap::Serialize(SBFile &file)
     if (file.m_bLoading)
         m_b0 = false;
     return true;
+
+failed:
+    MinimapSerializeError(file, errorLine);
+    return false;
 }
 
 // FUNCTION: GAME 0x00549a80
@@ -250,11 +256,14 @@ bool RHMinimap::FUN_00549c10(const std::wstring &name, const RHMapBox &box, unsi
     m_engine = (char *)g_pEngine;
     m_surface = *(unsigned long *)(m_engine + 0x48c8);
     unsigned long surface;
-    ((SBResourceManager *)m_resource)->FUN_00600920(0x3d, 1, surface);
-    m_c4 = SBGeoVector2D(m_minimapDraw->FUN_005e56c0(m_surface), m_minimapDraw->FUN_005e5750(m_surface));
+    SBResourceManager *resources = (SBResourceManager *)m_resource;
+    resources->FUN_00600920(0x3d, 1, surface);
+    const unsigned short mapHeight = m_minimapDraw->FUN_005e5750(m_surface);
+    const unsigned long mapSurface = m_surface;
+    m_c4 = SBGeoVector2D(m_minimapDraw->FUN_005e56c0(mapSurface), mapHeight);
     ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0((const RHMobileUnk00607da0 &)((RHMapWidget *)this)->V24());
-    bounds.SetMax(bounds.m_p0.Unk005fc190(SBGeoVector2D(m_minimapDraw->FUN_005e56c0(surface),
-        m_minimapDraw->FUN_005e5750(surface))));
+    const unsigned short compactHeight = m_minimapDraw->FUN_005e5750(surface);
+    bounds.SetMax(bounds.m_p0.Unk005fc190(SBGeoVector2D(m_minimapDraw->FUN_005e56c0(surface), compactHeight)));
     RHPortraitRootLifetime::FUN_0061ad20(bounds);
     ((RHMobileUnk00607da0 *)&m_10c)->FUN_00607da0((const RHMobileUnk00607da0 &)bounds);
     FUN_0054a0f0(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0() + 0x6c);
@@ -679,21 +688,14 @@ void RHMinimap::FUN_0054b5e0(const SBGeoPoint2D &point, unsigned short color)
 
 #include "../ai/RHMalignityActorCalls.h"
 #include "../element/RHElementActorCivilianCore.h"
+#include "../element/RHSpriteCore.h"
 
 struct RHMinimapRefreshElement
 {
-    undefined m_00[4];      // 0x00
-    unsigned m_04;          // 0x04
-    char m_08;              // 0x08
-    undefined m_09[3];      // 0x09
-    undefined m_0c[4];      // 0x0c
-    unsigned short m_10;    // 0x10
-    undefined m_12[0x3e];   // 0x12
-    void *m_50;             // 0x50
-    undefined m_54[0x5c];   // 0x54
-    int m_b0;               // 0xb0
-    undefined m_b4[0x11a];  // 0xb4
-    char m_1ce;             // 0x1ce
+    undefined m_00[0xb0];
+    int m_b0;
+    undefined m_b4[0x11a];
+    char m_1ce;
 };
 
 // STUB: GAME 0x0054b8b0
@@ -701,165 +703,209 @@ void RHMinimap::FUN_0054b8b0(RHElement *element)
 {
     RHMinimapRefreshElement *entry = (RHMinimapRefreshElement *)element;
     RHMalignityActorCalls *actor = (RHMalignityActorCalls *)element;
-    unsigned short color;
-
-    switch (*(unsigned short *)((char *)element + 0x8c))
+    unsigned kind;
+    switch ((unsigned short)element->m_8c)
     {
     case 1:
-        if ((entry->m_04 & 7) == 4)
+    {
+        kind = element->m_04 & 7;
+        if (kind == 4)
         {
-            switch (entry->m_10)
+            switch ((unsigned short)element->m_10)
             {
             case 1:
-                if (actor->V48() || (*(int *)((char *)entry->m_50 + 0x8c) == 3 && !entry->m_1ce))
-                    color = 1;
-                else if (entry->m_1ce)
-                    color = 2;
-                else
-                    color = 0;
-                break;
+            {
+                if (actor->V48())
+                    goto redActive;
+                RHSprite *sprite = element->m_50;
+                if (sprite->m_88 == 3 && !entry->m_1ce)
+                    goto redActive;
+                if (entry->m_1ce) {
+                    FUN_0054b5e0(sprite->m_20, 2);
+                    return;
+                }
+                FUN_0054b5e0(sprite->m_20, 0);
+                return;
+            }
             case 0x102:
-                if (entry->m_08)
-                    color = 3;
-                else if (((RHElementActorCivilian *)element)->FUN_00470ce0())
-                {
-                    if (actor->V48())
-                        color = 8;
-                    else if (entry->m_1ce)
-                        color = 9;
-                    else
-                        color = 7;
+                if (element->m_08) {
+                    FUN_0054b5e0(element->m_50->m_20, 3);
+                    return;
                 }
-                else if (actor->V48())
-                    color = 14;
-                else if (entry->m_1ce)
-                    color = 15;
-                else
-                    color = 13;
-                break;
+                if (((RHElementActorCivilian *)element)->FUN_00470ce0()) {
+                    if (actor->V48()) {
+                        FUN_0054b5e0(element->m_50->m_20, 8);
+                        return;
+                    }
+                    if (entry->m_1ce)
+                        goto friendlyAlert;
+                    goto friendlyActorIdle;
+                }
+                if (actor->V48()) {
+                    FUN_0054b5e0(element->m_50->m_20, 14);
+                    return;
+                }
+                if (entry->m_1ce) {
+                    FUN_0054b5e0(element->m_50->m_20, 15);
+                    return;
+                }
+                goto neutral;
             case 0x103:
-                if (entry->m_08)
-                    color = 3;
-                else if (actor->Vf8())
-                {
-                    if (actor->V48())
-                        color = 8;
-                    else if (entry->m_1ce)
-                        color = 9;
-                    else
-                        color = 7;
+                if (element->m_08) {
+                    FUN_0054b5e0(element->m_50->m_20, 3);
+                    return;
                 }
-                else if (actor->V48())
-                    color = actor->V130() == 1 ? 5 : 11;
-                else if (entry->m_1ce)
-                    color = actor->V130() == 1 ? 6 : 12;
-                else
-                    color = actor->V130() == 1 ? 4 : 10;
-                break;
+                if (actor->Vf8())
+                {
+                    if (actor->V48()) {
+                        FUN_0054b5e0(element->m_50->m_20, 8);
+                        return;
+                    }
+                    if (entry->m_1ce) {
+                    friendlyAlert:
+                        FUN_0054b5e0(element->m_50->m_20, 9);
+                        return;
+                    }
+                friendlyActorIdle:
+                    FUN_0054b5e0(element->m_50->m_20, 7);
+                    return;
+                }
+                if (actor->V48()) {
+                    const SBGeoPoint2D &position = element->m_50->m_20;
+                    FUN_0054b5e0(position, actor->V130() == 1 ? 5 : 11);
+                }
+                else {
+                    RHSprite *sprite = element->m_50;
+                    if (entry->m_1ce) {
+                        const SBGeoPoint2D &position = sprite->m_20;
+                        FUN_0054b5e0(position, actor->V130() == 1 ? 6 : 12);
+                        return;
+                    }
+                    const SBGeoPoint2D &position = sprite->m_20;
+                    FUN_0054b5e0(position, actor->V130() == 1 ? 4 : 10);
+                }
+                return;
             default:
                 return;
             }
         }
-        else if ((entry->m_04 & 7) == 0)
-            color = 16;
-        else if ((entry->m_04 & 3) == 3)
-        {
-            if (entry->m_b0 == 12)
-                color = 20;
-            else if ((entry->m_04 & 0xf) == 7)
-                color = 19;
-            else
-                color = 17;
+        if (kind == 0) {
+            FUN_0054b5e0(element->m_50->m_20, 16);
+            return;
         }
-        else
-            return;
-        break;
+        if ((element->m_04 & 3) == 3)
+        {
+            if (entry->m_b0 == 12) {
+                FUN_0054b5e0(element->m_50->m_20, 20);
+                return;
+            }
+            if ((element->m_04 & 0xf) == 7) {
+                FUN_0054b5e0(element->m_50->m_20, 19);
+                return;
+            }
+            goto obstacle;
+        }
+        return;
+    }
     case 100:
-        color = 0;
-        break;
+        FUN_0054b5e0(element->m_50->m_20, 0);
+        return;
     case 101:
-        color = 2;
-        break;
+        goto redAlert;
     case 102:
-        color = 1;
-        break;
+        FUN_0054b5e0(element->m_50->m_20, 1);
+        return;
     case 111:
-        if ((entry->m_04 & 7) != 4)
+        if ((element->m_04 & 7) != 4)
             return;
-        if (actor->V48())
-            color = 1;
-        else if (entry->m_1ce)
-            color = 2;
-        else
-            color = 0;
-        break;
+        if (actor->V48()) {
+        redActive:
+            FUN_0054b5e0(element->m_50->m_20, 1);
+            return;
+        }
+        if (entry->m_1ce) {
+        redAlert:
+            FUN_0054b5e0(element->m_50->m_20, 2);
+            return;
+        }
+        FUN_0054b5e0(element->m_50->m_20, 0);
+        return;
     case 200:
-        color = 4;
-        break;
+        FUN_0054b5e0(element->m_50->m_20, 4);
+        return;
     case 201:
-        color = 6;
-        break;
+        goto blueAlert;
     case 202:
-        color = 5;
-        break;
+        FUN_0054b5e0(element->m_50->m_20, 5);
+        return;
     case 222:
-        if ((entry->m_04 & 7) != 4)
+        if ((element->m_04 & 7) != 4)
             return;
-        if (actor->V48())
-            color = 5;
-        else if (entry->m_1ce)
-            color = 6;
-        else
-            color = 4;
-        break;
+        if (actor->V48()) {
+            FUN_0054b5e0(element->m_50->m_20, 5);
+            return;
+        }
+        if (entry->m_1ce) {
+        blueAlert:
+            FUN_0054b5e0(element->m_50->m_20, 6);
+            return;
+        }
+        FUN_0054b5e0(element->m_50->m_20, 4);
+        return;
     case 300:
-        color = 13;
-        break;
+    neutral:
+        FUN_0054b5e0(element->m_50->m_20, 13);
+        return;
     case 301:
-        color = 15;
-        break;
+        FUN_0054b5e0(element->m_50->m_20, 15);
+        return;
     case 302:
-        color = 14;
-        break;
+        FUN_0054b5e0(element->m_50->m_20, 14);
+        return;
     case 333:
-        if ((entry->m_04 & 7) != 4)
+        if ((element->m_04 & 7) != 4)
             return;
-        if (actor->V48())
-            color = 14;
-        else if (entry->m_1ce)
-            color = 15;
-        else
-            color = 13;
-        break;
+        if (actor->V48()) {
+            FUN_0054b5e0(element->m_50->m_20, 14);
+            return;
+        }
+        if (entry->m_1ce) {
+            FUN_0054b5e0(element->m_50->m_20, 15);
+            return;
+        }
+        FUN_0054b5e0(element->m_50->m_20, 13);
+        return;
     case 400:
-        color = 7;
-        break;
+    friendlyIdle:
+        FUN_0054b5e0(element->m_50->m_20, 7);
+        return;
     case 401:
-        color = 9;
-        break;
+        goto friendlyAlert;
     case 402:
-        color = 8;
-        break;
+        goto friendlyActive;
     case 444:
-        if ((entry->m_04 & 7) != 4)
+        if ((element->m_04 & 7) != 4)
             return;
-        if (actor->V48())
-            color = 8;
-        else if (entry->m_1ce)
-            color = 9;
-        else
-            color = 7;
-        break;
+        if (actor->V48()) {
+        friendlyActive:
+            FUN_0054b5e0(element->m_50->m_20, 8);
+            return;
+        }
+        if (entry->m_1ce) {
+            FUN_0054b5e0(element->m_50->m_20, 9);
+            return;
+        }
+        goto friendlyIdle;
     case 500:
-        color = 17;
-        break;
+    obstacle:
+        FUN_0054b5e0(element->m_50->m_20, 17);
+        return;
     case 666:
-        color = 16;
-        break;
+        FUN_0054b5e0(element->m_50->m_20, 16);
+        return;
     default:
         return;
     }
-    FUN_0054b5e0(*(const SBGeoPoint2D *)((char *)entry->m_50 + 0x24), color);
 }
 
 // Force emission: a non-inline static member defined here is emitted into the

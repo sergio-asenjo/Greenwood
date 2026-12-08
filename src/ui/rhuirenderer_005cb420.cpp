@@ -13,13 +13,6 @@ DECOMP_SIZE_ASSERT(RHUnk005cba10, 0x9c)
 #define m_48 (*(unsigned int *)((char *)this + 0x48))
 
 
-inline float Min(float first, float second)
-{
-    if (second > first)
-        return first;
-    return second;
-}
-
 // FUNCTION: GAME 0x005cb420
 RHUnk005cba10::RHUnk005cba10()
     : m_dropped(0, 0)
@@ -40,9 +33,6 @@ void *RHUnk005cba10::FUN_005cb4a0(unsigned flags)
 
 #pragma auto_inline(on)
 
-// Parked: 91.38% — the first m_64 read must not CSE with the per-branch reloads; only a volatile
-// read achieves that and it emits `mov dx;and edx,0xffff` for `xor edx,edx;mov dx`. The target
-// also pops the Min operand with fcomp and reloads m_dropped.m_x, keeping the result in st(1).
 // STUB: GAME 0x005cb550
 SBGeoBoundingBox2D RHUnk005cba10::FUN_005cb550(SBFontUnk0061e840 *font, bool clip) const
 {
@@ -54,10 +44,13 @@ SBGeoBoundingBox2D RHUnk005cba10::FUN_005cb550(SBFontUnk0061e840 *font, bool cli
         lines = count + 1;
     if (clip)
     {
-        float shift = Min(box.Width(), m_dropped.m_x);
-        box.SetValue8(box.m_p1.m_x - shift);
+        float dropped = static_cast<const volatile SBGeoVector2D &>(m_dropped).m_x;
+        float width = box.Width();
+        double shift = dropped > width ? width : m_dropped.m_x;
+        double right = box.m_p1.m_x;
         float top = box.m_p0.m_y;
         int pad = m_64;
+        box.SetValue8((float)(right - shift));
         box.SetValueC((unsigned int)(font->GetHeight() - pad) * lines + pad + top);
     }
     else

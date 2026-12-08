@@ -52,6 +52,7 @@ class RHFrameHolderStringMap
 public:
     RHFrameHolderStringMap(const std::less<std::string> &compare = std::less<std::string>(), const std::allocator<void *> &allocator = std::allocator<void *>());
     ~RHFrameHolderStringMap();
+    RHFrameHolderStringIterator begin();
     RHFrameHolderStringIterator FUN_00507390(RHFrameHolderStringIterator, RHFrameHolderStringIterator);
     RHFrameHolderStringIterator FUN_00508370(RHFrameHolderStringIterator);
     void FUN_005088a0(RHFrameHolderStringNode *);
@@ -123,19 +124,17 @@ inline RHFrameHolderStringMap::RHFrameHolderStringMap(const std::less<std::strin
 
 inline RHFrameHolderStringMap::~RHFrameHolderStringMap()
 {
-    RHFrameHolderStringIterator first;
-    first.m_node = m_head->m_00;
     RHFrameHolderStringIterator last;
     last.m_node = m_head;
-    FUN_00507390(first, last);
-    operator delete(m_head);
+    FUN_00507390(begin(), last);
+    m_allocator.deallocate(m_head, 1);
     m_head = 0;
     m_count = 0;
     {
         RHUnk00641782 lock;
         if (--g_unk0x006c0b20 == 0)
         {
-            operator delete(g_unk0x006c0b24);
+            m_allocator.deallocate(g_unk0x006c0b24, 1);
             g_unk0x006c0b24 = 0;
         }
     }

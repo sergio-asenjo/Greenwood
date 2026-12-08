@@ -71,6 +71,23 @@ template<> inline wstring::basic_string(const unsigned short *source, const allo
 #include "RHPlayerProfileManagerStorage.h"
 extern wchar_t g_unk0x006c0b50[1];
 extern SBDrawManager *g_unk0x6c11d0;
+extern RHMapResources *g_unk0x006c1840;
+
+template<> bool RHMenuLoadSaveSlots::Create(const std::wstring &text, const SBGeoBoundingBox2D &box,
+    unsigned long flags, long resource)
+{
+    RHGameWidgetLifetimeBase::Create(text, box, flags);
+    m_renderer.m_resources = g_unk0x006c1840;
+    RHPortraitInputRenderer &renderer = m_renderer;
+    renderer.FUN_0060d6a0(box);
+    renderer.FUN_0060d550(resource);
+    m_renderer.m_24 = flags;
+    m_renderer.AssignName(text);
+    SBGeoBoundingBox2D &bounds = reinterpret_cast<SBGeoBoundingBox2D &>(m_30);
+    if (bounds.Width() == 0.0f)
+        bounds.FUN_00607da0(*renderer.FUN_0060d690());
+    return true;
+}
 
 // TEMPLATE: GAME 0x00533c70
 // ??1?$list@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@V?$allocator@V?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@@2@@std@@QAE@XZ

@@ -30,7 +30,7 @@ public:
     undefined m_c1[3];
     RHGameWidgetLifetimeBase *m_c4;
     bool m_c8;
-    bool m_c9;
+    char m_c9;
     undefined m_ca[2];
     unsigned long m_cc;
     float m_d0;

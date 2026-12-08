@@ -43,7 +43,7 @@ struct RHTitbitCursor : std::iterator<std::bidirectional_iterator_tag, RHTitbit>
     RHTitbit &operator*() { return node->_Value; }
 };
 
-template<bool rewind, bool outlined> class RHTitbitAccessMode
+template<bool rewind, bool outlined, bool removing = false> class RHTitbitAccessMode
 {
 public:
     RHTitbitCursor Begin()
@@ -57,7 +57,7 @@ public:
         RHTitbitList::Node *head = *(RHTitbitList::Node *volatile *)&((RHTitbitList *)this)->_Head;
         return RHTitbitCursor(head);
     }
-    RHTitbit &Get(int index, bool removing = false)
+    RHTitbit &Get(int index)
     {
         int count = m_list.size();
         if (m_dirty)
@@ -141,6 +141,63 @@ public:
 };
 
 typedef RHTitbitAccessMode<false, false> RHTitbitAccess;
+
+class RHTitbitRemovalCursor : public RHTitbitAccess
+{
+public:
+    void SeekFromEnds(int index, int count)
+    {
+        if (index <= (count + 1) / 2)
+        {
+            std::bidirectional_iterator_tag category;
+            FUN_005c9010((RHUnk005c9010Iterator &)m_current.AssignNode(
+                *(RHTitbitList::Node *volatile *)&((RHTitbitList *)this)->_Head->_Next), index, category);
+        }
+        else
+        {
+            m_current = End();
+            std::bidirectional_iterator_tag category;
+            FUN_005c9010((RHUnk005c9010Iterator &)m_current, index - count, category);
+        }
+        m_dirty = false;
+        m_index = index;
+    }
+
+    void SeekFromCurrent(int index, int count)
+    {
+        int previous = m_index;
+        if (index == previous)
+            return;
+        if (index < previous)
+        {
+            if (index < (previous + 1) / 2)
+            {
+                RHTitbitCursor &current = m_current;
+                current.node = (RHTitbitList::Node *)((RHUnk0046eb30 *)this)->FUN_0046eb80().node;
+                std::bidirectional_iterator_tag category;
+                FUN_005c9010((RHUnk005c9010Iterator &)current, index, category);
+            }
+            else
+            {
+                std::bidirectional_iterator_tag category;
+                FUN_005c9010((RHUnk005c9010Iterator &)m_current, index - previous, category);
+            }
+        }
+        else if (index < (previous + count) / 2)
+        {
+            std::bidirectional_iterator_tag category;
+            FUN_005c9010((RHUnk005c9010Iterator &)m_current, index - previous, category);
+        }
+        else
+        {
+            RHTitbitList::Node *head = *(RHTitbitList::Node *volatile *)&((RHTitbitList *)this)->_Head;
+            m_current.node = head;
+            std::bidirectional_iterator_tag category;
+            FUN_005c9010((RHUnk005c9010Iterator &)m_current, index - count, category);
+        }
+        m_index = index;
+    }
+};
 
 class RHMapResources;
 extern RHMapResources *g_unk0x006c1840;
@@ -374,7 +431,8 @@ unsigned long RHTitbits::AddTitbit(const RHUnk00613e90 &position, unsigned short
     return titbit.m_2c;
 }
 
-// Parked: second cached traversal is outlined and leaves the frame four bytes short.
+#include "RHSequenceManager.h"
+
 // STUB: GAME 0x005c3440
 bool RHTitbits::RemoveQuickActionTitbitsFor(RHElementActorPC *actor, unsigned short action)
 {
@@ -382,35 +440,48 @@ bool RHTitbits::RemoveQuickActionTitbitsFor(RHElementActorPC *actor, unsigned sh
     if (id == -1)
         return false;
     bool removed = false;
-    unsigned short count = m_list._Size;
-    for (int index = count - 1; count != 0; --count, --index)
+    for (unsigned short i = ((std::list<RHTitbit> *)&m_list)->size(); i != 0; --i)
     {
-        RHTitbitAccess &list = *(RHTitbitAccess *)&m_list;
-        if (list.Get(index, true).m_2c == id)
+        int index = i - 1;
+        typedef RHManagerListSeek<RHTitbit, true, false, false> Titbits;
+        Titbits &titbits = reinterpret_cast<Titbits &>(m_list);
+        RHTitbitRemovalCursor &list = reinterpret_cast<RHTitbitRemovalCursor &>(m_list);
+        titbits.Seek(index);
+        if ((*titbits.cursor).m_2c == id)
         {
             removed = true;
-            list.Get(index, true);
-            ((RHUnk0046eb30 *)&list)->erase(RHScriptIter((RHScriptNode *)list.m_current.node));
+            int count = list.m_list.size();
+            if (list.m_dirty)
+                list.SeekFromEnds(index, count);
+            else
+                list.SeekFromCurrent(index, count);
+            ((RHUnk0046eb30 *)&list)->erase(*(RHScriptIter *)&list.m_current);
             list.m_dirty = true;
         }
     }
     return removed;
 }
 
-// Parked: duplicate traversal outlining and dirty-path cursor scheduling differ.
-// STUB: GAME 0x005c3680
+// FUNCTION: GAME 0x005c3680
 bool RHTitbits::FUN_005c3680()
 {
     bool removed = false;
     for (short index = ((std::list<RHTitbit> *)&m_list)->size() - 1; index != -1; --index)
     {
         RHTitbit entry;
-        entry = ((RHTitbitAccess *)&m_list)->Get(index, true);
+        typedef RHManagerListSeek<RHTitbit, true, false, false> Titbits;
+        Titbits &titbits = reinterpret_cast<Titbits &>(m_list);
+        titbits.Seek(index);
+        entry = *titbits.cursor;
         if (entry.m_00 == 8)
         {
             removed = true;
-            RHTitbitAccess &list = *(RHTitbitAccess *)&m_list;
-            ((RHTitbitAccessMode<true, false> *)&list)->Get(index, true);
+            RHTitbitRemovalCursor &list = reinterpret_cast<RHTitbitRemovalCursor &>(m_list);
+            int count = list.m_list.size();
+            if (list.m_dirty)
+                list.SeekFromEnds(index, count);
+            else
+                list.SeekFromCurrent(index, count);
             ((RHUnk0046eb30 *)&list)->erase(*(RHScriptIter *)&list.m_current);
             list.m_dirty = true;
         }
@@ -431,7 +502,7 @@ bool RHTitbits::RemoveUnconsciousStarsIf(RHElementActor *actor)
         {
             removed = true;
             RHTitbitAccess &list = *(RHTitbitAccess *)&m_list;
-            ((RHTitbitAccessMode<false, true> *)&list)->Get(index, false);
+            ((RHTitbitAccessMode<false, true> *)&list)->Get(index);
             RHTitbitList::Node *node = list.m_current.node;
             node->_Prev->_Next = node->_Next;
             node->_Next->_Prev = node->_Prev;
@@ -736,7 +807,7 @@ void RHTitbits::SetBlinking(RHElementActorPC *actor, unsigned short action, bool
     unsigned count = m_list._Size;
     for (int index = 0; (unsigned)index < count; ++index)
     {
-        RHTitbit &entry = ((RHTitbitAccessMode<true, false> *)&m_list)->Get(index, false);
+        RHTitbit &entry = ((RHTitbitAccessMode<true, false> *)&m_list)->Get(index);
         if (entry.m_2c == id)
             *(bool *)&entry.m_28 = blinking;
     }
@@ -764,18 +835,24 @@ short RHTitbits::FUN_005c7fb0(unsigned long id)
     return -1;
 }
 
-// Parked: VC6 outlines the second cached traversal, changing frame and branch layout.
-// STUB: GAME 0x005c8120
+// FUNCTION: GAME 0x005c8120
 void RHTitbits::FUN_005c8120(int kind, RHElement *element)
 {
     for (int index = 0; (unsigned)index < m_list._Size; ++index)
     {
-        RHTitbitAccess &list = *(RHTitbitAccess *)&m_list;
-        RHTitbit &entry = list.Get(index, true);
+        typedef RHManagerListSeek<RHTitbit, true, false, false> Titbits;
+        Titbits &titbits = reinterpret_cast<Titbits &>(m_list);
+        RHTitbitRemovalCursor &list = reinterpret_cast<RHTitbitRemovalCursor &>(m_list);
+        titbits.Seek(index);
+        RHTitbit &entry = *titbits.cursor;
         if (entry.m_00 == kind && entry.m_0c == element)
         {
-            list.Get(index, true);
-            ((RHUnk0046eb30 *)&list)->erase(RHScriptIter((RHScriptNode *)list.m_current.node));
+            int count = list.m_list.size();
+            if (list.m_dirty)
+                list.SeekFromEnds(index, count);
+            else
+                list.SeekFromCurrent(index, count);
+            ((RHUnk0046eb30 *)&list)->erase(*(RHScriptIter *)&list.m_current);
             list.m_dirty = true;
             --index;
         }
@@ -831,16 +908,22 @@ bool RHTitbits::RenderText(const std::wstring &text, const SBGeoPoint2D &point) 
     return true;
 }
 
-// Parked: The second cached traversal is outlined instead of duplicated inline.
 // STUB: GAME 0x005c8780
 bool RHTitbits::IsRunningForQA(unsigned long id)
 {
     unsigned count = m_list._Size;
     for (int index = 0; (unsigned)index < count; ++index)
     {
-        RHTitbitAccess &list = *(RHTitbitAccess *)&m_list;
-        if (list.Get(index, true).m_2c == id && list.Get(index, true).m_00 == 17)
-            return true;
+        typedef RHManagerListSeek<RHTitbit, true, false, false> Titbits;
+        Titbits &titbits = reinterpret_cast<Titbits &>(m_list);
+        RHTitbitAccessMode<false, false, true> &list =
+            reinterpret_cast<RHTitbitAccessMode<false, false, true> &>(m_list);
+        if (list.Get(index).m_2c == id)
+        {
+            titbits.Seek(index);
+            if ((*titbits.cursor).m_00 == 17)
+                return true;
+        }
     }
     return false;
 }

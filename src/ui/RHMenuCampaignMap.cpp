@@ -1740,7 +1740,7 @@ void RHMenuScreenView::FUN_0053bbc0(RHMenuWindow *window)
     widget->m_visible = false;
 }
 
-// STUB: GAME 0x0053bbe0
+// FUNCTION: GAME 0x0053bbe0
 void RHMapWindow::FUN_0053bbe0()
 {
     while (!m_191c.empty())
@@ -2214,8 +2214,13 @@ void EmitRHMapTree(RHMapTree *tree)
     tree->FUN_0053ad50();
 }
 
-// Parked: the pointer-element _Destroy call targets the original folded return at 0x0048be30.
-// STUB: GAME 0x0053ac70
+// TEMPLATE: GAME 0x0048be30 FOLDED
+// ?_Destroy@std@@YAXPAPAVRHMenuWindow@@@Z
+
+// TEMPLATE: GAME 0x0053dca0 FOLDED
+// ??0const_iterator@?$deque@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@V?$allocator@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@@2@@std@@QAE@XZ
+
+// TEMPLATE: GAME 0x0053ac70
 // ??1?$stack@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@V?$deque@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@V?$allocator@V?$vector@PAVRHMenuWindow@@V?$allocator@PAVRHMenuWindow@@@std@@@std@@@2@@2@@1ebf0146
 
 RHMenuWindow *&EmitRHMenuWindowArrayAccess(std::vector<RHMenuWindow *> &windows, unsigned index)

@@ -150,7 +150,7 @@ public:
     ~RHPortraitUnk005cf570() {}
     void *FUN_005dee10(unsigned flags);
     virtual void DrawWidget();
-    bool FUN_005d0000(const std::wstring &text, const SBGeoBoundingBox2D &box,
+    virtual bool Create(const std::wstring &text, const SBGeoBoundingBox2D &box,
         unsigned long flags, long resource);
     unsigned short AddItem(const std::wstring &text, std::wstring value, unsigned long index);
     void DeleteAllItems()
@@ -211,6 +211,13 @@ public:
     ~RHPortraitUnk005d0180() {}
     void *FUN_005dee10(unsigned flags);
     RHPortraitWidgetEvent *FUN_005d0340(const RHPortraitWidgetInput &input);
+    inline RHPortraitWidgetEvent *KeyEvent(int type, int value);
+    inline bool IsKeyPressed(const RHPortraitWidgetInput &input, unsigned long key) const;
+    inline void MoveSelectionDown();
+    inline void MoveSelectionUp();
+    inline RHPortraitWidgetEvent *ProcessChainedInput(const RHPortraitWidgetInput &input);
+    inline RHPortraitWidgetEvent *ProcessSelectedInput(const RHPortraitWidgetInput &input);
+    inline RHPortraitWidgetEvent *ProcessMouseWheel(const RHPortraitWidgetInput &input);
     bool m_1f8;
     bool m_1f9;
     RHPortraitWidgetEvent m_event;

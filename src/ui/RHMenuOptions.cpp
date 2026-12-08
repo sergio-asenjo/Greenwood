@@ -117,28 +117,25 @@ bool RHMenuOptions::FUN_00538860()
 std::wstring FUN_00538f90()
 {
     RHUnk0060f8a0 hardware;
-
-    std::wstring memoryUnitText = FUN_005e23d0(0x28);
-    const wchar_t *memoryUnit = memoryUnitText.c_str();
-    std::wstring memoryLabelText = FUN_005e23d0(0x27);
-    const wchar_t *memoryLabel = memoryLabelText.c_str();
-    std::wstring speedUnitText = FUN_005e23d0(0x29);
-    const wchar_t *speedUnit = speedUnitText.c_str();
-    std::string vendorText = hardware.FUN_0045caf0();
-    const char *vendor = vendorText.c_str();
-    std::wstring processorLabelText = FUN_005e23d0(0x26);
-    const wchar_t *processorLabel = processorLabelText.c_str();
-
     wchar_t buffer[0x200];
-    swprintf(buffer,
-        L"%s : %S, %i %s\n%s : %i %s",
-        processorLabel,
-        vendor,
-        hardware.m_18,
-        speedUnit,
-        memoryLabel,
-        (unsigned short)SBHardware::GetAmountOfPhysicalMemory(),
-        memoryUnit);
+    {
+        const std::wstring &memoryUnitText = FUN_005e23d0(0x28);
+        const wchar_t *memoryUnit = memoryUnitText.c_str();
+        const std::wstring &memoryLabelText = FUN_005e23d0(0x27);
+        const wchar_t *memoryLabel = memoryLabelText.c_str();
+        const std::wstring &speedUnitText = FUN_005e23d0(0x29);
+        const wchar_t *speedUnit = speedUnitText.c_str();
+        unsigned short speed = hardware.m_18;
+        const std::string &vendorText = hardware.FUN_0045caf0();
+        const char *vendor = vendorText.c_str();
+        const std::wstring &processorLabelText = FUN_005e23d0(0x26);
+        const wchar_t *processorLabel = processorLabelText.c_str();
+        swprintf(buffer,
+            // STRING: GAME 0x006b0f58
+            L"%s : %S, %i %s\n%s : %i %s",
+            processorLabel, vendor, speed, speedUnit, memoryLabel,
+            (unsigned short)SBHardware::GetAmountOfPhysicalMemory(), memoryUnit);
+    }
     return buffer;
 }
 

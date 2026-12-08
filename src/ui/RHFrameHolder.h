@@ -75,7 +75,11 @@ class RHUnk005051a0Array : public std::vector<RHUnk005068e0>
     friend class RHFrameHolder;
 public:
     void FUN_00506e30();
-    unsigned int Size() const { return _First == 0 ? 0 : _Last - _First; }
+    static unsigned int Size(const std::vector<RHUnk005068e0> &array)
+    {
+        return array.*(&RHUnk005051a0Array::_First) == 0 ? 0 :
+            array.*(&RHUnk005051a0Array::_Last) - array.*(&RHUnk005051a0Array::_First);
+    }
 };
 
 // SIZE 0x10
@@ -238,9 +242,9 @@ public:
 
     SBDrawManager *m_drawManager;
     RHFrameHolderFrameArray m_frames; // 0x08
-    RHUnk005051a0Array m_dictionaries; // 0x18
-    RHUnk005051a0Array m_nightDictionaries;
-    RHUnk005051a0Array m_fogDictionaries;
+    std::vector<RHUnk005068e0> m_dictionaries; // 0x18
+    std::vector<RHUnk005068e0> m_nightDictionaries;
+    std::vector<RHUnk005068e0> m_fogDictionaries;
     unsigned short m_48;
     unsigned short m_4a;
     RHFrameHolderRowMap m_rows; // [0x4c]: tree head +0x50

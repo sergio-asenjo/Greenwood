@@ -17,7 +17,7 @@ public:
         reinterpret_cast<RHMapWideText *>(this)->Tidy(false);
         *reinterpret_cast<std::wstring *>(this) = value;
     }
-    ~RHMenuWidgetCaption() { reinterpret_cast<RHMapWideText *>(this)->Tidy(true); }
+    ~RHMenuWidgetCaption() { reinterpret_cast<std::wstring *>(this)->~basic_string(); }
     const std::wstring &Text() const { return *reinterpret_cast<const std::wstring *>(this); }
 };
 

@@ -19,11 +19,16 @@ public:
         unsigned long m_value;
         undefined4 m_color;
     };
-    struct Iterator
+    struct ConstIterator
+    {
+        ConstIterator() {}
+        ConstIterator(Node *node) : m_node(node) {}
+        Node *m_node;
+    };
+    struct Iterator : ConstIterator
     {
         Iterator() {}
-        Iterator(Node *node) : m_node(node) {}
-        Node *m_node;
+        Iterator(Node *node) : ConstIterator(node) {}
         bool operator==(const Iterator &other) const { return m_node == other.m_node; }
         bool operator!=(const Iterator &other) const { return !(*this == other); }
         void FUN_005097a0();
@@ -67,7 +72,8 @@ public:
     static undefined4 &Color(Node *node) { return node->m_color; }
     unsigned long &operator[](const unsigned long &key)
     {
-        TreePair result = InsertTree(Value(key, 0));
+        TreePair result;
+        result = InsertTree(Value(key, 0));
         return result.first.m_node->m_value;
     }
     std::allocator<unsigned long> m_allocator;
@@ -79,6 +85,22 @@ public:
 
 extern RHFrameHolderRowMap::Node *g_unk0x006c0b2c;
 extern unsigned int g_unk0x006c0b28;
+
+inline void RHFrameHolderRowMap::FUN_00503db0()
+{
+    Iterator last(m_head);
+    FUN_00506ea0(begin(), last);
+    m_allocator.deallocate(m_head, 1);
+    m_head = 0;
+    m_size = 0;
+    {
+        RHUnk00641782 lock;
+        if (--g_unk0x006c0b28 == 0) {
+            m_allocator.deallocate(g_unk0x006c0b2c, 1);
+            g_unk0x006c0b2c = 0;
+        }
+    }
+}
 
 inline RHFrameHolderRowMap::RHFrameHolderRowMap(const std::less<unsigned long> &compare, const std::allocator<unsigned long> &allocator)
     : m_allocator(allocator), m_comparator(compare), m_multi(false)

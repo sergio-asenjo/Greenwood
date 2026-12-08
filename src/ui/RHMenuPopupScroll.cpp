@@ -212,8 +212,7 @@ unsigned long RHMenuPopupScroll::FUN_0053a5f0()
     return (char)((SBResourceManager *)g_unk0x006c1840)->FUN_00600f10(0xa4) ? 0xa4 : 0;
 }
 
-// Parked: the out-of-range array reload allocates EDX/EAX in the opposite order.
-// STUB: GAME 0x0053a610
+// FUNCTION: GAME 0x0053a610
 unsigned long RHMenuPopupScroll::FUN_0053a610(unsigned long index)
 {
     RHPopupScrollSet *set = (RHPopupScrollSet *)g_pEngine->GetDynResources(0);
@@ -223,8 +222,8 @@ unsigned long RHMenuPopupScroll::FUN_0053a610(unsigned long index)
         std::vector<int> &ids = *(std::vector<int> *)((char *)set + 0x1c);
         if (index < ids.size())
             return *(set->m_first + index);
-        int value = set->m_first[index];
-        manager->FUN_00600f10(value);
+        int *first = *(int *volatile *)&set->m_first;
+        manager->FUN_00600f10(first[index]);
     }
     return FUN_0053a5f0();
 }

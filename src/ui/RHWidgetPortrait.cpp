@@ -629,176 +629,165 @@ int RHPortraitInputCalls::FUN_005cfc30(const void *input)
 // STUB: GAME 0x005d0180 SYMBOL
 // ??1RHPortraitUnk005d0180@@UAE@XZ
 
-// Parked: the key-event register and the keyboard state-3 scroll tail differ.
-// STUB: GAME 0x005d0340
+inline RHPortraitWidgetEvent *RHPortraitUnk005d0180::KeyEvent(int type, int value)
+{
+    m_event.widget = this;
+    m_event.type = type;
+    m_event.value = value;
+    m_event.next = 0;
+    return &m_event;
+}
+
+inline bool RHPortraitUnk005d0180::IsKeyPressed(const RHPortraitWidgetInput &input, unsigned long key) const
+{
+    int pressed = input.shortcuts->FUN_0060e240(key);
+    int repeat = input.shortcuts->repeat[key];
+    return pressed == 1 && (repeat == 2 || repeat == 0);
+}
+
+inline void RHPortraitUnk005d0180::MoveSelectionDown()
+{
+    RHPortraitInputField *field = (RHPortraitInputField *)this;
+    if (field->m_188 == 0xffff)
+        field->m_188 = field->m_18a != 0xffff ? field->m_18a : field->m_18c;
+    else if (field->m_188 < field->m_10c - 1)
+    {
+        unsigned short line = field->m_18c;
+        ++field->m_188;
+        if (field->m_188 >= field->Renderer().FUN_0061d5e0() + line)
+            field->m_18c = line + 1;
+    }
+    field->m_18a = 0xffff;
+}
+
+inline void RHPortraitUnk005d0180::MoveSelectionUp()
+{
+    RHPortraitInputField *field = (RHPortraitInputField *)this;
+    if (field->m_188 == 0xffff)
+        field->m_188 = field->m_18a != 0xffff ? field->m_18a : field->m_18c;
+    else if (field->m_188 > 0)
+    {
+        unsigned short line = field->m_18c;
+        --field->m_188;
+        if (field->m_188 < line)
+            field->m_18c = line - 1;
+    }
+    field->m_18a = 0xffff;
+}
+
+inline RHPortraitWidgetEvent *RHPortraitUnk005d0180::ProcessMouseWheel(const RHPortraitWidgetInput &input)
+{
+    return ((RHPortraitInputField *)this)->FUN_005d1810(input);
+}
+
+inline RHPortraitWidgetEvent *RHPortraitUnk005d0180::ProcessSelectedInput(const RHPortraitWidgetInput &input)
+{
+    RHPortraitInputField *field = (RHPortraitInputField *)this;
+    RHPortraitWidgetEvent *scroll = 0;
+    if (((SBGeoBoundingBox2D *)((char *)this + 0x30))->FUN_00608400(input.point))
+    {
+        scroll = ProcessMouseWheel(input);
+        if ((unsigned char)((RHPortraitInputCalls *)this)->FUN_005cfc30(&input))
+        {
+            field->m_state = 2;
+            return scroll;
+        }
+        if (input.flags & 1)
+        {
+            field->m_state = 4;
+            input.ui->Clear();
+        }
+    }
+    else if (input.flags & 1)
+    {
+        field->m_state = 0;
+        input.ui->Clear();
+    }
+    return scroll;
+}
+
+inline RHPortraitWidgetEvent *RHPortraitUnk005d0180::ProcessChainedInput(const RHPortraitWidgetInput &input)
+{
+    RHPortraitInputField *field = (RHPortraitInputField *)this;
+    switch (field->m_state)
+    {
+    case 0: return field->FUN_005d0a10(input);
+    case 1: return field->FUN_005d0a90(input);
+    case 2: return field->FUN_005d1090(input);
+    case 3: return ProcessSelectedInput(input);
+    case 4: return field->FUN_005d0d00(input);
+    case 5: return field->FUN_005d1270(input);
+    default: return 0;
+    }
+}
+
+// FUNCTION: GAME 0x005d0340
 RHPortraitWidgetEvent *RHPortraitUnk005d0180::FUN_005d0340(const RHPortraitWidgetInput &input)
 {
+    RHPortraitInputField *field = (RHPortraitInputField *)this;
     RHPortraitWidgetEvent *result = 0;
-    RHPortraitWidgetEvent *event = 0;
     bool handled = false;
-    if ((unsigned short)((RHPortraitInputField *)this)->m_10c > 0 && *(unsigned char *)((char *)this + 0x1f8)
-        && *(unsigned char *)((char *)this + 0x1f9))
+    if ((unsigned short)field->m_10c > 0 && m_1f8 && m_1f9)
     {
-        int pressed = input.shortcuts->FUN_0060e240(0xd0);
-        int repeat = ((int *)((char *)input.shortcuts + 0xa0c))[0xd0];
-        if (pressed == 1 && (repeat == 2 || repeat == 0))
+        if (IsKeyPressed(input, 0xd0))
         {
-            RHPortraitInputField *field = (RHPortraitInputField *)this;
-            if (field->m_188 == 0xffff)
-                field->m_188 = field->m_18a != 0xffff ? field->m_18a : field->m_18c;
-            else if (field->m_188 < field->m_10c - 1)
-            {
-                unsigned short line = field->m_18c;
-                ++field->m_188;
-                if (field->m_188 >= field->Renderer().FUN_0061d5e0() + line)
-                    field->m_18c = line + 1;
-            }
-            event = &m_event;
-            field->m_18a = 0xffff;
-            m_event.widget = this;
-            event->type = 15;
-            m_event.value = field->m_188;
-        }
-        else
-        {
-            pressed = input.shortcuts->FUN_0060e240(0xc8);
-            repeat = ((int *)((char *)input.shortcuts + 0xa0c))[0xc8];
-            if (pressed == 1 && (repeat == 2 || repeat == 0))
-            {
-                RHPortraitInputField *field = (RHPortraitInputField *)this;
-                if (field->m_188 == 0xffff)
-                    field->m_188 = field->m_18a != 0xffff ? field->m_18a : field->m_18c;
-                else if (field->m_188 > 0)
-                {
-                    unsigned short line = field->m_18c;
-                    --field->m_188;
-                    if (field->m_188 < line)
-                        field->m_18c = line - 1;
-                }
-                event = &m_event;
-                field->m_18a = 0xffff;
-                m_event.widget = this;
-                event->type = 15;
-                m_event.value = field->m_188;
-            }
-            else
-            {
-                pressed = input.shortcuts->FUN_0060e240(0x1c);
-                repeat = ((int *)((char *)input.shortcuts + 0xa0c))[0x1c];
-                if (pressed == 1 && (repeat == 2 || repeat == 0))
-                {
-                    event = &m_event;
-                    m_event.widget = this;
-                    m_event.value = 0;
-                    event->type = 2;
-                }
-            }
-        }
-        if (event)
-        {
-            result = event;
-            m_event.next = 0;
+            MoveSelectionDown();
+            result = KeyEvent(15, field->m_188);
             handled = true;
-            switch (((RHPortraitInputField *)this)->m_state)
-            {
-            case 0:
-                result->next = ((RHPortraitInputField *)this)->FUN_005d0a10(input);
-                break;
-            case 1:
-                result->next = ((RHPortraitInputField *)this)->FUN_005d0a90(input);
-                break;
-            case 2:
-                result->next = ((RHPortraitInputField *)this)->FUN_005d1090(input);
-                break;
-            case 3:
-            {
-                RHPortraitWidgetEvent *scroll = 0;
-                if (((SBGeoBoundingBox2D *)((char *)this + 0x30))->FUN_00608400(input.point))
-                {
-                    scroll = ((RHPortraitInputField *)this)->FUN_005d1810(input);
-                    if ((unsigned char)((RHPortraitInputCalls *)this)->FUN_005cfc30(&input))
-                        ((RHPortraitInputField *)this)->m_state = 2;
-                    else if (input.flags & 1)
-                    {
-                        ((RHPortraitInputField *)this)->m_state = 4;
-                        input.ui->Clear();
-                    }
-                }
-                else if (input.flags & 1)
-                {
-                    ((RHPortraitInputField *)this)->m_state = 0;
-                    input.ui->Clear();
-                }
-                result->next = scroll;
-                break;
-            }
-            case 4:
-                result->next = ((RHPortraitInputField *)this)->FUN_005d0d00(input);
-                break;
-            case 5:
-                result->next = ((RHPortraitInputField *)this)->FUN_005d1270(input);
-                break;
-            default:
-                result->next = 0;
-                break;
-            }
+        }
+        else if (IsKeyPressed(input, 0xc8))
+        {
+            MoveSelectionUp();
+            result = KeyEvent(15, field->m_188);
+            handled = true;
+        }
+        else if (IsKeyPressed(input, 0x1c))
+        {
+            result = KeyEvent(2, 0);
+            handled = true;
         }
     }
-    if (result == 0)
+    if (result)
     {
-        switch (((RHPortraitInputField *)this)->m_state)
+        result->next = ProcessChainedInput(input);
+    }
+    else
+    {
+        RHPortraitWidgetEvent *mouse;
+        switch (field->m_state)
         {
-        case 0:
-            result = ((RHPortraitInputField *)this)->FUN_005d0a10(input);
-            break;
-        case 1:
-            result = ((RHPortraitInputField *)this)->FUN_005d0a90(input);
-            break;
-        case 2:
-            result = ((RHPortraitInputField *)this)->FUN_005d1090(input);
-            break;
-        case 3:
-            result = ((RHPortraitInputField *)this)->FUN_005d14e0(input);
-            break;
-        case 4:
-            result = ((RHPortraitInputField *)this)->FUN_005d0d00(input);
-            break;
-        case 5:
-            result = ((RHPortraitInputField *)this)->FUN_005d1270(input);
-            break;
-        default:
-            result = 0;
-            break;
+        case 0: mouse = field->FUN_005d0a10(input); break;
+        case 1: mouse = field->FUN_005d0a90(input); break;
+        case 2: mouse = field->FUN_005d1090(input); break;
+        case 3: mouse = field->FUN_005d14e0(input); break;
+        case 4: mouse = field->FUN_005d0d00(input); break;
+        case 5: mouse = field->FUN_005d1270(input); break;
+        default: mouse = 0; break;
         }
-        if (result)
+        result = mouse;
+        if (mouse)
             handled = true;
     }
-    ((RHPortraitAnimated *)((char *)this + 0x1dc))
-        ->FUN_005d5790(result, ((RHPortraitInputField *)this)->m_state, handled);
+    ((RHPortraitAnimated *)((char *)this + 0x1dc))->FUN_005d5790(result, field->m_state, handled);
     return result;
 }
 
 extern RHMapResources *g_unk0x006c1840;
 
-// STUB: GAME 0x005d0000
-bool RHPortraitUnk005cf570::FUN_005d0000(const std::wstring &text, const SBGeoBoundingBox2D &box,
+// FUNCTION: GAME 0x005d0000
+bool RHPortraitUnk005cf570::Create(const std::wstring &text, const SBGeoBoundingBox2D &box,
     unsigned long flags, long resource)
 {
     RHGameWidgetLifetimeBase::Create(text, box, flags);
+    m_renderer.m_resources = g_unk0x006c1840;
     RHPortraitInputRenderer &renderer = m_renderer;
-    renderer.m_resources = g_unk0x006c1840;
     renderer.FUN_0060d6a0(box);
     renderer.FUN_0060d550(resource);
-    renderer.m_24 = flags;
-    renderer.AssignName(text);
-    if (m_30.Width() == 0.0f) {
-        const SBGeoBoundingBox2D &position = *renderer.FUN_0060d690();
-        m_30.m_flag = position.m_flag;
-        if (position.m_flag) {
-            m_30.m_p0 = position.m_p0;
-            m_30.m_p1 = position.m_p1;
-        }
-    }
+    m_renderer.m_24 = flags;
+    m_renderer.AssignName(text);
+    SBGeoBoundingBox2D &bounds = m_30;
+    if (bounds.Width() == 0.0f)
+        ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0(*(RHMobileUnk00607da0 *)((SBUIUnk0060d530 *)&renderer)->FUN_0060d690());
     return true;
 }
 
@@ -881,7 +870,7 @@ RHPortraitWidgetEvent *RHPortraitInputField::FUN_005d0a10(const RHPortraitWidget
         m_event.next = 0;
         result->type = 0;
     }
-    else if (FUN_005d1790(input))
+    else if ((char)FUN_005d1790(input) != (char)result)
     {
         result = &m_event;
         m_state = 4;
@@ -2322,29 +2311,26 @@ RHPortraitWidgetEvent *RHPortraitTextWidget::HandleWidget(const RHPortraitWidget
     return 0;
 }
 
-// Parked: The cached branch exchanges the event pointer and shared vtable registers.
-// STUB: GAME 0x005d3290
-RHPortraitBoxEvent *RHPortraitTextWidget::FUN_005d3290(unsigned value)
+// FUNCTION: GAME 0x005d3290
+unsigned long *RHPortraitTextWidget::UpdateWidget(unsigned value)
 {
     *(unsigned *)((char *)this + 0xc8) = value;
     ((RHMobileUnk00607da0 *)((char *)this + 0x60))->FUN_00607da0(*(RHMobileUnk00607da0 *)((SBUIUnk0060d530 *)&m_renderer)->FUN_0060d690());
-    *(void **)((char *)this + 0x78) = 0;
-    *(void **)((char *)this + 0x74) = this;
+    m_78 = 0;
+    m_74 = reinterpret_cast<unsigned long>(this);
     unsigned index = value & 1;
     SBUIInputFieldTextUnk *text = (SBUIInputFieldTextUnk *)&m_text;
     if (m_caretFlags[index] == text->FUN_0061e230() &&
         m_indices[index] == text->FUN_0061dd00() &&
         m_positions[index] == (unsigned short)text->FUN_0061df50())
     {
-        RHPortraitTextWidgetDispatch *widget = (RHPortraitTextWidgetDispatch *)this;
-        RHPortraitBoxEvent &event = *(RHPortraitBoxEvent *)((char *)this + 0x5c);
-        event.m_type = widget->v13(widget->v9());
-        return &event;
+        m_5c = SelectWidgetResource(WidgetState());
+        return &m_5c;
     }
     else
     {
-        RHPortraitBoxEvent *event = (RHPortraitBoxEvent *)((char *)this + 0x5c);
-        event->m_type = 1;
+        unsigned long *event = &m_5c;
+        *event = 1;
         m_caretFlags[index] = text->FUN_0061e230();
         m_indices[index] = text->FUN_0061dd00();
         m_positions[index] = (unsigned short)text->FUN_0061df50();
@@ -3488,6 +3474,13 @@ void RHPortraitUnk005d5950::FUN_005d5950(int value)
 
 #include "RHFontManager.h"
 
+static inline void RHPortraitSetQuickText(RHPortraitLifetime005d6320 &widget, const std::wstring &text)
+{
+    std::wstring &(std::wstring::*assign)(const std::wstring &, unsigned, unsigned) = &std::wstring::assign;
+    widget.m_08 = true;
+    (widget.m_20.*assign)(text, 0, std::wstring::npos);
+}
+
 // Parked: Subobject constructor inlining and temporary-string EH coloring differ.
 // STUB: GAME 0x005d5a20
 RHPortraitFullLifetime::RHPortraitFullLifetime(unsigned short index, RHElementActorPC *actor)
@@ -3515,9 +3508,9 @@ RHPortraitFullLifetime::RHPortraitFullLifetime(unsigned short index, RHElementAc
     m_buttonFirst.m_linked = &m_buttonSecond;
     m_buttonSecond.m_linked = &m_buttonThird;
     m_buttonThird.m_linked = &m_buttonFirst;
-    RHPortraitLifetime005d6320 *firstQuick = &m_quick[0];
-    RHPortraitLifetime005d6320 *secondQuick = &m_quick[1];
+    RHPortraitLifetime005d6320 *firstQuick = m_quick;
     RHPortraitRootLifetime::FUN_0061a800(firstQuick);
+    RHPortraitLifetime005d6320 *secondQuick = firstQuick + 1;
     RHPortraitRootLifetime::FUN_0061a800(secondQuick);
     RHPortraitRootLifetime::FUN_0061a800(&m_quick[2]);
     RHPortraitRootLifetime::FUN_0061a800(&m_amulet);
@@ -3535,21 +3528,9 @@ RHPortraitFullLifetime::RHPortraitFullLifetime(unsigned short index, RHElementAc
     secondQuick->SetWidgetEnabled(0);
     RHPortraitLifetime005d6320 *thirdQuick = &m_quick[2];
     thirdQuick->SetWidgetEnabled(0);
-    {
-        const std::wstring &text = FUN_005e23d0(0x11e);
-        firstQuick->m_08 = true;
-        RHPortraitAssignWideText(&firstQuick->m_20, text);
-    }
-    {
-        const std::wstring &text = FUN_005e23d0(0x11e);
-        secondQuick->m_08 = true;
-        RHPortraitAssignWideText(&secondQuick->m_20, text);
-    }
-    {
-        const std::wstring &text = FUN_005e23d0(0x11e);
-        thirdQuick->m_08 = true;
-        RHPortraitAssignWideText(&thirdQuick->m_20, text);
-    }
+    RHPortraitSetQuickText(*firstQuick, FUN_005e23d0(0x11e));
+    RHPortraitSetQuickText(*secondQuick, FUN_005e23d0(0x11e));
+    RHPortraitSetQuickText(*thirdQuick, FUN_005e23d0(0x11e));
     m_actionCounts[0] = 0;
     m_actionCounts[1] = 0;
     m_actionCounts[2] = 0;
@@ -3557,7 +3538,7 @@ RHPortraitFullLifetime::RHPortraitFullLifetime(unsigned short index, RHElementAc
     if (m_backgroundFont)
         m_backgroundFont->AttachToRenderContext(&m_resources, 0);
     {
-        std::wstring text(RHPortraitSwordName());
+        const std::wstring &text = std::wstring(RHPortraitSwordName());
         RHGameWidgetLifetimeBase *widget = &m_sword;
         widget->Create(text, RHMapBox(0, 0, 0, 0), 0, actor->GetFightingResourceForCharacter());
     }
@@ -3594,8 +3575,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHPortraitLifetime005d6320, m_box) == 0xf0)
 // SYNTHETIC: GAME 0x005d63b0
 // ??1RHPortraitLifetime005d63b0@@UAE@XZ
 
-// Parked: Shared bitmap destructors remain out of line and alter EH cleanup states.
-// STUB: GAME 0x005d6410
+// FUNCTION: GAME 0x005d6410
 RHPortraitFullLifetime::~RHPortraitFullLifetime()
 {
     m_portraitFont->DetachFromRenderContext();
@@ -4165,8 +4145,7 @@ bool RHGamePortraitCalls::FUN_005d8f20(unsigned index)
 
 extern RHTitbits *g_unk0x6c10e8;
 
-// Parked: The retained resource-owner load uses edi before the ecx receiver copy.
-// STUB: GAME 0x005d8fa0
+// FUNCTION: GAME 0x005d8fa0
 bool RHGamePortraitCalls::FUN_005d8fa0(unsigned index, int enabled)
 {
     if (*(char *)((char *)this + index + 0xc94))
@@ -4182,8 +4161,8 @@ bool RHGamePortraitCalls::FUN_005d8fa0(unsigned index, int enabled)
     if ((unsigned char)enabled)
     {
         unsigned long action = *(unsigned long *)((char *)*(void **)((char *)this + 0xe1c) + (unsigned short)index * 4 + 0x538);
-        RHTitbits *titbits = (RHTitbits *)g_unk0x6c10e8;
-        bool running = titbits->IsRunningForQA(action);
+        RHTitbits *titbits = g_unk0x6c10e8;
+        bool running = g_unk0x6c10e8->IsRunningForQA(action);
         *(int *)(slot + 0xa50) = (unsigned short)titbits->FUN_005c7fb0(action);
         *(char *)(slot + 0xa55) = running;
     }
@@ -5525,6 +5504,11 @@ static inline unsigned int RHPortraitAnimatedComparison(SBUIUnk0060dae0 *rendere
     return 0;
 }
 
+unsigned RHPortraitTextWidgetBase::SelectWidgetResource(unsigned id)
+{
+    return RHPortraitAnimatedComparison(&m_renderer, id);
+}
+
 // FUNCTION: GAME 0x005db2f0
 unsigned RHPortraitLifetime005d6320::SelectWidgetResource(unsigned int id)
 {
@@ -6747,8 +6731,7 @@ bool RHPortraitInputRenderer::FUN_0061d570(unsigned short position, int value)
     return true;
 }
 
-// Parked: repeated-height evaluation, right-edge spills and EH-state scheduling differ.
-// STUB: GAME 0x0061d620
+// FUNCTION: GAME 0x0061d620
 SBGeoBoundingBox2D RHPortraitInputRenderer::FUN_0061d620()
 {
     SBGeoBoundingBox2D box;
@@ -6758,11 +6741,11 @@ SBGeoBoundingBox2D RHPortraitInputRenderer::FUN_0061d620()
         ((SBDrawManager *)m_drawManager)->FUN_005e56c0(m_64),
         (m_position.Height() - 2.0f) *
         (*(float *)((char *)this + 0x74) + *(float *)((char *)this + 0x78))));
-    float right = m_position.m_p1.m_x;
-    float top = m_position.m_p0.m_y + 1.0f;
-    right -= 1.0f;
+    float right;
+    memcpy(&right, &m_position.m_p1.m_x, sizeof(right));
     ((RHMobileUnk00607da0 *)&box)->FUN_00607da0((const RHMobileUnk00607da0 &)box.FUN_006090d0(
-        SBGeoVector2D(right - ((SBDrawManager *)m_drawManager)->FUN_005e56c0(m_64), top)));
+        SBGeoVector2D((right - 1.0f) - ((SBDrawManager *)m_drawManager)->FUN_005e56c0(m_64),
+            m_position.m_p0.m_y + 1.0f)));
     return box;
 }
 

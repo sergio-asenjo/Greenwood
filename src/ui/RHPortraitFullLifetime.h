@@ -117,7 +117,7 @@ public:
     SBGeoBoundingBox2D m_box;
 };
 
-typedef RHGameLifetime00516750 RHPortraitMessageWidgetBase;
+typedef SBWidgetRadioButton<RHGameRenderer0060da10> RHPortraitMessageWidgetBase;
 
 // VTABLE: GAME 0x0067a434
 class RHPortraitMessageBitmap : public RHGameLifetime00516430

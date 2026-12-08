@@ -23,6 +23,7 @@ public:
     void FUN_005d2ee0(const SBGeoBoundingBox2D &box);
     void FUN_005d2f10(const SBGeoPoint2D &point);
     void FUN_005d2ec0();
+    virtual unsigned SelectWidgetResource(unsigned id);
     RHPortraitRenderer006212d0 m_renderer;
 };
 
@@ -44,7 +45,8 @@ public:
     void *FUN_005d33b0(unsigned flags);
     int FUN_005d2fa0();
     void FUN_005d3360();
-    RHPortraitBoxEvent *FUN_005d3290(unsigned value);
+    virtual unsigned long *UpdateWidget(unsigned value);
+    virtual int WidgetState() { return FUN_005d2fa0(); }
     void FUN_005d2cf0(const std::wstring &text);
     virtual RHPortraitWidgetEvent *HandleWidget(const RHPortraitWidgetInput &input);
     RHPortraitWidgetEvent *OnIdle(const RHPortraitWidgetInput &input);

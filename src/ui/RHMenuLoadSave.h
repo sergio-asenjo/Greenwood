@@ -72,6 +72,8 @@ public:
     // STUB: GAME 0x00531e60
     ~SBWidgetListBox() {}
     void *FUN_00532cf0(unsigned flags);
+    virtual bool Create(const std::wstring &text, const SBGeoBoundingBox2D &box,
+        unsigned long flags, long resource);
     void *FUN_00532140(const RHPortraitWidgetInput &input);
     void Refresh();
     RHMenuEvent *FUN_00532d30(const SBGeoPoint2D &point);
@@ -101,6 +103,8 @@ public:
 
 typedef SBWidgetListBox<RHPortraitInputRenderer, unsigned long> RHMenuLoadSaveSlots;
 template<> RHMenuLoadSaveSlots::SBWidgetListBox();
+template<> bool RHMenuLoadSaveSlots::Create(const std::wstring &text, const SBGeoBoundingBox2D &box,
+    unsigned long flags, long resource);
 
 // VTABLE: GAME 0x006795d0 SBWidgetListBox<RHPortraitInputRenderer, unsigned long>
 // VTABLE: GAME 0x006795c8 RHUnk005cca80

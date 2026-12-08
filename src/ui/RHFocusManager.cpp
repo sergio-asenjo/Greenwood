@@ -354,23 +354,26 @@ RHFocusEvent *RHFocusManager::FUN_00500070()
 RHFocusEvent *RHFocusManager::FUN_005000d0()
 {
     RHFocusEvent *result = 0;
-    if (m_focusCount != 0) {
+    if (m_focus.size() != 0) {
         RHFocusNode<RHFocusFocusableView> *head = *(RHFocusNode<RHFocusFocusableView> *volatile *)&m_focusHead;
         RHFocusNode<RHFocusFocusableView> *cursor = m_focusCursor;
         typedef RHFocusEvent *(RHFocusManager::*Reset)();
         typedef RHFocusEvent *(RHFocusManager::*Link)(RHFocusEvent *, RHFocusEvent *) const;
         Reset reset = &RHFocusManager::FUN_005006a0;
         Link link = &RHFocusManager::FUN_00500040;
+        RHFocusEvent *event;
         if (cursor == head)
-            result = (this->*reset)();
+            event = (this->*reset)();
         else {
             if (cursor == head->next)
                 goto done;
-            result = cursor->value->V04(false);
+            event = (*m_cursors.focus)->V04(false);
         }
-        result = (this->*link)(0, result);
-        m_focusCursor = m_focusCursor->previous;
-        result = (this->*link)(result, m_focusCursor->value->V04(true));
+        result = (this->*link)(result, event);
+        RHFocusNode<RHFocusFocusableView> *current = *(RHFocusNode<RHFocusFocusableView> *volatile *)&m_focusCursor;
+        RHFocusNode<RHFocusFocusableView> *previous = current->previous;
+        m_focusCursor = previous;
+        result = (this->*link)(result, previous->value->V04(true));
     }
 done:
     return result;

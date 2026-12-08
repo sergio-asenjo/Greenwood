@@ -11,8 +11,8 @@
 #include "RHSectorBuilding.h"
 #include <stddef.h>
 
-DECOMP_SIZE_ASSERT(RHUnk0057ed80, 0x5c)
-DECOMP_STATIC_ASSERT(offsetof(RHUnk0057ed80, m_gate) == 0x58)
+DECOMP_SIZE_ASSERT(RHSectorDoor, 0x5c)
+DECOMP_STATIC_ASSERT(offsetof(RHSectorDoor, m_gate) == 0x58)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk0051aa00, m_ac) == 0xac)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_sectors) == 0x4060)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_layerCount) == 0x3e9c)
@@ -325,7 +325,7 @@ void RHUnk0051aa00::Unk0051b2a0(SBFile &file, RHSectorBuilding *building)
     file.Access(&m_8c[7], 1);
     file.Access(&m_8c[5], 1);
     file.Access(&m_8c[6], 1);
-    m_ac = new RHUnk0057ed80;
+    m_ac = new RHSectorDoor;
     m_ac->Unk0057cd60(file, false);
     file.Access(&x, 2);
     file.Access(&y, 2);
@@ -365,7 +365,7 @@ void RHUnk0051aa00::Unk0051b2a0(SBFile &file, RHSectorBuilding *building)
     static_cast<RHUnk0057d490 *>(secondSector)->FUN_0057d760(this, false);
     if (m_ac->Unk0060ce80())
     {
-        RHUnk0057ed80 &polygon = *m_ac;
+        RHSectorDoor &polygon = *m_ac;
         polygon.m_gate = this;
         grid->FUN_004e8bd0(m_ac, highestLayer, true);
     }

@@ -1,6 +1,20 @@
 // RHMenuNewPlayer.cpp — menu TU (code 0x00537570..). See RHMenuNewPlayer.h for the binding evidence.
 
 #include "SBNullstr.h"
+namespace std {
+template<> inline wstring &wstring::operator=(const unsigned short *source)
+{
+    size_type size = wcslen(source);
+    bool (wstring::*grow)(size_type, bool) = &wstring::_Grow;
+    if ((this->*grow)(size, true))
+    {
+        unsigned short *(*copy)(unsigned short *, const unsigned short *, size_t) = &wmemcpy;
+        copy(_Ptr, source, size);
+        _Ptr[_Len = size] = 0;
+    }
+    return *this;
+}
+}
 #include "RHMenuNewPlayer.h"
 
 // FUNCTION: GAME 0x00537570
@@ -53,6 +67,7 @@ RHMenuNewPlayer::~RHMenuNewPlayer()
 }
 
 #include "RHMapWidget.h"
+#include "RHMenuWidgetCaption.h"
 #include "RHSaveGameManager.h"
 #include "RHPortraitUnk005d3880.h"
 #include "RHButtonSelection.h"
@@ -64,7 +79,7 @@ inline void RHNewPlayerInsert(std::vector<void *> &widgets, void *const &widget)
     SBVectorInsert(widgets, widgets.end(), 1, widget);
 }
 
-// STUB: GAME 0x00537960
+// FUNCTION: GAME 0x00537960
 bool RHMenuNewPlayer::Create()
 {
     if (RHMenuWindow::FUN_0061a1e0(g_unk0x006c0b50, RHMapBox(0.0f, 0.0f, 496.0f, 463.0f), 0))
@@ -87,7 +102,10 @@ bool RHMenuNewPlayer::Create()
         for (unsigned long i = 0; i != 3; ++i)
         {
             RHPortraitLinkedLifetime *radio = &m_radios[i];
-            ((RHPortraitUnk005d3880 *)radio)->FUN_005d4bb0((int)m_screen, g_unk0x006c0b50, SBGeoPoint2D(0.0f, 250.0f), 0xd3);
+            {
+                RHMenuWidgetCaption caption(g_unk0x006c0b50);
+                ((RHPortraitUnk005d3880 *)radio)->FUN_005d4bb0((int)m_screen, caption.Text(), SBGeoPoint2D(0.0f, 250.0f), 0xd3);
+            }
             unsigned long next = (i + 1) % 3;
             ((RHPortraitUnk005d3880 *)radio)->FUN_005d3ab0((RHPortraitUnk005d3880 *)&m_radios[next]);
             FUN_0061a800(radio);
@@ -97,10 +115,9 @@ bool RHMenuNewPlayer::Create()
         ((RHMenuWindow *)this)->FUN_005449e0(widgets, 25);
         widgets.clear();
         ((RHUnk0052d2c0 *)&m_radios[1])->SetEnable(true);
-        RHPortraitLinkedLifetime *radio = m_radios;
         int j = 0;
         RHGameLifetime00525560 *label = m_radioLabels;
-        for (; j != 3; ++j, ++radio, ++label)
+        for (RHPortraitLinkedLifetime *radio = m_radios; j != 3; ++j, ++radio, ++label)
         {
             ((RHMapWidget *)label)->V30(FUN_005e23d0(j + 0x22), RHMapBox(0.0f, 0.0f, 100.0f, 50.0f), 0, unsigned(-1));
             ((SBUIUnk0060dd00 *)&label->m_renderer)->FUN_0060e0d0(normal, normal, normal, normal);

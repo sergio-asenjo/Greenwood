@@ -28,6 +28,7 @@ struct RHFontIterator
 // SIZE 0x08
 struct RHFontInsertResult
 {
+    RHFontInsertResult() {}
     RHFontInsertResult(const RHFontIterator &, const bool &);
     RHFontIterator first; // 0x00
     bool second; // 0x04
@@ -60,16 +61,17 @@ public:
     RHFontInsertNode *&Rightmost() { return m_head->m_08; }
     inline void RotateLeft(RHFontInsertNode *);
     inline void RotateRight(RHFontInsertNode *);
-    RHFontInsertResult FUN_00502c20(const std::pair<const std::string, void *> &);
+    RHFontInsertResult &FUN_00502c20(RHFontInsertResult &output, const std::pair<const std::string, void *> &);
     RHFontInsertResult Insert(const std::pair<const std::string, void *> &value)
     {
-        RHFontInsertResult answer = FUN_00502c20(value);
+        RHFontInsertResult storage;
+        RHFontInsertResult answer = FUN_00502c20(storage, value);
         return RHFontInsertResult(answer.first, answer.second);
     }
     void *&operator[](const std::string &key)
     {
-        RHFontIterator position = Insert(std::pair<const std::string, void *>(key, (void *)0)).first;
-        return position.m_node->m_0c.second;
+        RHFontInsertResult position = Insert(std::pair<const std::string, void *>(key, (void *)0));
+        return position.first.m_node->m_0c.second;
     }
     Allocator m_00;
     Compare m_01;

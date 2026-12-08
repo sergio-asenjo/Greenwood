@@ -124,12 +124,11 @@ template<> __forceinline string::iterator string::erase(iterator first, iterator
         string &(string::*copy)(const char *, size_type) = &string::assign;
         (this->*copy)(shared, traits_type::length(shared));
     }
-    size_type available = _Len - position;
-    if (available < count)
-        count = available;
+    if (_Len - position < count)
+        count = _Len - position;
     if (count > 0)
     {
-        memmove(_Ptr + position, _Ptr + position + count, available - count);
+        memmove(_Ptr + position, _Ptr + position + count, _Len - count - position);
         size_type length = _Len - count;
         bool (string::*grow)(size_type, bool) = &string::_Grow;
         void (string::*eos)(size_type) = &string::_Eos;
@@ -143,7 +142,9 @@ template<> __forceinline string::iterator string::erase(iterator first, iterator
 static inline char *RHFontTrimEnd(std::string &value)
 {
     char *first = value.begin();
-    return first ? first + value.size() : 0;
+    if (first == 0)
+        return 0;
+    return first + value.size();
 }
 
 DECOMP_SIZE_ASSERT(RHCampaignCommandLine, 0x10)
@@ -302,7 +303,6 @@ SBFontUnk0061e840 *RHFontManager::GetFont(const std::string &name) const
     return 0;
 }
 
-// Parked: frame 0xcc versus 0xd8 and map-result temporary layout.
 // STUB: GAME 0x00502500
 void RHFontManager::LoadConfiguration(const std::string &name)
 {
@@ -333,8 +333,7 @@ void RHFontManager::LoadConfiguration(const std::string &name)
     }
 }
 
-// Parked: iterator arithmetic and split/erase scheduling.
-// STUB: GAME 0x00502840
+// FUNCTION: GAME 0x00502840
 void RHFontManager::TrimString(std::string &value)
 {
     if (value.empty())
@@ -407,11 +406,11 @@ RHFontInsertIterator RHFontInsertTree::FUN_00502b90(const std::string &key)
 
 // Parked: pair-construction inlining and frame/register allocation differ.
 // STUB: GAME 0x00502c20
-RHFontInsertResult RHFontInsertTree::FUN_00502c20(const std::pair<const std::string, void *> &value)
+RHFontInsertResult &RHFontInsertTree::FUN_00502c20(RHFontInsertResult &output, const std::pair<const std::string, void *> &value)
 {
     RHFontInsertTree &tree = *this;
-    RHFontInsertNode *node = tree.m_head->m_04;
     RHFontInsertNode *parent = tree.m_head;
+    RHFontInsertNode *node = parent->m_04;
     bool left = true;
     {
         RHUnk00641782Lock lock;
@@ -424,24 +423,32 @@ RHFontInsertResult RHFontInsertTree::FUN_00502c20(const std::pair<const std::str
         }
     }
     if (*(bool *)&tree.m_08) {
-        RHFontInsertResult result(tree.FUN_005034d0(node, parent, value), true);
-        return result;
+        RHFontInsertResult result;
+        result.first = tree.FUN_005034d0(node, parent, value);
+        result.second = true;
+        output = result;
+        return output;
     }
     RHFontIterator previous;
     previous.m_node = parent;
     if (left) {
         if (previous.m_node == tree.m_head->m_00) {
-            RHFontInsertResult result(tree.FUN_005034d0(node, parent, value), true);
-            return result;
+            RHFontInsertResult result;
+            result.first = tree.FUN_005034d0(node, parent, value);
+            result.second = true;
+            output = result;
+            return output;
         }
         ((RHTreeDec005038a0 *)&previous)->FUN_005038a0();
     }
-    if (((RHCampaignCommandLine *)&((RHFontInsertNode *)previous.m_node)->m_0c.first)->FUN_0045a010(*(const RHProfileText *)&value.first) < 0) {
+    if (((RHCampaignCommandLine *)&previous.m_node->m_0c.first)->FUN_0045a010(*(const RHProfileText *)&value.first) < 0) {
         RHFontInsertResult result(tree.FUN_005034d0(node, parent, value), true);
-        return result;
+        output = result;
+        return output;
     }
     RHFontInsertResult result(previous, false);
-    return result;
+    output = result;
+    return output;
 }
 
 // FUNCTION: GAME 0x00502d90

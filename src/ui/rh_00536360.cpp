@@ -15,12 +15,14 @@
 #include "RHPlayerProfileManager.h"
 #include "RHPlayerProfileManagerStorage.h"
 #include "RHUnk005fc3b0.h"
+#include "SBNarrowStringLiteral.h"
 #include <stddef.h>
 #include <string>
 
 class RHUnk0048a970;
 extern RHUnk0048a970 *g_unk0x6c0b3c;
 extern SBDrawManager *g_unk0x6c11d0;
+extern float g_unk0x006777c8;
 RHMessenger *RHUnk00546050();
 SBGeoVector2D FUN_005fc580(const SBGeoVector2D &point, float factor);
 
@@ -30,6 +32,7 @@ DECOMP_STATIC_ASSERT(offsetof(RHUnk00536360, m_ac) == 0xac)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00536360, m_d0) == 0xd0)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00536360, m_c4) == 0xc4)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00536360, m_c8) == 0xc8)
+DECOMP_STATIC_ASSERT(offsetof(RHUnk00536360, m_c9) == 0xc9)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00536360, m_cc) == 0xcc)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00536360, m_bounds) == 0xd4)
 DECOMP_STATIC_ASSERT(offsetof(RHUnk00536360, m_font) == 0xe8)
@@ -77,7 +80,8 @@ RHUnk00536360::RHUnk00536360() : m_ec(0), m_2ac(RHGameLifetime00525560::Separate
     static_cast<RHMapResources *>(m_resource)->FUN_006006f0(0xed, m_a4);
     m_surface = draw->Unk005e4ed0((unsigned short)m_a4.GetX(), (unsigned short)m_a4.GetY(), 0, false);
     draw->FUN_005e61e0(m_surface, 0, draw->FUN_005e5f60(0), 0);
-    m_font = RHFontManager::FUN_005024f0()->GetFont(std::string("PopupScroll"));
+    m_font = RHFontManager::FUN_005024f0()->GetFont(
+        SBNarrowStringLiteral(SBNarrowStringLiteral::AssignText, "PopupScroll").Get());
     m_font->AttachToRenderContext(&m_ec, 0);
     m_2ac.m_renderer.FUN_0060e0d0(m_font, m_font, m_font, m_font);
 }
@@ -133,7 +137,7 @@ void RHUnk00536360::FUN_00536360(const std::wstring &text)
     widget->SetWidgetText(text);
 }
 
-// STUB: GAME 0x00536380
+// FUNCTION: GAME 0x00536380
 void RHUnk00536360::FUN_00536380(char opening)
 {
     if (opening) {
@@ -141,25 +145,26 @@ void RHUnk00536360::FUN_00536380(char opening)
         m_ec.FUN_0061b710(m_surface);
         FUN_0050e5d0(1);
         m_c8 = false;
-        SBGeoBoundingBox2D bounds(*(SBGeoBoundingBox2D *)FUN_0050e530());
-        SBGeoPoint2D origin(0.0f, 0.0f);
-        FUN_0061ac80(origin);
+        SBGeoBoundingBox2D bounds(*static_cast<SBGeoBoundingBox2D *>(FUN_0050e530B()));
+        FUN_0061ac80(SBGeoPoint2D(0.0f, 0.0f));
         FUN_0061a570();
         FUN_0061ac80(bounds.Min());
         FUN_0061a350(0);
         m_ec.FUN_0061b710(0);
     }
     m_c8 = true;
-    m_c9 = opening != 0;
-    if (!opening) {
+    m_c9 = opening;
+    if (opening) {
+        if (m_c0) {
+            ((RHGame *)g_unk0x6c0b3c)->FUN_0050eca0(0);
+            m_d0 = 1.5f;
+        } else {
+            ((RHGame *)g_unk0x6c0b3c)->FUN_0050eb80(0);
+            m_d0 = 1.5f;
+        }
+    } else {
         m_d0 = 0.05f;
-        return;
     }
-    if (m_c0)
-        ((RHGame *)g_unk0x6c0b3c)->FUN_0050eca0(0);
-    else
-        ((RHGame *)g_unk0x6c0b3c)->FUN_0050eb80(0);
-    m_d0 = 1.5f;
 }
 
 // FUNCTION: GAME 0x005364f0
@@ -168,52 +173,62 @@ void RHUnk00536360::FUN_005364f0(int message)
     m_bc = message;
 }
 
-// STUB: GAME 0x00536500
+// FUNCTION: GAME 0x00536500
 void RHUnk00536360::FUN_0061a570()
 {
-    if (!FUN_0050e5c0())
-        return;
-    if (m_c8) {
-        if (!m_c9) {
-            m_d0 *= 1.5f;
-            if (m_d0 >= 1.0f)
-                m_d0 = 0.8f;
-        } else {
-            m_d0 *= 0.6666667f;
-        }
-
-        SBGeoBoundingBox2D source;
-        SBGeoBoundingBox2D target;
-        SBGeoBoundingBox2D frame(*(SBGeoBoundingBox2D *)((char *)m_c4 + 0x30));
-        target = SBGeoBoundingBox2D(0.0f, 0.0f, m_a4.m_x, m_a4.m_y);
-        source.SetMin(m_bounds.Min().Unk005fc190(
-            FUN_005fc580(m_bounds.Min().Unk005fc110(target.Min()), 1.0f - m_d0)));
-        source.SetMax(m_bounds.Max().Unk005fc190(
-            FUN_005fc580(m_bounds.Max().Unk005fc110(target.Max()), 1.0f - m_d0)));
-
-        if (!m_c9) {
-            if (m_d0 >= 0.8f) {
-                m_c8 = false;
-                FUN_0050e5d0(0);
-                if (m_c0)
-                    ((RHGame *)g_unk0x6c0b3c)->FUN_0050eca0(1);
-                else
-                    ((RHGame *)g_unk0x6c0b3c)->FUN_0050eb80(1);
+    if (FUN_0050e5c0()) {
+        if (m_c8) {
+            if (!m_c9) {
+                m_d0 *= 1.5f;
+                if (m_d0 >= 1.0f)
+                    m_d0 = 0.8f;
+            } else {
+                m_d0 *= 0.6666667f;
             }
-        } else if (m_d0 < 0.03f) {
-            m_c8 = false;
-            FUN_005368d0();
-            return;
-        }
 
-        g_unk0x6c11d0->FUN_005e6440(m_surface, &source, m_display,
-            m_d0 >= 0.05f ? &m_bounds : &frame, 1);
-    } else {
-        RHPortraitRootLifetime::FUN_0061a570();
+            SBGeoBoundingBox2D destination;
+            SBGeoBoundingBox2D source;
+            SBGeoBoundingBox2D frame(m_c4->Box());
+            source.FUN_00607da0(SBGeoBoundingBox2D(0.0f, 0.0f, m_a4.m_x, m_a4.m_y));
+            destination.SetMin(frame.Min().Unk005fc190(
+                FUN_005fc580(m_bounds.Min().Unk005fc110(frame.Min()), 1.0f - m_d0)));
+            destination.SetMax(frame.Max().Unk005fc190(
+                FUN_005fc580(m_bounds.Max().Unk005fc110(frame.Max()), 1.0f - m_d0)));
+
+            if (m_c9) {
+                if (m_d0 < g_unk0x006777c8) {
+                    m_c8 = false;
+                    FUN_005368d0();
+                    return;
+                }
+            } else {
+                if (m_d0 >= 0.8f) {
+                    m_c8 = false;
+                    FUN_0050e5d0(0);
+                    if (m_c0)
+                        ((RHGame *)g_unk0x6c0b3c)->FUN_0050eca0(1);
+                    else
+                        ((RHGame *)g_unk0x6c0b3c)->FUN_0050eb80(1);
+                }
+            }
+
+            if (m_d0 < 0.05f)
+            {
+                const unsigned long display = m_display;
+                g_unk0x6c11d0->FUN_005e6440(m_surface, &source, display, &m_bounds, 1);
+            }
+            else
+            {
+                const unsigned long display = m_display;
+                g_unk0x6c11d0->FUN_005e6440(m_surface, &source, display, &destination, 1);
+            }
+        } else {
+            RHPortraitRootLifetime::FUN_0061a570();
+        }
     }
 }
 
-// STUB: GAME 0x005368d0
+// FUNCTION: GAME 0x005368d0
 void RHUnk00536360::FUN_005368d0()
 {
     RHMenuScreenView screen(0, 0, false, true, (char *)g_unk0x6c0b3c + 0x68);
@@ -227,8 +242,7 @@ void RHUnk00536360::FUN_005368d0()
             ((RHGame *)g_unk0x6c0b3c)->FUN_0050eca0(1);
         else
             ((RHGame *)g_unk0x6c0b3c)->FUN_0050eb80(1);
-        RHUnk5490f0 message(m_bc);
-        RHUnk00546050()->RHUnk005460c0(message);
+        RHUnk00546050()->RHUnk005460c0(RHUnk5490f0(m_bc));
     } else {
         FUN_00536380(0);
     }
