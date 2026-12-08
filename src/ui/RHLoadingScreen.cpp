@@ -10,6 +10,7 @@
 #include "SBUIRendererInputField.h"
 #include "RHMapResources.h"
 #include "ToolboxWideString.h"
+#include "RHUnk005223a0.h"
 #include "launcher.h"
 
 extern unsigned char g_unk0x006a6d27;
@@ -75,20 +76,6 @@ public:
     RHUnk005223e0 *FUN_005229a0();
     void FUN_005223e0();
     void FUN_005229e0();
-};
-
-struct RHUnk005223a0Source
-{
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0c;
-};
-
-class RHUnk005223a0
-{
-public:
-    RHUnk005223a0(const RHUnk005223a0Source &source, short value);
 };
 
 // FUNCTION: GAME 0x005223a0
