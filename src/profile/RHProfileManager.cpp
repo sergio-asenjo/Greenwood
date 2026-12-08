@@ -8,6 +8,7 @@
 #include <string.h>
 #include <list>
 #include "RHUnk00401490.h"
+#include "RHCampaignCharacterData.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -248,7 +249,7 @@ void EmitRHProfileManager(const char *directory)
 // STUB: GAME 0x005647c0
 RHProfileManager::~RHProfileManager()
 {
-    for (RHCharacterProfile **character = m_characters.begin(); character != m_characters.end(); ++character)
+    for (RHCampaignCharacterData **character = (RHCampaignCharacterData **)m_characters.begin(); character != (RHCampaignCharacterData **)m_characters.end(); ++character)
         delete *character;
     for (RHCivilianProfile **civilian = m_civilians.begin(); civilian != m_civilians.end(); ++civilian)
         delete *civilian;
@@ -1275,6 +1276,9 @@ template<> void std::vector<RHSaveGame *>::insert(RHSaveGame **position, unsigne
 
 // TEMPLATE: GAME 0x004598e0 FOLDED
 // ?copy@std@@YAPAHPBH0PAH@Z
+
+// TEMPLATE: GAME 0x004598e0 FOLDED
+// ?copy@std@@YAPAMPBM0PAM@Z
 
 // TEMPLATE: GAME 0x004598e0 FOLDED
 // ?copy@std@@YAPAPAVRHMission@@PBQAV2@0PAPAV2@@Z
