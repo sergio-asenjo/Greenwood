@@ -27,7 +27,12 @@ int VMUnk0063a140::FUN_0063a140(int size, bool preserve)
     return size;
 }
 
-// FUNCTION: GAME 0x0063a1d0
+// TEMPLATE: GAME 0x0063a1d0 FOLDED
+// ?GetMissionID@RHSaveGame@@QBEKXZ
+
+// TEMPLATE: GAME 0x0063a1d0 FOLDED
+// ?FUN_0063a1d0@RHUnk0063a1d0@@QAEIXZ
+
 unsigned RHUnk0063a1d0::FUN_0063a1d0()
 {
     return *(unsigned *)((char *)this + 4);

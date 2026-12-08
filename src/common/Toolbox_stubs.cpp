@@ -56,7 +56,7 @@ void ToolboxChunks::FUN_005e3070() { _Buyback(); }
 
 // TEMPLATE: GAME 0x005e31d0 FOLDED
 // ?_Growmap@?$deque@UToolboxChunk@@V?$allocator@UToolboxChunk@@@std@@@std@@IAEPAPAUToolboxChunk@@I@Z
-// TEMPLATE: GAME 0x0053dca0
+// TEMPLATE: GAME 0x0053dca0 FOLDED
 // ??0const_iterator@?$deque@UToolboxChunk@@V?$allocator@UToolboxChunk@@@std@@@std@@QAE@XZ
 
 // TEMPLATE: GAME 0x0053e080 FOLDED

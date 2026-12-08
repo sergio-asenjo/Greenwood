@@ -178,10 +178,7 @@ struct SCSerializeUnkNode
 
 inline SCSerializeUnkList::~SCSerializeUnkList()
 {
-    RHTitbitNode *last;
-    ((RHTitbitList *)this)->Clear(&last,
-        (RHTitbitNode *)((SCSerializeUnkNode *)m_head)->m_next,
-        (RHTitbitNode *)m_head);
+    ((RHUnk0046eb30 *)this)->EraseRange(RHScriptIter(m_head->next), RHScriptIter(m_head));
     operator delete(m_head);
     m_head = 0;
     m_count = 0;
@@ -189,9 +186,8 @@ inline SCSerializeUnkList::~SCSerializeUnkList()
 
 inline SCSerializeUnkList00424340::~SCSerializeUnkList00424340()
 {
-    RHTitbitNode *last;
-    ((RHTitbitList *)this)->Clear(&last,
-        (RHTitbitNode *)m_head->m_next, (RHTitbitNode *)m_head);
+    ((RHUnk0046eb30 *)this)->EraseRange(RHScriptIter((RHScriptNode *)m_head->m_next),
+        RHScriptIter((RHScriptNode *)m_head));
     operator delete(m_head);
     m_head = 0;
     m_count = 0;

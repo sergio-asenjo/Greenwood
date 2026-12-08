@@ -486,11 +486,12 @@ FILE *RHUnk005f4fc0::FUN_005f58c0(const std::string &name, const char *mode)
     return 0;
 }
 
-// Parked: VC6 shares the successful string-cleanup return tails.
-// STUB: GAME 0x005f5a80
+// FUNCTION: GAME 0x005f5a80
 int FUN_005f5a80(std::string &name, bool retry)
 {
-    while (FUN_005f6400(name) != true) {
+    for (;;) {
+        if (FUN_005f6400(name) == true)
+            return 0;
         for (std::string *path = g_unk0x006c1368.begin(); path != g_unk0x006c1368.end(); ++path) {
             std::string candidate;
             candidate = *path + std::string("\\") + name;
@@ -504,7 +505,6 @@ int FUN_005f5a80(std::string &name, bool retry)
         else
             return -1;
     }
-    return 0;
 }
 
 // FUNCTION: GAME 0x005f5d00

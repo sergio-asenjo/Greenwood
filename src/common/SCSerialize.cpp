@@ -31,6 +31,8 @@ typedef int SCSerializeValueListSizeAssert[(sizeof(SCSerializeRecordList<SCSeria
 typedef int SCSerializePointerListSizeAssert[(sizeof(SCSerializeUnkList) == 0x0c) ? 1 : -1];
 typedef int SCSerializeQuadListSizeAssert[(sizeof(SCSerializeUnkList00424340) == 0x0c) ? 1 : -1];
 typedef int SCSerializeStringVectorSizeAssert[(sizeof(SCSerializeStringVector) == 0x10) ? 1 : -1];
+typedef int SCSerializeVMQuadSizeAssert[(sizeof(VMQuad) == 12) ? 1 : -1];
+typedef int SCSerializeVMQuadOperandsOffsetAssert[(offsetof(VMQuad, operands) == 4) ? 1 : -1];
 
 
 void EmitSCSerialize(SCSerialize *serializer)
@@ -166,16 +168,20 @@ int SCSerializeUnkObject::FUN_0063a940(FILE *file, bool writing)
         reinterpret_cast<std::string &>(m_14) += text;
         result += fread(&count, 1, 4, file);
         result += fread(&m_24, 1, 4, file);
+        union {
+            SCSerializeRecordValue *field;
+            SCSerializeUnk0063af90 *method;
+        } record;
         for (index = 0; index < count; ++index) {
-            SCSerializeRecordValue *valueRecord = new SCSerializeRecordValue;
-            valueRecord->FUN_0063a5c0(file, false);
-            AppendSCRecord(m_28, valueRecord);
+            record.field = new SCSerializeRecordValue;
+            record.field->FUN_0063a5c0(file, false);
+            AppendSCRecord(m_28, record.field);
         }
         result += fread(&count, 1, 4, file);
         for (index = 0; index < count; ++index) {
-            SCSerializeUnk0063af90 *functionRecord = new SCSerializeUnk0063af90;
-            functionRecord->FUN_0063b070(file, false);
-            AppendSCRecord(m_34, functionRecord);
+            record.method = new SCSerializeUnk0063af90;
+            record.method->FUN_0063b070(file, false);
+            AppendSCRecord(m_34, record.method);
         }
         result += fread(&count, 1, 4, file);
         std::vector<VMQuad> &quads = m_4c;
@@ -187,9 +193,11 @@ int SCSerializeUnkObject::FUN_0063a940(FILE *file, bool writing)
             VMQuad *(std::vector<VMQuad>::*erase)(VMQuad *, VMQuad *) = &std::vector<VMQuad>::erase;
             (quads.*erase)(quads.begin() + count, quads.end());
         }
-        for (index = 0; index < count; ++index) {
-            result += fread(&m_4c[index].opcode, sizeof(value.opcode), 1, file);
-            result += fread(&m_4c[index].operands, sizeof(value.operands), 1, file);
+        unsigned byteOffset = 0;
+        for (index = 0; index < count; ++index, byteOffset += sizeof(VMQuad)) {
+            result += fread(reinterpret_cast<unsigned char *>(m_4c.begin()) + byteOffset, sizeof(value.opcode), 1, file);
+            result += fread(reinterpret_cast<unsigned char *>(m_4c.begin()) + byteOffset + offsetof(VMQuad, operands),
+                sizeof(value.operands), 1, file);
         }
     }
     return result;

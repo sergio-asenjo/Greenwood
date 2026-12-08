@@ -7,6 +7,7 @@ void SBGeoBoundingBox2D::Destroy()
 {
 }
 
+
 // FUNCTION: GAME 0x00607c70
 bool SBGeoBoundingBox2D::Serialize(SBFile &file)
 {

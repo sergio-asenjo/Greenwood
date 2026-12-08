@@ -1,4 +1,17 @@
 #include "SBNullstr.h"
+#include <vector>
+
+template<> inline std::vector<std::string>::~vector()
+{
+    iterator last = _Last;
+    for (iterator current = _First; current != last; ++current)
+        allocator.destroy(current);
+    allocator.deallocate(_First, _End - _First);
+    _First = 0;
+    _Last = 0;
+    _End = 0;
+}
+
 #include "SCSerialize.h"
 
 // TEMPLATE: GAME 0x0057c9c0 FOLDED
@@ -21,8 +34,9 @@ SCSerializeStringVector::SCSerializeStringVector(const std::allocator<std::strin
 SCSerializeUnkObject::~SCSerializeUnkObject()
 {
     while (m_34.m_count != 0) {
-        delete (SCSerializeUnk0063af90 *)((SCSerializeUnkNode *)m_34.m_head)->m_previous->m_object;
-        ((RHUnk0046eb30 *)&m_34)->erase(RHScriptIter((RHScriptNode *)((SCSerializeUnkNode *)m_34.m_head)->m_previous));
+        RHScriptNode *last = m_34.m_head->prev;
+        delete static_cast<SCSerializeUnk0063af90 *>(last->data);
+        ((RHUnk0046eb30 *)&m_34)->erase(RHScriptIter(m_34.m_head->prev));
     }
 }
 

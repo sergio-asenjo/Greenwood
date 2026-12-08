@@ -97,9 +97,9 @@ void EmitSBGeoSegmentIntersection(SBGeoSegment2D *segment, const RHMobileUnk0061
 RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
 {
     const double tolerance = 9.999999717180685e-10;
-    SBGeoPoint2D firstMin;
-    SBGeoPoint2D secondMin;
     SBGeoPoint2D firstMax;
+    SBGeoPoint2D secondMin;
+    SBGeoPoint2D firstMin;
     SBGeoPoint2D secondMax;
     SBGeoPoint2D point;
     SBGeoSegment2D overlap(SBGeoPoint2D(0.0f, 0.0f), SBGeoPoint2D(0.0f, 0.0f));
@@ -122,8 +122,7 @@ RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
                     ((x <= other.First().m_x + tolerance && x >= other.Second().m_x - tolerance) ||
                      (x >= other.First().m_x - tolerance && x <= other.Second().m_x + tolerance)))
                 {
-                    point.m_x = x;
-                    point.m_y = x * slope + offset;
+                    point.Set((float)x, (float)(x * slope + offset));
                     result.FUN_0060fdc0(point);
                 }
                 else
@@ -157,7 +156,7 @@ RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
                     result.FUN_0060fdb0();
                     return result;
                 }
-                else if (secondMin.m_x < firstMin.m_x)
+                else if (*(const volatile float *)&secondMin.m_x < firstMin.m_x)
                 {
                     if (secondMax.m_x < firstMax.m_x)
                     {
@@ -199,7 +198,7 @@ RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
                 }
             }
             else
-                result.FUN_0060fdb0();
+                goto noIntersection;
         }
         else
         {
@@ -211,10 +210,10 @@ RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
             {
                 point.m_x = other.First().m_x;
                 point.m_y = y;
-                result.FUN_0060fdc0(point);
+                goto singlePoint;
             }
             else
-                result.FUN_0060fdb0();
+                goto noIntersection;
         }
     }
     else if (otherDx != 0.0)
@@ -229,10 +228,9 @@ RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
         {
             point.m_x = First().m_x;
             point.m_y = y;
-            result.FUN_0060fdc0(point);
+            goto singlePoint;
         }
-        else
-            result.FUN_0060fdb0();
+        goto noIntersection;
     }
     else if (First().m_x == other.First().m_x)
     {
@@ -258,10 +256,9 @@ RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
         }
         if (secondMax.m_y < firstMin.m_y || secondMin.m_y > firstMax.m_y)
         {
-            result.FUN_0060fdb0();
-            return result;
+            goto noIntersection;
         }
-        else if (secondMin.m_y < firstMin.m_y)
+        else if (*(const volatile float *)&secondMin.m_y < firstMin.m_y)
         {
             if (secondMax.m_y < firstMax.m_y)
             {
@@ -302,6 +299,14 @@ RHUnk0060fbf0 SBGeoSegment2D::operator^(const SBGeoSegment2D &other) const
             return result;
         }
     }
+    return result;
+
+singlePoint:
+    result.FUN_0060fdc0(point);
+    return result;
+
+noIntersection:
+    result.FUN_0060fdb0();
     return result;
 }
 
