@@ -51,6 +51,8 @@ public:
         count = 0;
     }
     RHSpriteListRoot(const char &allocator);
+    RHSpriteListIterator Begin();
+    RHSpriteListIterator Erase(RHSpriteListIterator first, RHSpriteListIterator last);
     std::allocator<int> m_allocator;
     RHSpriteListNode *head;
     int count;
@@ -64,6 +66,11 @@ public:
     RHUnk00564020(const char &allocator) : RHSpriteListRoot(allocator), dirty(true) {}
     ~RHUnk00564020();
     void ClearNodes();
+    void RemoveAll()
+    {
+        Erase(Begin(), RHSpriteListIterator(head));
+        dirty = true;
+    }
     RHSpriteListIterator current;
     bool dirty;
     int index;

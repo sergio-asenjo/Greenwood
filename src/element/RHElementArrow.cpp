@@ -52,13 +52,6 @@ double g_unk0x00678318 = 57.295777918682042;
 double g_unk0x00678320 = 0.0666666666667;
 
 
-struct RHArrowTrajectoryNode
-{
-    RHArrowTrajectoryNode *next;
-    RHArrowTrajectoryNode *previous;
-    RHUnk00613e90 *position;
-};
-
 // STUB: GAME 0x004a66f0
 void RHElementArrow::GetOrientations(unsigned char &heading, short &pitch)
 {
@@ -69,19 +62,20 @@ void RHElementArrow::GetOrientations(unsigned char &heading, short &pitch)
     if (*(int *)((char *)this + 0x140) > 0)
     {
         current = *(RHUnk00613e90 *)(*(char **)((char *)this + 0x50) + 0x10);
-        next = *(*(RHArrowTrajectoryNode **)((char *)this + 0x13c))->next->position;
+        RHScriptNode *head = m_138.m_head;
+        RHScriptNode *first = head->next;
+        next = static_cast<RHProjectileSerializedStep *>(first->data)->m_00;
         delta = next;
         delta.x -= current.x;
         delta.y -= current.y;
         delta.z -= current.z;
         float scale = 1.0f / delta.Norm();
-        delta.x = scale * delta.x;
-        delta.y = scale * delta.y;
-        delta.z = scale * delta.z;
-        float x = delta.x;
-        float y = delta.y;
-        direction.m_x = x;
-        direction.m_y = y;
+        delta.x *= scale;
+        double y = (double)delta.y * scale;
+        delta.y = (float)y;
+        delta.z *= scale;
+        direction.m_x = delta.x;
+        direction.m_y = (float)y;
         heading = ((RHUnk005fc3b0 &)direction).FUN_005fcc50(0.57357645f);
         ((RHUnk005fc3b0 &)direction).Unk005fc6a0(1.0f);
         pitch = (short)(acos(((RHUnk005fc3b0 &)direction).Unk005fc6a0(1.0f)) * g_unk0x00678318);
@@ -163,18 +157,16 @@ public:
 // STUB: GAME 0x004a68e0
 bool RHElementArrow::HitHuman(RHElementActorHuman *target)
 {
-    bool result;
     if (!m_161)
     {
-        if (!target->IsVIP() ||
-            (unsigned char)(*(unsigned *)((char *)target + 4) & 15) != 4)
+        if (!target->IsVIP() || target->m_elementType != 4)
         {
             if (target->IsHurtableByArrow(this))
             {
                 RHUnk005861c0 *action = new RHUnk005861c0(1, 0x28, target, InteractionTarget(), (void *)this,
                     (unsigned short)m_bow->FUN_004502e0(m_160 == 0));
                 RHSequenceManager::Instance()->Unk0058a940("", 0, action);
-                if ((unsigned char)(*(unsigned *)((char *)target + 4) & 15) == 4)
+                if (target->m_elementType == 4)
                 {
                     RHArtificialIntelligence *ai = (RHArtificialIntelligence *)((char *)target + 0x49c +
                         (*(int **)((char *)target + 0x49c))[1]);
@@ -184,25 +176,19 @@ bool RHElementArrow::HitHuman(RHElementActorHuman *target)
                     *(RHMalignityPosition *)stimulus.m_00 = *(RHMalignityPosition *)((char *)this + 0x118);
                     ai->V24(&stimulus);
                 }
-                result = true;
+                m_166 = 0;
+                return true;
             }
-            else if ((unsigned char)(*(unsigned *)((char *)target + 4) & 15) == 12 ||
-                (unsigned char)(*(unsigned *)((char *)target + 4) & 31) == 20)
+            if (target->m_elementType == 12 || target->m_kind5 == 20)
             {
                 FUN_004a6b80(target, false);
                 m_166 = 1;
                 return false;
             }
-            else
-                result = false;
         }
-        else
-            result = false;
     }
-    else
-        result = false;
     m_166 = 0;
-    return result;
+    return false;
 }
 
 // FUNCTION: GAME 0x004a6a70

@@ -305,21 +305,24 @@ void RHElementScroll::ResetScrollExecutingScript()
     g_scrollExecutingScript = 0;
 }
 
-// STUB: GAME 0x004ba5d0
+// FUNCTION: GAME 0x004ba5d0
 RHElement *RHElementScroll::FUN_004ba5d0()
 {
     RHElement *element = 0;
     if (IsRevealable())
     {
-        if (!(unsigned char)FUN_004ba550())
+        if ((unsigned char)FUN_004ba550())
+        {
+            element = new RHElementBonus((RHElementBonus::BonusType)0xa, false, 1);
+            element->CopyPositionMapEtc(this, false);
+            g_pEngine->AddElement(element, false, true);
+            ((RHUnk004ba7a0 *)this)->Set(2);
+        }
+        else
         {
             ((RHUnk004ba7a0 *)this)->Set(1);
             return this;
         }
-        element = new RHElementBonus((RHElementBonus::BonusType)0xa, false, 1);
-        element->CopyPositionMapEtc(this, false);
-        g_pEngine->AddElement(element, false, true);
-        ((RHUnk004ba7a0 *)this)->Set(2);
     }
     return element;
 }

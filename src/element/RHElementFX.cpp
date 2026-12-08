@@ -464,7 +464,13 @@ bool RHElementFX::Serialize(SBFile &file)
     return RHElement::Serialize(file);
 }
 
-// STUB: GAME 0x004aa420
+static inline const float &StageFXCoordinate(const float &coordinate, unsigned &bits)
+{
+    bits = *(const unsigned *)&coordinate;
+    return *(const float *)&bits;
+}
+
+// FUNCTION: GAME 0x004aa420
 bool RHElementFX::FUN_004aa420(SBGeoBoundingBox2D *clip, float scale, SBGeoBoundingBox2D *first,
                                SBGeoBoundingBox2D *second)
 {
@@ -523,10 +529,14 @@ bool RHElementFX::FUN_004aa420(SBGeoBoundingBox2D *clip, float scale, SBGeoBound
                                          second->m_p1.m_y - second->m_p0.m_y)
                                 .Unk005fc190(offset));
         if (scale == 2.0f)
-            second->FUN_00609050(SBGeoPoint2D((second->m_p0.m_x - origin.m_x) * 2.0f,
+        {
+            unsigned right = *(const unsigned *)&second->m_p1.m_x;
+            unsigned left;
+            second->FUN_00609050(SBGeoPoint2D((StageFXCoordinate(second->m_p0.m_x, left) - origin.m_x) * 2.0f,
                                               (second->m_p0.m_y - origin.m_y) * 2.0f),
-                                 SBGeoPoint2D((second->m_p1.m_x - origin.m_x) * 2.0f,
+                                 SBGeoPoint2D((*(const float *)&right - origin.m_x) * 2.0f,
                                               (second->m_p1.m_y - origin.m_y) * 2.0f));
+        }
         else
             second->FUN_00609050(second->m_p0.Unk005fc110(origin),
                                  second->m_p1.Unk005fc110(origin));

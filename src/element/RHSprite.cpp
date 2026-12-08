@@ -174,7 +174,53 @@ void RHSpritePositionCalls::FUN_00563ea0()
 
 #include "RHSequenceGenericCalls.h"
 
-// Parked: cached-list lookup remains out of line.
+static __forceinline void SeekSequenceOrderForInsertion(RHSequenceOrderList &orders, int wanted, int count)
+{
+    typedef RHSequenceOrderList::iterator Iterator;
+    void (__cdecl *advance)(Iterator &, int, std::bidirectional_iterator_tag) = &std::_Advance;
+    std::bidirectional_iterator_tag category;
+    if (orders.m_dirty)
+    {
+        if (wanted <= (count + 1) / 2)
+        {
+            orders.m_cursor = orders.InlineBegin();
+            advance(orders.m_cursor, wanted, category);
+        }
+        else
+        {
+            orders.m_cursor = orders.end();
+            advance(orders.m_cursor, wanted - count, category);
+        }
+        orders.m_dirty = false;
+        orders.m_index = wanted;
+    }
+    else
+    {
+        int index = orders.m_index;
+        if (wanted != index)
+        {
+            if (wanted < index)
+            {
+                if (wanted < (index + 1) / 2)
+                {
+                    orders.m_cursor = orders.InlineBegin();
+                    advance(orders.m_cursor, wanted, category);
+                }
+                else
+                    advance(orders.m_cursor, wanted - index, category);
+            }
+            else if (wanted < (index + count) / 2)
+                advance(orders.m_cursor, wanted - index, category);
+            else
+            {
+                orders.m_cursor = orders.end();
+                advance(orders.m_cursor, wanted - count, category);
+            }
+            orders.m_index = wanted;
+        }
+    }
+}
+
 // STUB: GAME 0x005859e0
 void RHUnk00584d60::InsertOrder(RHOrder *order, unsigned short wanted)
 {
@@ -184,25 +230,17 @@ void RHUnk00584d60::InsertOrder(RHOrder *order, unsigned short wanted)
             delete order;
         return;
     }
-    RHSpriteOrderList &orders = RHSpriteField<RHSpriteOrderList>(this, 0x18);
-    RHSpriteOrderNode *next;
-    if (wanted == orders.count)
-        next = orders.head;
+    int count = m_orders.size();
+    int index = wanted;
+    if (index == count)
+        m_orders.push_back(order);
     else
     {
-        orders.Value(wanted);
-        next = orders.current.node;
+        SeekSequenceOrderForInsertion(m_orders, index, count);
+        m_orders.insert(m_orders.m_cursor, order);
     }
-    RHSpriteOrderNode *previous = next->previous;
-    RHSpriteOrderNode *node = (RHSpriteOrderNode *)operator new(sizeof(RHSpriteOrderNode));
-    node->next = next ? next : node;
-    node->previous = previous ? previous : node;
-    next->previous = node;
-    node->previous->next = node;
-    RHSpriteOrderNode::CopyData(&node->value, &order);
-    ++orders.count;
-    orders.dirty = true;
-    order->m_38 = (RHSequenceElement *)this;
+    m_orders.m_dirty = true;
+    order->m_38 = this;
 }
 
 class RHFrameHolder;
@@ -534,8 +572,7 @@ void RHSprite::LoadPositionInfoFromFile(SBFile &file, int kind)
     }
 }
 
-// Parked: VC6 compresses the switch into a byte-index table.
-// STUB: GAME 0x005b7300
+// FUNCTION: GAME 0x005b7300
 bool RHSprite::FUN_005b7300(int animation, int progression)
 {
     if (animation == m_1dc)
@@ -543,24 +580,45 @@ bool RHSprite::FUN_005b7300(int animation, int progression)
     m_1dc = animation;
     switch (progression)
     {
-    case 0: case 1: case 2: case 3: case 4: case 5:
-    case 7: case 8: case 9: case 11:
-        m_188 = 0xffff;
-        m_186 = 0;
-        break;
+    case 0: goto resetFrame;
+    case 1: goto resetFrame;
+    case 2: goto resetFrame;
+    case 3: goto resetFrame;
+    case 4: goto resetFrame;
+    case 5: goto resetFrame;
+    case 7: goto resetFrame;
+    case 8: goto resetFrame;
+    case 9: goto resetFrame;
+    case 11: goto resetFrame;
     case 6:
+    {
         m_188 = 0xffff;
-        m_186 = FUN_005bdcd0(RHSpriteField<unsigned short *>(((RHUnk005b5e00 *)this)->Unk(), 4)[animation]);
-        break;
-    case 12: case 13:
-        m_186 = FUN_005bdcf0(m_184) - 1;
-        m_188 = 0xffff;
-        break;
-    case 10:
-        m_188 = 0;
-        m_186 = 0;
+        const RHSpriteFrameTable *table = (const RHSpriteFrameTable *)((RHUnk005b5e00 *)this)->Unk();
+        const unsigned short *frames = table->m_04;
+        m_186 = FUN_005bdcd0(frames[animation]);
         break;
     }
+    case 12: goto lastFrame;
+    case 13: goto lastFrame;
+    lastFrame:
+    {
+        unsigned short frame = FUN_005bdcf0(m_184) - 1;
+        m_188 = 0xffff;
+        m_186 = frame;
+        break;
+    }
+    case 10:
+        m_188 = 0;
+        goto clearFrame;
+    default:
+        break;
+    }
+    goto clearMovement;
+resetFrame:
+    m_188 = 0xffff;
+clearFrame:
+    m_186 = 0;
+clearMovement:
     RHSpriteField<int>(this, 0x138) = 0;
     RHSpriteField<int>(this, 0x13c) = 0;
     RHSpriteField<int>(this, 0x140) = 0;
@@ -632,124 +690,184 @@ void RHSprite::FUN_005b7720(int animation)
 bool RHSprite::FUN_005b7820(int progression)
 {
     if (RHSpriteField<char>(g_pEngine, 0x4d84))
-        return false;
+        goto stationary;
+    unsigned short frame;
+    unsigned short row;
+    int last;
     switch (progression)
     {
-    case 0: case 6:
+    case 0: goto forward;
+    case 6: goto forward;
+    forward:
+        frame = m_186;
+        row = m_184;
         ++m_188;
-        if (m_188 > FUN_005bdbf0(m_184, m_186))
+        if (m_188 > FUN_005bdbf0(row, frame))
         {
             ++m_186;
             m_188 = 0;
         }
         if (m_186 >= FUN_005bdcf0(m_184))
             m_186 = 0;
-        if (m_186 == FUN_005bdcf0(m_184) - 1)
-            return m_188 == FUN_005bdbf0(m_184, m_186) || FUN_005bdbf0(m_184, m_186) == 0;
-        break;
+        frame = m_186;
+        if (frame != FUN_005bdcf0(m_184) - 1)
+            goto stationary;
+        if (m_188 == FUN_005bdbf0(m_184, frame))
+            goto done;
+        goto checkInstant;
     case 1:
+        frame = m_186;
+        row = m_184;
         ++m_188;
-        if (m_188 > FUN_005bdbf0(m_184, m_186))
+        if (m_188 > FUN_005bdbf0(row, frame))
         {
             ++m_186;
             m_188 = 0;
         }
-        if (m_186 >= FUN_005bdcf0(m_184))
-            m_186 = 0;
-        break;
+        if (m_186 < FUN_005bdcf0(m_184))
+            goto stationary;
+        m_186 = 0;
+        return false;
+    case 4:
+        if (m_188 + m_186 <= 0 && rand() >= 0x83)
+            goto stationary;
+        frame = m_186;
+        row = m_184;
+        ++m_188;
+        if (m_188 > FUN_005bdbf0(row, frame))
+        {
+            ++m_186;
+            m_188 = 0;
+        }
+    wrap:
+        if (m_186 < FUN_005bdcf0(m_184))
+            goto stationary;
+    case 11:
+        m_186 = 0;
+    stationary:
+        return false;
+    case 5:
+        if (m_188 + m_186 <= 0 && rand() >= 0x147)
+            goto stationary;
+        frame = m_186;
+        row = m_184;
+        ++m_188;
+        if (m_188 > FUN_005bdbf0(row, frame))
+        {
+            ++m_186;
+            m_188 = 0;
+        }
+        goto wrap;
     case 2:
+        row = m_184;
         ++m_186;
         m_188 = 0;
-        if (m_186 > FUN_005bdcf0(m_184))
+        if (m_186 > FUN_005bdcf0(row))
             m_186 = 0;
-        return m_186 == FUN_005bdcf0(m_184);
+        if (m_186 == FUN_005bdcf0(m_184))
+            return true;
+        goto stationary;
     case 3:
+        frame = m_186;
+        row = m_184;
         ++m_188;
-        if (m_188 > FUN_005bdbf0(m_184, m_186))
+        if (m_188 > FUN_005bdbf0(row, frame))
         {
             m_186 += 2;
             m_188 = 0;
         }
         if (m_186 == FUN_005bdcf0(m_184))
             m_186 = 0;
-        if (m_186 == FUN_005bdcf0(m_184) - 2)
-            return m_188 == FUN_005bdbf0(m_184, m_186);
-        break;
-    case 4: case 5:
-        if (m_188 + m_186 <= 0 && rand() >= (progression == 4 ? 0x83 : 0x147))
-            break;
+        frame = m_186;
+        if (frame == FUN_005bdcf0(m_184) - 2 && m_188 == FUN_005bdbf0(m_184, frame))
+            return true;
+        goto stationary;
+    case 8:
+        frame = m_186;
+        last = FUN_005bdcf0(m_184) - 1;
+        goto advance;
+    case 14:
+        frame = m_186;
+        if (frame >= FUN_005bdcf0(m_184) - 2)
+            goto stationary;
+        row = m_184;
         ++m_188;
-        if (m_188 > FUN_005bdbf0(m_184, m_186))
-        {
-            ++m_186;
-            m_188 = 0;
-        }
-        if (m_186 >= FUN_005bdcf0(m_184))
-            m_186 = 0;
-        break;
+        if (m_188 <= FUN_005bdbf0(row, frame))
+            goto stationary;
+        m_186 += 2;
+        m_188 = 0;
+        return false;
+    case 9:
+        frame = m_186;
+        last = FUN_005bdcf0(m_184) - 2;
+    advance:
+        if (frame >= last)
+            goto stationary;
+        row = m_184;
+        ++m_188;
+        if (m_188 <= FUN_005bdbf0(row, frame))
+            goto stationary;
+        ++m_186;
+        m_188 = 0;
+        return false;
+    case 12:
+        m_186 = FUN_005bdcf0(m_184) - 1;
+        return false;
     case 7:
-        if (m_186 == FUN_005bdcd0(m_184))
+        frame = m_186;
+        if (frame != FUN_005bdcd0(m_184))
         {
+            row = m_184;
             ++m_188;
-            if (m_188 <= 8)
-            {
-                short direction = m_d4 - 2;
-                if (direction < 0)
-                    direction += 16;
-                m_d4 = direction & 15;
-                RHSpriteField<unsigned short>(this, 0xda) = m_d4;
-            }
-            else
-            {
-                m_188 = 0;
-                ++m_186;
-            }
-        }
-        else
-        {
-            ++m_188;
-            if (m_188 > FUN_005bdbf0(m_184, m_186))
+            if (m_188 > FUN_005bdbf0(row, frame))
             {
                 ++m_186;
                 m_188 = 0;
             }
             if (m_186 >= FUN_005bdcf0(m_184))
                 m_186 = 0;
-            if (m_186 == FUN_005bdcf0(m_184) - 1)
-                return m_188 == FUN_005bdbf0(m_184, m_186);
+            frame = m_186;
+            if (frame == FUN_005bdcf0(m_184) - 1 && m_188 == FUN_005bdbf0(m_184, frame))
+                return true;
+            goto stationary;
         }
-        break;
-    case 8: case 9: case 14:
-        if (m_186 < FUN_005bdcf0(m_184) - (progression == 8 ? 1 : 2))
-        {
-            ++m_188;
-            if (m_188 > FUN_005bdbf0(m_184, m_186))
-            {
-                m_186 += progression == 14 ? 2 : 1;
-                m_188 = 0;
-            }
-        }
-        break;
-    case 11:
-        m_186 = 0;
-        break;
-    case 12:
-        m_186 = FUN_005bdcf0(m_184) - 1;
-        break;
-    case 13:
         ++m_188;
-        if (m_188 > FUN_005bdbf0(m_184, m_186))
+        if (m_188 <= 8)
+        {
+            short direction = m_d4 - 2;
+            if (direction < 0)
+                direction += 16;
+            unsigned short heading = direction & 15;
+            m_d4 = heading;
+            RHSpriteField<unsigned short>(this, 0xda) = heading;
+            return false;
+        }
+        m_188 = 0;
+        m_186 = frame + 1;
+        return false;
+    case 13:
+        frame = m_186;
+        row = m_184;
+        ++m_188;
+        if (m_188 > FUN_005bdbf0(row, frame))
         {
             --m_186;
             m_188 = 0;
         }
         if ((short)m_186 < 0)
             m_186 = FUN_005bdcf0(m_184) - 1;
-        if (m_186 == 0)
-            return m_188 == FUN_005bdbf0(m_184, 0) || FUN_005bdbf0(m_184, m_186) == 0;
-        break;
+        if (m_186 != 0)
+            goto stationary;
+        if (m_188 == FUN_005bdbf0(m_184, 0))
+            goto done;
+    checkInstant:
+        if (FUN_005bdbf0(m_184, m_186) != 0)
+            goto stationary;
+    done:
+        return true;
+    default:
+        goto stationary;
     }
-    return false;
 }
 
 #include "RHEngineWidenedCalls.h"
@@ -2564,15 +2682,14 @@ unsigned short RHSprite::FUN_005bde70()
     return maximum;
 }
 
-// Parked: volatile table/frame probes change registers or still hoist the frame index before the table load.
-// STUB: GAME 0x005bdf30
+// FUNCTION: GAME 0x005bdf30
 RHUnk005069a0 *RHSprite::FUN_005bdf30()
 {
     void *holder = ((RHUnk005b5e00 *)this)->FUN_005b5de0();
     undefined *entries = RHSpriteField<undefined *>(holder, 4);
     unsigned *table = RHSpriteField<unsigned *>(entries + m_184 * 0x64, 0x18);
     return ((RHFrameHolder *)RHSpriteField<RHFrameHolder *>(this, 0x1d0))->FUN_00505170(
-        table[*(volatile unsigned short *)((char *)this + 0x186)]);
+        table[m_186]);
 }
 
 // Duplicate of the annotated RHUnk00613e90 (float, float, float) constructor (0x005df4f0).

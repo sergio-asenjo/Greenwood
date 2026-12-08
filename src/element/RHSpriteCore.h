@@ -136,7 +136,7 @@ public:
             if (wanted <= (size + 1) / 2)
             {
                 RHSpriteListIterator &position = current;
-                position = begin();
+                position = Begin();
                 FUN_005c9010((RHUnk005c9010Iterator &)position, wanted, category);
             }
             else
@@ -157,7 +157,8 @@ public:
                     if (wanted < (previous + 1) / 2)
                     {
                         RHSpriteListIterator &position = current;
-                        position = begin();
+                        const RHSpriteListIterator first = Begin();
+                        position = first;
                         FUN_005c9010((RHUnk005c9010Iterator &)position, wanted, category);
                     }
                     else
