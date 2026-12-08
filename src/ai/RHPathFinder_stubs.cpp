@@ -123,7 +123,7 @@ extern unsigned short g_unk0x006c0ca4;
 extern float g_pathShortestDistance;
 void FUN_00554360(RHUnk005594f0 *node);
 
-// STUB: GAME 0x00553e60
+// FUNCTION: GAME 0x00553e60
 void RHPathFinder::LinkSource(SBGeoPoint2D &first, SBGeoPoint2D &last)
 {
     SBGeoBoundingBox2D bounds;
@@ -143,12 +143,12 @@ void RHPathFinder::LinkSource(SBGeoPoint2D &first, SBGeoPoint2D &last)
     else
         bounds.FUN_00609050(last.FUN_005fc200(margin), first.Unk005fc190(margin));
 
-    unsigned groups = (unsigned short)g_unk0x006c0d9c->size();
-    for (unsigned group = 0; groups != 0; ++group, --groups)
+    unsigned short groups = (unsigned short)g_unk0x006c0d9c->size();
+    for (unsigned short group = 0; group < groups; ++group)
     {
         RHPathGraphNodes &nodes = *(*g_unk0x006c0d9c)[group];
-        unsigned count = (unsigned short)nodes.size();
-        for (int index = 0; count != 0; ++index, --count)
+        unsigned short count = (unsigned short)nodes.size();
+        for (unsigned short index = 0; index < count; ++index)
         {
             RHUnk005594f0 &node = *nodes.At(index);
             unsigned char places = node.m_7c[g_unk0x006c0d56];
@@ -366,8 +366,8 @@ RHUnk005594f0 *RHPathFinder::FindPathNodes(SBGeoPoint2D &destination)
             }
         }
 
-        unsigned count = (unsigned short)node->m_20.size();
-        for (int index = 0; count != 0; ++index, --count)
+        unsigned short count = (unsigned short)node->m_20.size();
+        for (unsigned short index = 0; index < count; ++index)
         {
             node->m_20.SeekForRemoval(index, false);
             RHUnk005595b0 *link = (*node->m_20.m_current).link;
@@ -623,7 +623,7 @@ void RHPathFinder::FUN_005596d0(const SBGeoBoundingBox2D &bounds, float scale, u
     }
 }
 
-// STUB: GAME 0x00559e00
+// FUNCTION: GAME 0x00559e00
 void RHPathFinder::FUN_00559e00(const SBGeoBoundingBox2D &bounds, float scale, unsigned short layer)
 {
     SBGeoVector2D origin;
@@ -637,7 +637,7 @@ void RHPathFinder::FUN_00559e00(const SBGeoBoundingBox2D &bounds, float scale, u
     unsigned short layerCount = mListPathGraphLayers.size();
     for (unsigned short graph = 0; graph < layerCount; ++graph)
     {
-        RHPathGraphLayer &areas = *mListPathGraphLayers[graph];
+        RHPathGraphLayer &areas = **(mListPathGraphLayers.begin() + graph);
         unsigned short areaCount = areas.size();
         for (unsigned short area = 0; area < areaCount; ++area)
         {

@@ -21,21 +21,21 @@ void vector<RHUnk00520ae0>::insert(RHUnk00520ae0 *position, unsigned count, cons
 
 struct RHFastFindLayer
 {
-    unsigned short m_00;
+    unsigned short m_pointCount;
     char m_02[2];
-    void **m_04;
+    RHUnk005209d0 **m_points;
     unsigned short m_lineCount; // +0x08
     char m_0a[2];
-    void **m_lines; // +0x0c
+    RHFastFindLine **m_lines; // +0x0c
     unsigned short m_sectorCount;
     char m_12[2];
-    void **m_14;
+    RHSector **m_sectors;
     unsigned short m_obstacleCount;
     char m_1a[2];
-    void **m_obstacles; // +0x1c
-    unsigned short m_20Count;
+    RHUnk005a3450 **m_obstacles; // +0x1c
+    unsigned short m_maskCount;
     char m_22[2];
-    void **m_24;
+    RHMask **m_masks;
     unsigned short m_pathCount;
     char m_2a[2];
     class RHPatch **m_paths;

@@ -7,6 +7,8 @@
 #include "RHFastFindGridCore.h"
 #include "RHElementCore.h"
 #include "RHSpriteCore.h"
+#include "RHUnk0051f0f0.h"
+#include "SBList.h"
 #include <stddef.h>
 
 DECOMP_SIZE_ASSERT(RHPathArray, 0x10)
@@ -39,7 +41,6 @@ DECOMP_SIZE_ASSERT(RHMalignitySegment, 0x10)
 DECOMP_SIZE_ASSERT(RHPathHelperNode, 0x0c)
 DECOMP_SIZE_ASSERT(RHPathHelperList, 0x18)
 DECOMP_SIZE_ASSERT(RHMalignityQueryList, 0x24)
-DECOMP_SIZE_ASSERT(RHUnk004f9260List, 0x24)
 
 // FUNCTION: GAME 0x00408660
 int RHUnkWaypointRef::Unk00408660()
@@ -127,24 +128,31 @@ bool RHFastFindGrid::Unk004f9170(const SBGeoPoint2D &a, const SBGeoPoint2D &b, u
     return IsReachableThick(a, b, layer, extent);
 }
 
-// Parked: container cleanup, frame layout and coupled calls.
-// Parked at 0.4945: unannotated park from the asymmetric-comparator era; residual scheduling/registers.
+typedef SBListUnique<RHUnk0051f0f0 *> RHPathLineList;
+DECOMP_SIZE_ASSERT(RHPathLineList, 0x24)
+DECOMP_STATIC_ASSERT(offsetof(RHPathLineList, m_current) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHPathLineList, m_dirty) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHPathLineList, m_index) == 0x14)
+DECOMP_STATIC_ASSERT(offsetof(RHPathLineList, m_searching) == 0x18)
+DECOMP_STATIC_ASSERT(offsetof(RHPathLineList, m_found) == 0x1c)
+DECOMP_STATIC_ASSERT(offsetof(RHPathLineList, m_20) == 0x20)
+
 // STUB: GAME 0x004f9260
 bool RHUnkPathGeometry::Unk004f9260(const SBGeoPoint2D &a, const SBGeoPoint2D &b, unsigned short layer)
 {
-    RHMalignitySegment segment(SBGeoVector2D(0, 0), SBGeoVector2D(0, 0));
+    SBGeoSegment2D segment(SBGeoPoint2D(0, 0), SBGeoPoint2D(0, 0));
     SBGeoBoundingBox2D box;
-    char allocator;
-    RHUnk004f9260List lines(allocator);
-    segment.m_0 = a;
-    segment.m_8 = b;
-    box.FUN_00607e30((const SBGeoSegment2D &)segment);
-    ((RHMalignityGridCalls *)this)->FUN_004ed070((RHMalignityQueryList &)lines, layer, box, 2);
-    unsigned short count = lines.m_count;
+    std::allocator<RHUnk0051f0f0 *> allocator;
+    RHPathLineList lines(allocator);
+    segment.SetEnds(a, b);
+    box.FUN_00607e30(segment);
+    ((RHFastFindGrid *)this)->FUN_004ed070((RHFastFindUniqueList &)lines, layer, box, 2);
+    unsigned short count = lines.size();
     for (unsigned short i = 0; i < count; ++i)
     {
-        lines.FUN_005c8e40(i);
-        if (RHPathField<SBGeoSegment2D>(lines.m_cur->m_data, 4).IsIntersecting((const SBGeoSegment2D &)segment))
+        ((RHProfileListCursor *)&lines)->GoTo(i);
+        RHUnk0051f0f0 *line = *lines.m_current;
+        if (line->IsIntersecting(segment))
             return false;
     }
     return true;

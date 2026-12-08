@@ -37,6 +37,7 @@ struct RHFastFindSlot
     unsigned char m_06[2];
 };
 
+// VTABLE: GAME 0x00678b4c
 class RHFastFindGrid
 {
 public:
@@ -140,7 +141,6 @@ public:
     bool SerializeLinePointer(SBFile &file, void *&value);
     void Emit(SBFile &file, void *&value);
 
-    // VTABLE: GAME 0x00678b4c
     RHFastFindSlot m_slots[0x7d0];
     SBGeoBoundingBox2D m_box;
     unsigned short m_width;
@@ -177,8 +177,8 @@ public:
     int m_defaultMaterial;
     RHFastFindGridList m_list;
     char m_41b0[4];
-    std::vector<RHUnk00520ae0> m_repulsivePoints;
-    std::vector<unsigned short> m_repulsiveLayers;
+    SBArrayVector<RHUnk00520ae0> m_repulsivePoints;
+    SBArrayVector<unsigned short> m_repulsiveLayers;
 };
 
 #endif

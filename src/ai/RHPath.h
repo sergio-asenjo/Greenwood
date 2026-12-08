@@ -103,34 +103,6 @@ public:
     int m_index; // 0x14
 };
 
-
-// SIZE 0x24
-class RHUnk004f9260List : public RHPathHelperList
-{
-public:
-    RHUnk004f9260List(const char &allocator) : RHPathHelperList(allocator) { m_valid = 1; }
-    ~RHUnk004f9260List()
-    {
-        Clear();
-        Clear();
-        operator delete(m_head);
-    }
-    void Clear()
-    {
-        RHPathHelperNode *node = m_head->m_next;
-        while (node != m_head)
-        {
-            RHPathHelperNode *removed = node;
-            node = node->m_next;
-            removed->m_prev->m_next = removed->m_next;
-            removed->m_next->m_prev = removed->m_prev;
-            operator delete(removed);
-            --m_count;
-        }
-    }
-    undefined m_18[0x0c]; // 0x18
-};
-
 template <class T>
 inline T &RHPathField(void *object, unsigned offset)
 {

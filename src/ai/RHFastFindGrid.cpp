@@ -1,5 +1,7 @@
 #include "SBNullstr.h"
 #include "RHFastFindGrid.h"
+#include "RHGate.h"
+#include "RHCopyPointers.h"
 #include "SBFilePosition.h"
 #include "RHUnk0051f0f0.h"
 #include "RHSectorBuilding.h"
@@ -18,6 +20,7 @@
 #include "RHUnk005df9e0.h"
 #include "RHUnk0042fde0.h"
 #include "SBGeoVector2D.h"
+#include "SBListCursor.h"
 #include <float.h>
 
 // TEMPLATE: GAME 0x005c9010 FOLDED
@@ -89,11 +92,6 @@ unsigned long g_unk0x006c0ab4;
 // ??0RHFastFindLayerPathVector@@QAE@ABV?$allocator@PAVRHPatch@@@std@@@Z
 RHFastFindLayerPathVector::RHFastFindLayerPathVector(const std::allocator<RHPatch *> &allocator)
     : std::vector<RHPatch *>(allocator)
-{
-}
-
-// FUNCTION: GAME 0x004fd750
-RHUnk004fd7f0::RHUnk004fd7f0()
 {
 }
 
@@ -759,6 +757,17 @@ public:
 
 // STUB: GAME 0x004e74a0
 RHFastFindGrid::RHFastFindGrid()
+    : m_sectors(std::allocator<RHSector *>()),
+      m_gates(std::allocator<void *>()),
+      m_patches(std::allocator<RHPatch *>()),
+      m_40c0(std::allocator<void *>()),
+      m_40e0(std::allocator<void *>()),
+      m_4100(std::allocator<void *>()),
+      m_materials(std::allocator<void *>()),
+      m_4140(std::allocator<void *>()),
+      m_4160(std::allocator<SBGeoVector2D>()),
+      m_repulsivePoints(std::allocator<RHUnk00520ae0>()),
+      m_repulsiveLayers(std::allocator<unsigned short>())
 {
     m_width = 0;
     m_height = 0;
@@ -775,53 +784,101 @@ RHFastFindGrid::RHFastFindGrid()
 // SYNTHETIC: GAME 0x004e76d0
 // RHFastFindGrid::`scalar deleting destructor'
 
+inline void RHFastFindPointerArray::RemoveAll()
+{
+    void **next = FUN_004598e0(end(), end(), begin());
+    typedef std::vector<void *> Storage;
+    void (Storage::*destroy)(void **, void **) = &RHFastFindPointerArray::_Destroy;
+    (this->*destroy)(next, end());
+    Last() = next;
+    m_changed = true;
+}
+
 // STUB: GAME 0x004e76f0
 RHFastFindGrid::~RHFastFindGrid()
 {
     delete static_cast<RHUnk005a3450 *>(m_projectionAreas[0]);
     unsigned short layerCount = m_layerCount + 1;
-    for (unsigned layer = 0; layer < layerCount; ++layer) {
-#define RH_DESTROY_LAYER_ITEMS(Count, Items, Type) \
+    if (layerCount > 0) {
+        unsigned layer = 0;
+        unsigned layersRemaining = layerCount;
+        do {
+#define RH_DESTROY_LAYER_ITEMS(Count, Items) \
         { \
-            unsigned count = m_layers[layer].Count; \
+            unsigned short count = m_layers[layer].Count; \
             if (count > 0) { \
                 unsigned i = 0; \
+                unsigned remaining = count; \
                 do { \
-                    delete static_cast<Type *>(m_layers[layer].Items[i]); \
+                    delete m_layers[layer].Items[i]; \
                     ++i; \
-                } while (--count); \
+                } while (--remaining); \
             } \
             operator delete(m_layers[layer].Items); \
         }
-        RH_DESTROY_LAYER_ITEMS(m_00, m_04, RHUnk005209d0)
-        RH_DESTROY_LAYER_ITEMS(m_lineCount, m_lines, RHFastFindLine)
-        RH_DESTROY_LAYER_ITEMS(m_20Count, m_24, RHMask)
-        RH_DESTROY_LAYER_ITEMS(m_obstacleCount, m_obstacles, RHUnk005a3450)
-        RH_DESTROY_LAYER_ITEMS(m_pathCount, m_paths, RHPatch)
+            RH_DESTROY_LAYER_ITEMS(m_pointCount, m_points)
+            RH_DESTROY_LAYER_ITEMS(m_lineCount, m_lines)
+            RH_DESTROY_LAYER_ITEMS(m_maskCount, m_masks)
+            RH_DESTROY_LAYER_ITEMS(m_obstacleCount, m_obstacles)
+            RH_DESTROY_LAYER_ITEMS(m_pathCount, m_paths)
 #undef RH_DESTROY_LAYER_ITEMS
-        operator delete(m_layers[layer].m_14);
+            operator delete(m_layers[layer].m_sectors);
+            ++layer;
+        } while (--layersRemaining);
     }
     unsigned short sectorCount = m_sectors.size();
-    for (unsigned sector = 0; sector < sectorCount; ++sector)
-        delete static_cast<RHSector *>(m_sectors.First()[sector]);
-    unsigned short gateCount = m_gates.size();
-    for (unsigned index = 0; index < gateCount; ++index) {
-        RHUnk0051a5e0 *gate = static_cast<RHUnk0051a5e0 *>(m_gates.First()[index]);
-        if (gate) {
-            gate->~RHUnk0051a5e0();
-            operator delete(gate);
-        }
+    if (sectorCount > 0) {
+        unsigned sector = 0;
+        unsigned remaining = sectorCount;
+        do {
+            delete m_sectors.First()[sector];
+            ++sector;
+        } while (--remaining);
     }
+    unsigned short gateCount = m_gates.size();
+    if (gateCount > 0) {
+        unsigned index = 0;
+        unsigned remaining = gateCount;
+        do {
+            RHUnk0051a5e0 *gate = static_cast<RHUnk0051a5e0 *>(m_gates.First()[index]);
+            if (gate) {
+                gate->~RHUnk0051a5e0();
+                operator delete(gate);
+            }
+            ++index;
+        } while (--remaining);
+    }
+    unsigned short linkCount = g_gateLinks.size();
+    if (linkCount > 0) {
+        unsigned link = 0;
+        unsigned remaining = linkCount;
+        do {
+            reinterpret_cast<RHProfileListCursor &>(g_gateLinks).GoTo(link);
+            delete *g_gateLinks.m_cursor;
+            ++link;
+        } while (--remaining);
+    }
+    typedef std::list<RHGateLink *> GateLinks;
+    GateLinks::iterator (GateLinks::*eraseLinks)(GateLinks::iterator, GateLinks::iterator) = &GateLinks::erase;
+    (g_gateLinks.*eraseLinks)(g_gateLinks.begin(), g_gateLinks.end());
+    g_gateLinks.m_dirty = true;
+
     unsigned short cellCount = (unsigned short)(m_height * m_width) * layerCount;
-    for (unsigned cell = 0; cell < cellCount; ++cell) {
-        if (m_cells[cell].m_lineCount) operator delete(m_cells[cell].m_lines);
-        if (m_cells[cell].m_pointCount) operator delete(m_cells[cell].m_points);
-        if (m_cells[cell].m_obstacleCount) operator delete(m_cells[cell].m_obstacles);
-        if (m_cells[cell].m_localPointCount) operator delete(m_cells[cell].m_localPoints);
-        if (m_cells[cell].m_extraCount) operator delete(m_cells[cell].m_extraValues);
+    if (cellCount > 0) {
+        unsigned cell = 0;
+        unsigned remaining = cellCount;
+        do {
+            if (m_cells[cell].m_lineCount) operator delete(m_cells[cell].m_lines);
+            if (m_cells[cell].m_pointCount) operator delete(m_cells[cell].m_points);
+            if (m_cells[cell].m_obstacleCount) operator delete(m_cells[cell].m_obstacles);
+            if (m_cells[cell].m_localPointCount) operator delete(m_cells[cell].m_localPoints);
+            if (m_cells[cell].m_extraCount) operator delete(m_cells[cell].m_extraValues);
+            ++cell;
+        } while (--remaining);
     }
     operator delete(m_cells);
     operator delete(m_layers);
+    m_4100.RemoveAll();
 }
 
 #include "SBGeoSegment2D.h"
@@ -2411,16 +2468,7 @@ bool RHFastFindGrid::IsReachableThick(const SBGeoPoint2D &origin, const SBGeoPoi
             bounds.Unk00607dc0(point);
         }
     }
-    else if (direction.m_x < 0.0f)
-    {
-        if (direction.m_y < 0.0f)
-            SetDiagonalPathSides(point, destination, origin, halfSize, sideA, sideB, bounds, true);
-        if (direction.m_y > 0.0f)
-            SetDiagonalPathSides(point, destination, origin, halfSize, sideA, sideB, bounds, false);
-        if (direction.m_y == 0.0f)
-            SetHorizontalPathSides(point, destination, origin, halfSize, sideA, sideB, bounds);
-    }
-    else
+    else if (direction.m_x >= 0.0f)
     {
         if (direction.m_y > 0.0f)
             SetDiagonalPathSides(point, origin, destination, halfSize, sideA, sideB, bounds, true);
@@ -2428,6 +2476,15 @@ bool RHFastFindGrid::IsReachableThick(const SBGeoPoint2D &origin, const SBGeoPoi
             SetDiagonalPathSides(point, origin, destination, halfSize, sideA, sideB, bounds, false);
         if (direction.m_y == 0.0f)
             SetHorizontalPathSides(point, origin, destination, halfSize, sideA, sideB, bounds);
+    }
+    else
+    {
+        if (direction.m_y < 0.0f)
+            SetDiagonalPathSides(point, destination, origin, halfSize, sideA, sideB, bounds, true);
+        if (direction.m_y > 0.0f)
+            SetDiagonalPathSides(point, destination, origin, halfSize, sideA, sideB, bounds, false);
+        if (direction.m_y == 0.0f)
+            SetHorizontalPathSides(point, destination, origin, halfSize, sideA, sideB, bounds);
     }
 
     FUN_004ed070(reinterpret_cast<RHFastFindUniqueList &>(lines), layer, bounds, 2);
@@ -2440,14 +2497,14 @@ bool RHFastFindGrid::IsReachableThick(const SBGeoPoint2D &origin, const SBGeoPoi
     acrossStart = sideA.First().Unk005fc110(sideB.Second());
     for (unsigned short i = 0; i < count; ++i)
     {
-        lines.GoTo(i);
+        reinterpret_cast<RHProfileListCursor &>(lines).GoTo(i);
         RHUnk0051f0f0 *line = *lines.m_current;
         if (line->IsIntersecting(sideA) || line->IsIntersecting(sideB))
             return false;
     }
     for (unsigned short j = 0; j < count; ++j)
     {
-        lines.GoTo(j);
+        reinterpret_cast<RHProfileListCursor &>(lines).GoTo(j);
         point = (*lines.m_current)->First();
         if (alongA.FUN_005fc680(point.Unk005fc110(sideA.First()), 1.0f) > 0.0f &&
             alongB.FUN_005fc680(point.Unk005fc110(sideB.First()), 1.0f) > 0.0f &&
@@ -3393,7 +3450,7 @@ void RHFastFindGrid::InitializeReinforcementPointsFromMissionStream(SBFile &file
 // FUNCTION: GAME 0x004fad80
 void RHFastFindGrid::FUN_004fad80(void *gate)
 {
-    (*(RHFastFindPointerArray *)((char *)this + 0x4100)).InsertLast(gate);
+    m_4100.InsertLast(gate);
     void *value = gate;
     fastfind_gateObjects.InsertLast(value, true, false, true);
 }
@@ -4041,10 +4098,23 @@ DECOMP_STATIC_ASSERT(offsetof(RHUnk004fe260, m_changed) == 0x14)
 
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_cellRecordArray) == 0x3f7c)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_layerRecords) == 0x3ea0)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_4100) == 0x4100)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_4160) == 0x4160)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_materials) == 0x4120)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindGrid, m_list) == 0x418c)
+DECOMP_SIZE_ASSERT(RHFastFindGridList, 0x24)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindGridList, m_current) == 0xc)
+DECOMP_SIZE_ASSERT(RHFastFindCursorList, 0x18)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindCursorList, m_cursor) == 0xc)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindCursorList, m_dirty) == 0x10)
 DECOMP_STATIC_ASSERT(offsetof(RHEngine, m_4ad0) == 0x4ad0)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindLayer, m_points) == 0x04)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindLayer, m_lines) == 0x0c)
 DECOMP_STATIC_ASSERT(offsetof(RHFastFindLayer, m_sectorCount) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindLayer, m_sectors) == 0x14)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindLayer, m_obstacles) == 0x1c)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindLayer, m_masks) == 0x24)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindLayer, m_paths) == 0x2c)
 DECOMP_SIZE_ASSERT(RHFastFindCell, 0x28)
 DECOMP_SIZE_ASSERT(RHFastFindLayer, 0x30)
 
@@ -4110,12 +4180,12 @@ void RHFastFindGrid::Finalize()
     {
         unsigned stagedLayer = levelIndex;
         count = FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_points.size();
-        FastFindRecordAt(m_layers, levelIndex).m_00 = count;
-        RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_points, FastFindRecordAt(m_layers, levelIndex), m_00, m_04, void)
-        RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_lines, FastFindRecordAt(m_layers, levelIndex), m_lineCount, m_lines, void)
-        RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_sectors, FastFindRecordAt(m_layers, levelIndex), m_sectorCount, m_14, void)
-        RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_obstacles, FastFindRecordAt(m_layers, levelIndex), m_obstacleCount, m_obstacles, void)
-        RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_masks, FastFindRecordAt(m_layers, levelIndex), m_20Count, m_24, void)
+        FastFindRecordAt(m_layers, levelIndex).m_pointCount = count;
+        RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_points, FastFindRecordAt(m_layers, levelIndex), m_pointCount, m_points, RHUnk005209d0)
+        RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_lines, FastFindRecordAt(m_layers, levelIndex), m_lineCount, m_lines, RHFastFindLine)
+        RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_sectors, FastFindRecordAt(m_layers, levelIndex), m_sectorCount, m_sectors, RHSector)
+        RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_obstacles, FastFindRecordAt(m_layers, levelIndex), m_obstacleCount, m_obstacles, RHUnk005a3450)
+        RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_masks, FastFindRecordAt(m_layers, levelIndex), m_maskCount, m_masks, RHMask)
         RH_FINALIZE_BUCKET(FastFindRecordAt(m_layerRecords.First(), stagedLayer).m_paths, FastFindRecordAt(m_layers, levelIndex), m_pathCount, m_paths, RHPatch)
     }
     ClearFastFindStage(m_cellRecordArray.Last(), m_cellRecordArray.First(), m_cellRecordArray.Last(), m_cellRecordArray.m_changed);
@@ -4146,50 +4216,63 @@ void RHFastFindGrid::Finalize()
 
 #undef RH_FINALIZE_BUCKET
 
-class RHFastFindClearedArray
+template<bool Nonthrowing>
+class RHFastFindClearedWordArray
 {
 public:
-    std::vector<unsigned short> m_values;
+    std::vector<unsigned long> m_values;
     char m_10[0x10];
-    ~RHFastFindClearedArray()
+    ~RHFastFindClearedWordArray();
+
+private:
+    void Clear()
     {
-        void (RHCampaignArrayOps::*clear)() = &RHCampaignArrayOps::FUN_0044ea70;
-        (((RHCampaignArrayOps *)this)->*clear)();
+        reinterpret_cast<RHCampaignArrayOps *>(this)->FUN_0044ea70();
     }
 };
 
-class RHFastFindClearedIntegerArray
+template<>
+inline RHFastFindClearedWordArray<false>::~RHFastFindClearedWordArray()
+{
+    Clear();
+}
+
+template<>
+inline RHFastFindClearedWordArray<true>::~RHFastFindClearedWordArray() throw()
+{
+    Clear();
+}
+
+class RHFastFindErasedWordArray
 {
 public:
-    std::vector<unsigned short> m_values;
+    std::vector<unsigned long> m_values;
     char m_10[0x10];
-    ~RHFastFindClearedIntegerArray()
+    ~RHFastFindErasedWordArray()
     {
-        typedef std::vector<int> Values;
-        int *(Values::*erase)(int *, int *) = &Values::erase;
-        (((Values *)this)->*erase)((int *)m_values.begin(), (int *)m_values.end());
+        m_values.clear();
     }
 };
 
 class RHFastFindCachedRecordC0
 {
 public:
-    RHFastFindClearedArray m_00;
-    RHFastFindClearedArray m_20;
-    RHFastFindClearedArray m_40;
-    RHFastFindClearedArray m_60;
-    RHFastFindClearedArray m_80;
-    RHFastFindClearedArray m_a0;
+    RHFastFindClearedWordArray<false> m_00;
+    RHFastFindClearedWordArray<false> m_20;
+    RHFastFindClearedWordArray<true> m_40;
+    RHFastFindClearedWordArray<true> m_60;
+    RHFastFindClearedWordArray<false> m_80;
+    RHFastFindClearedWordArray<true> m_a0;
 };
 
 class RHFastFindCachedRecordA0
 {
 public:
-    RHFastFindClearedIntegerArray m_00;
-    RHFastFindClearedArray m_20;
-    RHFastFindClearedArray m_40;
-    RHFastFindClearedArray m_60;
-    RHFastFindClearedArray m_80;
+    RHFastFindErasedWordArray m_00;
+    RHFastFindClearedWordArray<false> m_20;
+    RHFastFindClearedWordArray<true> m_40;
+    RHFastFindClearedWordArray<true> m_60;
+    RHFastFindClearedWordArray<false> m_80;
 };
 
 class RHUnk004fd3d0
@@ -4201,7 +4284,6 @@ public:
     ~RHUnk004fd3d0();
 };
 
-// Parked: cached-array cleanup emits extra EH-state and temporary-pointer stores.
 // STUB: GAME 0x004fd3d0
 RHUnk004fd3d0::~RHUnk004fd3d0()
 {
@@ -4217,18 +4299,24 @@ public:
     ~RHUnk004fd530();
 };
 
-DECOMP_SIZE_ASSERT(RHFastFindClearedArray, 0x20)
-DECOMP_SIZE_ASSERT(RHFastFindClearedIntegerArray, 0x20)
+DECOMP_SIZE_ASSERT(RHFastFindClearedWordArray<false>, 0x20)
+DECOMP_SIZE_ASSERT(RHFastFindClearedWordArray<true>, 0x20)
+DECOMP_SIZE_ASSERT(RHFastFindErasedWordArray, 0x20)
 DECOMP_SIZE_ASSERT(RHFastFindCachedRecordC0, 0xc0)
 DECOMP_SIZE_ASSERT(RHFastFindCachedRecordA0, 0xa0)
 DECOMP_SIZE_ASSERT(RHUnk004fd3d0, 0xdc)
 DECOMP_SIZE_ASSERT(RHUnk004fd530, 0xbc)
 
-// Parked: cached-array cleanup emits extra EH-state and temporary-pointer stores.
+// Parked: the unwind map uses a separate cached-record destructor.
 // STUB: GAME 0x004fd530
 RHUnk004fd530::~RHUnk004fd530()
 {
     m_values.erase(m_values.begin(), m_values.end());
+}
+
+// FUNCTION: GAME 0x004fd750
+RHUnk004fd7f0::RHUnk004fd7f0()
+{
 }
 
 // FUNCTION: GAME 0x004fd9a0
@@ -4282,31 +4370,6 @@ void RHUnk004fdc90::FUN_004fdc90()
     m_8 = 0;
     m_c = 0;
 }
-
-class RHUnk004fdf40
-{
-public:
-    void FUN_004fdf40();
-    int m_0;
-    RHUnk004fda20 *m_4;
-    RHUnk004fda20 *m_8;
-    RHUnk004fda20 *m_c;
-};
-
-// FUNCTION: GAME 0x004fdf40
-void RHUnk004fdf40::FUN_004fdf40()
-{
-    RHUnk004fda20 *last = m_8;
-    RHUnk004fda20 *first = m_4;
-    for (; first != last; ++first)
-        first->~RHUnk004fda20();
-    operator delete(m_4);
-    m_4 = 0;
-    m_8 = 0;
-    m_c = 0;
-}
-
-#include "RHCopyPointers.h"
 
 // LIBRARY: GAME 0x004609a0 FOLDED
 // ?erase@?$vector@PAXV?$allocator@PAX@std@@@std@@QAEPAPAXPAPAX0@Z
@@ -4936,120 +4999,131 @@ RHFastFindPointerArray &RHFastFindPointerArray::FUN_004ff0a0(const RHFastFindPoi
 // STUB: GAME 0x004ff400
 void SBResourceSurfaceArray::Assign(const SBResourceSurfaceArray &other, unsigned position)
 {
-    RHFastFindPointerArray &destination = *(RHFastFindPointerArray *)this;
-    const RHFastFindPointerArray &source = *(const RHFastFindPointerArray *)&other;
-    int count = 0;
-    if (position == destination.size())
+    if (position == Size())
     {
-        position = ((RHFastFindGateArray *)this)->FUN_0059fbc0();
+        typedef std::vector<unsigned long> Values;
+        unsigned (Values::*size)() const = &Values::size;
+        position = (m_values.*size)();
         int index = 0;
-        count = ((RHFastFindGateArray *)&source)->FUN_0059fbc0();
-        unsigned added = ((RHFastFindGateArray *)&source)->FUN_0059fbc0();
-        unsigned total = ((RHFastFindGateArray *)this)->FUN_0059fbc0() + added;
+        int count = (other.m_values.*size)();
+        unsigned added = (other.m_values.*size)();
+        unsigned total = (m_values.*size)() + added;
         {
             float zero = 0;
             ((RHUnk004ff7b0 *)this)->FUN_004ff7b0(total, zero);
         }
-        destination.m_changed = true;
-        for (; index < count; ++index)
-            destination[position + index] = source[index];
+        m_changed = true;
+        if (count > 0)
+        {
+            for (; index < count; ++index)
+                m_values[position + index] = other.m_values[index];
+            m_changed = true;
+            return;
+        }
     }
     else
     {
-        int oldCount = destination.size();
+        int oldCount = Size();
         int last = oldCount - 1;
-        int previous = destination.size();
-        count = source.size();
-        unsigned total = destination.size() + source.size();
+        int previous = Size();
+        int count = 0;
+        if (other.m_values.begin() != 0)
+            count = other.m_values.end() - other.m_values.begin();
+        unsigned total = Size() + other.Size();
         {
             float zero = 0;
             ((RHUnk004ff7b0 *)this)->FUN_004ff7b0(total, zero);
         }
-        destination.m_changed = true;
+        m_changed = true;
         for (; last >= (int)position; --last)
-            destination[count - oldCount + previous + last] = destination[last];
-        int sourceCount = source.size();
-        for (int index = 0; index < sourceCount; ++index)
-            destination[position + index] = source[index];
+            m_values[count - oldCount + previous + last] = m_values[last];
+        int index = 0;
+        if (other.m_values.begin() != 0)
+        {
+            int sourceCount = other.m_values.end() - other.m_values.begin();
+            for (; index < sourceCount; ++index)
+                m_values[position + index] = other.m_values[index];
+        }
     }
-    destination.m_changed = true;
+    m_changed = true;
 }
 
 class RHEngine;
 extern RHEngine *g_pEngine;
 
-class RHFastFindScriptSectorStorage : public RHSeqList
-{
-public:
-    RHFastFindScriptSectorStorage(const char &allocator) : RHSeqList(allocator) {}
-    ~RHFastFindScriptSectorStorage()
-    {
-        Clear();
-        operator delete(m_head);
-    }
-    void Clear()
-    {
-        RHSectorActorIter current((RHSectorActorNode *)m_head->m_next);
-        RHSectorActorNode *last = (RHSectorActorNode *)m_head;
-        while (current.m_p != last)
-            ((RHUnk0046eb30 *)this)->erase(RHScriptIter((RHScriptNode *)(current++).m_p));
-    }
-};
+#include "RHElementActor.h"
+#include "RHSpriteCore.h"
 
-class RHFastFindScriptSectorList : public RHFastFindScriptSectorStorage
+DECOMP_STATIC_ASSERT(offsetof(RHSprite, m_20) == 0x24)
+DECOMP_STATIC_ASSERT(offsetof(RHSprite, m_da) == 0xde)
+
+class RHFastFindScriptSectorList : public RHFastFindUniqueRoot
 {
 public:
-    RHFastFindScriptSectorList(const char &allocator) : RHFastFindScriptSectorStorage(allocator)
-    {
-        m_valid = true;
-    }
+    RHFastFindScriptSectorList(const char &allocator)
+        : RHFastFindUniqueRoot(allocator), m_dirty(true) {}
     ~RHFastFindScriptSectorList()
     {
-        Clear();
+        typedef std::list<RHSector *> Nodes;
+        typedef Nodes::iterator Iterator;
+        Iterator (Iterator::*advance)(int) = &Iterator::operator++;
+        Iterator (Nodes::*erase)(Iterator) = &Nodes::erase;
+        Nodes &nodes = Sectors();
+        Iterator current = nodes.begin();
+        Iterator last = nodes.end();
+        while (current != last)
+            (nodes.*erase)((current.*advance)(0));
     }
+
+    SBListUnique<RHSector *> &Sectors()
+    {
+        return reinterpret_cast<SBListUnique<RHSector *> &>(*this);
+    }
+
+    std::list<RHSector *>::iterator m_current;
+    bool m_dirty;
+    int m_index;
+    bool m_searching;
+    int m_found;
+    RHSector *m_value;
 };
 
-DECOMP_SIZE_ASSERT(RHFastFindScriptSectorList, 0x18)
+DECOMP_SIZE_ASSERT(RHFastFindScriptSectorList, 0x24)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindScriptSectorList, m_current) == 0x0c)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindScriptSectorList, m_dirty) == 0x10)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindScriptSectorList, m_index) == 0x14)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindScriptSectorList, m_searching) == 0x18)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindScriptSectorList, m_found) == 0x1c)
+DECOMP_STATIC_ASSERT(offsetof(RHFastFindScriptSectorList, m_value) == 0x20)
 
-// Parked at 0.4320: actor/sector traversal complete; local slots, registers and cleanup scheduling differ.
+// Parked: list teardown scheduling and unwind leaf bindings differ.
 // STUB: GAME 0x004fc660
 void RHFastFindGrid::FUN_004fc660()
 {
-    RHFastFindGrid &grid = *this;
-    SBListUnique<RHSector *> sectors((std::allocator<RHSector *>()));
+    std::allocator<RHSector *> allocator;
+    RHFastFindScriptSectorList sectorList((const char &)allocator);
+    SBListUnique<RHSector *> &sectors = sectorList.Sectors();
     SBGeoPoint2D point;
-    RHFastFindPointerArray &actors = *(RHFastFindPointerArray *)((char *)g_pEngine + 0x4918);
-    unsigned short actorCount = actors.size();
-    if (actorCount > 0)
+    unsigned short actorCount = g_pEngine->m_actors.size();
+    for (unsigned short actorIndex = 0; actorIndex < actorCount; ++actorIndex)
     {
-        unsigned offset = 0;
-        unsigned count = actorCount;
-        do
+        RHElementActor *actor = g_pEngine->m_actors[actorIndex];
+        point = actor->m_50->m_20;
+        if (m_box.FUN_00608400(point))
         {
-            RHElementActor *actor = *(RHElementActor **)((char *)((RHFastFindPointerArray *)((char *)g_pEngine + 0x4918))->First() + offset);
-            char *position = *(char **)((char *)actor + 0x50);
-            point = *(SBGeoPoint2D *)(position + 0x24);
-            if (grid.m_box.FUN_00608400(point))
+            unsigned short layer = actor->m_50->Layer();
+            FUN_004e89d0(sectors,
+                (m_height * layer + (short)((short)point.m_y >> 6)) * m_width
+                    + (short)((short)point.m_x >> 6),
+                8);
+            unsigned short sectorCount = (unsigned short)sectors.size();
+            for (unsigned short sectorIndex = 0; sectorIndex < sectorCount; ++sectorIndex)
             {
-                unsigned layer = *(unsigned short *)(*(char **)((char *)actor + 0x50) + 0xde);
-                int cell = (grid.m_height * layer + (short)((short)point.m_y >> 6)) * grid.m_width + (short)((short)point.m_x >> 6);
-                grid.FUN_004e89d0(sectors, cell, 8);
-                unsigned short size = (unsigned short)sectors.size();
-                if (size > 0)
-                {
-                    unsigned index = 0;
-                    unsigned sectorCount = size;
-                    do
-                    {
-                        RHSectorScript *sector = static_cast<RHSectorScript *>(sectors.At(index));
-                        if (sector->FUN_0057ff00(actor))
-                            sector->m_cc.InsertLast(actor);
-                        ++index;
-                    } while (--sectorCount != 0);
-                }
+                RHSectorScript *sector = static_cast<RHSectorScript *>(sectors.At(sectorIndex));
+                if (sector->FUN_0057ff00(actor))
+                    sector->m_cc.InsertLast(actor);
             }
-            offset += 4;
-        } while (--count != 0);
+        }
     }
 }
 

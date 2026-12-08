@@ -7,6 +7,39 @@
 
 typedef std::vector<void *> RHFastFindPointerVector;
 
+template<class T>
+SBArrayVector<T>::SBArrayVector(const std::allocator<T> &allocator)
+    : std::vector<T>(allocator)
+{
+}
+
+// TEMPLATE: GAME 0x0059fba0 FOLDED
+// ??0?$SBArrayVector@PAX@@QAE@ABV?$allocator@PAX@std@@@Z
+template class SBArrayVector<void *>;
+
+// TEMPLATE: GAME 0x0059fba0 FOLDED
+// ??0?$SBArrayVector@PAVRHSector@@@@QAE@ABV?$allocator@PAVRHSector@@@std@@@Z
+template class SBArrayVector<RHSector *>;
+
+// TEMPLATE: GAME 0x0059fba0 FOLDED
+// ??0?$SBArrayVector@PAVRHPatch@@@@QAE@ABV?$allocator@PAVRHPatch@@@std@@@Z
+template class SBArrayVector<RHPatch *>;
+
+// TEMPLATE: GAME 0x0059fba0 FOLDED
+// ??0?$SBArrayVector@VRHUnk00520ae0@@@@QAE@ABV?$allocator@VRHUnk00520ae0@@@std@@@Z
+template class SBArrayVector<RHUnk00520ae0>;
+
+// TEMPLATE: GAME 0x0059fba0 FOLDED
+// ??0?$SBArrayVector@G@@QAE@ABV?$allocator@G@std@@@Z
+template class SBArrayVector<unsigned short>;
+
+template class SBArrayVector<SBGeoVector2D>;
+
+RHFastFindOpenGateNodes::RHFastFindOpenGateNodes(const std::allocator<void *> &source)
+    : std::list<void *>(source)
+{
+}
+
 // TEMPLATE: GAME 0x004e5270 FOLDED
 // ??0RHJumpSectorListRoot@@QAE@ABV?$allocator@PAVRHUnk0051e5e0@@@std@@@Z
 RHJumpSectorListRoot::RHJumpSectorListRoot(const std::allocator<RHUnk0051e5e0 *> &allocator)

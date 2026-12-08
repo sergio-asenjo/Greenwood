@@ -4,11 +4,14 @@
 #include "RHUnkMaskObstacleTable.h"
 #include "RHFastFindCellRecords.h"
 
+// TEMPLATE: GAME 0x004fdf40
+// ??1?$vector@VRHUnk004fda20@@V?$allocator@VRHUnk004fda20@@@std@@@std@@QAE@XZ
+
 template<> class SBArray<RHUnk004fd7f0> : public std::vector<RHUnk004fd7f0>
 {
 public:
     SBArray() : std::vector<RHUnk004fd7f0>(std::allocator<RHUnk004fd7f0>()), m_changed(true) {}
-    ~SBArray() { clear(); }
+    ~SBArray() { FUN_004feec0(); }
     RHUnk004fd7f0 *const &First() const { return _First; }
     RHUnk004fd7f0 *&Last() { return _Last; }
     int FUN_004fe220();
@@ -42,7 +45,7 @@ template<> class SBArray<RHUnk004fda20> : public std::vector<RHUnk004fda20>
 {
 public:
     SBArray() : std::vector<RHUnk004fda20>(std::allocator<RHUnk004fda20>()), m_changed(true) {}
-    ~SBArray() { clear(); }
+    ~SBArray() { FUN_004fefb0(); }
     RHUnk004fda20 *const &First() const { return _First; }
     RHUnk004fda20 *&Last() { return _Last; }
     RHUnk004fda20 *Unk004fe3b0(const RHUnk004fda20 *first, const RHUnk004fda20 *last,

@@ -31,7 +31,12 @@ public:
         (this->*erase)(begin(), end());
         m_dirty = true;
     }
-    unsigned Size() const { return _First ? _Last - _First : 0; }
+    unsigned Size() const
+    {
+        if (_First == 0)
+            return 0;
+        return _Last - _First;
+    }
     SBGeoSegment2D *m_current;
     bool m_dirty;
     int m_index;

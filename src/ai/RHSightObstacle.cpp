@@ -554,7 +554,7 @@ int RHUnk005a3450::Unk005a3810(SBFile &file, const RHFastFindPointerArray &mater
                 // STRING: GAME 0x006b786c
                 "HALT ! STEHENBLEIBEN ! : Trying to associate non-existing material with sight obstacle !");
         RHUnk0057ee40 *material = static_cast<RHUnk0057ee40 *>(materials.First()[materialIndex]);
-        m_materials.InsertLast(material);
+        m_materials.InsertLastInline(material);
         grid->FUN_004e8bd0(material, m_layer, true);
         grid->FUN_004e99e0(material, m_layer, true);
     }

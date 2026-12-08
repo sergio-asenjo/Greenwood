@@ -152,8 +152,6 @@ SBArray<RHPathSectorConversion> RHPathFinder::mListSectorConversion;
 #define g_unk0x006c0c78 RHPathFinder::mPath
 #define g_pathOpenNodes (*(RHUnk004b1520List *)&RHPathFinder::mListOpenNodes)
 #define g_unk0x006c0db8 (*(RHUnk005fc3b0 *)&RHPathFinder::mCurrentHalfDiagonal)
-struct RHSpriteGraphEntry;
-#define g_unk0x006c0cd4 (*(RHSpriteGraphEntry **)((char *)&RHPathFinder::mListHalfDiagonals + 4))
 // GLOBAL: GAME 0x006c0d56
 undefined2 g_unk0x006c0d56;
 // GLOBAL: GAME 0x006c0d70
@@ -936,8 +934,7 @@ void RHPathFinder::FUN_00553850(RHElementActor *actor)
     }
 }
 
-// Parked: the second command comparison and common return tail remain non-exact.
-// STUB: GAME 0x005539a0
+// FUNCTION: GAME 0x005539a0
 void RHPathFinder::FUN_005539a0(RHElementActor *actor)
 {
     int count = m_10._Size;
@@ -950,19 +947,19 @@ void RHPathFinder::FUN_005539a0(RHElementActor *actor)
             {
             case 6:
                 request->m_28 = 16;
+                request->m_24 = ((RHUnk00560410 *)(*(char **)((char *)actor + 0x50) + 4))->FUN_00560410(10);
                 break;
             case 10:
                 request->m_28 = 16;
+                request->m_24 = ((RHUnk00560410 *)(*(char **)((char *)actor + 0x50) + 4))->FUN_00560410(10);
                 break;
             default:
                 request->m_28 = 16;
+                request->m_24 = ((RHUnk00560410 *)(*(char **)((char *)actor + 0x50) + 4))->FUN_00560410(10);
             }
-            request->m_24 = ((RHUnk00560410 *)(*(char **)((char *)actor + 0x50) + 4))->FUN_00560410(10);
-            goto done;
+            return;
         }
     }
-done:
-    return;
 }
 
 // FUNCTION: GAME 0x00553a10
@@ -1227,7 +1224,6 @@ void RHPathFinder::FUN_00554750()
     WaitForSingleObject(m_8, INFINITE);
 }
 
-// Parked: 66.54%, receiver scheduling, return cleanup and annotated callees.
 // STUB: GAME 0x005547c0
 bool FUN_005547c0(unsigned short graph, unsigned short sector, unsigned short direction, SBGeoPoint2D &first, SBGeoPoint2D &last)
 {
@@ -1236,59 +1232,67 @@ bool FUN_005547c0(unsigned short graph, unsigned short sector, unsigned short di
     SBGeoPoint2D current;
     RHUnk005fc3b0 vector;
     g_unk0x006c0dc0 = graph;
-    unsigned converted = RHPathFinder::ConvertSector(sector);
+    unsigned short converted = RHPathFinder::ConvertSector(sector);
     RHPathGraphLayer *const *graphs = g_pathGraphFirst;
-    RHPathMotionLayers *motions = g_unk0x006c0da0;
-    g_unk0x006c0d9c = (*graphs[graph])[converted];
-    g_unk0x006c0d70 = (*(*motions)[graph])[converted];
+    unsigned graphOffset = graph * sizeof(RHPathGraphLayer *);
+    RHPathMotionLayers *motions = *static_cast<RHPathMotionLayers *volatile *>(&g_unk0x006c0da0);
+    unsigned areaOffset = converted * sizeof(RHPathGraphArea *);
+    RHPathGraphArea *const *areas = (*reinterpret_cast<RHPathGraphLayer *const *>(
+        reinterpret_cast<const char *>(graphs) + graphOffset))->First();
+    g_unk0x006c0d9c = *reinterpret_cast<RHPathGraphArea *const *>(reinterpret_cast<const char *>(areas) + areaOffset);
+    RHmotionArea *const *motionAreas = (*motions)[graph]->First();
+    g_unk0x006c0d70 = *reinterpret_cast<RHmotionArea *const *>(reinterpret_cast<const char *>(motionAreas) + areaOffset);
     g_unk0x006c0d56 = direction;
-    g_unk0x006c0db8.FUN_005fc430(((SBGeoPoint2D *)g_unk0x006c0cd4)[direction]);
+    RHPathFinder::mCurrentHalfDiagonal = RHPathFinder::mListHalfDiagonals[direction];
     FUN_005557c0();
     g_unk0x006c0c78.FUN_00610ac0();
-    if (!FUN_00558210(last))
-        return false;
-    if (g_currentPathRequest->m_34 && FUN_00557e70(first, last) && RHPathFinder::IsReachableGrid(first, last))
-        g_unk0x006c0c78.FUN_00610a60(last);
-    else
+    if (FUN_00558210(last))
     {
+        if (g_currentPathRequest->m_34 && FUN_00557e70(first, last) && RHPathFinder::IsReachableGrid(first, last))
+        {
+            g_unk0x006c0c78.FUN_00610a60(last);
+            return true;
+        }
         RHPathFinder::LinkSource(first, last);
         RHUnk005594f0 *node = RHPathFinder::FindPathNodes(last);
         g_unk0x006c0db0 = node;
-        if (!node)
-            return false;
-        g_unk0x006c0c78.FUN_00610a00(last);
-        unsigned char value = node->m_1c;
-        RHUnk005595b0 *link = node->m_18;
-        while (link)
+        if (node)
         {
-            value = RHPathFinder::PassAroundNode(link, value, g_unk0x006c0c78);
-            node = link->m_4;
-            link = node->m_18;
-        }
-        FUN_005553d0(node, node->m_1d, value, g_unk0x006c0c78);
-        g_unk0x006c0c78.FUN_00610a00(first);
-        unsigned short count = (unsigned short)(unsigned)((RHUnk0053bf20 *)&g_unk0x006c0c78)->FUN_0053bf20();
-        if (count > 3)
-        {
-            previous = g_unk0x006c0c78.FUN_00610cb0(0);
-            middle = g_unk0x006c0c78.FUN_00610cb0(1);
-            for (unsigned short index = 2; index < count; ++index)
+            g_unk0x006c0c78.FUN_00610a00(last);
+            unsigned char value = node->m_1c;
+            RHUnk005595b0 *link = node->m_18;
+            while (link)
             {
-                current = g_unk0x006c0c78.FUN_00610cb0(index);
-                vector.FUN_005fc430(operator*(0.00005f, (const SBGeoVector2D &)current.Unk005fc110(previous)));
-                if (RHPathFinder::IsReachableGrid(previous.Unk005fc190(vector), current.FUN_005fc200(vector)))
-                {
-                    g_unk0x006c0c78.FUN_00610b50(index - 1);
-                    --count;
-                    --index;
-                }
-                else
-                    previous = middle;
-                middle = current;
+                value = RHPathFinder::PassAroundNode(link, value, g_unk0x006c0c78);
+                node = link->m_4;
+                link = node->m_18;
             }
+            FUN_005553d0(node, node->m_1d, value, g_unk0x006c0c78);
+            g_unk0x006c0c78.FUN_00610a00(first);
+            unsigned short count = (unsigned short)(unsigned)((RHUnk0053bf20 *)&g_unk0x006c0c78)->FUN_0053bf20();
+            if (count > 3)
+            {
+                previous = g_unk0x006c0c78.FUN_00610cb0(0);
+                middle = g_unk0x006c0c78.FUN_00610cb0(1);
+                for (unsigned short index = 2; index < count; ++index)
+                {
+                    current = g_unk0x006c0c78.FUN_00610cb0(index);
+                    vector.FUN_005fc430(operator*(0.00005f, (const SBGeoVector2D &)current.Unk005fc110(previous)));
+                    if (RHPathFinder::IsReachableGrid(previous.Unk005fc190(vector), current.FUN_005fc200(vector)))
+                    {
+                        g_unk0x006c0c78.FUN_00610b50(index - 1);
+                        --count;
+                        --index;
+                    }
+                    else
+                        previous = middle;
+                    middle = current;
+                }
+            }
+            return true;
         }
     }
-    return true;
+    return false;
 }
 
 // Parked: docking-search local packing, layer-load width and branch scheduling differ.
@@ -1417,72 +1421,31 @@ void FUN_005553d0(RHUnk005594f0 *node, unsigned char first, unsigned char last, 
     list.FUN_00610a00(RHPathFinder::FUN_00553d20(*(SBGeoPoint2D *)node, current, (SBGeoVector2D &)g_unk0x006c0db8));
 }
 
-__forceinline RHUnk005594f0 *PathNodeForReset(RHPathGraphNodes &nodes, int wanted)
-{
-    typedef RHPathGraphNodes::iterator Cursor;
-    void (*advance)(Cursor &, int, std::bidirectional_iterator_tag) = &std::_Advance;
-    int size = nodes.size();
-    Cursor &current = nodes.m_current;
-    if (nodes.m_dirty)
-    {
-        if (wanted <= (size + 1) / 2)
-        {
-            current = nodes.begin();
-            advance(current, wanted, std::bidirectional_iterator_tag());
-        }
-        else
-        {
-            current = nodes.end();
-            advance(current, wanted - size, std::bidirectional_iterator_tag());
-        }
-        nodes.m_dirty = false;
-        nodes.m_index = wanted;
-    }
-    else
-    {
-        int previous = nodes.m_index;
-        if (wanted != previous)
-        {
-            if (wanted < previous)
-            {
-                if (wanted < (previous + 1) / 2)
-                {
-                    current = nodes.begin();
-                    advance(current, wanted, std::bidirectional_iterator_tag());
-                }
-                else
-                    advance(current, wanted - previous, std::bidirectional_iterator_tag());
-            }
-            else if (wanted < (previous + size) / 2)
-                advance(current, wanted - previous, std::bidirectional_iterator_tag());
-            else
-            {
-                current = nodes.end();
-                std::advance(current, wanted - size);
-            }
-            nodes.m_index = wanted;
-        }
-    }
-    return *current;
-}
+#include "RHSequenceManager.h"
 
-// Parked: cached-node iterator temporaries, null-count tail and reset-store scheduling differ.
 // STUB: GAME 0x005557c0
 void FUN_005557c0()
 {
-    g_unk0x006c0db0 = 0;
-    RHScriptNode *last = g_pathOpenNodes.Head();
-    RHSectorActorIter current((RHSectorActorNode *)last->next);
-    while (current.m_p != (RHSectorActorNode *)last)
-        ((RHUnk0046eb30 *)&g_pathOpenNodes)->erase(RHScriptIter((RHScriptNode *)(current++).m_p));
+    {
+        RHScriptNode *last = g_pathOpenNodes.Head();
+        g_unk0x006c0db0 = 0;
+        RHScriptIter current(last->next);
+        typedef RHProfilePointerList::iterator NativeIterator;
+        NativeIterator (NativeIterator::*postIncrement)(int) = &NativeIterator::operator++;
+        typedef RHScriptIter (RHScriptIter::*Advance)(int);
+        while (current.node != last)
+        {
+            ((RHUnk0046eb30 *)&g_pathOpenNodes)->erase((current.*(Advance)postIncrement)(0));
+        }
+    }
+    RHPathGraphArea *area = g_unk0x006c0d9c;
     g_pathOpenNodes.m_10 = true;
     g_pathShortestDistance = 20000000000.0f;
-    RHPathGraphArea *area = g_unk0x006c0d9c;
-    unsigned short count = area->size();
-    if (count > 0)
+    unsigned count = area->size();
+    if (static_cast<unsigned short>(count) > 0)
     {
         unsigned graph = 0;
-        unsigned remainingGraphs = count;
+        unsigned remainingGraphs = static_cast<unsigned short>(count);
         do
         {
             RHPathGraphNodes &nodes = *g_unk0x006c0d9c->First()[graph];
@@ -1493,7 +1456,10 @@ void FUN_005557c0()
                 unsigned remainingNodes = nodeCount;
                 do
                 {
-                    RHUnk005594f0 *node = PathNodeForReset(nodes, index);
+                    typedef RHManagerListSeek<RHUnk005594f0 *, true, true, true> NodeList;
+                    NodeList &cursor = reinterpret_cast<NodeList &>(nodes);
+                    cursor.Seek(index);
+                    RHUnk005594f0 *node = *cursor.cursor;
                     node->m_8 = 0;
                     node->m_c = 10000000000.0f;
                     node->m_10 = 10000000000.0f;
@@ -1748,7 +1714,7 @@ inline void RHPathSetVector(RHUnk005fc3b0 &vector, float x, float y)
     vector.m_y = y;
 }
 
-// STUB: GAME 0x00557e70
+// FUNCTION: GAME 0x00557e70
 bool FUN_00557e70(const SBGeoPoint2D &first, const SBGeoPoint2D &last)
 {
     SBGeoSegment2D segment(SBGeoPoint2D(0.0f, 0.0f), SBGeoPoint2D(0.0f, 0.0f));
