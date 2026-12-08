@@ -86,11 +86,14 @@ void RHProfileText::FUN_00401ee0(bool release)
 }
 
 // TEMPLATE: GAME 0x0059fba0 FOLDED
+// ??0RHCharacterProfileName@@QAE@ABV?$allocator@D@std@@@Z
+
+// TEMPLATE: GAME 0x0059fba0 FOLDED
 // ??0RHProfileString@@QAE@ABV?$allocator@D@std@@@Z
 RHProfileString::RHProfileString(const std::allocator<char> &allocator) : std::basic_string<char>(allocator) {}
 
 RHCharacterProfileName::RHCharacterProfileName(const std::allocator<char> &allocator)
-    : RHProfileText(allocator) {}
+    : RHProfileText(allocator, Empty) {}
 
 void RHProfileText::FUN_00401ce0(const std::string &value, unsigned int first, unsigned int count)
 {

@@ -124,14 +124,12 @@ unsigned long RHSaveGameManager::GetSaveGameCount() const
     return m_saveGames.size();
 }
 
-// Parked: carried index and receiver use different registers from the target.
-// STUB: GAME 0x0056fd20
+// FUNCTION: GAME 0x0056fd20
 void RHSaveGameManager::RemoveSaveGame(unsigned long index)
 {
-    std::vector<RHSaveGame *> &games = m_saveGames;
-    RemoveSaveGameFile(*(index + games.begin()));
-    delete *(index + games.begin());
-    games.erase(games.begin() + index);
+    RemoveSaveGameFile(m_saveGames[index]);
+    delete m_saveGames[index];
+    m_saveGames.erase(m_saveGames.begin() + index);
 }
 
 // FUNCTION: GAME 0x0056fe30
