@@ -227,7 +227,7 @@ void EmitRHShortBriefingWidgets(RHShortBriefings *briefings, RHMenuWindow *windo
     briefings->CreateWidgets(window, box);
 }
 
-// STUB: GAME 0x005a28c0
+// FUNCTION: GAME 0x005a28c0
 void RHShortBriefings::FUN_005a28c0(RHMenuWindow *window, SBGeoBoundingBox2D &box, bool mode)
 {
     // STRING: GAME 0x006b77e4
@@ -245,7 +245,7 @@ void RHShortBriefings::FUN_005a28c0(RHMenuWindow *window, SBGeoBoundingBox2D &bo
         void *font = value.m_4 ? inactive : active;
         SBGeoBoundingBox2D bounds;
         ((RHMobileUnk00607da0 *)&bounds)->FUN_00607da0((const RHMobileUnk00607da0 &)box);
-        bounds.m_p0.m_x += g_unk0x006774e4;
+        bounds.m_p0.m_x = *static_cast<volatile const float *>(&bounds.m_p0.m_x) + g_unk0x006774e4;
         bounds.m_flag = true;
         ((RHBriefingSetupCalls *)title)->V30((const RHMapWideText &)GetShortBriefingText(value), bounds, false, (unsigned long)-1);
         SBUIUnk0060dd00 *renderer = (SBUIUnk0060dd00 *)((char *)title + 0x80);
@@ -269,7 +269,7 @@ void RHShortBriefings::FUN_005a28c0(RHMenuWindow *window, SBGeoBoundingBox2D &bo
             (widgets.*insert)(widgets.end(), 1, picture);
             ((RHBriefingParentCalls *)window)->V30(picture);
         }
-        box.m_p0.m_y = height + box.Value4() + 3.0f;
+        box.m_p0.m_y = box.Value4() + *static_cast<volatile const float *>(&height) + 3.0f;
         box.m_flag = true;
     }
 }

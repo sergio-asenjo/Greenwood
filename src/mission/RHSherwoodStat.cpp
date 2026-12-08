@@ -17,11 +17,10 @@ extern RHUnk00452030 *g_unk0x6c07fc;
 std::wstring FUN_005e23d0(unsigned long id);
 std::wstring FUN_005e2bf0(int value);
 
-// STUB: GAME 0x005a1370
+// FUNCTION: GAME 0x005a1370
 std::wstring RHSherwoodStat::GetAmmoText(const RHSectorProduction *sector)
 {
     unsigned long id;
-    *(volatile unsigned long *)&id = 0;
     wchar_t buffer[512];
     switch (sector->GetType())
     {

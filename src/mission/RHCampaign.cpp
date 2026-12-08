@@ -17,6 +17,7 @@ template<> inline basic_string<unsigned short, char_traits<unsigned short>, allo
 #include <stddef.h>
 #include "RHPCStatusCore.h"
 #include "ToolboxWideString.h"
+#include "RHActorProfiles.h"
 
 namespace std {
 template<> inline RHSectorProduction *copy_backward<RHSectorProduction *, RHSectorProduction *>(
@@ -96,6 +97,9 @@ RHMessenger *RHUnk00546050();
 
 // TEMPLATE: GAME 0x0046eb30 FOLDED
 // ?erase@?$list@PAVRHMission@@V?$allocator@PAVRHMission@@@std@@@std@@QAE?AViterator@12@V312@@Z
+
+// TEMPLATE: GAME 0x0046eb30 FOLDED
+// ?erase@?$list@GV?$allocator@G@std@@@std@@QAE?AViterator@12@V312@@Z
 
 // FUNCTION: GAME 0x00436500
 RHProfileManager *RHUnk00436500GetProfileManager()
@@ -598,24 +602,22 @@ void RHCampaign::FUN_004526f0(std::vector<RHMission *> &missions)
     }
 }
 
-// Parked: container scheduling and counted helper operands.
-// STUB: GAME 0x00452810
+// FUNCTION: GAME 0x00452810
 void RHCampaign::FUN_00452810(std::vector<RHMission *> &missions)
 {
     std::vector<RHMission *> previous(missions);
     missions.erase(std::remove_if(missions.begin(), missions.end(), FUN_00452040), missions.end());
     if (missions.empty())
-        RHCampaignAssignMissions(missions, previous);
+        missions = previous;
 }
 
-// Parked: container scheduling and counted helper operands.
-// STUB: GAME 0x00452a50
+// FUNCTION: GAME 0x00452a50
 void RHCampaign::FUN_00452a50(std::vector<RHMission *> &missions)
 {
     std::vector<RHMission *> previous(missions);
     missions.erase(std::remove_if(missions.begin(), missions.end(), FUN_00452090), missions.end());
     if (missions.empty())
-        RHCampaignAssignMissions(missions, previous);
+        missions = previous;
 }
 
 // FUNCTION: GAME 0x00452c90
@@ -888,8 +890,7 @@ inline void RHCampaignPushMission(RHCampaignMissionList &missions, RHMission *co
     missions.valid = true;
 }
 
-// Parked: effective only; the incremented list count lands in edx where the target uses ecx.
-// STUB: GAME 0x004539f0
+// FUNCTION: GAME 0x004539f0
 RHMission *RHCampaign::FUN_004539f0()
 {
     if (m_17c)
@@ -919,8 +920,8 @@ RHMission *RHCampaign::FUN_004539f0()
         ((RHGameCampaignView *)this)->FUN_00453b70((RHGameMission *)m_178);
     if (m_178 != m_144.begin())
     {
+        RHCampaignPushMission(m_184, m_178);
         RHCampaignMissionList &previous = m_184;
-        RHCampaignPushMission(previous, m_178);
         if ((int)previous.size() > 3)
         {
             previous.pop_front();
@@ -1028,9 +1029,9 @@ void RHCampaign::CreatePlayableCharacterSet(SBArray<RHElement *> &elements, std:
     bool allowAmbiguous = false;
     std::vector<char> assigned;
     assigned.resize(remaining, 0);
+    RHPCDescription **it;
     for (unsigned short i = 0; i < slotCount; ++i)
     {
-        RHPCDescription **it = 0;
         unsigned character;
         int required = beamMes[i].m_required;
         assigned[i] = 0;
@@ -1100,12 +1101,12 @@ void RHCampaign::CreatePlayableCharacterSet(SBArray<RHElement *> &elements, std:
                 }
             break;
         }
-        if (beamMes[i].m_required != 0 && (!it || it == m_1b0.end()))
+        if (beamMes[i].m_required != 0 && it == m_1b0.end())
             SBAssert(0, "P:\\Robin Hood\\RHCampaign.cpp", 1668,
                 // STRING: GAME 0x006abb14
                 "WARNUNG ! Beam-me with required PC could not be filled (required PC is not in mission team) Check required PCs in mission profile.");
     }
-    if (*(int *)((char *)m_178->m_profile + 0x3c) == 8)
+    if (m_178->m_profile->m_location == 8)
     {
         unsigned character = 0;
         for (RHPCDescription **it = m_1b0.begin(); it != m_1b0.end(); ++it, ++character)
@@ -1139,8 +1140,8 @@ void RHCampaign::CreatePlayableCharacterSet(SBArray<RHElement *> &elements, std:
     unsigned short characters = m_1b0.size();
     for (unsigned short characterIndex = 0; characterIndex < characters; ++characterIndex)
         if (!m_1b0[characterIndex]->m_44)
-            available.push_back(characterIndex);
-    if (*(int *)((char *)m_178->m_profile + 0x3c) != 8 && available.size() >= 5)
+            ((RHCampaignIndexList<false> *)&available)->Push(characterIndex);
+    if (m_178->m_profile->m_location != 8 && available.size() >= 5)
         available.resize(5);
     while (remaining > 0 && available.size() > 0)
     {
@@ -1996,7 +1997,10 @@ void RHCampaignMissionValues::FUN_00457e80(RHMission *position, const RHMission 
     ((std::vector<RHMission> *)this)->insert(position, value);
 }
 
-// LIBRARY: GAME 0x004580a0
+// LIBRARY: GAME 0x004580a0 FOLDED
+// ?capacity@?$vector@PAVRHMission@@V?$allocator@PAVRHMission@@@std@@@std@@QBEIXZ
+
+// LIBRARY: GAME 0x004580a0 FOLDED
 // ?capacity@?$vector@HV?$allocator@H@std@@@std@@QBEIXZ
 
 // TEMPLATE: GAME 0x004584e0
@@ -2286,6 +2290,9 @@ void RHCampaignMissionList::FUN_0045a440(const RHMission *const &value)
 }
 
 // TEMPLATE: GAME 0x0045a490 FOLDED
+// ?size@?$vector@URHSoundChannel@@V?$allocator@URHSoundChannel@@@std@@@std@@QBEIXZ
+
+// TEMPLATE: GAME 0x0045a490 FOLDED
 // ?size@?$vector@UPoint@RHSectorProduction@@V?$allocator@UPoint@RHSectorProduction@@@std@@@std@@QBEIXZ
 
 // TEMPLATE: GAME 0x0045a4b0
@@ -2356,6 +2363,9 @@ void FUN_0045a940(RHMission **first, RHMission **last,
         }
     }
 }
+
+// LIBRARY: GAME 0x004609a0 FOLDED
+// ?erase@?$vector@MV?$allocator@M@std@@@std@@QAEPAMPAM0@Z
 
 // LIBRARY: GAME 0x004609a0 FOLDED
 // ?erase@?$vector@HV?$allocator@H@std@@@std@@QAEPAHPAH0@Z
@@ -2501,6 +2511,12 @@ RHSaveGame::Header::Header()
 
 // LIBRARY: GAME 0x00570330 FOLDED
 // ??1?$vector@W4RHobjectType@@V?$allocator@W4RHobjectType@@@std@@@std@@QAE@XZ
+
+// LIBRARY: GAME 0x00570330 FOLDED
+// ??1?$vector@PAVRHMission@@V?$allocator@PAVRHMission@@@std@@@std@@QAE@XZ
+
+// LIBRARY: GAME 0x0059fbc0 FOLDED
+// ?size@?$vector@PAVRHMission@@V?$allocator@PAVRHMission@@@std@@@std@@QBEIXZ
 
 void RHCampaignArrayOps::FUN_00570330()
 {

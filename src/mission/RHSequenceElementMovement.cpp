@@ -246,15 +246,18 @@ public:
         {
             if (wanted <= (size + 1) / 2)
             {
-                current = RHMovementOrderIterator(head->next);
+                RHMovementOrderNode *first = *static_cast<RHMovementOrderNode *volatile *>(&head->next);
+                RHMovementOrderIterator &cursor = current;
+                *static_cast<RHMovementOrderNode *volatile *>(&cursor.node) = first;
                 std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)current, wanted, category);
+                FUN_005c9010((RHUnk005c9010Iterator &)cursor, wanted, category);
             }
             else
             {
-                current = RHMovementOrderIterator(head);
-                std::bidirectional_iterator_tag category;
-                FUN_005c9010((RHUnk005c9010Iterator &)current, wanted - size, category);
+                RHMovementOrderNode *last = *static_cast<RHMovementOrderNode *volatile *>(&head);
+                int distance = wanted - size;
+                FUN_005c9010((RHUnk005c9010Iterator &)(current = RHMovementOrderIterator(last)),
+                             distance, std::bidirectional_iterator_tag());
             }
             dirty = false;
             index = wanted;
@@ -266,9 +269,11 @@ public:
             {
                 if (wanted < (previous + 1) / 2)
                 {
-                    current = RHMovementOrderIterator(head->next);
+                    RHMovementOrderNode *first = *static_cast<RHMovementOrderNode *volatile *>(&head->next);
+                    RHMovementOrderIterator &cursor = current;
+                    *static_cast<RHMovementOrderNode *volatile *>(&cursor.node) = first;
                     std::bidirectional_iterator_tag category;
-                    FUN_005c9010((RHUnk005c9010Iterator &)current, wanted, category);
+                    FUN_005c9010((RHUnk005c9010Iterator &)cursor, wanted, category);
                 }
                 else
                 {
@@ -283,7 +288,8 @@ public:
             }
             else
             {
-                current = RHMovementOrderIterator(head);
+                RHMovementOrderNode *last = *static_cast<RHMovementOrderNode *volatile *>(&head);
+                *static_cast<RHMovementOrderNode *volatile *>(&current.node) = last;
                 int distance = wanted - size;
                 for (; 0 < distance; --distance)
                     current.node = current.node->next;
@@ -324,7 +330,7 @@ public:
 // STUB: GAME 0x00588940
 void RHUnk00588530::FUN_00588940()
 {
-    RHOrder *order = (RHOrder *)RHMovementField<RHMovementOrderNode *>(this, 0x1c)->next->value;
+    RHOrder *order = *m_orders.InlineBegin();
     SBGeoPoint2D position;
     RHUnk005fc3b0 direction;
     m_88 &= ~4;
@@ -344,21 +350,26 @@ void RHUnk00588530::FUN_00588940()
         return;
     }
     order->FUN_0054e730();
-    int remaining = RHMovementField<int>(this, 0x20);
-    for (int i = remaining - 1; i > 0; --i)
+    int i = (int)m_orders.size();
+    if (--i > 0)
     {
         RHMovementOrderList &orders = RHMovementField<RHMovementOrderList>(this, 0x18);
-        ((RHSpriteList *)&orders)->FUN_005c8e40(i);
-        delete (RHOrder *)orders.current.node->value;
-        RHMovementOrderNode *node = (RHMovementOrderNode *)(RHSectorActorIter((RHSectorActorNode *)orders.current.node)++).m_p;
-        node->previous->next = node->next;
-        node->next->previous = node->previous;
-        operator delete(node);
-        --orders.count;
-        orders.dirty = true;
+        do
+        {
+            m_orders.GoTo(i);
+            delete (RHOrder *)orders.current.node->value;
+            RHSectorActorIter cursor((RHSectorActorNode *)orders.current.node);
+            RHMovementOrderNode *node = (RHMovementOrderNode *)(cursor++).m_p;
+            node->previous->next = node->next;
+            node->next->previous = node->previous;
+            operator delete(node);
+            --orders.count;
+            orders.dirty = true;
+        } while (--i > 0);
     }
-    void *owner = RHMovementField<void *>(this, 0x48);
-    position = RHMovementField<SBGeoPoint2D>(RHMovementField<void *>(owner, 0x50), 0x24);
+    void *sprite = RHMovementField<void *>(m_48, 0x50);
+    const SBGeoPoint2D &ownerPosition = RHMovementField<SBGeoPoint2D>(sprite, 0x24);
+    position = ownerPosition;
     direction.FUN_005fc430(RHMovementField<SBGeoPoint2D>(order, 0x14).Unk005fc110(position));
     float distance = direction.Unk005fc6a0(1.0f);
     if (distance > 10.0f)
@@ -379,46 +390,60 @@ void RHUnk00588530::FUN_00588b20()
     }
 }
 
-// Parked: cached-cursor live ranges, count guards and switch layout differ.
-// STUB: GAME 0x00588b60
+// FUNCTION: GAME 0x00588b60
 void RHSequenceElementMovement::FUN_00585c80()
 {
-    m_88 |= 0x8000;
-    switch (m_94)
+    int flags = m_88;
+    int action = m_94;
+    m_88 = flags | 0x8000;
+    switch (action)
     {
     case 6:
+        m_94 = 10;
+        break;
     case 16:
-    case 305:
         m_94 = 10;
         break;
     case 303:
         m_94 = 304;
         break;
+    case 305:
+        m_94 = 10;
+        break;
     }
-    RHMovementOrderList &orders = RHMovementField<RHMovementOrderList>(this, 0x18);
-    if (RHMovementField<int>(this, 0x58) != 3 && (unsigned short)orders.count > 0)
+    if (m_58 != 3)
     {
-        int count = (unsigned short)orders.count;
-        int i = 0;
-        do
+        unsigned count = RHMovementField<unsigned>(this, 0x20);
+        if ((unsigned short)count > 0)
         {
-            RHMovementOrder *order = orders.Value(i);
-            switch (order->action)
+            int i = 0;
+            count &= 0xffff;
+            do
             {
-            case 5:
-            case 6:
-            case 8:
-            case 15:
-            case 16:
-            case 17:
-            case 305:
-                order->action = 10;
-                break;
-            case 303:
-                order->action = 304;
-                break;
-            }
-        } while (++i, --count != 0);
+                RHMovementOrder *order = RHMovementField<RHMovementOrderList>(this, 0x18).Value(i);
+                switch (order->action)
+                {
+                case 5:
+                case 6:
+                case 8:
+                case 15:
+                    order->action = 10;
+                    break;
+                case 16:
+                    order->action = 10;
+                    break;
+                case 17:
+                    order->action = 10;
+                    break;
+                case 303:
+                    order->action = 304;
+                    break;
+                case 305:
+                    order->action = 10;
+                    break;
+                }
+            } while (++i, --count != 0);
+        }
     }
     RHSequenceElement::FUN_00585c80();
 }
@@ -430,12 +455,13 @@ void RHSequenceElementMovement::SetActionRecursive(int value)
     RHSequenceElement::SetActionRecursive(value);
 }
 
-// Parked: cached-cursor live ranges and count guards differ.
-// STUB: GAME 0x00588d60
+// FUNCTION: GAME 0x00588d60
 void RHSequenceElementMovement::FUN_00585d00()
 {
-    m_88 &= ~0x8000;
-    switch (m_94)
+    int flags = m_88;
+    int action = m_94;
+    m_88 = flags & ~0x8000;
+    switch (action)
     {
     case 10:
         m_94 = 6;
@@ -444,33 +470,41 @@ void RHSequenceElementMovement::FUN_00585d00()
         m_94 = 303;
         break;
     }
-    RHMovementOrderList &orders = RHMovementField<RHMovementOrderList>(this, 0x18);
-    if (RHMovementField<int>(this, 0x58) != 3 && (unsigned short)orders.count > 0)
+    if (m_58 != 3)
     {
-        int count = (unsigned short)orders.count;
-        int i = 0;
-        do
+        unsigned count = RHMovementField<unsigned>(this, 0x20);
+        if ((unsigned short)count > 0)
         {
-            RHMovementOrder *order = orders.Value(i);
-            switch (order->action)
+            int i = 0;
+            count &= 0xffff;
+            do
             {
-            case 10:
-            case 12:
-            case 51:
-            case 84:
-                order->action = 6;
-                break;
-            case 304:
-                order->action = 303;
-                break;
-            }
-        } while (++i, --count != 0);
+                RHMovementOrder *order = RHMovementField<RHMovementOrderList>(this, 0x18).Value(i);
+                switch (order->action)
+                {
+                case 10:
+                    order->action = 6;
+                    break;
+                case 12:
+                    order->action = 6;
+                    break;
+                case 51:
+                    order->action = 6;
+                    break;
+                case 84:
+                    order->action = 6;
+                    break;
+                case 304:
+                    order->action = 303;
+                    break;
+                }
+            } while (++i, --count != 0);
+        }
     }
     RHSequenceElement::FUN_00585d00();
 }
 
-// Parked: iterator-category lifetime and cursor assignment scheduling differ.
-// STUB: GAME 0x00588f00
+// FUNCTION: GAME 0x00588f00
 void RHSequenceElementMovement::FUN_00585d40()
 {
     if (m_94 == 16)
@@ -501,34 +535,38 @@ void RHSequenceElementMovement::FUN_00585d40()
     RHSequenceElement::FUN_00585d40();
 }
 
-// Parked: cached-cursor live ranges and count guards differ.
-// STUB: GAME 0x005890c0
+// FUNCTION: GAME 0x005890c0
 void RHSequenceElementMovement::FUN_00585e30()
 {
-    m_88 &= ~0x8000;
-    if (m_94 == 6 || m_94 == 10)
+    int flags = m_88;
+    int action = m_94;
+    m_88 = flags & ~0x8000;
+    if (action == 6 || action == 10)
         m_94 = 16;
-    RHMovementOrderList &orders = RHMovementField<RHMovementOrderList>(this, 0x18);
-    if (RHMovementField<int>(this, 0x58) != 3 && (unsigned short)orders.count > 0)
+    if (m_58 != 3)
     {
-        int count = (unsigned short)orders.count;
-        int i = 0;
-        do
+        unsigned count = RHMovementField<unsigned>(this, 0x20);
+        if ((unsigned short)count > 0)
         {
-            RHMovementOrder *order = orders.Value(i);
-            switch (order->action)
+            int i = 0;
+            count &= 0xffff;
+            do
             {
-            case 5:
-            case 6:
-            case 8:
-            case 10:
-            case 11:
-            case 12:
-            case 82:
-                order->action = 16;
-                break;
-            }
-        } while (++i, --count != 0);
+                RHMovementOrder *order = RHMovementField<RHMovementOrderList>(this, 0x18).Value(i);
+                switch (order->action)
+                {
+                case 5:
+                case 6:
+                case 8:
+                case 10:
+                case 11:
+                case 12:
+                case 82:
+                    order->action = 16;
+                    break;
+                }
+            } while (++i, --count != 0);
+        }
     }
     RHSequenceElement::FUN_00585e30();
 }
@@ -541,15 +579,15 @@ void RHUnk00588530::FUN_005892a0(int replacement, int action, float distance, co
         distance = 0.01f;
     SBGeoPoint2D previous(origin);
     RHUnk005fc3b0 direction;
-    unsigned short count = (unsigned short)RHMovementField<unsigned>(this, 0x20);
-    for (unsigned short i = 0; i < count; ++i)
+    unsigned count = m_orders.size() & 0xffff;
+    for (unsigned i = 0; i < count; ++i)
     {
-        RHMovementOrderList &orders = RHMovementField<RHMovementOrderList>(this, 0x18);
-        ((RHSpriteList *)&orders)->FUN_005c8e40((unsigned short)i);
-        RHOrder *order = (RHOrder *)orders.current.node->value;
+        RHSequenceOrderList &orders = m_orders;
+        orders.GoTo((unsigned short)i);
+        RHOrder *order = *orders.m_cursor;
         if (order->m_24 == action)
         {
-            direction.FUN_005fc430(RHMovementField<SBGeoPoint2D>(order, 0x14).Unk005fc110(previous));
+            direction.FUN_005fc430(order->m_14.Unk005fc110(previous));
             float length = direction.Unk005fc6a0(1.0f);
             if (length < distance)
             {
@@ -561,25 +599,24 @@ void RHUnk00588530::FUN_005892a0(int replacement, int action, float distance, co
                 order = new RHOrder;
                 order->m_24 = replacement;
                 order->m_2a = 1;
-                RHMovementField<SBGeoPoint2D>(order, 0x14) = previous;
+                order->m_14 = previous;
                 if (length != 0.0f)
                 {
                     direction.FUN_005fc4d0(distance / length);
-                    RHMovementField<SBGeoPoint2D>(order, 0x14).FUN_005fc1e0(direction);
+                    order->m_14.FUN_005fc1e0(direction);
                 }
                 InsertOrder(order, (unsigned short)i);
                 break;
             }
         }
-        SBGeoPoint2D &point = RHMovementField<SBGeoPoint2D>(order, 0x14);
+        SBGeoPoint2D &point = order->m_14;
         if (point.m_x != 0.0f || point.m_y != 0.0f)
             previous = point;
     }
 }
 
 
-// Parked: initial count scheduling and loop branches differ.
-// STUB: GAME 0x00589490
+// FUNCTION: GAME 0x00589490
 void RHUnk00588530::FUN_00589490(int replacement, int action, float distance, const SBGeoPoint2D &origin)
 {
     if (distance == 0.0f)
@@ -588,24 +625,33 @@ void RHUnk00588530::FUN_00589490(int replacement, int action, float distance, co
     SBGeoPoint2D previous;
     RHUnk005fc3b0 direction;
     float length;
+    float scaledLength;
+    int i = m_orders.size() & 0xffff;
     distance += m_8c;
-    RHMovementOrderList &orders = RHMovementField<RHMovementOrderList>(this, 0x18);
-    for (int i = (orders.count & 0xffff) - 1; i >= 0; --i)
+    for (;;)
     {
+        if (--i < 0)
+            break;
+        RHMovementOrderList &orders = RHMovementField<RHMovementOrderList>(this, 0x18);
+    nextOrder:
         ((RHSpriteList *)&orders)->FUN_005c8e40(i);
         RHOrder *order = (RHOrder *)orders.current.node->value;
+        int j;
         if (order->m_24 != action)
-            continue;
+            goto previousOrder;
         order->m_24 = replacement;
         previous = RHMovementField<SBGeoPoint2D>(order, 0x14);
-        int j;
-        for (j = i - 1; j >= 0; --j)
+        j = i;
+        if (j-- >= 1)
         {
-            ((RHSpriteList *)&orders)->FUN_005c8e40((unsigned short)j);
-            order = (RHOrder *)orders.current.node->value;
-            SBGeoPoint2D &point = RHMovementField<SBGeoPoint2D>(order, 0x14);
-            if (point.m_x != 0.0f || point.m_y != 0.0f)
-                goto foundPoint;
+            do
+            {
+                ((RHSpriteList *)&orders)->FUN_005c8e40((unsigned short)j);
+                order = (RHOrder *)orders.current.node->value;
+                SBGeoPoint2D &point = RHMovementField<SBGeoPoint2D>(order, 0x14);
+                if (point.m_x != 0.0f || point.m_y != 0.0f)
+                    goto foundPoint;
+            } while (--j >= 0);
         }
         goto useOrigin;
         {
@@ -615,11 +661,14 @@ void RHUnk00588530::FUN_00589490(int replacement, int action, float distance, co
                 length = direction.Unk005fc6a0(0.57357645f);
             else
                 length = direction.Unk005fc6a0(1.0f);
-            float scaledLength = length;
+            scaledLength = length;
             if (scaledLength * 1.01f < distance)
             {
                 distance -= length;
-                continue;
+            previousOrder:
+                if (--i < 0)
+                    break;
+                goto nextOrder;
             }
             order = new RHOrder;
             order->m_24 = action;
@@ -901,30 +950,26 @@ void RHSequenceOrderList::GoTo(int wanted)
     }
 }
 
+#include "RHManagerListIndex.h"
+
 // STUB: GAME 0x00589ca0
 void RHUnk00588530::FUN_00589ca0()
 {
+    typedef RHManagerListSeek<RHOrder *, true, false, false> Orders;
     unsigned count = m_orders.size();
     if (count <= 1)
         return;
-
-    RHSequenceOrderList &orders = m_orders;
-    orders.m_cursor = orders.InlineBegin();
-    orders.m_dirty = false;
-    orders.m_index = 0;
-    RHOrder *previous = *orders.m_cursor;
+    RHOrder *previous = reinterpret_cast<Orders &>(m_orders)[0];
     for (unsigned index = 1; index < count; ++index)
     {
-        RHOrder *order = SeekMovementOrder<true>(orders, index);
+        reinterpret_cast<Orders &>(m_orders).Seek(index);
+        RHOrder *order = *reinterpret_cast<Orders &>(m_orders).cursor;
         if (order->m_24 == previous->m_24 && order->m_14 == previous->m_14)
         {
-            delete SeekMovementOrder<false>(orders, index);
-            typedef RHSequenceOrderList::iterator Iterator;
-            Iterator (std::list<RHOrder *>::*eraseOrder)(Iterator) = &std::list<RHOrder *>::erase;
-            (orders.*eraseOrder)(orders.m_cursor);
+            delete SeekMovementOrder<false>(m_orders, index);
+            reinterpret_cast<Orders &>(m_orders).erase(reinterpret_cast<Orders &>(m_orders).cursor);
             --index;
             --count;
-            orders.m_dirty = true;
         }
         else
             previous = order;

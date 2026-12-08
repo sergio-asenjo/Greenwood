@@ -197,7 +197,27 @@ void *RHSequenceManager::Unk0058a940(void *context, int value, void *element)
     return sequence;
 }
 
-// Parked: resize count/difference register lifetimes remain non-exact.
+inline void RHManagerOwnedSequenceList::ResizeForLoad(int wanted)
+{
+    typedef std::list<RHSequence *>::iterator Iterator;
+    int size = Count();
+    if (wanted <= size)
+    {
+        typedef Iterator (RHUnk0046eb30::*Erase)(Iterator);
+        size -= wanted;
+        for (; size > 0; --size)
+            (((RHUnk0046eb30 *)this)->*(Erase)&RHUnk0046eb30::erase)(--end());
+    }
+    else
+    {
+        typedef Iterator (RHUnkList::*Insert)(Iterator, RHSequence *const &);
+        wanted -= size;
+        for (; wanted > 0; --wanted)
+            (((RHUnkList *)this)->*(Insert)&RHUnkList::insert)(end(), (RHSequence *)0);
+    }
+    valid = 1;
+}
+
 // STUB: GAME 0x0058a9c0
 bool RHSequenceManager::Serialize(SBFile &file)
 {
@@ -248,23 +268,7 @@ bool RHSequenceManager::Serialize(SBFile &file)
             SBAssert(0, "P:\\Robin Hood\\RHsequencemanager.cpp", 382, "Serialize failed reason is %s", error->m_chars ? error->m_chars : "");
             return false;
         }
-        int size = sequences.Count();
-        int wanted = count;
-        if (wanted <= size)
-        {
-            typedef std::list<RHSequence *>::iterator SequenceIterator;
-            typedef SequenceIterator (RHUnk0046eb30::*Erase)(SequenceIterator);
-            for (int remaining = size - wanted; remaining > 0; --remaining)
-                (((RHUnk0046eb30 *)&sequences)->*(Erase)&RHUnk0046eb30::erase)(--((std::list<RHSequence *> *)&sequences)->end());
-        }
-        else
-        {
-            typedef std::list<RHSequence *>::iterator SequenceIterator;
-            typedef SequenceIterator (RHUnkList::*Insert)(SequenceIterator, RHSequence *const &);
-            for (int remaining = wanted - size; remaining > 0; --remaining)
-                (((RHUnkList *)&sequences)->*(Insert)&RHUnkList::insert)(((std::list<RHSequence *> *)&sequences)->end(), (RHSequence *)0);
-        }
-        sequences.valid = 1;
+        sequences.ResizeForLoad(count);
     }
     for (unsigned i = 0; i < count; ++i)
     {
@@ -642,21 +646,20 @@ void RHSequenceManager::FUN_0058bb80(RHSequenceElement *element)
         m_28.push_back(element);
 }
 
-// STUB: GAME 0x0058bbe0
+// FUNCTION: GAME 0x0058bbe0
 void RHSequenceManager::FUN_0058bbe0(RHElementActor *actor, int value)
 {
-    RHManagerList<RHSequenceElement *> &elements = m_28;
-    unsigned short count = elements.Count();
-    for (unsigned short i = 0; i < count; ++i)
+    unsigned short count = m_28.Count();
+    for (unsigned short index = 0; index < count; ++index)
     {
-        RHSequenceElementCalls *element = (RHSequenceElementCalls *)elements[i];
+        RHSequenceElementCalls *element = (RHSequenceElementCalls *)m_28[index];
         if (element->m_48 == actor)
         {
             element->Slot10(value);
             if (element->m_58 == 6)
             {
-                ((RHManagerListSeek<RHSequenceElement *, true, true, true> *)&elements)->Remove(i);
-                --i;
+                ((RHManagerListSeek<RHSequenceElement *, true, true, true> *)&m_28)->Remove(index);
+                --index;
                 --count;
             }
         }
