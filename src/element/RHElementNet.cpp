@@ -214,21 +214,17 @@ static inline void UpdateNetVictimDisplayOrder(RHElementNet *net)
     }
 }
 
-static inline void SetNetPosition(RHSprite *sprite, const RHUnk00613e90 &position)
-{
-    sprite->m_4 = 1;
-    sprite->m_c = position;
-}
-
 static inline void ComputeNetDisplayOrder(RHElementNet *net, RHUnk00613e90 &position, float offset)
 {
     position.y -= offset;
-    SetNetPosition(net->m_50, position);
+    RHSprite *sprite = net->m_50;
+    sprite->m_c = position;
+    sprite->m_4 = 1;
     net->m_actorInfo->FUN_005bd560(0, true);
     position.y += offset;
 }
 
-// STUB: GAME 0x004b0a90
+// FUNCTION: GAME 0x004b0a90
 char RHElementNet::FUN_004b9f40()
 {
     if (m_132)
@@ -265,7 +261,7 @@ char RHElementNet::FUN_004b9f40()
             ComputeNetDisplayOrder(this, position, 10.0f);
         else
             ComputeNetDisplayOrder(this, position, 40.0f);
-        SetNetPosition(m_50, position);
+        m_50->Set3DPosition(position);
         m_50->SetValidity(7);
         UpdateNetVictimDisplayOrder(this);
     }

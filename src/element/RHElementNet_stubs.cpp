@@ -6,12 +6,11 @@
 #include "RHSpriteCore.h"
 #include "RHUnk005a3450.h"
 
-// STUB: GAME 0x004b1730
+// FUNCTION: GAME 0x004b1730
 void RHElementNet::FUN_004b1730()
 {
-    int frames = (int)ComputeNumberOfFramesLeft() + (-15);
-    m_1c0 = frames;
-    if (!(frames > 0))
+    m_1c0 = ComputeNumberOfFramesLeft() - 15;
+    if (m_1c0 <= 0)
         m_1c0 = 1;
 
     if (m_50->Layer() == 0xffff)
@@ -44,7 +43,7 @@ void RHElementNet::FUN_004b1730()
     {
         ((RHEngineCameraRotationCalls *)&direction)->FUN_005fc9a0(0.7853981633974483f, 1.0f);
         displaced = landing;
-        displaced.x = landing.x + direction.m_x;
+        displaced.x = direction.m_x + landing.x;
         displaced.y += direction.m_y;
         mapPoint.m_x = displaced.x;
         mapPoint.m_y = displaced.y - displaced.z;

@@ -388,8 +388,9 @@ void EmitRHObjectFocus(RHElementObject *object, RHElementActorPC *actor)
 #include "RHFastFindGridCore.h"
 #include "RHUnkSectorGlobal.h"
 #include "RHEngine.h"
+#include "RHFrameHolder.h"
 
-// STUB: GAME 0x004b2b60
+// FUNCTION: GAME 0x004b2b60
 void *RHElementObject::Refresh(unsigned long surface, float value, const SBGeoBoundingBox2D &box, unsigned long flags)
 {
     RHspriteRenderingInfo info;
@@ -405,18 +406,23 @@ void *RHElementObject::Refresh(unsigned long surface, float value, const SBGeoBo
         info.m_surface = m_54;
         info.m_color = m_98;
         info.m_masks = 1;
-        info.m_05 = *(char *)((char *)RHUnk00546050() + 0x17);
+        info.m_05 = RHUnk00546050()->SpriteMaskMode();
         if (m_ad)
         {
             info.m_18 = g_pEngine->FUN_004c7d50();
-            if ((info.m_18 == 2 || info.m_18 == 1) &&
-                ((RHFastFindGrid *)g_unk0x6c0a9c)->FUN_004e9570(m_50->m_20, m_50->m_da))
-                info.m_18 = 0;
+            if (info.m_18 == 2 || info.m_18 == 1)
+            {
+                RHSprite *sprite = m_50;
+                unsigned short layer = sprite->m_da;
+                const SBGeoPoint2D &point = sprite->m_20;
+                if (g_unk0x6c0a9c->FUN_004e9570(point, layer))
+                    info.m_18 = 0;
+            }
         }
         m_50->CreateTargetSprite(info);
         if (m_50->FUN_005ba130(box, value, sourceBox, destinationBox))
-            ((SBDrawManager *)m_60)->BlitAlphaKeying(m_54, &sourceBox, surface, &destinationBox, m_90,
-                *(unsigned short *)((char *)m_68 + 0x48), 1);
+            static_cast<SBDrawManager *>(m_60)->BlitAlphaKeying(m_54, &sourceBox, surface, &destinationBox, m_90,
+                static_cast<const RHFrameHolder *>(m_68)->BlitOpacity(), 1);
     }
     return 0;
 }
@@ -481,10 +487,10 @@ struct RHObjectMasterMap
 };
 
 // SYNTHETIC: GAME 0x004b2e50
-// $E21
+// $E23
 
 // SYNTHETIC: GAME 0x004b2e80
-// $E22
+// $E24
 
 // FUNCTION: GAME 0x004b2ea0
 RHObjectMasterTree::~RHObjectMasterTree()

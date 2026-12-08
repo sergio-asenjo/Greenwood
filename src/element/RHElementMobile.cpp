@@ -700,26 +700,26 @@ void RHElementMobile::InitializeFromMissionStream(SBFile &file)
         FUN_004af060(((RHUnk005fc3b0 *)&m_188->FUN_004ae380())->FUN_005fcc50(1.0f));
 }
 
-static inline const SBGeoVector2D &MobilePathDifference(SBGeoVector2D &result, float lastX, float lastY, RHWaypoint *first)
+static inline const SBGeoVector2D &MobilePathDifference(SBGeoVector2D &result, float lastX, float lastY, RHWaypoint *const &firstSlot)
 {
-    result.m_x = lastX;
-    result.m_y = lastY;
+    RHWaypoint *first = firstSlot;
     result.m_x = lastX - first->m_64;
     result.m_y = lastY - first->m_66;
     return result;
 }
 
-// Parked: first-waypoint loads are CSE-hoisted before the result's coordinate stores.
-// STUB: GAME 0x004ae380
+// FUNCTION: GAME 0x004ae380
 SBGeoVector2D RHPath::FUN_004ae380() const
 {
     SBGeoVector2D result;
     unsigned int count = m_4 == 0 ? 0 : m_4->size();
-    RHWaypoint *last = m_4->First()[(unsigned short)(count - 1)];
+    RHWaypoint **waypoints = static_cast<RHWaypoint **const volatile &>(m_4->First());
+    RHWaypoint *last = waypoints[(unsigned short)(count - 1)];
     float lastY = last->m_66;
     float lastX = last->m_64;
-    RHWaypoint *first = m_4->First()[0];
-    return SBGeoVector2D(MobilePathDifference(result, lastX, lastY, first));
+    result.m_x = lastX;
+    result.m_y = lastY;
+    return SBGeoVector2D(MobilePathDifference(result, lastX, lastY, m_4->First()[0]));
 }
 
 #define RH_MOBILE_ACCESS(value, bytes, line) \
@@ -1796,10 +1796,63 @@ RHElementMobile::~RHElementMobile()
 
 extern SBDrawManager *g_unk0x6c11d0;
 
+static float g_unk0x0067749c = 1.0f;
+
+#define RHMOBILE_REFRESH_CORNER(x, y, scale, color)                                                \
+    {                                                                                             \
+        bounds.FUN_00609050(                                                                       \
+            SBGeoPoint2D(x, y).FUN_005fc200(SBGeoVector2D(scale, scale)),                          \
+            SBGeoPoint2D(x, y).Unk005fc190(SBGeoVector2D(scale, scale)));                          \
+    }                                                                                             \
+    if (box.FUN_006084a0(bounds))                                                                  \
+    {                                                                                             \
+        bounds -= SBGeoVector2D(box.Min());                                                        \
+        g_unk0x6c11d0->FUN_005e61e0(surface, &bounds, color, 0);                                   \
+    }
+
+#define RHMOBILE_REFRESH_SIDE(firstCorner, secondCorner)                                           \
+    segment.SetEnds(firstCorner, secondCorner);                                                    \
+    clipped.FUN_0060fca0(box.FUN_006093f0(segment.Line()));                                        \
+    if (clipped.FUN_0063b9a0() == 4)                                                               \
+    {                                                                                              \
+        first = ((SBGeoPoint2D *)clipped.FUN_0053bf20())->Unk005fc110(box.m_p0);                   \
+        last = (((SBGeoPoint2D *)clipped.FUN_0053bf20()) + 1)->Unk005fc110(box.m_p0);              \
+        if (value != g_unk0x0067749c)                                                              \
+        {                                                                                          \
+            first.m_x *= value;                                                                    \
+            first.m_y *= value;                                                                    \
+            last.m_x *= value;                                                                     \
+            last.m_y *= value;                                                                     \
+        }                                                                                          \
+        g_unk0x6c11d0->FUN_005ecbd0(0, first, last, 0xffff);                                       \
+    }
+
+#include "SBGeoSegment2D.h"
+#include "SBGeoIntersection2D.h"
+
 // STUB: GAME 0x004ac850
 void *RHElementMobile::Refresh(unsigned long surface, float value, const SBGeoBoundingBox2D &box, unsigned long)
 {
     if (RHMobileField<char>(g_pEngine, 0x4b38))
+    {
+        SBGeoPoint2D point;
+        SBGeoBoundingBox2D bounds;
         m_ec.FUN_0057cee0(g_unk0x6c11d0, surface, box, value, 0xffff);
+        RHMOBILE_REFRESH_CORNER(m_228.m_x, m_228.m_y, 4.0f, 0xffff)
+        RHMOBILE_REFRESH_CORNER(m_230.m_x, m_230.m_y, 4.0f, 0xffff)
+        RHMOBILE_REFRESH_CORNER(m_218.m_x, m_218.m_y, 2.0f, 0xfa00)
+        RHMOBILE_REFRESH_CORNER(m_220.m_x, m_220.m_y, 2.0f, 0xfa00)
+
+        SBGeoBoundingBox2D tailBox;
+        SBGeoSegment2D segment(SBGeoPoint2D(0, 0), SBGeoPoint2D(0, 0));
+        RHUnk0060fbf0 clipped;
+        SBGeoPoint2D first;
+        SBGeoPoint2D last;
+        tailBox.FUN_00607da0(m_ec.Bounds());
+        RHMOBILE_REFRESH_SIDE(tailBox.m_p0, SBGeoPoint2D(tailBox.m_p1.m_x, tailBox.m_p0.m_y))
+        RHMOBILE_REFRESH_SIDE(SBGeoPoint2D(tailBox.m_p1.m_x, tailBox.m_p0.m_y), tailBox.m_p1)
+        RHMOBILE_REFRESH_SIDE(tailBox.m_p1, SBGeoPoint2D(tailBox.m_p0.m_x, tailBox.m_p1.m_y))
+        RHMOBILE_REFRESH_SIDE(SBGeoPoint2D(tailBox.m_p0.m_x, tailBox.m_p1.m_y), tailBox.m_p0)
+    }
     return 0;
 }

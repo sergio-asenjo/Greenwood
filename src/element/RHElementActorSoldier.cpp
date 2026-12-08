@@ -1111,8 +1111,7 @@ RHUnk0045aaf0 *RHElementActorSoldier::MouseFocus(RHElementActorPC *target)
     return RHElementActorNPC::MouseFocus(target);
 }
 
-// Parked: VC6 duplicates the EH/store return tail instead of sharing the incoming AL value.
-// STUB: GAME 0x004a5230
+// FUNCTION: GAME 0x004a5230
 void RHElementActorSoldier::SetAttentiveMode(bool value, bool flag)
 {
     if (value != *(bool *)((char *)this + 0xa2d))
@@ -1125,6 +1124,7 @@ void RHElementActorSoldier::SetAttentiveMode(bool value, bool flag)
         else
             element = new RHUnk00584d60(1, 0x84, this);
         (*reinterpret_cast<RHSequenceManager **>((char *)this + 0x5c))->Unk0058a940("", 0, element);
+        value = *(const volatile bool *)&value;
     }
     *(bool *)((char *)this + 0xa2d) = value;
 }

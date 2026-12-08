@@ -11,9 +11,12 @@ class RHMobileVectorArray : public std::vector<SBGeoVector2D>
 {
 public:
     RHMobileVectorArray() : m_14(true) {}
+    explicit RHMobileVectorArray(const std::allocator<SBGeoVector2D> &allocator)
+        : std::vector<SBGeoVector2D>(allocator), m_14(true) {}
     // FUNCTION: GAME 0x004afac0
     ~RHMobileVectorArray() { Destroy(); }
     void Destroy() { clear(); }
+    const SBGeoVector2D *First() const { return _First; }
     void RemoveAll()
     {
         iterator (std::vector<SBGeoVector2D>::*eraseRange)(iterator, iterator) = &std::vector<SBGeoVector2D>::erase;

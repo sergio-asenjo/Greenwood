@@ -185,7 +185,7 @@ void *RHElementActorPC::Refresh(unsigned long surface, float scale, const SBGeoB
         if (sector && ((*(unsigned *)((char *)sector + 0x30) >> 13) & 1))
         {
             if (m_254)
-                FUN_0047a960((void *)&view, (void *)*(unsigned long *)&scale, 1);
+                FUN_0047a960(view, scale, 1);
             return 0;
         }
     }
@@ -864,7 +864,7 @@ void EmitRHActorPCRecovery(RHElementActorPC *actor)
     actor->RHElementActorPC::FUN_004b9f40();
 }
 
-// STUB: GAME 0x004937e0
+// FUNCTION: GAME 0x004937e0
 bool RHElementActorPC::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *target, RHfocus focus) const
 {
     if (focus != 1 && focus != 16 && RHActorPCField<unsigned>(g_pEngine, 0x4a00) > 1)
@@ -878,7 +878,7 @@ bool RHElementActorPC::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *
             (focus == 13 || RHActorPCField<RHSprite *>(this, 0x50)->FUN_005b9e30((void *)&point, RHActorPCField<void *>(this, 0x54), false));
     case 1:
         if (!RHActorPCField<char>(this, 0x12) || !(char)((RHUnk00493a80 *)this)->FUN_00493a80())
-            return false;
+            break;
         if (RHActorPCField<int>(m_50, 0x8c) == 14 && target && ((RHElementActorPC *)target)->HasContextualAction(22))
             return false;
         return RHActorPCField<RHSprite *>(this, 0x50)->FUN_005b9e30((void *)&point, RHActorPCField<void *>(this, 0x54), false);
@@ -896,8 +896,7 @@ bool RHElementActorPC::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *
         return RHElementActorHuman::IsFocusable(point, target, focus);
     case 10:
     case 11:
-        if (!RHActorPCField<char>(this, 0x12) &&
-            !((unsigned char)(RHActorPCField<unsigned>(RHActorPCField<void *>(m_50, 0xe0), 0x30) >> 13) & 1))
+        if (!m_12 && !((unsigned char)(RHActorPCField<unsigned>(RHActorPCField<void *>(m_50, 0xe0), 0x30) >> 13) & 1))
             return false;
         if (*((char *)RHUnk00546050() + 0x20))
         {
@@ -905,13 +904,14 @@ bool RHElementActorPC::IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *
                 return false;
             return focus == 11 || RHActorPCField<RHSprite *>(this, 0x50)->FUN_005b9e30((void *)&point, RHActorPCField<void *>(this, 0x54), false);
         }
-        if (self->FUN_0049e720() || self->FUN_51() >= 100 || ((RHUnk005d73d0Actor *)this)->FUN_0049f510() ||
-            RHActorPCField<unsigned short>(this, 0x23c) || RHActorPCField<int>(m_50, 0x8c) == 7)
-            return false;
-        return focus == 11 || RHActorPCField<RHSprite *>(this, 0x50)->FUN_005b9e30((void *)&point, RHActorPCField<void *>(this, 0x54), false);
+        else if (!self->FUN_0049e720() && self->FUN_51() < 100 && !((RHUnk005d73d0Actor *)this)->FUN_0049f510() &&
+            !RHActorPCField<unsigned short>(this, 0x23c) && RHActorPCField<int>(m_50, 0x8c) != 7)
+            return focus == 11 || RHActorPCField<RHSprite *>(this, 0x50)->FUN_005b9e30((void *)&point, RHActorPCField<void *>(this, 0x54), false);
+        break;
     default:
         return RHElementActorHuman::IsFocusable(point, target, focus);
     }
+    return false;
 }
 
 // FUNCTION: GAME 0x00493ae0
@@ -1059,6 +1059,7 @@ bool RHElementActorPC::Serialize(SBFile &file)
         RHPC_ACCESS(&value, 1, 0x95b);
     }
     bool result = ((RHElementActorHuman *)this)->RHElementActorHuman::Serialize(file);
+    ((RHWidgetPortrait *)m_4ec)->Serialize(file);
     if (file.m_bLoading)
     {
         for (unsigned short i = 0; i < 3; ++i)
@@ -1834,21 +1835,23 @@ void RHElementActorPC::FUN_0049c270()
     }
 }
 
-// Parked: cursor address hoisting adds a saved frame slot and changes list traversal registers.
-// STUB: GAME 0x0049c4b0
+#include "RHScriptIndexedList.h"
+
+// FUNCTION: GAME 0x0049c4b0
 bool RHElementActorPC::FUN_0049c4b0(unsigned short action)
 {
     if (g_unk0x006c08f2 > 0)
         return false;
-    RHPCSpeechList &list = RHActorPCField<RHPCSpeechList>(this, 0x55c);
-    unsigned short count = (unsigned short)list.count;
-    while (count)
+    int available = (*(RHScriptIndexedList *)((char *)this + 0x55c)).count;
+    unsigned short count = static_cast<unsigned short>(available);
+    if (count == 0)
+        return true;
+    do
     {
-        list.Seek(count - 1);
-        if (list.current->action = action)
+        unsigned short &value = *(unsigned short *)&(*(RHScriptIndexedList *)((char *)this + 0x55c))[count - 1];
+        if (value = action)
             return false;
-        --count;
-    }
+    } while (--count);
     return true;
 }
 
@@ -1941,33 +1944,37 @@ int RHElementActorPC::FUN_0049d5c0(unsigned short action)
     return RHActorPCField<int>(m_5fc, 0x48 + action * 4);
 }
 
-// Parked: zero/result register lifetimes and constant-return widths differ.
-// STUB: GAME 0x0049d5e0
+// FUNCTION: GAME 0x0049d5e0
 unsigned short RHElementActorPC::FUN_0049d5e0(int action)
 {
     unsigned short result = 0;
     unsigned short slot = FUN_0049d590(action);
     if (slot != 0xffff)
     {
-        result = RHActorPCField<unsigned short>(m_5fc, 0x54 + slot * 2);
+        unsigned short maximum = RHActorPCField<unsigned short>(m_5fc, 0x54 + slot * 2);
+        result = maximum;
         switch (RHActorPCField<int>(((RHUnk0055dbb0 *)g_unk0x006c0e48)->FUN_0055dbb0(), 0x1c))
         {
         case 2:
-            switch (result)
+            switch (maximum)
             {
             case 12:
-                return 9;
+                result = 9;
+                break;
             case 6:
-                return 4;
+                result = 4;
+                break;
             }
             break;
         case 0:
-            switch (result)
+            switch (maximum)
             {
             case 12:
-                return 15;
+                result = 15;
+                break;
             case 6:
-                return 8;
+                result = 8;
+                break;
             }
             break;
         }
@@ -2438,7 +2445,7 @@ void RHElementActorPC::DropCorpse(unsigned short turn, bool atCarrier)
     m_5cc = 0;
 }
 
-// Parked: the vector temporary is passed by a recomputed address and later geometry loads use other scratch registers.
+// Parked: the temporary argument address and layer-load scheduling differ.
 // STUB: GAME 0x0049eab0
 bool RHElementActorPC::FUN_0049eab0(SBGeoPoint2D &result)
 {
@@ -2450,9 +2457,8 @@ bool RHElementActorPC::FUN_0049eab0(SBGeoPoint2D &result)
         *(const RHMobileUnk00607da0 *)((RHPositionInterface *)profile)->Unk0055fa10(
             RHActorPCField<int>(profile, 0x88)));
     bounds.Translate(SBGeoVector2D((const SBGeoVector2D &)SBGeoPoint2D(origin.x, origin.y)));
-    unsigned short layer = RHActorPCField<unsigned short>(m_50, 0xde);
-    bool successful = g_unk0x6c0a9c->FUN_004f5e50(bounds,
-        SBGeoPoint2D(origin.x, origin.y), layer) == true;
+    bool successful = g_unk0x6c0a9c->FUN_004f5e50(bounds, SBGeoPoint2D(origin.x, origin.y),
+        RHActorPCField<unsigned short>(m_50, 0xde)) == true;
     if (successful)
     {
         result = bounds.FUN_00608f40();
@@ -2792,23 +2798,26 @@ bool RHElementActorPC::FUN_0049fbc0()
     return false;
 }
 
-// Parked: VC6 spills the action kind instead of the remaining-room temporary, shifting every carried register.
+// Parked: register allocation and the remaining-room spill differ.
 // STUB: GAME 0x0049fbf0
-void RHElementActorPC::FUN_0049fbf0(void *actor, bool consume)
+void RHElementActorPC::FUN_0049fbf0(void *item, bool consume)
 {
-    unsigned kind = RHActorPCField<unsigned>(actor, 0xa8);
-    unsigned short count = ((RHActorPCVTableCalls *)this)->FUN_57(kind);
-    unsigned room = FUN_0049d5e0(kind) - count;
-    count = RHActorPCField<unsigned short>(actor, 0xae);
-    if (room < count && consume)
-    {
-        ((RHActorPCVTableCalls *)actor)->FUN_28(count - room);
-        count = (unsigned short)room;
-    }
+    RHElementObject *object = static_cast<RHElementObject *>(item);
+    RHaction action = static_cast<RHaction>(object->m_a8);
+    unsigned current = GetAmmoAmount(action);
+    unsigned room = FUN_0049d5e0(action) - current;
+    unsigned short quantity = static_cast<unsigned short>(object->m_ae);
+    if (room >= quantity || !consume)
+        g_pEngine->RemoveElement(object, false, true);
     else
-        g_pEngine->RemoveElement((RHElement *)actor, false, true);
+    {
+        quantity -= room;
+        object->SetQuantity(quantity);
+        quantity = static_cast<unsigned short>(room);
+    }
+
     if (consume)
-        ((RHActorPCVTableCalls *)this)->FUN_58(kind, count);
+        IncreaseAmmoAmount(action, quantity);
 }
 
 // FUNCTION: GAME 0x0049fc80
@@ -2847,37 +2856,38 @@ class RHElementActor;
 
 #include "RHSequenceInteractionAction.h"
 
-// Parked: VC6 allocates a dedicated zero register for the five null compares (cmp reg,ebx) where the target uses test; EH new-state frames also differ (0.47514).
+// Parked: the first-opponent load uses ECX before assigning the sequence constructor receiver.
 // STUB: GAME 0x0049fe20
 void RHElementActorPC::WarnForStrike(RHElementActorHuman *)
 {
-    void *owner = RHActorPCField<void *>(this, 0x268);
-    if (!owner)
+    if (!m_260.count)
         return;
+    RHEngine *engine = g_pEngine;
     RHElementActor *self = (RHElementActor *)this;
-    RHSectorActorList *list = (RHSectorActorList *)((char *)g_pEngine + 0x49f8);
     bool listed;
     if (self)
-        listed = list->Unk004b8f80(self, true) != -1;
+        listed = engine->m_49f8.Unk004b8f80(self, true) != -1;
     else
-        listed = RHActorPCField<void *>(g_pEngine, 0x4a00) != 0;
+        listed = engine->m_49f8.m_count != 0;
     if (listed == true)
         return;
     int state = FUN_0046bd20();
     if (state >= 0x3b && state <= 0x43)
         return;
     int action = FUN_00485240(true);
-    void *element;
-    if (action == 0x34)
-        element = new RHUnk00584d60(1, 0x34, this);
-    else if (action > 0x3a && action <= 0x43)
+    RHSequenceElement *element;
+    switch (action)
     {
-        void *target = RHActorPCField<void *>(this, 0x268);
-        void *extra = target ? *(void **)(**(char ***)((char *)this + 0x264) + 8) : 0;
-        element = new RHUnk00585ea0(1, action, this, extra);
+    case 0x34:
+        element = new RHSequenceElement(1, 0x34, this);
+        break;
+    default:
+        if (action <= 0x3a || action > 0x43)
+            return;
+        element = new RHUnk00585ea0(1, action, this,
+            m_260.count ? *m_260.InlineBegin() : 0);
+        break;
     }
-    else
-        return;
     RHSequenceManager::Instance()->Unk0058a940("", 0, element);
 }
 // FUNCTION: GAME 0x0049ff60
@@ -2929,7 +2939,7 @@ static inline void LaunchPCInteraction(RHElementActorPC *target, RHElementActorP
         static_cast<RHSequenceManager *>(target->m_5c)->Launch("", 0, sequence);
 }
 
-// STUB: GAME 0x00490f10
+// FUNCTION: GAME 0x00490f10
 bool RHElementActorPC::FUN_004b26a0(const SBGeoPoint2D *point, unsigned short flags, RHElementActorPC *actor)
 {
     int style;

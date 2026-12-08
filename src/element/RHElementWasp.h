@@ -3,6 +3,7 @@
 
 #include "RHElementProjectile.h"
 
+class RHElementActorNPC;
 class RHElementWaspNest;
 
 // VTABLE: GAME 0x00678a0c
@@ -13,9 +14,8 @@ public:
     RHElementWasp(const RHElementWaspNest *nest);
     struct VictimCandidature
     {
-        VictimCandidature(unsigned distance, void *actor) : m_00(distance), m_04(actor) {}
         unsigned int m_00;
-        void *m_04;
+        RHElementActorNPC *m_04;
     };
     struct VictimCandidatureOrdering
     {

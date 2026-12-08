@@ -174,7 +174,7 @@ public:
     void *FUN_004b7b30();
     void *FUN_004b8000() const;
     void CopyTrajectory(RHElementProjectile *other);
-    void AddTrajectoryFallIntoHole(void *material);
+    void AddTrajectoryFallIntoHole(RHUnk0057ee40 *material);
     int DetermineMaterial(RHUnk0057ee40 *&sector, RHUnk005a3450 *obstacle, const SBGeoPoint2D &point);
     int DetermineWaterHole(RHUnk0057ee40 *&sector, RHUnk005a3450 *obstacle, const SBGeoPoint2D &point);
     void ComputeTrajectoryJump(const RHProjectileVector &from, const RHProjectileVector &to);
@@ -182,7 +182,7 @@ public:
                                                    unsigned short frames, const void *actor);
     unsigned ComputeNumberOfFramesLeft() const;
     RHElementActorHuman *GetHitShieldHolder();
-    bool WillHit(void *target);
+    bool WillHit(RHElement *target);
     virtual bool IsFocusable(const SBGeoPoint2D &point, RHElementActorPC *pc, RHfocus focus) const;
     virtual int FUN_004b8da0() const;
     virtual bool HitHuman(RHElementActorHuman *actor);

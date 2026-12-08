@@ -135,16 +135,12 @@ void *RHElementProjectile::FUN_004b40f0(unsigned flags)
 // STUB: GAME 0x004b4110
 RHElementProjectile::~RHElementProjectile()
 {
-    int count = m_138.m_count;
-    if ((unsigned short)count != 0)
+    unsigned total = m_138.m_count;
+    for (unsigned short index = 0; index < (unsigned short)total; ++index)
     {
-        count &= 0xffff;
         RHProjectileList *entries = &m_138;
-        for (int index = 0, remaining = count; remaining != 0; ++index, --remaining)
-        {
-            ((RHSectorActorList *)entries)->Unk005c8e40(index);
-            operator delete(entries->m_cursor.node->data);
-        }
+        ((RHSectorActorList *)entries)->Unk005c8e40(index);
+        operator delete(entries->m_cursor.node->data);
     }
     RHScriptNode *end = m_138.m_head;
     for (RHScriptNode *node = end->next; node != end;)
@@ -163,15 +159,6 @@ RHElementProjectile::~RHElementProjectile()
 
 
 
-struct RHProjectilePathStep
-{
-    RHProjectilePathStep()
-    {
-        ((RHUnk00613e90 *)this)->RHUnk00613e90::RHUnk00613e90();
-    }
-    unsigned long values[5];
-};
-
 struct RHProjectilePathList
 {
     void Clear()
@@ -185,7 +172,7 @@ struct RHProjectilePathList
         }
         dirty = true;
     }
-    void PushBack(RHProjectilePathStep *value)
+    void PushBack(RHProjectileSerializedStep *value)
     {
         RHScriptNode *next = head;
         RHScriptNode *previous = next->prev;
@@ -226,12 +213,24 @@ struct RHProjectilePathList
             ++distance;
         }
     }
-    RHProjectilePathStep *Get(int wanted, bool InlineHead)
+    RHScriptIter &SetCursor(RHScriptIter position)
+    {
+        *(RHScriptIter *)&cursor = position;
+        return *(RHScriptIter *)&cursor;
+    }
+    RHProjectileSerializedStep *&Get(int wanted, bool InlineHead)
     {
         int size = count;
         if (dirty) {
             if (wanted <= (size + 1) / 2) {
-                ResetAndAdvance(InlineHead ? *(RHScriptNode *volatile *)&head->next : ((RHUnk0046eb30 *)this)->FUN_0046eb80().node, wanted);
+                if (InlineHead)
+                    ResetAndAdvance(*(RHScriptNode *volatile *)&head->next, wanted);
+                else {
+                    std::bidirectional_iterator_tag category;
+                    RHScriptIter &position = (RHScriptIter &)cursor;
+                    FUN_005c9010((RHUnk005c9010Iterator &)(position =
+                        ((RHUnk0046eb30 *)this)->FUN_0046eb80()), wanted, category);
+                }
             }
             else {
                 RHScriptNode *node = *(RHScriptNode *volatile *)&head;
@@ -253,7 +252,10 @@ struct RHProjectilePathList
                                 RHScriptIter(*(RHScriptNode *volatile *)&head->next)), wanted, category);
                         }
                         else {
-                            ResetAndAdvance(((RHUnk0046eb30 *)this)->FUN_0046eb80().node, wanted);
+                            std::bidirectional_iterator_tag category;
+                            RHScriptIter &position = (RHScriptIter &)cursor;
+                            FUN_005c9010((RHUnk005c9010Iterator &)(position =
+                                ((RHUnk0046eb30 *)this)->FUN_0046eb80()), wanted, category);
                         }
                     }
                     else
@@ -266,16 +268,21 @@ struct RHProjectilePathList
                         Advance(wanted - previous);
                 }
                 else {
-                    cursor = head;
-                    if (InlineHead)
+                    if (InlineHead) {
+                        cursor = head;
                         InlineAdvance(wanted - size);
-                    else
-                        Advance(wanted - size);
+                    }
+                    else {
+                        std::bidirectional_iterator_tag category;
+                        RHScriptIter &position = (RHScriptIter &)cursor;
+                        FUN_005c9010((RHUnk005c9010Iterator &)SetCursor(RHScriptIter(head)),
+                            wanted - size, category);
+                    }
                 }
                 index = wanted;
             }
         }
-        return (RHProjectilePathStep *)cursor->data;
+        return reinterpret_cast<RHProjectileSerializedStep *&>(cursor->data);
     }
     unsigned char allocator;
     RHScriptNode *head;
@@ -334,7 +341,6 @@ RHProjectileVector RHElementProjectile::ComputeInitialThrowVelocity(const RHProj
 DECOMP_SIZE_ASSERT(RHUnk00613e90, 0x0c)
 DECOMP_SIZE_ASSERT(RHProjectileVector, 0x0c)
 DECOMP_SIZE_ASSERT(RHProjectileSerializedStep, 0x14)
-DECOMP_SIZE_ASSERT(RHProjectilePathStep, 0x14)
 DECOMP_SIZE_ASSERT(RHProjectilePathList, 0x18)
 
 void RHProjectileList::ClearNodes()
@@ -589,7 +595,7 @@ resolveLanding:
 }
 
 // STUB: GAME 0x004b5ab0
-void RHElementProjectile::AddTrajectoryFallIntoHole(void *material)
+void RHElementProjectile::AddTrajectoryFallIntoHole(RHUnk0057ee40 *material)
 {
     m_134 = true;
     unsigned count = m_138.m_count;
@@ -634,32 +640,32 @@ void RHElementProjectile::AddTrajectoryFallIntoHole(void *material)
                 ((RHUnk005fc3b0 *)&end.Unk005fc110(start))->Unk005fc6a0(1.0f);
             RHProjectileSerializedStep *step = new RHProjectileSerializedStep;
             step->m_0e = 0;
-            ((RHProjectileVector *)step)->Set(lowest.m_x, lowest.m_y + last.z, last.z);
+            step->m_00.Set(lowest.m_x, lowest.m_y + last.z, last.z);
             step->m_0c = ((RHUnk005fc3b0 *)&lowest.Unk005fc110(end))->Unk005fc6a0(1.0f) * scale;
-            ((SBListCursorStorage<std::list<RHProjectileSerializedStep *> > *)&path)->InsertLast(step);
+            typedef std::list<RHProjectileSerializedStep *> TrajectoryStorage;
+            SBListCursorStorage<TrajectoryStorage> &storage =
+                reinterpret_cast<SBListCursorStorage<TrajectoryStorage> &>(path);
+            TrajectoryStorage::iterator position = storage.end();
+            storage.insert(position, step);
+            storage.m_dirty = true;
         }
     }
 }
 
-void EmitRHProjectileFall(RHElementProjectile *projectile, void *material)
+void EmitRHProjectileFall(RHElementProjectile *projectile, RHUnk0057ee40 *material)
 {
     projectile->AddTrajectoryFallIntoHole(material);
 }
 
-// Parked: allocation and cached-cursor live ranges select different registers and schedules.
-// STUB: GAME 0x004b5ee0
+// FUNCTION: GAME 0x004b5ee0
 void RHElementProjectile::CopyTrajectory(RHElementProjectile *other)
 {
     unsigned count = other->m_138.m_count;
     ((RHProjectilePathList *)&m_138)->Clear();
-    int index = 0;
-    unsigned remaining = (unsigned short)count;
-    while (remaining != 0) {
-        RHProjectilePathStep *value = new RHProjectilePathStep;
+    for (unsigned short index = 0; index < (unsigned short)count; ++index) {
+        RHProjectileSerializedStep *value = new RHProjectileSerializedStep;
         *value = *((RHProjectilePathList *)&other->m_138)->Get(index, false);
         ((RHProjectilePathList *)&m_138)->PushBack(value);
-        ++index;
-        --remaining;
     }
     m_100 = other->m_100;
     struct TrajectoryState { unsigned long values[4]; };
@@ -694,7 +700,7 @@ void RHElementProjectile::ComputeTrajectoryJump(const RHProjectileVector &from, 
         nextPosition.y = position.y + velocity.y * 2.0f;
         nextPosition.z = position.z + velocity.z * 2.0f;
         RHProjectileSerializedStep *step = new RHProjectileSerializedStep;
-        path.PushBack((RHProjectilePathStep *)step);
+        path.PushBack(step);
         step->m_0c = 4;
         if (((RHUnk00613e90 *)&direction)->FUN_005df5f0(
                 ((RHUnk00613e90 *)&nextPosition)->FUN_005df550((const RHUnk00613e90 &)to)) > -0.1f) {
@@ -1389,8 +1395,8 @@ unsigned RHElementProjectile::ComputeNumberOfFramesLeft() const
     unsigned total = 0;
     unsigned count = m_138.m_count;
     for (int index = 0; (unsigned)index < count; ++index) {
-        RHProjectilePathStep *value = ((RHProjectilePathList *)&m_138)->Get(index, true);
-        total += *(unsigned short *)((char *)value + 0xc);
+        RHProjectileSerializedStep *value = ((RHProjectilePathList *)&m_138)->Get(index, true);
+        total += (unsigned short)value->m_0c;
     }
     return total;
 }
@@ -1440,8 +1446,8 @@ static inline RHobjectType RHProjectileBaseType(const void *element)
     return (RHobjectType)(((const RHElementObjectTypeBits *)((const char *)element + 4))->type & 7);
 }
 
-// STUB: GAME 0x004b8db0
-bool RHElementProjectile::WillHit(void *target)
+// FUNCTION: GAME 0x004b8db0
+bool RHElementProjectile::WillHit(RHElement *target)
 {
     RHUnk00613e90 center;
     if (RHProjectileBaseType(target) == 4)
@@ -1449,16 +1455,21 @@ bool RHElementProjectile::WillHit(void *target)
     else if (RHProjectileObjectType(target) == 9)
         center = static_cast<const RHElementTarget *>(target)->GetCenter();
     else
-        center = *(RHUnk00613e90 *)(*(char **)((char *)target + 0x50) + 0x10);
+        center = target->m_50->m_c;
     RHUnk00613e90 first;
     RHUnk00613e90 second;
     unsigned count = m_138.m_count;
     if (count)
-        first = *(RHUnk00613e90 *)m_138.m_head->next->data;
+    {
+        RHScriptNode *node = m_138.m_head->next;
+        const RHProjectileSerializedStep *start = static_cast<const RHProjectileSerializedStep *>(
+            *(void *volatile *)&node->data);
+        first = start->m_00;
+    }
     for (unsigned index = 1; index < count; ++index) {
-        RHProjectilePathList &path = *(RHProjectilePathList *)&m_138;
+        RHProjectileList &path = m_138;
         ((RHProfileListCursor *)&path)->GoTo(index);
-        second = *(RHUnk00613e90 *)path.cursor->data;
+        second = static_cast<RHProjectileSerializedStep *>(path.m_cursor.node->data)->m_00;
         float length = second.FUN_005df550(first).Norm();
         if (first.FUN_005df550(center).Norm() < length &&
             center.DistanceVectorToLine(first, second).Norm() <= g_unk0x006774e4)

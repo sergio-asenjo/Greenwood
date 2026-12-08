@@ -4,6 +4,7 @@
 #include "RHActorCommand.h"
 #include "RHElementActorHumanCore.h"
 #include "RHArtificialIntelligenceCore.h"
+#include "RHMalignityPosition.h"
 #include "RHviewParameters.h"
 #include <list>
 
@@ -13,7 +14,6 @@ class SBGeoBoundingBox2D;
 class RHSequenceElement;
 class RHElementActorHuman;
 class RHActorTranslationSequenceCalls;
-struct RHMalignityPosition;
 class RHUnk00613e90;
 class RHShadowPolygon;
 class RHElementObject;
@@ -239,7 +239,7 @@ public:
     unsigned short m_lastViewHeading;
     char m_4d2[2];
     SBGeoVector2D m_4d4;
-    char m_4dc[0x10];
+    RHMalignityPosition m_4dc;
     unsigned short m_4ec;
     bool m_4ee;
     char m_4ef;

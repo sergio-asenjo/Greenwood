@@ -144,7 +144,6 @@ unsigned g_unk0x006c0a40;
 #include "RHScriptEngineCalls.h"
 #include "RHSequenceManager.h"
 #include "RHActorCancelCalls.h"
-#include "RHHumanEngineActorArray.h"
 #include <stdlib.h>
 
 class RHUnk6c1040;
@@ -238,18 +237,9 @@ void RHElementWasp::ChangeVictim()
     }
 }
 
-inline unsigned char RHWaspElementType(const void *actor)
-{
-    unsigned type = RHWaspField<unsigned>(actor, 4) & 0x1f;
-    return (unsigned char)type;
-}
+#include "RHElementActorNPC.h"
 
-inline RHArtificialIntelligence &RHWaspIntelligence(void *actor)
-{
-    return *(RHArtificialIntelligence *)((char *)actor + RHWaspField<int *>(actor, 0x49c)[1] + 0x49c);
-}
-
-// STUB: GAME 0x004bcba0
+// FUNCTION: GAME 0x004bcba0
 void *RHElementWasp::ChooseVictim() const
 {
     void *victim = 0;
@@ -260,24 +250,29 @@ void *RHElementWasp::ChooseVictim() const
     VictimCandidatureOrdering secondCompare;
     undefined secondAllocator;
     RHWaspVictimTree second(secondCompare, false, secondAllocator);
-    unsigned short count = ((RHHumanEngineActorArray *)g_pEngine)->Size();
+    unsigned short count = g_pEngine->m_npcs.size();
     for (int index = count - 1; index >= 0; --index) {
-        RHMalignityActorCalls *actor = (*(RHHumanEngineActorArray *)g_pEngine)[(unsigned short)index];
-        if (RHWaspField<char>(actor, 0x12) && RHWaspElementType(actor) == 0x14 &&
-            actor->V130() == 1 && !RHWaspField<int>(actor, 0x268)) {
+        RHElementActorNPC *actor = g_pEngine->m_npcs[(unsigned short)index];
+        if (actor->m_12 && actor->m_kind5 == 0x14 &&
+            actor->DetectionCamp() == 1 && !actor->RHElementActorHuman::m_260.count) {
             RHUnk00613e90 target;
-            ((RHElementActor *)actor)->FUN_00478c20(target, 0);
-            unsigned distance = (unsigned)RHUnk00613e90(position, target).Norm();
-            if (distance <= (RHWaspField<int>(actor, 0xa3c) ? 150U : 50U) && !RHWaspField<char>(actor, 0x4f4)) {
-                VictimCandidature candidate(distance, actor);
-                if (((RHMalignityActorCalls *)candidate.m_04)->Vf8()) {
-                    RHWaspIntelligence(actor).Unk00418c40(0x76, 0);
-                }
-                else if (RHWaspField<int>(actor, 0xa3c))
-                    first.Insert(candidate);
-                else
-                    second.Insert(candidate);
+            actor->FUN_00478c20(target, 0);
+            VictimCandidature candidate;
+            {
+                unsigned long distance = (unsigned long)RHUnk00613e90(position, target).Norm();
+                const unsigned long range = 50 + (RHWaspField<int>(actor, 0xa3c) ? 100 : 0);
+                if (distance > range || actor->m_4f4)
+                    continue;
+                candidate.m_00 = distance;
             }
+            candidate.m_04 = actor;
+            if (actor->IsVIP()) {
+                actor->Unk00418c40(0x76, 0);
+            }
+            else if (RHWaspField<int>(actor, 0xa3c))
+                first.Insert(candidate);
+            else
+                second.Insert(candidate);
         }
     }
     if (first.m_count)
@@ -703,6 +698,6 @@ void RHElementWasp::Emit(SBFile &file)
     FUN_004b9f40();
     Serialize(file);
     VictimCandidatureOrdering ordering;
-    VictimCandidature first(0, this);
+    VictimCandidature first = {0, 0};
     ordering(first, first);
 }
